@@ -7,7 +7,6 @@ import { AddressSection } from "@/components/checkout/AddressSection";
 import { CouponBox } from "@/components/checkout/CouponBox";
 import { DeliverySection, slotLabel } from "@/components/checkout/DeliverySection";
 import { PaymentSection } from "@/components/checkout/PaymentSection";
-import { useIsLoggedIn } from "@/lib/auth-stub";
 import { couponDiscount, couponError, type Coupon } from "@/lib/checkout/coupons";
 import {
   describePayment,
@@ -17,18 +16,15 @@ import {
 } from "@/lib/checkout/payments";
 import { productById } from "@/lib/api";
 import { computeTotals, useCart } from "@/lib/store/cart";
-import {
-  newOrderId,
-  useCheckout,
-  useStoresReady,
-  type DeliverySlot,
-  type PlacedOrder,
-} from "@/lib/store/checkout";
+import { defaultAddress, formatAddress, useAccount } from "@/lib/store/account";
+import { useCheckout, useStoresReady, type DeliverySlot, type PlacedOrder } from "@/lib/store/checkout";
+import { useOrders } from "@/lib/store/orders";
+import { useUser } from "@/lib/store/user";
 import { rupee } from "@/lib/format";
 
 export function CheckoutView() {
   const ready = useStoresReady();
-  const loggedIn = useIsLoggedIn();
+  const loggedIn = useUser((s) => !!s.user);
   if (!ready) return <CheckoutSkeleton />;
   if (!loggedIn) return <LoginPrompt />;
   return <Checkout />;
@@ -38,7 +34,7 @@ function Checkout() {
   const router = useRouter();
   const items = useCart((s) => s.items);
   const clearCart = useCart((s) => s.clear);
-  const addresses = useCheckout((s) => s.addresses);
+  const addresses = useAccount((s) => s.addresses);
   const selectedId = useCheckout((s) => s.selectedAddressId);
   const recordOrder = useCheckout((s) => s.recordOrder);
 
@@ -53,7 +49,7 @@ function Checkout() {
   const t = computeTotals(items);
   const discount = couponDiscount(coupon, t);
   const grand = Math.max(0, t.grand - discount + tip);
-  const address = addresses.find((a) => a.id === selectedId) ?? null;
+  const address = addresses.find((a) => a.id === selectedId) ?? defaultAddress({ addresses });
 
   if (placing) return <Processing payment={payment} grand={grand} />;
   if (!t.count) return <EmptyCart />;
@@ -70,8 +66,15 @@ function Checkout() {
       setError(res.error);
       return;
     }
+    // Hand the order to tracking (/order/[id]) and keep a detailed receipt for the placed page.
+    const tracked = useOrders.getState().placeOrder({
+      items,
+      address: `${address.label} · ${formatAddress(address)}`,
+      payment: describePayment(payment),
+      totals: { ...t, grand },
+    });
     const order: PlacedOrder = {
-      id: newOrderId(),
+      id: tracked.id,
       placedAt: new Date().toISOString(),
       items: Object.entries(items).flatMap(([id, qty]) => {
         const p = productById(Number(id));
@@ -243,17 +246,19 @@ function EmptyCart() {
 }
 
 function LoginPrompt() {
+  const openLogin = useUser((s) => s.setLoginOpen);
   return (
     <div className="py-20 text-center">
       <div className="text-6xl">🔐</div>
       <h1 className="mt-3 text-xl font-extrabold">Log in to place your order</h1>
       <p className="mt-1 text-kart-muted">Your cart is saved.</p>
-      <Link
-        href="/login?next=/checkout"
+      <button
+        type="button"
+        onClick={() => openLogin(true)}
         className="mt-5 inline-block rounded-xl bg-kart-green px-5 py-3 font-bold text-white hover:bg-kart-green-dark"
       >
         Log in with phone
-      </Link>
+      </button>
     </div>
   );
 }

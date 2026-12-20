@@ -1,25 +1,16 @@
 "use client";
 
-// Checkout state: delivery addresses and placed-order receipts.
-// Kept separate from the account and order-tracking stores so checkout works on its own;
-// once those land, addresses can move to useAccount and receipts to useOrders.
-import { useSyncExternalStore } from "react";
+// Checkout state: which saved address to deliver to, and detailed receipts for the
+// order-placed page. Addresses themselves live in useAccount; tracking lives in useOrders.
+import { useEffect, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useCart } from "@/lib/store/cart";
+import { hydrateAccount, useAccount } from "@/lib/store/account";
+import { useUser } from "@/lib/store/user";
+import type { Address } from "@/lib/types";
 
-export type DeliveryAddress = {
-  id: string;
-  label: "Home" | "Work" | "Other";
-  name: string;
-  phone: string;
-  line1: string; // house / flat / floor
-  area: string; // street / locality
-  landmark?: string;
-  city: string;
-  state: string;
-  pincode: string;
-};
+export type DeliveryAddress = Address;
 
 export type DeliverySlot = { kind: "instant" } | { kind: "scheduled"; day: string; window: string };
 
@@ -45,54 +36,47 @@ export type PlacedOrder = {
 };
 
 type CheckoutState = {
-  addresses: DeliveryAddress[];
   selectedAddressId: string | null;
   orders: Record<string, PlacedOrder>;
-  saveAddress: (a: DeliveryAddress) => void;
-  removeAddress: (id: string) => void;
-  selectAddress: (id: string) => void;
+  selectAddress: (id: string | null) => void;
   recordOrder: (o: PlacedOrder) => void;
 };
 
 export const useCheckout = create<CheckoutState>()(
   persist(
     (set) => ({
-      addresses: [],
       selectedAddressId: null,
       orders: {},
-      saveAddress: (a) =>
-        set((s) => {
-          const exists = s.addresses.some((x) => x.id === a.id);
-          return {
-            addresses: exists ? s.addresses.map((x) => (x.id === a.id ? a : x)) : [...s.addresses, a],
-            selectedAddressId: a.id,
-          };
-        }),
-      removeAddress: (id) =>
-        set((s) => {
-          const addresses = s.addresses.filter((x) => x.id !== id);
-          return {
-            addresses,
-            selectedAddressId: s.selectedAddressId === id ? (addresses[0]?.id ?? null) : s.selectedAddressId,
-          };
-        }),
-      selectAddress: (id) => set({ selectedAddressId: id }),
+      selectAddress: (selectedAddressId) => set({ selectedAddressId }),
       recordOrder: (o) => set((s) => ({ orders: { ...s.orders, [o.id]: o } })),
     }),
     { name: "kart-checkout" },
   ),
 );
 
-const subscribeCart = (cb: () => void) => useCart.persist.onFinishHydration(cb);
+function subscribeAll(cb: () => void) {
+  const offs = [
+    useCart.persist.onFinishHydration(cb),
+    useUser.persist.onFinishHydration(cb),
+    useAccount.subscribe(cb),
+  ];
+  return () => offs.forEach((off) => off());
+}
 
-// True once the saved cart (and this store) have loaded on the client.
+const allReady = () =>
+  useCart.persist.hasHydrated() &&
+  useUser.persist.hasHydrated() &&
+  useAccount.getState().hydrated &&
+  useCheckout.persist.hasHydrated();
+
+// True once the saved cart, login, addresses and this store have loaded on the client.
 // Server render and the first client render both see false, so markup matches.
 export function useStoresReady() {
-  return useSyncExternalStore(
-    subscribeCart,
-    () => useCart.persist.hasHydrated() && useCheckout.persist.hasHydrated(),
-    () => false,
-  );
+  useEffect(() => {
+    hydrateAccount();
+    if (!useUser.persist.hasHydrated()) void useUser.persist.rehydrate();
+  }, []);
+  return useSyncExternalStore(subscribeAll, allReady, () => false);
 }
 
 const subscribeNoop = () => () => {};
@@ -106,9 +90,4 @@ export function useMounted() {
   );
 }
 
-export const formatAddress = (a: DeliveryAddress) =>
-  [a.line1, a.area, a.landmark, `${a.city}, ${a.state} ${a.pincode}`].filter(Boolean).join(", ");
-
-export function newOrderId() {
-  return "KRT" + Math.floor(100000 + Math.random() * 900000);
-}
+export { formatAddress } from "@/lib/store/account";

@@ -101,12 +101,20 @@ export function OrderPlaced({ id }: { id: string }) {
         </div>
       </div>
 
-      <Link
-        href="/"
-        className="mt-4 block rounded-xl bg-kart-green px-5 py-3.5 text-center font-bold text-white hover:bg-kart-green-dark"
-      >
-        Continue shopping
-      </Link>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <Link
+          href={`/order/${order.id}`}
+          className="block rounded-xl bg-kart-green px-5 py-3.5 text-center font-bold text-white hover:bg-kart-green-dark"
+        >
+          Track order
+        </Link>
+        <Link
+          href="/"
+          className="block rounded-xl border-[1.5px] border-kart-green px-5 py-3.5 text-center font-bold text-kart-green hover:bg-kart-mint"
+        >
+          Continue shopping
+        </Link>
+      </div>
     </div>
   );
 }
