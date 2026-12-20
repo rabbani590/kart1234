@@ -208,6 +208,7 @@ export const te: Record<string, string> = {
   // ui1
   "10 MINS": "10 నిమిషాలు",
   "ADD": "చేర్చు",
+  "Out of stock": "స్టాక్ లేదు",
   "Account": "ఖాతా",
   "Add fresh groceries to get started.": "మొదలుపెట్టడానికి తాజా సరుకులు చేర్చండి.",
   "Add one": "ఒకటి పెంచండి",

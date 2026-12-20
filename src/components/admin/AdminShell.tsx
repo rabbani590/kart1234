@@ -1,0 +1,166 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { Logo } from "@/components/layout/Logo";
+import { useAdminAuth, DEMO_ADMIN } from "@/lib/store/admin-auth";
+import { useCatalogHydrated } from "@/lib/store/catalog-admin";
+import { useOrdersHydrated } from "@/lib/store/orders";
+import { isOpenStatus } from "@/lib/store/order-status";
+import { btnPrimary, inputCls, useAdminOrders } from "./ui";
+
+const NAV = [
+  { href: "/admin", label: "Dashboard", icon: "📊" },
+  { href: "/admin/orders", label: "Orders", icon: "🧾" },
+  { href: "/admin/products", label: "Products", icon: "📦" },
+  { href: "/admin/categories", label: "Categories", icon: "🗂️" },
+];
+
+// Staff login is kept in the browser; load it once on the client.
+let authDone = false;
+const authListeners = new Set<() => void>();
+function subscribeAuth(cb: () => void) {
+  authListeners.add(cb);
+  if (!authDone) {
+    Promise.resolve(useAdminAuth.persist.rehydrate())
+      .catch(() => {})
+      .finally(() => {
+        authDone = true;
+        authListeners.forEach((l) => l());
+      });
+  }
+  return () => authListeners.delete(cb);
+}
+
+// The admin covers the whole screen, over the shop's header and tab bar.
+export function AdminShell({ children }: { children: ReactNode }) {
+  const authReady = useSyncExternalStore(subscribeAuth, () => authDone, () => false);
+  const catalogReady = useCatalogHydrated();
+  const ordersReady = useOrdersHydrated();
+  const name = useAdminAuth((s) => s.name);
+
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
+  let body: ReactNode;
+  if (!authReady || !catalogReady || !ordersReady) body = <p className="p-10 text-center text-kart-muted">Loading…</p>;
+  else if (!name) body = <AdminLogin />;
+  else body = <Frame name={name}>{children}</Frame>;
+
+  return <div className="fixed inset-0 z-[80] overflow-y-auto bg-kart-offwhite text-kart-ink">{body}</div>;
+}
+
+function Frame({ name, children }: { name: string; children: ReactNode }) {
+  const path = usePathname();
+  const logout = useAdminAuth((s) => s.logout);
+  const openOrders = useAdminOrders().filter((o) => isOpenStatus(o.status)).length;
+  const active = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
+
+  return (
+    <div className="min-h-full md:grid md:grid-cols-[220px_1fr]">
+      <aside className="sticky top-0 z-10 border-b border-kart-line bg-white md:h-screen md:border-r md:border-b-0">
+        <div className="flex items-center justify-between gap-2 px-4 py-3 md:block md:py-5">
+          <div>
+            <Logo />
+            <p className="mt-1 text-xs font-bold tracking-wide text-kart-green-dark uppercase">Store admin · Vuyyuru</p>
+          </div>
+          <button type="button" onClick={logout} className="text-sm font-semibold text-kart-muted hover:text-kart-ink md:hidden">
+            Log out
+          </button>
+        </div>
+        <nav aria-label="Admin" className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-2 md:flex-col md:px-3">
+          {NAV.map((n) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              aria-current={active(n.href) ? "page" : undefined}
+              className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold ${
+                active(n.href) ? "bg-kart-green text-white" : "text-kart-ink hover:bg-kart-mint"
+              }`}
+            >
+              <span aria-hidden>{n.icon}</span>
+              {n.label}
+              {n.href === "/admin/orders" && openOrders > 0 && (
+                <span
+                  className={`ml-auto rounded-full px-1.5 text-xs ${active(n.href) ? "bg-white text-kart-green-dark" : "bg-kart-warn text-white"}`}
+                >
+                  {openOrders}
+                </span>
+              )}
+            </Link>
+          ))}
+        </nav>
+        <div className="mt-6 hidden border-t border-kart-line px-4 pt-4 text-sm md:block">
+          <p className="font-semibold">{name}</p>
+          <p className="text-xs text-kart-muted">{DEMO_ADMIN.email}</p>
+          <div className="mt-3 flex flex-col gap-2">
+            <Link href="/" className="font-semibold text-kart-green hover:underline">
+              ← View shop
+            </Link>
+            <button type="button" onClick={logout} className="text-left font-semibold text-kart-muted hover:text-kart-ink">
+              Log out
+            </button>
+          </div>
+        </div>
+      </aside>
+      <main className="mx-auto w-full max-w-6xl p-4 md:p-8">{children}</main>
+    </div>
+  );
+}
+
+function AdminLogin() {
+  const login = useAdminAuth((s) => s.login);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!login(email, password)) setError("That email and password don't match a staff account.");
+  };
+
+  return (
+    <div className="grid min-h-full place-items-center p-4">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-kart-lg">
+        <Logo />
+        <h1 className="mt-4 text-xl font-extrabold">Store admin login</h1>
+        <p className="text-sm text-kart-muted">For Kart store staff only.</p>
+        <label className="mt-5 block text-sm font-semibold">
+          Email
+          <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputCls} mt-1`} />
+        </label>
+        <label className="mt-3 block text-sm font-semibold">
+          Password
+          <input
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={`${inputCls} mt-1`}
+          />
+        </label>
+        {error && (
+          <p role="alert" className="mt-3 text-sm font-semibold text-red-700">
+            {error}
+          </p>
+        )}
+        <button type="submit" className={`${btnPrimary} mt-5 w-full`}>
+          Log in
+        </button>
+        <p className="mt-4 rounded-xl bg-kart-mint p-3 text-xs text-kart-green-deep">
+          Demo login: <b>{DEMO_ADMIN.email}</b> / <b>{DEMO_ADMIN.password}</b>
+        </p>
+        <Link href="/" className="mt-4 block text-center text-sm font-semibold text-kart-green hover:underline">
+          ← Back to shop
+        </Link>
+      </form>
+    </div>
+  );
+}

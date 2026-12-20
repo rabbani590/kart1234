@@ -50,8 +50,12 @@ export const useOrderStatus = create<OrderStatusState>()(
   ),
 );
 
-// Status from the customer app's timer, used until the store team changes it.
+// Untouched orders this recent wait for the store team; older ones follow the
+// customer app's mock timer, so past history still reads as delivered.
+export const WAITING_WINDOW_MS = 30 * 60 * 1000;
+
 export function timerStatus(order: Order, now: number): StoreStatus {
+  if (!order.cancelledAt && now - order.placedAt < WAITING_WINDOW_MS) return "new";
   const p = orderProgress(order, now);
   if (p.cancelled) return "cancelled";
   return (["new", "packed", "out", "delivered"] as const)[p.step];

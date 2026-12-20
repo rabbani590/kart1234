@@ -1,0 +1,192 @@
+"use client";
+
+// Store admin's catalogue edits, kept in this browser until the backend exists.
+// The shop's catalogue (src/lib/data/products.ts) stays the base; this store keeps
+// only the changes: edited fields, products added or removed, extra categories and stock.
+import { useSyncExternalStore } from "react";
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { categories as baseCategories } from "@/lib/data/categories";
+import { products as baseProducts } from "@/lib/data/products";
+import type { Order } from "@/lib/orders";
+import { useOrders, useOrdersHydrated } from "@/lib/store/orders";
+import type { Category, Product } from "@/lib/types";
+
+export type ProductEdit = Partial<
+  Pick<Product, "name" | "brand" | "category" | "subcategory" | "unit" | "price" | "mrp" | "icon" | "description">
+>;
+export type StockEntry = { qty: number; setAt: number }; // qty on shelf when it was last counted
+export type ProductDraft = Required<ProductEdit>;
+
+export const LOW_STOCK = 5;
+
+type CatalogAdminState = {
+  edits: Record<number, ProductEdit>;
+  added: Product[];
+  deleted: number[];
+  stock: Record<number, StockEntry>;
+  extraCategories: Category[];
+  extraSubcategories: Record<string, string[]>; // category slug -> added subcategories
+  saveProduct: (id: number | null, draft: ProductDraft, stock: number) => number;
+  deleteProduct: (id: number) => void;
+  setPrice: (id: number, price: number) => void;
+  setStock: (id: number, qty: number) => void;
+  addCategory: (name: string, icon: string) => string | null;
+  addSubcategory: (slug: string, name: string) => void;
+  reset: () => void;
+};
+
+export const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+
+// Sample opening stock, stable per product, with a few low and empty shelves to show.
+export function defaultStock(id: number): number {
+  if (id % 17 === 0) return 0;
+  if (id % 11 === 0) return 3;
+  return 8 + ((id * 37) % 52);
+}
+
+const empty = {
+  edits: {},
+  added: [],
+  deleted: [],
+  stock: {},
+  extraCategories: [],
+  extraSubcategories: {},
+};
+
+export const useCatalogAdmin = create<CatalogAdminState>()(
+  persist(
+    (set, get) => ({
+      ...empty,
+      saveProduct: (id, draft, qty) => {
+        const now = Date.now();
+        if (id === null) {
+          const all = [...baseProducts, ...get().added];
+          const newId = Math.max(1000, ...all.map((p) => p.id)) + 1;
+          const product: Product = {
+            id: newId,
+            slug: `${slugify(draft.name)}-${slugify(draft.unit)}-${newId}`,
+            group: `${slugify(draft.name)}-${newId}`,
+            rating: 4.5,
+            ratingCount: 0,
+            tags: [],
+            ...draft,
+          };
+          set((s) => ({ added: [...s.added, product], stock: { ...s.stock, [newId]: { qty, setAt: now } } }));
+          return newId;
+        }
+        set((s) => {
+          const isAdded = s.added.some((p) => p.id === id);
+          return {
+            added: isAdded ? s.added.map((p) => (p.id === id ? { ...p, ...draft } : p)) : s.added,
+            edits: isAdded ? s.edits : { ...s.edits, [id]: { ...s.edits[id], ...draft } },
+            stock: { ...s.stock, [id]: { qty, setAt: now } },
+          };
+        });
+        return id;
+      },
+      deleteProduct: (id) =>
+        set((s) => ({
+          added: s.added.filter((p) => p.id !== id),
+          deleted: s.added.some((p) => p.id === id) ? s.deleted : [...new Set([...s.deleted, id])],
+        })),
+      setPrice: (id, price) =>
+        set((s) => {
+          if (s.added.some((p) => p.id === id))
+            return { added: s.added.map((p) => (p.id === id ? { ...p, price } : p)) };
+          return { edits: { ...s.edits, [id]: { ...s.edits[id], price } } };
+        }),
+      setStock: (id, qty) => set((s) => ({ stock: { ...s.stock, [id]: { qty: Math.max(0, qty), setAt: Date.now() } } })),
+      addCategory: (name, icon) => {
+        const slug = slugify(name);
+        if (!slug || [...baseCategories, ...get().extraCategories].some((c) => c.slug === slug)) return null;
+        set((s) => ({ extraCategories: [...s.extraCategories, { slug, name, icon: icon || "🛒", subcategories: [] }] }));
+        return slug;
+      },
+      addSubcategory: (slug, name) =>
+        set((s) => {
+          const list = s.extraSubcategories[slug] ?? [];
+          return list.includes(name) ? s : { extraSubcategories: { ...s.extraSubcategories, [slug]: [...list, name] } };
+        }),
+      reset: () => set(empty),
+    }),
+    {
+      name: "kart-admin-catalog",
+      partialize: ({ edits, added, deleted, stock, extraCategories, extraSubcategories }) => ({
+        edits,
+        added,
+        deleted,
+        stock,
+        extraCategories,
+        extraSubcategories,
+      }),
+      skipHydration: true, // loaded on the client by useCatalogHydrated()
+    },
+  ),
+);
+
+// True once saved edits are loaded. Server and first client render see false, so markup matches.
+let started = false;
+let done = false;
+const hydrationListeners = new Set<() => void>();
+function subscribeHydration(cb: () => void) {
+  hydrationListeners.add(cb);
+  if (!started) {
+    started = true;
+    Promise.resolve(useCatalogAdmin.persist.rehydrate())
+      .catch(() => {})
+      .finally(() => {
+        done = true;
+        hydrationListeners.forEach((l) => l());
+      });
+  }
+  return () => hydrationListeners.delete(cb);
+}
+export function useCatalogHydrated() {
+  return useSyncExternalStore(subscribeHydration, () => done, () => false);
+}
+
+type CatalogData = Pick<CatalogAdminState, "edits" | "added" | "deleted" | "extraCategories" | "extraSubcategories">;
+
+export function adminProducts(s: CatalogData): Product[] {
+  const gone = new Set(s.deleted);
+  return [
+    ...baseProducts.filter((p) => !gone.has(p.id)).map((p) => (s.edits[p.id] ? { ...p, ...s.edits[p.id] } : p)),
+    ...s.added,
+  ];
+}
+
+export function adminCategories(s: CatalogData): Category[] {
+  return [...baseCategories, ...s.extraCategories].map((c) => ({
+    ...c,
+    subcategories: [...c.subcategories, ...(s.extraSubcategories[c.slug] ?? [])],
+  }));
+}
+
+// Units on the shelf now: last count minus what orders took since then.
+export function availableStock(id: number, stock: Record<number, StockEntry>, orders: Order[]): number {
+  const entry = stock[id] ?? { qty: defaultStock(id), setAt: 0 };
+  let sold = 0;
+  for (const o of orders) {
+    if (o.cancelledAt || o.placedAt < entry.setAt) continue;
+    for (const l of o.lines) if (l.productId === id) sold += l.qty;
+  }
+  return Math.max(0, entry.qty - sold);
+}
+
+// For the shop's ADD buttons: units left after the admin's count, or null until loaded
+// (server render and first paint), so the shop never blocks a sale on missing data.
+export function useShopStock(id: number): number | null {
+  const ready = useCatalogHydrated();
+  const entry = useCatalogAdmin((s) => s.stock[id]);
+  const deleted = useCatalogAdmin((s) => s.deleted.includes(id));
+  const orders = useOrders((s) => s.orders);
+  const ordersReady = useOrdersHydrated();
+  if (!ready || !ordersReady) return null;
+  if (deleted) return 0;
+  return availableStock(id, entry ? { [id]: entry } : {}, orders);
+}
