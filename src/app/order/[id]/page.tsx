@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { OrderTracking } from "@/components/orders/OrderTracking";
+import { seedOrders } from "@/lib/orders";
+
+export const metadata: Metadata = { title: "Track order" };
+
+// Orders are created in the browser, so only the sample ids are known at build time;
+// any other id renders on demand and is looked up client-side.
+export async function generateStaticParams() {
+  return seedOrders.map((o) => ({ id: o.id }));
+}
+
+export default function OrderTrackingPage({ params }: PageProps<"/order/[id]">) {
+  return (
+    <Suspense>
+      {params.then(({ id }) => (
+        <OrderTracking id={id} />
+      ))}
+    </Suspense>
+  );
+}

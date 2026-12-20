@@ -1,0 +1,70 @@
+"use client";
+
+import Link from "next/link";
+import { useNow } from "@/lib/store/orders";
+import { formatOrderDate, itemCount, orderProgress } from "@/lib/orders";
+import { BillDetails, LoadingCard, NotFoundCard, OrderLines, ReorderButton, StatusBadge, useOrder } from "./shared";
+
+export function OrderDetail({ id }: { id: string }) {
+  const order = useOrder(id);
+  const now = useNow();
+  if (order === undefined) return <LoadingCard />;
+  if (order === null) return <NotFoundCard />;
+  const p = now ? orderProgress(order, now) : null;
+  const live = p && !p.delivered && !p.cancelled;
+
+  return (
+    <div className="pb-10">
+      <Link href="/account/orders" className="text-sm font-semibold text-kart-green hover:underline">
+        ‹ All orders
+      </Link>
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-extrabold">Order #{order.id}</h1>
+          <p className="text-sm text-kart-muted">
+            {formatOrderDate(order.placedAt)} · {itemCount(order)} items
+          </p>
+        </div>
+        <StatusBadge progress={p} />
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-3">
+        {live ? (
+          <Link
+            href={`/order/${order.id}`}
+            className="rounded-xl bg-kart-green px-4 py-2.5 text-sm font-bold text-white hover:bg-kart-green-dark"
+          >
+            Track order
+          </Link>
+        ) : (
+          <ReorderButton order={order} />
+        )}
+        <Link href="/help" className="rounded-xl border border-kart-line px-4 py-2.5 text-sm font-bold hover:bg-kart-mint">
+          Get help
+        </Link>
+      </div>
+
+      <h2 className="mt-6 mb-2 text-lg font-bold">Items</h2>
+      <OrderLines order={order} />
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <BillDetails order={order} />
+        <div className="rounded-2xl border border-kart-line bg-white p-4 text-sm">
+          <h2 className="mb-2 text-base font-bold">Order details</h2>
+          <dl className="grid gap-y-2">
+            <dt className="text-kart-muted">Order id</dt>
+            <dd>#{order.id}</dd>
+            <dt className="text-kart-muted">Payment</dt>
+            <dd>{order.payment}</dd>
+            <dt className="text-kart-muted">Delivered to</dt>
+            <dd>{order.address}</dd>
+            <dt className="text-kart-muted">Delivery partner</dt>
+            <dd>
+              {order.rider.name} · ★ {order.rider.rating}
+            </dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  );
+}
