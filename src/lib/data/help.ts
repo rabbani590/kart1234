@@ -1,0 +1,48 @@
+import type { FaqSection } from "@/lib/types-extras";
+
+export const SUPPORT_PHONE = "+91 80000 12345";
+export const SUPPORT_EMAIL = "support@kart.example";
+
+export const faqSections: FaqSection[] = [
+  {
+    id: "orders",
+    title: "Orders and delivery",
+    icon: "🛵",
+    faqs: [
+      { q: "How fast will my order arrive?", a: "Most orders in Vuyyuru reach you in 10 to 15 minutes. During rain or festivals it can take up to 30 minutes, and the app always shows a live estimate before you pay." },
+      { q: "Where do you deliver?", a: "We currently deliver across Vuyyuru, Andhra Pradesh. Enter your address at checkout to confirm it's in range. More towns in Krishna district are coming soon." },
+      { q: "Is there a delivery fee?", a: "Delivery is free on orders above ₹199. Below that we charge ₹25. A small handling fee of ₹4 applies to every order." },
+      { q: "Can I schedule an order for later?", a: "Not yet. Every order is dispatched right away. Scheduled slots are on our roadmap." },
+    ],
+  },
+  {
+    id: "payments",
+    title: "Payments and wallet",
+    icon: "💳",
+    faqs: [
+      { q: "Which payment methods do you accept?", a: "UPI, credit and debit cards, netbanking, Kart Wallet and cash on delivery." },
+      { q: "What is Kart Wallet?", a: "A prepaid balance in your Kart account. Refunds and cashback land there instantly, and you can top it up with UPI or cards for one-tap checkout." },
+      { q: "My payment failed but money was deducted.", a: "Banks usually reverse failed payments within 5 to 7 working days. If it's been longer, contact us with your order ID and we'll chase it." },
+    ],
+  },
+  {
+    id: "returns",
+    title: "Returns and refunds",
+    icon: "↩️",
+    faqs: [
+      { q: "An item was damaged or missing.", a: "Report it from the order page within 48 hours with a photo. We refund it to your wallet or original payment method, no questions asked." },
+      { q: "How long do refunds take?", a: "Wallet refunds are instant. Refunds to UPI or cards take 3 to 5 working days, depending on your bank." },
+      { q: "Can I cancel an order?", a: "You can cancel free of charge until the order is packed. After that it's already on its way to you." },
+    ],
+  },
+  {
+    id: "account",
+    title: "Account and offers",
+    icon: "👤",
+    faqs: [
+      { q: "How do I apply a coupon?", a: "Copy a code from the Offers page and paste it in the coupon box at checkout. Only one coupon can be used per order." },
+      { q: "How do I change my phone number?", a: "Contact support from the number registered on your account and we'll update it after a quick check." },
+      { q: "How do I delete my account?", a: "Email us from your registered email or call support. Your data is erased within 30 days, as described in our Privacy policy." },
+    ],
+  },
+];

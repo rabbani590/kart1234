@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PageTitle } from "@/components/content/PageTitle";
+
+export const metadata: Metadata = { title: "About us" };
+
+const stats = [
+  ["10 min", "average delivery"],
+  ["2,000+", "products"],
+  ["6 AM – 12 AM", "every day"],
+];
+
+export default function AboutPage() {
+  return (
+    <div className="mx-auto max-w-3xl">
+      <PageTitle title="About Kart" sub="Groceries in minutes, starting with Vuyyuru." />
+      <p className="text-[15px] leading-relaxed">
+        Kart is a quick-commerce grocery service built for smaller towns. We run neighbourhood dark stores stocked with
+        fresh produce, dairy, staples and daily essentials, so your order is packed in under two minutes and reaches you
+        in about ten.
+      </p>
+      <p className="mt-3 text-[15px] leading-relaxed">
+        We started in Vuyyuru, Andhra Pradesh, because fast delivery shouldn&apos;t be a big-city privilege. We buy fruits
+        and vegetables from local farmers every morning and price everything fairly, with no hidden fees.
+      </p>
+      <div className="my-7 grid grid-cols-3 gap-3">
+        {stats.map(([n, l]) => (
+          <div key={l} className="rounded-2xl bg-kart-mint p-4 text-center">
+            <p className="text-xl font-extrabold text-kart-green-dark md:text-2xl">{n}</p>
+            <p className="text-sm text-kart-muted">{l}</p>
+          </div>
+        ))}
+      </div>
+      <h2 className="mb-2 text-lg font-bold">What we promise</h2>
+      <ul className="list-disc space-y-1.5 pl-5 text-[15px]">
+        <li>Fresh stock, checked at packing. If something isn&apos;t right, we refund it.</li>
+        <li>Fair prices, always at or below MRP.</li>
+        <li>Every payment method: UPI, cards, netbanking, wallet and cash on delivery.</li>
+      </ul>
+      <Link href="/" className="mt-7 inline-block rounded-xl bg-kart-green px-5 py-3 font-bold text-white hover:bg-kart-green-dark">
+        Start shopping
+      </Link>
+    </div>
+  );
+}
