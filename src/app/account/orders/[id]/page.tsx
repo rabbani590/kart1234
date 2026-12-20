@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { OrderDetail } from "@/components/orders/OrderDetail";
+import { seedOrders } from "@/lib/orders";
+
+export const metadata: Metadata = { title: "Order details" };
+
+export async function generateStaticParams() {
+  return seedOrders.map((o) => ({ id: o.id }));
+}
+
+export default function OrderDetailPage({ params }: PageProps<"/account/orders/[id]">) {
+  return (
+    <div className="mx-auto mt-5 max-w-3xl">
+      <Suspense>
+        {params.then(({ id }) => (
+          <OrderDetail id={id} />
+        ))}
+      </Suspense>
+    </div>
+  );
+}
