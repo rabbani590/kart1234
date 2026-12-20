@@ -6,6 +6,9 @@
 import { discountOf, getDeals, onePerGroup, variantsOf } from "@/lib/api";
 import { products } from "@/lib/data/products";
 import type { Product } from "@/lib/types";
+import { te } from "@/lib/i18n/te";
+import { translate, type Vars } from "@/lib/i18n/translate";
+import type { Lang } from "@/lib/i18n/store";
 
 export type Pick = { id: number; qty: number; note?: string };
 export type Action = "add-all" | "checkout" | "view-cart" | "clear-cart";
@@ -198,6 +201,51 @@ const NUMBER_WORDS: Record<string, number> = {
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dozen: 12,
 };
 
+// Telugu words people type or say, mapped to what the rules below understand.
+const TELUGU: [RegExp | string, string][] = [
+  [/(\d+)\s*(?:మందికి|మంది|మనుషులకు)/g, "for $1 people"],
+  [/₹?\s*(\d+)\s*(?:లోపు|లోపల|కంటే తక్కువ)/g, "under $1"],
+  ["చెక్అవుట్", "checkout"], ["ఆర్డర్ చేయండి", "place order"], ["ఇప్పుడే ఆర్డర్", "order now"],
+  ["కార్ట్ ఖాళీ", "clear cart"], ["కార్ట్ చూపించు", "show cart"], ["నా కార్ట్", "show cart"],
+  ["చివరి ఆర్డర్", "last order"], ["మళ్లీ ఆర్డర్", "reorder"], ["ఎప్పుడూ కొనేవి", "my usuals"],
+  ["డీల్స్", "deals"], ["ఆఫర్లు", "offers"], ["తగ్గింపు", "discount"], ["కూపన్", "coupon"],
+  ["నమస్కారం", "namaskaram"], ["నమస్తే", "namaste"], ["హలో", "hello"], ["సహాయం", "help"],
+  ["చికెన్ బిర్యానీ", "chicken biryani"], ["మటన్ బిర్యానీ", "mutton biryani"], ["వెజ్ బిర్యానీ", "veg biryani"],
+  ["బిర్యానీ", "biryani"], ["సాంబార్", "sambar"], ["పప్పు అన్నం", "dal rice"], ["కోడి కూర", "chicken curry"],
+  ["చికెన్ కర్రీ", "chicken curry"], ["గుడ్డు కూర", "egg curry"], ["ఎగ్ కర్రీ", "egg curry"],
+  ["పనీర్ బటర్ మసాలా", "paneer butter masala"], ["ఉప్మా", "upma"], ["పకోడీ", "pakodi"], ["బజ్జీ", "bajji"],
+  ["చాయ్", "chai"], ["టీ టైమ్", "tea time"], ["అల్పాహారం", "breakfast"], ["పార్టీ", "party"],
+  ["ఫ్రూట్ సలాడ్", "fruit salad"], ["వారపు సరుకులు", "weekly groceries"], ["వారానికి", "weekly"],
+  ["నెల సరుకులు", "monthly"], ["నెలకు", "monthly"], ["శుభ్రపరిచే", "cleaning"], ["పిల్లల", "baby"],
+  ["టమాటాలు", "tomato"], ["టమాటా", "tomato"], ["టమాట", "tomato"], ["ఉల్లిపాయలు", "onion"], ["ఉల్లిపాయ", "onion"], ["ఉల్లి", "onion"],
+  ["ఆలుగడ్డ", "potato"], ["బంగాళదుంప", "potato"], ["అరటిపండ్లు", "banana"], ["అరటి", "banana"], ["నూనె", "oil"],
+  ["ఉప్పు", "salt"], ["చక్కెర", "sugar"], ["పెరుగు", "curd"], ["నెయ్యి", "ghee"], ["చేపలు", "fish"], ["చేప", "fish"],
+  ["మిర్చి", "chilli"], ["పప్పు", "dal"], ["బియ్యం", "rice"], ["గుడ్లు", "eggs"], ["పాలు", "milk"],
+  ["సరుకులు", "groceries"], ["డజను", "dozen"], ["కిలో", "kg"], ["లీటర్", "l"], ["ప్యాకెట్", "pack"],
+  [" మరియు ", " and "], [" ఇంకా ", " and "], ["కావాలి", ""], ["కి ", " "],
+];
+let teNames: [string, string][] | null = null;
+
+export function fromTelugu(input: string): string {
+  if (!/[\u0C00-\u0C7F]/.test(input)) return input;
+  let s = input.replace(/[౦-౯]/g, (d) => String(d.charCodeAt(0) - 0x0c66));
+  // Patterns first, then words, longest first so "ఉల్లిపాయ" wins over "ఉల్లి".
+  for (const [from, to] of TELUGU) if (typeof from !== "string") s = s.replace(from, to);
+  const words = TELUGU.filter((e): e is [string, string] => typeof e[0] === "string").sort((a, b) => b[0].length - a[0].length);
+  for (const [from, to] of words) s = s.split(from).join(` ${to} `);
+  // Product and section names from the Telugu dictionary, longest first.
+  const known = new Set(products.flatMap((p) => [p.name, p.subcategory]));
+  teNames ??= Object.entries(te)
+    .filter(([en]) => known.has(en))
+    .map(([en, tel]): [string, string] => [tel.replace(/\s*\(.*?\)\s*/g, " ").trim(), en.toLowerCase()])
+    .filter(([tel]) => tel.length > 1)
+    .sort((a, b) => b[0].length - a[0].length);
+  for (const [tel, en] of teNames) if (s.includes(tel)) s = s.split(tel).join(` ${en} `);
+  // "onion 2 kg" (Telugu word order) → "2 kg onion"
+  s = s.replace(/([a-z][a-z ()]*?)\s+(\d+(?:\.\d+)?)\s*(kg|l|g|ml)\b/g, "$2 $3 $1");
+  return s.replace(/\s+/g, " ").trim();
+}
+
 // ---------------------------------------------------------------------------
 
 const byGroup = (g: string) => variantsOf(products.find((p) => p.group === g) as Product)?.[0];
@@ -322,30 +370,33 @@ function mergePicks(picks: Pick[]): Pick[] {
 
 const CHIPS_START = ["Chicken biryani for 4", "Weekly groceries under ₹800", "2 milk, bread and a dozen eggs", "Reorder my last order", "Today's best deals"];
 
-export function welcome(): Reply {
+export function welcome(lang: Lang = "en"): Reply {
   return {
-    text: "Hi! I'm Kart AI 👋 Tell me what you're cooking or what you need, and I'll fill your cart. You can type, or tap the mic and speak.",
+    text: translate(lang, "Hi! I'm Kart AI 👋 Tell me what you're cooking or what you need, and I'll fill your cart. You can type, or tap the mic and speak."),
     chips: CHIPS_START,
   };
 }
 
-export function ask(input: string, ctx: Context): Reply {
-  const t = input.toLowerCase().replace(/[’']/g, "").replace(/\s+/g, " ").trim();
-  if (!t) return welcome();
+export function ask(input: string, ctx: Context, lang: Lang = "en"): Reply {
+  // Replies come back in the shopper's language; Telugu input is mapped to English words first.
+  const tr = (en: string, vars?: Vars) => translate(lang, en, vars);
+  const items = (n: number) => tr(n > 1 ? "{n} items" : "{n} item", { n });
+  const t = fromTelugu(input).toLowerCase().replace(/[’']/g, "").replace(/\s+/g, " ").trim();
+  if (!t) return welcome(lang);
 
   // Checkout / order now
   if (/\b(checkout|check out|place (the |my )?order|order now|confirm( order)?|pay now|buy now|proceed)\b/.test(t)) {
     const count = Object.values(ctx.cart).reduce((a, b) => a + b, 0);
-    if (!count) return { text: "Your cart is empty right now. Tell me what you need first, for example “weekly groceries”.", chips: CHIPS_START };
-    return { text: `Great, taking you to checkout with ${count} item${count > 1 ? "s" : ""}. Pick your address and payment there and you're done.`, run: "checkout" };
+    if (!count) return { text: tr("Your cart is empty right now. Tell me what you need first, for example “weekly groceries”."), chips: CHIPS_START };
+    return { text: tr("Great, taking you to checkout with {items}. Pick your address and payment there and you're done.", { items: items(count) }), run: "checkout" };
   }
   if (/\b(clear|empty|remove all|reset)\b.*\bcart\b/.test(t)) {
-    return { text: "Done, I've emptied your cart.", run: "clear-cart", chips: CHIPS_START };
+    return { text: tr("Done, I've emptied your cart."), run: "clear-cart", chips: CHIPS_START };
   }
   if (/\b(what('?s| is) in|show|view|see)\b.*\bcart\b|^cart$/.test(t)) {
     const picks = Object.entries(ctx.cart).map(([id, qty]) => ({ id: Number(id), qty }));
-    if (!picks.length) return { text: "Your cart is empty.", chips: CHIPS_START };
-    return { text: `Here's your cart: ${picks.length} item${picks.length > 1 ? "s" : ""}, ₹${price(picks)}.`, picks, actions: ["checkout"], chips: ["Place my order", "Clear my cart"] };
+    if (!picks.length) return { text: tr("Your cart is empty."), chips: CHIPS_START };
+    return { text: tr("Here's your cart: {items}, ₹{total}.", { items: items(picks.length), total: price(picks) }), picks, actions: ["checkout"], chips: ["Place my order", "Clear my cart"] };
   }
 
   // Reorder / usuals
@@ -355,31 +406,31 @@ export function ask(input: string, ctx: Context): Reply {
       const freq = new Map<number, number>();
       for (const o of ctx.pastOrders) for (const l of o) freq.set(l.productId, (freq.get(l.productId) ?? 0) + 1);
       const picks = [...freq.entries()].filter(([, n]) => n >= 2).map(([id]) => ({ id, qty: 1 }));
-      if (picks.length) return { text: `These are the things you buy most often (₹${price(picks)}).`, picks, actions: ["add-all", "checkout"] };
+      if (picks.length) return { text: tr("These are the things you buy most often (₹{total}).", { total: price(picks) }), picks, actions: ["add-all", "checkout"] };
     }
-    if (!last?.length) return { text: "I couldn't find a past order yet. Once you order, I can repeat it in one tap.", chips: CHIPS_START };
+    if (!last?.length) return { text: tr("I couldn't find a past order yet. Once you order, I can repeat it in one tap."), chips: CHIPS_START };
     const picks = last.map((l) => ({ id: l.productId, qty: l.qty }));
-    return { text: `Here's your last order again, ₹${price(picks)} at today's prices.`, picks, actions: ["add-all", "checkout"], chips: ["Show my usuals", "Place my order"] };
+    return { text: tr("Here's your last order again, ₹{total} at today's prices.", { total: price(picks) }), picks, actions: ["add-all", "checkout"], chips: ["Show my usuals", "Place my order"] };
   }
 
   // Deals
   if (/\b(deal|deals|offer|offers|discount|cheap|sale)\b/.test(t)) {
     const deals = getDeals(20).sort((a, b) => discountOf(b) - discountOf(a)).slice(0, 8);
     return {
-      text: "Today's best deals, up to " + discountOf(deals[0]) + "% off:",
-      picks: deals.map((p) => ({ id: p.id, qty: 1, note: `${discountOf(p)}% off` })),
+      text: tr("Today's best deals, up to {n}% off:", { n: discountOf(deals[0]) }),
+      picks: deals.map((p) => ({ id: p.id, qty: 1, note: `${discountOf(p)}% ${tr("off")}` })),
       actions: ["add-all"],
       chips: ["Use coupon codes", "Weekly groceries under ₹800"],
     };
   }
   if (/\b(coupon|code|promo)\b/.test(t)) {
-    return { text: "Coupon codes you can use at checkout: WELCOME100 (₹100 off on ₹499+), VUYYURU50 (₹50 off on ₹249+), FRESH10 (10% off up to ₹75) and FREEDEL (free delivery).", chips: CHIPS_START };
+    return { text: tr("Coupon codes you can use at checkout: WELCOME100 (₹100 off on ₹499+), VUYYURU50 (₹50 off on ₹249+), FRESH10 (10% off up to ₹75) and FREEDEL (free delivery)."), chips: CHIPS_START };
   }
 
   // Help / greeting
-  if (/^(hi|hello|hey|namaste|namaskaram|help|what can you do)\b/.test(t)) return welcome();
+  if (/^(hi|hello|hey|namaste|namaskaram|help|what can you do)\b/.test(t)) return welcome(lang);
   if (/\b(dinner|lunch|cook|idea|ideas|what should i)\b/.test(t) && !findRecipe(t)) {
-    return { text: "Here are a few ideas. Tap one and I'll add everything you need:", chips: ["Chicken biryani for 4", "Sambar and rice", "Paneer butter masala", "Egg curry", "Veg biryani for 3"] };
+    return { text: tr("Here are a few ideas. Tap one and I'll add everything you need:"), chips: ["Chicken biryani for 4", "Sambar and rice", "Paneer butter masala", "Egg curry", "Veg biryani for 3"] };
   }
 
   const people = parsePeople(t) ?? 4;
@@ -392,14 +443,22 @@ export function ask(input: string, ctx: Context): Reply {
     let picks = recipePicks(recipe, people);
     let dropped: string[] = [];
     if (budget) ({ picks, dropped } = fitBudget(picks, budget));
-    const serving = /weekly|monthly|kit|essentials|snacks/i.test(recipe.name) ? "" : ` for ${people}`;
-    let text = `${recipe.name}${serving}: here's everything you need, ₹${price(picks)}.`;
-    if (budget) text += price(picks) <= budget ? ` That fits your ₹${budget} budget.` : ` That's the closest I can get to ₹${budget}.`;
-    if (recipe.tip) text += ` Tip: ${recipe.tip}`;
+    const name = tr(recipe.name);
+    const serving = /weekly|monthly|kit|essentials|snacks/i.test(recipe.name)
+      ? name
+      : tr("{name} for {n}", { name, n: people });
+    let text = tr("{what}: here's everything you need, ₹{total}.", { what: serving, total: price(picks) });
+    if (budget)
+      text +=
+        " " +
+        (price(picks) <= budget
+          ? tr("That fits your ₹{budget} budget.", { budget })
+          : tr("That's the closest I can get to ₹{budget}.", { budget }));
+    if (recipe.tip) text += ` ${tr("Tip:")} ${tr(recipe.tip)}`;
     return {
       text,
       picks,
-      skipped: dropped.length ? dropped.map((d) => `${d} (left out to fit budget)`) : undefined,
+      skipped: dropped.length ? dropped.map((d) => tr("{name} (left out to fit budget)", { name: tr(d) })) : undefined,
       actions: ["add-all", "checkout"],
       chips: ["Place my order", "Make it for 6", "Under ₹500"],
     };
@@ -423,16 +482,22 @@ export function ask(input: string, ctx: Context): Reply {
     let dropped: string[] = [];
     if (budget) ({ picks: merged, dropped } = fitBudget(merged, budget));
     return {
-      text: `Got it, I found ${merged.length} item${merged.length > 1 ? "s" : ""} for ₹${price(merged)}. Adjust the quantities if you like, then add them to your cart.`,
+      text: tr("Got it, I found {items} for ₹{total}. Adjust the quantities if you like, then add them to your cart.", {
+        items: items(merged.length),
+        total: price(merged),
+      }),
       picks: merged,
-      skipped: [...misses.map((m) => `“${m}” (not found)`), ...dropped.map((d) => `${d} (left out to fit budget)`)],
+      skipped: [
+        ...misses.map((m) => tr("“{name}” (not found)", { name: m })),
+        ...dropped.map((d) => tr("{name} (left out to fit budget)", { name: tr(d) })),
+      ],
       actions: ["add-all", "checkout"],
       chips: ["Place my order", "Today's best deals"],
     };
   }
 
   return {
-    text: "Sorry, I didn't catch that. Try a dish (“chicken biryani for 4”), a list (“2 milk, bread, eggs”) or a plan (“weekly groceries under ₹800”).",
+    text: tr("Sorry, I didn't catch that. Try a dish (“chicken biryani for 4”), a list (“2 milk, bread, eggs”) or a plan (“weekly groceries under ₹800”)."),
     chips: CHIPS_START,
   };
 }

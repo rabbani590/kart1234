@@ -4,6 +4,7 @@ import { PageTitle } from "@/components/content/PageTitle";
 import { getBankOffers, getCoupons } from "@/lib/api-extras";
 import { rupee } from "@/lib/format";
 import { shortDate } from "@/lib/format-date";
+import { T } from "@/components/i18n/T";
 
 export const metadata: Metadata = { title: "Offers & coupons" };
 
@@ -18,17 +19,26 @@ export default async function OffersPage() {
           <article key={c.code} className="relative flex gap-4 overflow-hidden rounded-2xl border border-kart-line bg-white p-4 hover:shadow-kart">
             <div className="grid w-20 shrink-0 place-items-center rounded-xl bg-kart-green text-center text-white">
               <span className="text-lg leading-tight font-extrabold">
-                {c.kind === "percent" ? `${c.value}%` : c.kind === "flat" ? rupee(c.value) : "FREE"}
-                <span className="block text-[11px] font-bold tracking-wide text-kart-lime">{c.kind === "delivery" ? "DELIVERY" : "OFF"}</span>
+                {c.kind === "percent" ? `${c.value}%` : c.kind === "flat" ? rupee(c.value) : <T>FREE</T>}
+                <span className="block text-[11px] font-bold tracking-wide text-kart-lime"><T>{c.kind === "delivery" ? "DELIVERY" : "OFF"}</T></span>
               </span>
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="font-bold">{c.title}</h2>
-              <p className="mt-0.5 text-sm text-kart-muted">{c.description}</p>
+              <h2 className="font-bold">
+                <T>{c.title}</T>
+              </h2>
+              <p className="mt-0.5 text-sm text-kart-muted">
+                <T>{c.description}</T>
+              </p>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <CopyCode code={c.code} />
                 <span className="text-xs text-kart-muted">
-                  {c.minOrder ? `Min ${rupee(c.minOrder)} · ` : ""}Till {shortDate(c.expires)}
+                  {c.minOrder ? (
+                    <>
+                      <T vars={{ amount: rupee(c.minOrder) }}>{"Min {amount}"}</T> ·{" "}
+                    </>
+                  ) : null}
+                  <T vars={{ date: shortDate(c.expires) }}>{"Till {date}"}</T>
                 </span>
               </div>
             </div>
@@ -36,17 +46,25 @@ export default async function OffersPage() {
         ))}
       </div>
 
-      <h2 className="mt-9 mb-3 text-xl font-extrabold">Bank & payment offers</h2>
+      <h2 className="mt-9 mb-3 text-xl font-extrabold">
+        <T>Bank & payment offers</T>
+      </h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {bank.map((b) => (
           <div key={b.id} className="rounded-2xl bg-kart-offwhite p-4">
             <div className="text-3xl" aria-hidden>{b.icon}</div>
-            <h3 className="mt-2 font-bold">{b.title}</h3>
-            <p className="mt-1 text-sm text-kart-muted">{b.detail}</p>
+            <h3 className="mt-2 font-bold">
+              <T>{b.title}</T>
+            </h3>
+            <p className="mt-1 text-sm text-kart-muted">
+              <T>{b.detail}</T>
+            </p>
           </div>
         ))}
       </div>
-      <p className="mt-4 text-xs text-kart-muted">Offers are subject to change. Kart may cancel discounts on orders that look like misuse.</p>
+      <p className="mt-4 text-xs text-kart-muted">
+        <T>Offers are subject to change. Kart may cancel discounts on orders that look like misuse.</T>
+      </p>
     </div>
   );
 }
