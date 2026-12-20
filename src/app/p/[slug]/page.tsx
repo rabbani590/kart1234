@@ -1,0 +1,99 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PriceBlock } from "@/components/catalog/PriceBlock";
+import { ProductRow } from "@/components/catalog/ProductRow";
+import { AddToCart } from "@/components/ui/AddToCart";
+import { discountOf, getCategory, getProduct, getProducts, getSimilar } from "@/lib/api";
+
+export async function generateStaticParams() {
+  const all = await getProducts();
+  return all.map((p) => ({ slug: p.slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const p = await getProduct(slug);
+  return p ? { title: `${p.name} (${p.unit})`, description: p.description } : { title: "Product" };
+}
+
+export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
+  const { slug } = await params;
+  const p = await getProduct(slug);
+  if (!p) notFound();
+  const [cat, similar] = await Promise.all([getCategory(p.category), getSimilar(p)]);
+  const off = discountOf(p);
+
+  return (
+    <>
+      <nav aria-label="Breadcrumb" className="mt-4 text-sm text-kart-muted">
+        <Link href="/" className="hover:text-kart-green">
+          Home
+        </Link>
+        {" / "}
+        {cat && (
+          <Link href={`/c/${cat.slug}`} className="hover:text-kart-green">
+            {cat.name}
+          </Link>
+        )}
+        {" / "}
+        <span className="text-kart-ink">{p.name}</span>
+      </nav>
+
+      <div className="mt-4 grid gap-8 md:grid-cols-2">
+        <div className="relative grid aspect-square place-items-center rounded-3xl border border-kart-line bg-kart-offwhite text-[160px]">
+          {off > 0 && (
+            <span className="absolute top-4 left-4 rounded-lg bg-kart-green px-2.5 py-1 text-sm font-extrabold text-white">
+              {off}% OFF
+            </span>
+          )}
+          <span aria-hidden>{p.icon}</span>
+        </div>
+
+        <div>
+          <span className="rounded-md bg-kart-mint px-2 py-1 text-xs font-bold text-kart-green-dark">⏱ 10 MINS</span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">{p.name}</h1>
+          <p className="mt-1 text-kart-muted">
+            {p.brand} · {p.unit}
+          </p>
+
+          <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-kart-line p-4">
+            <div>
+              <PriceBlock price={p.price} mrp={p.mrp} large />
+              <p className="mt-1 text-xs text-kart-muted">Inclusive of all taxes</p>
+            </div>
+            <AddToCart id={p.id} size="lg" />
+          </div>
+
+          <ul className="mt-6 grid grid-cols-3 gap-3 text-center text-xs font-semibold">
+            {[
+              ["⚡", "Superfast delivery"],
+              ["🏷️", "Best prices"],
+              ["↩️", "Easy returns"],
+            ].map(([i, t]) => (
+              <li key={t} className="rounded-xl bg-kart-offwhite p-3">
+                <span className="block text-2xl">{i}</span>
+                {t}
+              </li>
+            ))}
+          </ul>
+
+          <section className="mt-6">
+            <h2 className="mb-2 font-bold">Product details</h2>
+            <p className="text-kart-muted">{p.description}</p>
+            <dl className="mt-3 grid grid-cols-[120px_1fr] gap-y-1.5 text-sm">
+              <dt className="text-kart-muted">Brand</dt>
+              <dd>{p.brand}</dd>
+              <dt className="text-kart-muted">Unit</dt>
+              <dd>{p.unit}</dd>
+              <dt className="text-kart-muted">Category</dt>
+              <dd>{p.subcategory}</dd>
+            </dl>
+          </section>
+        </div>
+      </div>
+
+      {similar.length > 0 && <ProductRow title="You might also like" products={similar} href={`/c/${p.category}`} />}
+    </>
+  );
+}

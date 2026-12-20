@@ -1,0 +1,33 @@
+import Link from "next/link";
+import { Logo } from "@/components/layout/Logo";
+
+const columns = [
+  { title: "Company", links: [["About", "/about"], ["Careers", "/careers"], ["Blog", "/blog"]] },
+  { title: "Help", links: [["FAQs", "/help"], ["Contact us", "/help"], ["My orders", "/account/orders"]] },
+  { title: "Legal", links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"]] },
+];
+
+export function Footer() {
+  return (
+    <footer className="mt-14 bg-kart-green-deep pt-10 pb-24 text-[#D9F2E3] md:pb-7">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-6 px-4 md:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div className="col-span-2 md:col-span-1">
+          <Logo inverted />
+          <p className="mt-2.5 max-w-xs text-sm">
+            Groceries and daily essentials delivered in minutes. Fresh, fast and fairly priced.
+          </p>
+        </div>
+        {columns.map((col) => (
+          <div key={col.title}>
+            <h3 className="mb-2.5 text-[15px] font-bold text-white">{col.title}</h3>
+            {col.links.map(([label, href]) => (
+              <Link key={label} href={href} className="mb-1.5 block text-sm text-[#BFE6CF] hover:text-white">
+                {label}
+              </Link>
+            ))}
+          </div>
+        ))}
+      </div>
+    </footer>
+  );
+}

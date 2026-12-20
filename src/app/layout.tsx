@@ -1,0 +1,34 @@
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { CartDrawer } from "@/components/cart/CartDrawer";
+import { MobileCartBar } from "@/components/cart/MobileCartBar";
+import { CartHydrator } from "@/components/cart/CartHydrator";
+import "./globals.css";
+
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+
+export const metadata: Metadata = {
+  title: { default: "Kart · Groceries delivered in 10 minutes", template: "%s · Kart" },
+  description: "Fresh fruits, vegetables, dairy and daily essentials delivered to your door in minutes.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0E9F4F",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col font-sans">
+        <Header />
+        <main className="mx-auto w-full max-w-[1240px] flex-1 px-4">{children}</main>
+        <Footer />
+        <MobileCartBar />
+        <CartDrawer />
+        <CartHydrator />
+      </body>
+    </html>
+  );
+}

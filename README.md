@@ -1,25 +1,49 @@
-# Kart: grocery delivery frontend
+# Kart: 10-minute grocery delivery (frontend)
 
-Green and white storefront for a 10-minute grocery delivery app (frontend only, plain HTML, CSS and JavaScript).
+Green and white customer storefront, built with Next.js 16, React 19, TypeScript and Tailwind CSS 4.
+Launch city: Vuyyuru, Andhra Pradesh.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build
+```
+
+## What's built (phase 1)
+
+| Screen | Route |
+|---|---|
+| Home (banners, categories, product rows) | `/` |
+| Category listing (sub-categories, sort) | `/c/[category]` |
+| Product detail | `/p/[slug]` |
+| Search (trending + results) | `/search?q=` |
+| Cart (drawer on desktop, page on mobile) | `/cart` |
+| 404 | any unknown URL |
+
+## Project layout
+
+```
+src/app/              routes
+src/components/       ui/, layout/, catalog/, cart/
+src/lib/api.ts        mock API layer: swap for the real backend later
+src/lib/data/         sample categories and products
+src/lib/store/cart.ts cart state (Zustand, saved in localStorage)
+src/app/globals.css   brand colour tokens (bg-kart-green, text-kart-ink, ...)
+prototype/            the first plain HTML version
+```
 
 ## Brand colours
 
-| Token | Hex | Use |
+| Token | Hex | Tailwind class |
 |---|---|---|
-| Kart Green | `#0E9F4F` | Primary: logo, buttons, ADD, links |
-| Green Dark | `#0A7A3C` | Hover and pressed states |
-| Green Deep | `#064E27` | Footer, strong text on mint |
-| Mint | `#E8F7EE` | Soft backgrounds, category tiles, chips |
-| Mint 2 | `#D2F0DE` | Borders and dividers on mint |
-| Lime | `#B8F28C` | Small highlights and badges |
-| White | `#FFFFFF` | Page background, cards |
-| Off-white | `#F6FAF7` | Section backgrounds |
-| Ink | `#14241B` | Main text |
-| Muted | `#5F7268` | Secondary text |
-| Line | `#E3EBE6` | Card borders |
-
-Rule of thumb: about 70% white, 20% mint/off-white, 10% green. Green is for actions, so the eye lands on "ADD" and "Checkout".
-All tokens live as CSS variables at the top of `styles.css`.
-
-## Run locally
-Open `index.html` in a browser. No build step.
+| Kart Green | `#0E9F4F` | `kart-green` |
+| Green Dark | `#0A7A3C` | `kart-green-dark` |
+| Green Deep | `#064E27` | `kart-green-deep` |
+| Mint | `#E8F7EE` | `kart-mint` |
+| Lime | `#B8F28C` | `kart-lime` |
+| Off-white | `#F6FAF7` | `kart-offwhite` |
+| Ink | `#14241B` | `kart-ink` |
+| Muted | `#5F7268` | `kart-muted` |
+| Line | `#E3EBE6` | `kart-line` |

@@ -1,0 +1,16 @@
+import { ProductCard } from "@/components/catalog/ProductCard";
+import type { Product } from "@/lib/types";
+
+export function ProductGrid({ products, cols = 6 }: { products: Product[]; cols?: 4 | 5 | 6 }) {
+  const lg = { 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" }[cols];
+  if (!products.length) {
+    return <p className="py-10 text-center text-kart-muted">No products found.</p>;
+  }
+  return (
+    <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 ${lg}`}>
+      {products.map((p) => (
+        <ProductCard key={p.id} p={p} />
+      ))}
+    </div>
+  );
+}
