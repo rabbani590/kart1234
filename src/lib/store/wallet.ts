@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { getWalletSeed } from "@/lib/api-extras";
+import { getWalletSeed } from "@/lib/api-extras-client";
 import type { WalletTxn } from "@/lib/types-extras";
 
 type WalletState = {
