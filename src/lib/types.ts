@@ -35,3 +35,26 @@ export type ServiceArea = {
 export type Serviceability =
   | { serviceable: true; area: ServiceArea; areas: ServiceArea[] } // areas: every match, e.g. several localities share a pincode
   | { serviceable: false; pincode?: string; lat?: number; lng?: number };
+
+// Account: saved addresses and payment methods (stored on the device for now).
+export type AddressLabel = "Home" | "Work" | "Other";
+
+export type Address = {
+  id: string;
+  label: AddressLabel;
+  name: string;
+  phone: string; // 10-digit Indian mobile
+  line1: string; // house / flat / floor
+  area: string; // street, area, locality
+  landmark?: string;
+  city: string;
+  state: string;
+  pincode: string; // 6 digits
+  isDefault: boolean;
+};
+
+export type CardBrand = "Visa" | "Mastercard" | "RuPay" | "Amex" | "Card";
+
+export type SavedPayment =
+  | { id: string; kind: "upi"; vpa: string; isDefault: boolean }
+  | { id: string; kind: "card"; brand: CardBrand; last4: string; expiry: string; nameOnCard: string; isDefault: boolean };
