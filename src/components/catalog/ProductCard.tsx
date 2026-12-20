@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AddToCart } from "@/components/ui/AddToCart";
+import { WishlistButton } from "@/components/account/WishlistButton";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { discountOf } from "@/lib/api";
 import type { Product } from "@/lib/types";
@@ -15,6 +16,7 @@ export function ProductCard({ p }: { p: Product }) {
           OFF
         </span>
       )}
+      <WishlistButton id={p.id} className="absolute top-4 right-4 z-10" />
       <Link href={`/p/${p.slug}`} className="flex flex-1 flex-col">
         <div className="mb-2.5 grid aspect-square place-items-center rounded-xl bg-kart-offwhite text-6xl">
           {p.icon}

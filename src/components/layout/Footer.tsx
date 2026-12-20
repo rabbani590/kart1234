@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Logo } from "@/components/layout/Logo";
 
 const columns = [
-  { title: "Company", links: [["About", "/about"], ["Careers", "/careers"], ["Blog", "/blog"]] },
-  { title: "Help", links: [["FAQs", "/help"], ["Contact us", "/help"], ["My orders", "/account/orders"]] },
+  { title: "Company", links: [["About", "/about"], ["Careers", "/careers"], ["Offers", "/offers"]] },
+  { title: "Help", links: [["FAQs", "/help"], ["Contact us", "/help#contact"], ["Kart Wallet", "/wallet"], ["My orders", "/account/orders"]] },
   { title: "Legal", links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"]] },
 ];
 

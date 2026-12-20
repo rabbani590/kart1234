@@ -1,0 +1,10 @@
+import type { AppNotification } from "@/lib/types-extras";
+
+export const notifications: AppNotification[] = [
+  { id: "n1", kind: "order", title: "Order delivered", body: "Your order #KRT10482 was delivered in 11 minutes. Enjoy!", at: "2026-12-20T09:12:00+05:30", href: "/account/orders" },
+  { id: "n2", kind: "offer", title: "Sankranti sale is live 🎉", body: "Use SANKRANTI100 for ₹100 off on orders above ₹799.", at: "2026-12-19T18:00:00+05:30", href: "/offers" },
+  { id: "n3", kind: "wallet", title: "₹25 cashback credited", body: "UPI cashback from order #KRT10471 was added to your Kart Wallet.", at: "2026-12-18T20:45:00+05:30", href: "/wallet" },
+  { id: "n4", kind: "order", title: "Order on the way", body: "Ravi has picked up your order #KRT10471 and is 3 minutes away.", at: "2026-12-18T20:21:00+05:30", href: "/account/orders" },
+  { id: "n5", kind: "offer", title: "Fresh mangoes are back", body: "Get 20% off fruits and vegetables with FRESH20.", at: "2026-12-16T08:30:00+05:30", href: "/offers" },
+  { id: "n6", kind: "system", title: "Welcome to Kart", body: "Groceries in 10 minutes across Vuyyuru. Your first order gets ₹50 off with WELCOME50.", at: "2026-12-14T10:00:00+05:30", href: "/offers" },
+];
