@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kart · Groceries delivered in minutes</title>
+  <meta name="claude:search" content="A green and white grocery delivery storefront called Kart. Browse categories, search products, add items to a cart and see a bill with delivery fees. Looks like a quick-commerce shopping app homepage." />
+  <meta name="theme-color" content="#0E9F4F" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="container">
+      <a href="#" class="logo"><span class="logo-mark">k</span>kart</a>
+      <div class="delivery">
+        <strong>Delivery in 10 minutes</strong>
+        <span id="location">Banjara Hills, Hyderabad</span>
+      </div>
+      <label class="search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder='Search "milk", "bread", "chips"…' autocomplete="off" />
+      </label>
+      <button class="login">Login</button>
+      <button class="cart-btn" id="openCart">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>
+        <span id="cartLabel">My Cart</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero banners -->
+    <section class="hero">
+      <div class="banner main">
+        <span class="pill">⚡ 10-minute delivery</span>
+        <h1>Fresh groceries,<br />at your door in minutes</h1>
+        <p>Fruits, vegetables, dairy and daily essentials, picked fresh from a store near you.</p>
+        <button class="cta" data-jump="fruits">Shop now</button>
+        <div class="art">🥬🍅</div>
+      </div>
+      <div class="banner mint">
+        <h2>Farm-fresh fruits</h2>
+        <p>Up to 30% off this week</p>
+        <button class="cta" data-jump="fruits">Order now</button>
+        <div class="art sm">🍎</div>
+      </div>
+      <div class="banner deep">
+        <h2>Dairy & breakfast</h2>
+        <p>Milk, eggs, bread and more</p>
+        <button class="cta" data-jump="dairy">Order now</button>
+        <div class="art sm">🥛</div>
+      </div>
+    </section>
+
+    <!-- Categories -->
+    <section class="section">
+      <div class="section-head"><h3>Shop by category</h3></div>
+      <div class="cats" id="cats"></div>
+    </section>
+
+    <!-- Products -->
+    <section class="section" id="productSection">
+      <div class="section-head">
+        <h3 id="productTitle">All products</h3>
+        <a href="#" id="seeAll">See all</a>
+      </div>
+      <div class="products" id="products"></div>
+    </section>
+
+    <!-- Promise strip -->
+    <section class="promise">
+      <div><span class="ic">⚡</span><span><h4>Superfast delivery</h4><p>Get your order at your doorstep in about 10 minutes.</p></span></div>
+      <div><span class="ic">🏷️</span><span><h4>Best prices & offers</h4><p>Lower prices than your local store, plus daily deals.</p></span></div>
+      <div><span class="ic">🥗</span><span><h4>Wide assortment</h4><p>Thousands of products across groceries and essentials.</p></span></div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div>
+        <a href="#" class="logo"><span class="logo-mark">k</span>kart</a>
+        <p>Groceries and daily essentials delivered in minutes. Fresh, fast and fairly priced.</p>
+      </div>
+      <div><h5>Company</h5><a href="#">About</a><a href="#">Careers</a><a href="#">Blog</a></div>
+      <div><h5>Help</h5><a href="#">FAQs</a><a href="#">Contact us</a><a href="#">Track order</a></div>
+      <div><h5>Legal</h5><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Refunds</a></div>
+    </div>
+  </footer>
+
+  <!-- Mobile cart bar -->
+  <div class="mobile-bar" id="mobileBar">
+    <button class="checkout" id="mobileCartBtn"><span id="mobileCartText">Cart is empty</span><span>View cart ›</span></button>
+  </div>
+
+  <!-- Cart drawer -->
+  <div class="overlay" id="overlay"></div>
+  <aside class="drawer" id="drawer" aria-label="Cart">
+    <div class="drawer-head">
+      <h3>My Cart</h3>
+      <button id="closeCart" aria-label="Close cart">×</button>
+    </div>
+    <div class="drawer-body" id="cartBody"></div>
+    <div class="drawer-foot">
+      <button class="checkout" id="checkout" disabled><span id="checkoutTotal">₹0</span><span>Proceed to checkout ›</span></button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
