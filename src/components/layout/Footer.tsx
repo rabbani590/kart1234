@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/layout/Logo";
+import { T } from "@/components/i18n/T";
 
 const columns = [
   { title: "Company", links: [["About", "/about"], ["Help & FAQs", "/help"], ["Offers", "/offers"]] },
@@ -14,15 +15,15 @@ export function Footer() {
         <div className="col-span-2 md:col-span-1">
           <Logo inverted />
           <p className="mt-2.5 max-w-xs text-sm">
-            Groceries and daily essentials delivered in minutes. Fresh, fast and fairly priced.
+            <T>Groceries and daily essentials delivered in minutes. Fresh, fast and fairly priced.</T>
           </p>
         </div>
         {columns.map((col) => (
           <div key={col.title}>
-            <h3 className="mb-2.5 text-[15px] font-bold text-white">{col.title}</h3>
+            <h3 className="mb-2.5 text-[15px] font-bold text-white"><T>{col.title}</T></h3>
             {col.links.map(([label, href]) => (
               <Link key={label} href={href} className="mb-1.5 block text-sm text-[#BFE6CF] hover:text-white">
-                {label}
+                <T>{label}</T>
               </Link>
             ))}
           </div>

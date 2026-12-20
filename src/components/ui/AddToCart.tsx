@@ -1,10 +1,12 @@
 "use client";
 
 import { useCart } from "@/lib/store/cart";
+import { useT } from "@/lib/i18n";
 
 // ADD button that turns into a − qty + stepper. Used on cards, product page and cart lines.
 export function AddToCart({ id, size = "md" }: { id: number; size?: "md" | "lg" }) {
   const qty = useCart((s) => s.items[id] ?? 0);
+  const t = useT();
   const add = useCart((s) => s.add);
   const remove = useCart((s) => s.remove);
   const big = size === "lg";
@@ -18,7 +20,7 @@ export function AddToCart({ id, size = "md" }: { id: number; size?: "md" | "lg" 
           big ? "h-12 px-10 text-base" : "h-9 px-5 text-sm"
         }`}
       >
-        ADD
+        {t("ADD")}
       </button>
     );
   }
@@ -31,7 +33,7 @@ export function AddToCart({ id, size = "md" }: { id: number; size?: "md" | "lg" 
     >
       <button
         type="button"
-        aria-label="Remove one"
+        aria-label={t("Remove one")}
         onClick={() => remove(id)}
         className={`h-full hover:bg-kart-green-dark ${big ? "w-12" : "w-8"}`}
       >
@@ -42,7 +44,7 @@ export function AddToCart({ id, size = "md" }: { id: number; size?: "md" | "lg" 
       </span>
       <button
         type="button"
-        aria-label="Add one"
+        aria-label={t("Add one")}
         onClick={() => add(id)}
         className={`h-full hover:bg-kart-green-dark ${big ? "w-12" : "w-8"}`}
       >

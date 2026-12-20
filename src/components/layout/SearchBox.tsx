@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { AddToCart } from "@/components/ui/AddToCart";
 import { searchProducts } from "@/lib/api";
 import { rupee } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 
 const HINTS = ["milk", "bread", "atta", "eggs", "chips", "paneer", "banana", "detergent"];
 const TRENDING = ["milk", "eggs", "onion", "atta", "chicken", "chocolate"];
@@ -29,6 +30,7 @@ function saveRecent(q: string) {
 // Header search with live suggestions, recent searches and a rotating hint.
 export function SearchBox() {
   const router = useRouter();
+  const t = useT();
   const pathname = usePathname();
   const onSearchPage = pathname === "/search";
   const [q, setQ] = useState("");
@@ -39,8 +41,8 @@ export function SearchBox() {
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setHint((h) => (h + 1) % HINTS.length), 2500);
-    return () => clearInterval(t);
+    const id = setInterval(() => setHint((h) => (h + 1) % HINTS.length), 2500);
+    return () => clearInterval(id);
   }, []);
 
   useEffect(() => {
@@ -105,7 +107,7 @@ export function SearchBox() {
         }}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
         role="combobox"
-        aria-label="Search products"
+        aria-label={t("Search products")}
         aria-expanded={showDrop}
         aria-controls="search-suggestions"
         autoComplete="off"
@@ -113,9 +115,9 @@ export function SearchBox() {
       />
       {!q && (
         <span className="pointer-events-none absolute top-1/2 left-12 -translate-y-1/2 text-base text-kart-muted" aria-hidden>
-          Search for{" "}
+          {t("Search for")}{" "}
           <span key={hint} className="inline-block animate-[kart-hint_0.4s_ease-out] font-medium">
-            &ldquo;{HINTS[hint]}&rdquo;
+            &ldquo;{t(HINTS[hint])}&rdquo;
           </span>
         </span>
       )}
@@ -130,7 +132,7 @@ export function SearchBox() {
               {recent.length > 0 && (
                 <div className="mb-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <p className="text-sm font-bold">Recent searches</p>
+                    <p className="text-sm font-bold">{t("Recent searches")}</p>
                     <button
                       type="button"
                       onClick={() => {
@@ -141,14 +143,14 @@ export function SearchBox() {
                       }}
                       className="text-xs font-semibold text-kart-green"
                     >
-                      Clear
+                      {t("Clear")}
                     </button>
                   </div>
                   <Chips words={recent} icon="🕘" onPick={submit} />
                 </div>
               )}
-              <p className="mb-2 text-sm font-bold">Trending in Vuyyuru</p>
-              <Chips words={TRENDING} icon="📈" onPick={submit} />
+              <p className="mb-2 text-sm font-bold">{t("Trending in Vuyyuru")}</p>
+              <Chips words={TRENDING} icon="📈" onPick={submit} label={t} />
             </>
           ) : results.length ? (
             <>
@@ -158,7 +160,7 @@ export function SearchBox() {
                     <Link href={`/p/${p.slug}`} onClick={() => saveRecent(q)} className="flex min-w-0 flex-1 items-center gap-3">
                       <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-kart-offwhite text-2xl">{p.icon}</span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">{p.name}</span>
+                        <span className="block truncate text-sm font-semibold">{t(p.name)}</span>
                         <span className="text-xs text-kart-muted">
                           {p.unit} · <b className="text-kart-ink">{rupee(p.price)}</b>
                         </span>
@@ -169,11 +171,11 @@ export function SearchBox() {
                 ))}
               </ul>
               <button type="submit" className="mt-2 w-full rounded-xl bg-kart-mint py-2.5 text-sm font-bold text-kart-green-dark">
-                See all results for &ldquo;{q.trim()}&rdquo;
+                {t("See all results for “{q}”", { q: q.trim() })}
               </button>
             </>
           ) : (
-            <p className="py-4 text-center text-sm text-kart-muted">No matches for &ldquo;{q.trim()}&rdquo;. Try &ldquo;milk&rdquo; or &ldquo;rice&rdquo;.</p>
+            <p className="py-4 text-center text-sm text-kart-muted">{t("No matches for “{q}”. Try “milk” or “rice”.", { q: q.trim() })}</p>
           )}
         </div>
       )}
@@ -181,7 +183,7 @@ export function SearchBox() {
   );
 }
 
-function Chips({ words, icon, onPick }: { words: string[]; icon: string; onPick: (w: string) => void }) {
+function Chips({ words, icon, onPick, label = (w) => w }: { words: string[]; icon: string; onPick: (w: string) => void; label?: (w: string) => string }) {
   return (
     <div className="flex flex-wrap gap-2">
       {words.map((w) => (
@@ -191,7 +193,7 @@ function Chips({ words, icon, onPick }: { words: string[]; icon: string; onPick:
           onClick={() => onPick(w)}
           className="rounded-full border border-kart-line px-3 py-1.5 text-sm font-semibold hover:border-kart-green hover:text-kart-green"
         >
-          {icon} {w}
+          {icon} {label(w)}
         </button>
       ))}
     </div>

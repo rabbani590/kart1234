@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore } from "react";
 import { ProductGrid } from "@/components/catalog/ProductGrid";
 import { sortProducts } from "@/lib/api";
 import type { Category, Product, SortKey } from "@/lib/types";
+import { useT } from "@/lib/i18n";
 
 const SORTS: { key: SortKey; label: string }[] = [
   { key: "relevance", label: "Relevance" },
@@ -24,6 +25,7 @@ export function CategoryView({
   allCategories: Category[];
 }) {
   const [picked, setSub] = useState<string | null>(null);
+  const t = useT();
   // /categories links here with ?sub=… ; used until the shopper picks another.
   const urlSub = useSyncExternalStore(
     () => () => {},
@@ -52,7 +54,7 @@ export function CategoryView({
                 : "border-kart-line bg-white hover:border-kart-green"
             }`}
           >
-            {c.icon} {c.name}
+            {c.icon} {t(c.name)}
           </Link>
         ))}
       </nav>
@@ -76,7 +78,7 @@ export function CategoryView({
                   <span className={`grid size-11 place-items-center rounded-xl text-2xl md:size-8 md:text-lg ${sub === s ? "bg-white" : "bg-kart-offwhite"}`}>
                     {subIcon(s)}
                   </span>
-                  {s}
+                  {t(s)}
                 </button>
               </li>
             ))}
@@ -86,11 +88,11 @@ export function CategoryView({
         <div className="min-w-0 flex-1">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-lg font-bold tracking-tight sm:text-2xl">
-              {sub === "All" ? category.name : sub}
-              <span className="ml-2 text-sm font-medium text-kart-muted">{shown.length} items</span>
+              {sub === "All" ? t(category.name) : t(sub)}
+              <span className="ml-2 text-sm font-medium text-kart-muted">{t("{n} items", { n: shown.length })}</span>
             </h1>
             <label className="flex items-center gap-2 text-sm">
-              <span className="text-kart-muted">Sort by</span>
+              <span className="text-kart-muted">{t("Sort by")}</span>
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as SortKey)}
@@ -98,7 +100,7 @@ export function CategoryView({
               >
                 {SORTS.map((s) => (
                   <option key={s.key} value={s.key}>
-                    {s.label}
+                    {t(s.label)}
                   </option>
                 ))}
               </select>

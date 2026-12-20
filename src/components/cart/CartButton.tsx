@@ -2,9 +2,11 @@
 
 import { computeTotals, useCart } from "@/lib/store/cart";
 import { rupee } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 
 export function CartButton() {
   const items = useCart((s) => s.items);
+  const tr = useT();
   const setOpen = useCart((s) => s.setOpen);
   const t = computeTotals(items);
   return (
@@ -20,12 +22,12 @@ export function CartButton() {
       </svg>
       {t.count ? (
         <span className="text-left text-xs leading-tight font-semibold">
-          {t.count} item{t.count > 1 ? "s" : ""}
+          {tr(t.count > 1 ? "{n} items" : "{n} item", { n: t.count })}
           <br />
           {rupee(t.subtotal)}
         </span>
       ) : (
-        "My Cart"
+        tr("My Cart")
       )}
     </button>
   );

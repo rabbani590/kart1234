@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Category } from "@/lib/types";
+import { T } from "@/components/i18n/T";
 
 export function CategoryTiles({ categories }: { categories: Category[] }) {
   return (
@@ -13,7 +14,7 @@ export function CategoryTiles({ categories }: { categories: Category[] }) {
           <span className="grid aspect-square w-full place-items-center rounded-2xl bg-kart-mint text-4xl transition-transform group-hover:-translate-y-0.5">
             {c.icon}
           </span>
-          {c.name}
+          <T>{c.name}</T>
         </Link>
       ))}
     </div>

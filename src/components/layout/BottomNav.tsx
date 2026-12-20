@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useT } from "@/lib/i18n";
 
 // Phone tab bar. Hidden on desktop and during checkout / order tracking.
 const TABS = [
@@ -16,6 +17,7 @@ export const hideBottomNav = (path: string) => path === "/cart" || path === "/ch
 
 export function BottomNav() {
   const path = usePathname();
+  const tr = useT();
   if (hideBottomNav(path)) return null;
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
@@ -35,7 +37,7 @@ export function BottomNav() {
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d={t.icon} />
           </svg>
-          {t.label}
+          {tr(t.label)}
           {active(t.href) && <span className="mt-0.5 h-1 w-6 rounded-full bg-kart-green" />}
         </Link>
       ))}

@@ -6,6 +6,7 @@ import { OfferCarousel } from "@/components/home/OfferCarousel";
 import { AskKartAI } from "@/components/home/AskKartAI";
 import { OrderAgain } from "@/components/home/OrderAgain";
 import { brandSlug, getBestsellers, getBrands, getCategories, getDeals, getProducts } from "@/lib/api";
+import { T } from "@/components/i18n/T";
 
 export default async function HomePage() {
   const [categories, bestsellers, fruits, dairy, snacks] = await Promise.all([
@@ -25,7 +26,7 @@ export default async function HomePage() {
       <AskKartAI />
 
       <section className="mt-7">
-        <h2 className="mb-3.5 text-xl font-bold tracking-tight">Shop by category</h2>
+        <h2 className="mb-3.5 text-xl font-bold tracking-tight"><T>Shop by category</T></h2>
         <CategoryTiles categories={categories} />
       </section>
 
@@ -36,7 +37,7 @@ export default async function HomePage() {
         products={deals}
         extra={
           <span className="flex items-center gap-2 text-sm text-kart-muted">
-            Ends in <Countdown />
+            <T>Ends in</T> <Countdown />
           </span>
         }
       />
@@ -44,7 +45,7 @@ export default async function HomePage() {
       <ProductRow title="Bestsellers" products={bestsellers} />
 
       <section className="mt-9">
-        <h2 className="mb-3.5 text-xl font-bold tracking-tight">Shop by brand</h2>
+        <h2 className="mb-3.5 text-xl font-bold tracking-tight"><T>Shop by brand</T></h2>
         <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
           {brands.map((b) => (
             <Link
@@ -55,7 +56,7 @@ export default async function HomePage() {
               <span className="grid size-20 place-items-center rounded-full border border-kart-line bg-white text-3xl shadow-kart">
                 {b.icon}
               </span>
-              {b.brand}
+              <T>{b.brand}</T>
             </Link>
           ))}
         </div>
@@ -76,8 +77,12 @@ export default async function HomePage() {
               {icon}
             </span>
             <span>
-              <h3 className="font-bold">{title}</h3>
-              <p className="text-sm text-kart-muted">{text}</p>
+              <h3 className="font-bold">
+                <T>{title}</T>
+              </h3>
+              <p className="text-sm text-kart-muted">
+                <T>{text}</T>
+              </p>
             </span>
           </div>
         ))}

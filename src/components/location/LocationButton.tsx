@@ -1,9 +1,11 @@
 "use client";
 
 import { useLocation } from "@/lib/store/location";
+import { useT } from "@/lib/i18n";
 
 export function LocationButton() {
   const area = useLocation((s) => s.area);
+  const t = useT();
   const setOpen = useLocation((s) => s.setOpen);
   return (
     <button
@@ -12,9 +14,9 @@ export function LocationButton() {
       aria-haspopup="dialog"
       className="min-w-0 flex-1 text-left md:w-52 md:flex-none md:border-l md:border-kart-line md:pl-5"
     >
-      <strong className="block text-base">Delivery in {area.etaMinutes} minutes</strong>
+      <strong className="block truncate text-base">{t("Delivery in {n} minutes", { n: area.etaMinutes })}</strong>
       <span className="block truncate text-[13px] text-kart-muted">
-        {area.name === area.city ? area.name : `${area.name}, ${area.city}`} {area.pincode} <span className="text-kart-green">▾</span>
+        {area.name === area.city ? t(area.name) : `${t(area.name)}, ${t(area.city)}`} {area.pincode} <span className="text-kart-green">▾</span>
       </span>
     </button>
   );

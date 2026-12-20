@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import type { Product } from "@/lib/types";
+import { T } from "@/components/i18n/T";
 
 // Horizontal scrolling row of product cards with a heading.
 export function ProductRow({
@@ -18,12 +19,12 @@ export function ProductRow({
     <section className="mt-9">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex flex-wrap items-center gap-3 text-xl font-bold tracking-tight">
-          {title}
+          <T>{title}</T>
           {extra}
         </h2>
         {href && (
           <Link href={href} className="text-[15px] font-semibold text-kart-green">
-            See all
+            <T>See all</T>
           </Link>
         )}
       </div>

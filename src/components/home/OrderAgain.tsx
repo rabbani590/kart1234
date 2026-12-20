@@ -5,6 +5,7 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { productById } from "@/lib/api";
 import { useOrders, useOrdersHydrated } from "@/lib/store/orders";
 import type { Product } from "@/lib/types";
+import { useT } from "@/lib/i18n";
 
 // Products from past orders, most recent first, each shown once.
 function usePastProducts(): Product[] {
@@ -28,15 +29,16 @@ function usePastProducts(): Product[] {
 
 export function OrderAgain({ variant }: { variant: "row" | "grid" }) {
   const list = usePastProducts();
+  const t = useT();
 
   if (variant === "row") {
     if (!list.length) return null;
     return (
       <section className="mt-9 rounded-3xl bg-kart-mint p-4 sm:p-5">
         <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-xl font-bold tracking-tight text-kart-green-deep">Order again</h2>
+          <h2 className="text-xl font-bold tracking-tight text-kart-green-deep">{t("Order again")}</h2>
           <Link href="/order-again" className="text-[15px] font-semibold text-kart-green">
-            See all
+            {t("See all")}
           </Link>
         </div>
         <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:-mx-5 sm:px-5">
@@ -54,10 +56,10 @@ export function OrderAgain({ variant }: { variant: "row" | "grid" }) {
     return (
       <div className="py-12 text-center">
         <div className="text-6xl">🛍️</div>
-        <p className="mt-3 font-bold">No past orders yet</p>
-        <p className="text-kart-muted">Things you order will show up here for quick reordering.</p>
+        <p className="mt-3 font-bold">{t("No past orders yet")}</p>
+        <p className="text-kart-muted">{t("Things you order will show up here for quick reordering.")}</p>
         <Link href="/" className="mt-5 inline-block rounded-xl bg-kart-green px-5 py-3 font-bold text-white">
-          Start shopping
+          {t("Start shopping")}
         </Link>
       </div>
     );

@@ -6,25 +6,28 @@ import { getMissedItems, productById } from "@/lib/api";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { computeTotals, FREE_DELIVERY_ABOVE, useCart } from "@/lib/store/cart";
 import { rupee } from "@/lib/format";
+import { useT, useUnit } from "@/lib/i18n";
 
 // Cart body shared by the desktop drawer and the mobile /cart page.
 export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
   const items = useCart((s) => s.items);
+  const tr = useT();
+  const unit = useUnit();
   const t = computeTotals(items);
 
   if (!t.count) {
     return (
       <div className="px-5 py-12 text-center text-kart-muted">
         <div className="text-6xl">🛒</div>
-        <b className="mt-2 mb-1 block text-lg text-kart-ink">Your cart is empty</b>
-        Add fresh groceries to get started.
+        <b className="mt-2 mb-1 block text-lg text-kart-ink">{tr("Your cart is empty")}</b>
+        {tr("Add fresh groceries to get started.")}
         <div>
           <Link
             href="/"
             onClick={onNavigate}
             className="mt-5 inline-block rounded-xl bg-kart-green px-5 py-3 font-bold text-white hover:bg-kart-green-dark"
           >
-            Start shopping
+            {tr("Start shopping")}
           </Link>
         </div>
       </div>
@@ -38,9 +41,9 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
       <div className="flex items-center gap-3 rounded-2xl bg-white p-3.5">
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-kart-mint text-2xl">⏱</span>
         <div>
-          <b className="block">Delivery in 10 minutes</b>
+          <b className="block">{tr("Delivery in {n} minutes", { n: 10 })}</b>
           <span className="text-[13px] text-kart-muted">
-            Shipment of {t.count} item{t.count > 1 ? "s" : ""}
+            {tr(t.count > 1 ? "Shipment of {n} items" : "Shipment of {n} item", { n: t.count })}
           </span>
         </div>
       </div>
@@ -48,10 +51,10 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
       <div className="rounded-2xl bg-white p-3.5">
         {t.toFreeDelivery > 0 ? (
           <p className="text-sm">
-            Add <b>{rupee(t.toFreeDelivery)}</b> more for <b className="text-kart-green">free delivery</b>
+            {tr("Add {amount} more for free delivery", { amount: rupee(t.toFreeDelivery) })}
           </p>
         ) : (
-          <p className="text-sm font-semibold text-kart-green">You unlocked free delivery 🎉</p>
+          <p className="text-sm font-semibold text-kart-green">{tr("You unlocked free delivery")} 🎉</p>
         )}
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-kart-mint">
           <div className="h-full rounded-full bg-kart-green transition-all" style={{ width: `${progress}%` }} />
@@ -72,8 +75,8 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
                 {p.icon}
               </Link>
               <div className="min-w-0 flex-1 text-sm">
-                <p className="truncate">{p.name}</p>
-                <small className="block text-kart-muted">{p.unit}</small>
+                <p className="truncate">{tr(p.name)}</p>
+                <small className="block text-kart-muted">{unit(p.unit)}</small>
                 <b>{rupee(p.price * q)}</b>
               </div>
               <AddToCart id={p.id} />
@@ -85,29 +88,29 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
       <MissedSomething items={items} />
 
       <div className="rounded-2xl bg-white p-3.5 text-sm">
-        <h3 className="mb-2 text-base font-bold">Bill details</h3>
-        <Row label="Items total">
+        <h3 className="mb-2 text-base font-bold">{tr("Bill details")}</h3>
+        <Row label={tr("Items total")}>
           {t.saved > 0 && <s className="mr-1 text-kart-muted">{rupee(t.mrpTotal)}</s>}
           {rupee(t.subtotal)}
         </Row>
-        <Row label="Delivery charge">
-          {t.delivery ? rupee(t.delivery) : <span className="font-bold text-kart-green">FREE</span>}
+        <Row label={tr("Delivery charge")}>
+          {t.delivery ? rupee(t.delivery) : <span className="font-bold text-kart-green">{tr("FREE")}</span>}
         </Row>
-        <Row label="Handling charge">{rupee(t.handling)}</Row>
+        <Row label={tr("Handling charge")}>{rupee(t.handling)}</Row>
         <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
-          <span>Grand total</span>
+          <span>{tr("Grand total")}</span>
           <span>{rupee(t.grand)}</span>
         </div>
         {t.saved > 0 && (
           <p className="mt-2 rounded-lg bg-kart-mint px-3 py-2 font-semibold text-kart-green-dark">
-            You save {rupee(t.saved)} on this order
+            {tr("You save {amount} on this order", { amount: rupee(t.saved) })}
           </p>
         )}
       </div>
 
       <div className="rounded-2xl bg-white p-3.5 text-[13px] text-kart-muted">
-        <b className="block text-kart-ink">Cancellation policy</b>
-        Orders cannot be cancelled once packed for delivery. Refunds apply for unexpected delays.
+        <b className="block text-kart-ink">{tr("Cancellation policy")}</b>
+        {tr("Orders cannot be cancelled once packed for delivery. Refunds apply for unexpected delays.")}
       </div>
     </div>
   );
@@ -125,6 +128,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export function CheckoutButton() {
   const items = useCart((s) => s.items);
   const setOpen = useCart((s) => s.setOpen);
+  const tr = useT();
   const t = computeTotals(items);
   return (
     <Link
@@ -136,24 +140,26 @@ export function CheckoutButton() {
       }`}
     >
       <span>{rupee(t.grand)}</span>
-      <span>Proceed to checkout ›</span>
+      <span>{tr("Proceed to checkout")} ›</span>
     </Link>
   );
 }
 
 // "You might have missed": cheap everyday items not yet in the cart.
 function MissedSomething({ items }: { items: Record<number, number> }) {
+  const tr = useT();
+  const unit = useUnit();
   const list = getMissedItems(Object.keys(items).map(Number));
   if (!list.length) return null;
   return (
     <div className="rounded-2xl bg-white p-3.5">
-      <h3 className="mb-2.5 text-base font-bold">You might have missed</h3>
+      <h3 className="mb-2.5 text-base font-bold">{tr("You might have missed")}</h3>
       <div className="no-scrollbar -mx-3.5 flex gap-2.5 overflow-x-auto px-3.5">
         {list.map((p) => (
           <div key={p.id} className="flex w-32 shrink-0 flex-col rounded-xl border border-kart-line p-2">
             <span className="grid aspect-square place-items-center rounded-lg bg-kart-offwhite text-4xl">{p.icon}</span>
-            <p className="mt-1.5 line-clamp-2 min-h-8 text-xs font-semibold">{p.name}</p>
-            <p className="text-[11px] text-kart-muted">{p.unit}</p>
+            <p className="mt-1.5 line-clamp-2 min-h-8 text-xs font-semibold">{tr(p.name)}</p>
+            <p className="text-[11px] text-kart-muted">{unit(p.unit)}</p>
             <div className="mt-1.5 flex items-center justify-between gap-1">
               <PriceBlock price={p.price} mrp={p.mrp} />
               <AddToCart id={p.id} />

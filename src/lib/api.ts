@@ -4,6 +4,7 @@ import { categories } from "@/lib/data/categories";
 import { products } from "@/lib/data/products";
 import { serviceAreas, SERVICE_RADIUS_KM } from "@/lib/data/serviceability";
 import type { Product, Serviceability, SortKey } from "@/lib/types";
+import { te } from "@/lib/i18n/te";
 
 export const discountOf = (p: Product) =>
   p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
@@ -45,7 +46,10 @@ export function searchProducts(q: string): Product[] {
   const s = q.trim().toLowerCase();
   if (!s) return [];
   return onePerGroup(
-    products.filter((p) => [p.name, p.brand, p.subcategory].some((f) => f.toLowerCase().includes(s))),
+    products.filter((p) =>
+      // Telugu names too, so "పాలు" finds milk.
+      [p.name, p.brand, p.subcategory, te[p.name] ?? "", te[p.subcategory] ?? ""].some((f) => f.toLowerCase().includes(s)),
+    ),
   );
 }
 

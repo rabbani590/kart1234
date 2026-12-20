@@ -4,25 +4,27 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ProductGrid } from "@/components/catalog/ProductGrid";
 import { searchProducts } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 const TRENDING = ["milk", "bread", "eggs", "banana", "atta", "chips", "paneer", "chicken"];
 
 export function SearchResults() {
   const q = useSearchParams().get("q") ?? "";
+  const t = useT();
   const results = searchProducts(q);
 
   if (!q.trim()) {
     return (
       <section className="mt-6">
-        <h1 className="mb-3 text-xl font-bold">Trending searches</h1>
+        <h1 className="mb-3 text-xl font-bold">{t("Trending searches")}</h1>
         <div className="flex flex-wrap gap-2">
-          {TRENDING.map((t) => (
+          {TRENDING.map((w) => (
             <Link
-              key={t}
-              href={`/search?q=${t}`}
+              key={w}
+              href={`/search?q=${w}`}
               className="rounded-full border border-kart-line px-4 py-2 text-sm font-semibold hover:border-kart-green hover:text-kart-green"
             >
-              🔍 {t}
+              🔍 {t(w)}
             </Link>
           ))}
         </div>
@@ -33,15 +35,16 @@ export function SearchResults() {
   return (
     <section className="mt-6">
       <h1 className="mb-4 text-xl font-bold">
-        Results for “{q.trim()}” <span className="text-sm font-medium text-kart-muted">{results.length} items</span>
+        {t("Results for “{q}”", { q: q.trim() })}{" "}
+        <span className="text-sm font-medium text-kart-muted">{t("{n} items", { n: results.length })}</span>
       </h1>
       {results.length ? (
         <ProductGrid products={results} />
       ) : (
         <div className="py-12 text-center">
           <div className="text-6xl">🔍</div>
-          <p className="mt-3 font-bold">No results for “{q.trim()}”</p>
-          <p className="text-kart-muted">Try a different word, like “milk” or “rice”.</p>
+          <p className="mt-3 font-bold">{t("No results for “{q}”", { q: q.trim() })}</p>
+          <p className="text-kart-muted">{t("Try a different word, like “milk” or “rice”.")}</p>
         </div>
       )}
     </section>

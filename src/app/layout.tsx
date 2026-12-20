@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Noto_Sans_Telugu } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
@@ -7,10 +7,12 @@ import { MobileCartBar } from "@/components/cart/MobileCartBar";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { CartHydrator } from "@/components/cart/CartHydrator";
 import { LocationPicker } from "@/components/location/LocationPicker";
+import { LangHydrator } from "@/components/i18n/LangHydrator";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const telugu = Noto_Sans_Telugu({ variable: "--font-telugu", subsets: ["telugu"] });
 
 export const metadata: Metadata = {
   title: { default: "Kart · Groceries delivered in 10 minutes", template: "%s · Kart" },
@@ -35,7 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${telugu.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <Header />
         <main className="mx-auto w-full max-w-[1240px] flex-1 px-4">{children}</main>
@@ -45,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <CartDrawer />
         <CartHydrator />
         <LocationPicker />
+        <LangHydrator />
       </body>
     </html>
   );

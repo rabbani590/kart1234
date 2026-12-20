@@ -4,6 +4,7 @@ import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { ProductAction } from "@/components/catalog/ProductAction";
 import { discountOf, variantsOf } from "@/lib/api";
 import type { Product } from "@/lib/types";
+import { T } from "@/components/i18n/T";
 
 export function ProductCard({ p }: { p: Product }) {
   const off = discountOf(p);
@@ -14,7 +15,7 @@ export function ProductCard({ p }: { p: Product }) {
         <span className="absolute top-0 left-3 z-10 rounded-b-md bg-kart-green px-1.5 pt-1 pb-1.5 text-center text-[11px] leading-none font-extrabold text-white">
           {off}%
           <br />
-          OFF
+          <T>OFF</T>
         </span>
       )}
       <WishlistButton id={p.id} className="absolute top-3.5 right-3.5 z-10" />
@@ -33,9 +34,15 @@ export function ProductCard({ p }: { p: Product }) {
       </div>
       <Link href={`/p/${p.slug}`} className="flex flex-1 flex-col">
         <PriceBlock price={p.price} mrp={p.mrp} />
-        <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-semibold">{p.name}</h3>
+        <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-semibold"><T>{p.name}</T></h3>
         <p className="mt-0.5 text-[13px] text-kart-muted">
-          {variants.length > 1 ? `${p.unit} · ${variants.length} sizes` : p.unit}
+          <T unit>{p.unit}</T>
+          {variants.length > 1 && (
+            <>
+              {" · "}
+              <T vars={{ n: variants.length }}>{"{n} sizes"}</T>
+            </>
+          )}
         </p>
         <p className="mt-1.5 text-xs whitespace-nowrap text-kart-muted">
           <span className="font-bold text-kart-green-dark">★ {p.rating.toFixed(1)}</span>{" "}

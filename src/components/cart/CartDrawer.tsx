@@ -3,9 +3,11 @@
 import { useEffect } from "react";
 import { CartContents, CheckoutButton } from "@/components/cart/CartContents";
 import { useCart } from "@/lib/store/cart";
+import { useT } from "@/lib/i18n";
 
 export function CartDrawer() {
   const open = useCart((s) => s.open);
+  const t = useT();
   const setOpen = useCart((s) => s.setOpen);
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export function CartDrawer() {
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="My cart"
+        aria-label={t("My Cart")}
         aria-hidden={!open}
         inert={!open}
         className={`fixed top-0 right-0 z-[60] flex h-full w-[400px] max-w-full flex-col bg-kart-offwhite shadow-kart-lg transition-transform duration-200 ${
@@ -38,10 +40,10 @@ export function CartDrawer() {
         }`}
       >
         <div className="flex items-center justify-between border-b border-kart-line bg-white px-5 py-4">
-          <h2 className="text-lg font-bold">My Cart</h2>
+          <h2 className="text-lg font-bold">{t("My Cart")}</h2>
           <button
             type="button"
-            aria-label="Close cart"
+            aria-label={t("Close cart")}
             onClick={() => setOpen(false)}
             className="h-9 w-9 rounded-lg text-2xl hover:bg-kart-mint"
           >

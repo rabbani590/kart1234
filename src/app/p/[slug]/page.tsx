@@ -6,6 +6,7 @@ import { ProductRow } from "@/components/catalog/ProductRow";
 import { AddToCart } from "@/components/ui/AddToCart";
 import { boughtTogether } from "@/lib/ai/assistant";
 import { brandSlug, discountOf, getCategory, getProduct, getProducts, getSimilar, variantsOf } from "@/lib/api";
+import { T } from "@/components/i18n/T";
 
 export async function generateStaticParams() {
   const all = await getProducts();
@@ -30,43 +31,47 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
     <>
       <nav aria-label="Breadcrumb" className="mt-4 text-sm text-kart-muted">
         <Link href="/" className="hover:text-kart-green">
-          Home
+          <T>Home</T>
         </Link>
         {" / "}
         {cat && (
           <Link href={`/c/${cat.slug}`} className="hover:text-kart-green">
-            {cat.name}
+            <T>{cat.name}</T>
           </Link>
         )}
         {" / "}
-        <span className="text-kart-ink">{p.name}</span>
+        <span className="text-kart-ink">
+          <T>{p.name}</T>
+        </span>
       </nav>
 
       <div className="mt-4 grid gap-8 md:grid-cols-2">
         <div className="relative grid aspect-square place-items-center rounded-3xl border border-kart-line bg-kart-offwhite text-[160px]">
           {off > 0 && (
             <span className="absolute top-4 left-4 rounded-lg bg-kart-green px-2.5 py-1 text-sm font-extrabold text-white">
-              {off}% OFF
+              {off}% <T>OFF</T>
             </span>
           )}
           <span aria-hidden>{p.icon}</span>
         </div>
 
         <div>
-          <span className="rounded-md bg-kart-mint px-2 py-1 text-xs font-bold text-kart-green-dark">⏱ 10 MINS</span>
-          <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">{p.name}</h1>
+          <span className="rounded-md bg-kart-mint px-2 py-1 text-xs font-bold text-kart-green-dark">⏱ <T>10 MINS</T></span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <T>{p.name}</T>
+          </h1>
           <p className="mt-1 text-kart-muted">
             <Link href={`/brand/${brandSlug(p.brand)}`} className="font-semibold text-kart-green hover:underline">
-              {p.brand}
+              <T>{p.brand}</T>
             </Link>{" "}
-            · {p.unit} ·{" "}
+            · <T unit>{p.unit}</T> ·{" "}
             <span className="font-bold text-kart-green-dark">★ {p.rating.toFixed(1)}</span> (
-            {p.ratingCount.toLocaleString("en-IN")} ratings)
+            <T vars={{ n: p.ratingCount.toLocaleString("en-IN") }}>{"{n} ratings"}</T>)
           </p>
 
           {variantsOf(p).length > 1 && (
             <div className="mt-5">
-              <p className="mb-2 text-sm font-bold">Pack size</p>
+              <p className="mb-2 text-sm font-bold"><T>Pack size</T></p>
               <div className="flex flex-wrap gap-2.5">
                 {variantsOf(p).map((v) => (
                   <Link
@@ -77,9 +82,11 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
                       v.id === p.id ? "border-kart-green bg-kart-mint" : "border-kart-line hover:border-kart-green"
                     }`}
                   >
-                    <b className="block">{v.unit}</b>
+                    <b className="block">
+                      <T unit>{v.unit}</T>
+                    </b>
                     ₹{v.price}
-                    {discountOf(v) > 0 && <span className="ml-1.5 font-bold text-kart-green-dark">{discountOf(v)}% off</span>}
+                    {discountOf(v) > 0 && <span className="ml-1.5 font-bold text-kart-green-dark">{discountOf(v)}% <T>off</T></span>}
                   </Link>
                 ))}
               </div>
@@ -89,7 +96,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
           <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-kart-line p-4">
             <div>
               <PriceBlock price={p.price} mrp={p.mrp} large />
-              <p className="mt-1 text-xs text-kart-muted">Inclusive of all taxes</p>
+              <p className="mt-1 text-xs text-kart-muted"><T>Inclusive of all taxes</T></p>
             </div>
             <AddToCart id={p.id} size="lg" />
           </div>
@@ -102,21 +109,35 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
             ].map(([i, t]) => (
               <li key={t} className="rounded-xl bg-kart-offwhite p-3">
                 <span className="block text-2xl">{i}</span>
-                {t}
+                <T>{t}</T>
               </li>
             ))}
           </ul>
 
           <section className="mt-6">
-            <h2 className="mb-2 font-bold">Product details</h2>
-            <p className="text-kart-muted">{p.description}</p>
+            <h2 className="mb-2 font-bold"><T>Product details</T></h2>
+            <p className="text-kart-muted">
+              <T>{p.description}</T>
+            </p>
             <dl className="mt-3 grid grid-cols-[120px_1fr] gap-y-1.5 text-sm">
-              <dt className="text-kart-muted">Brand</dt>
-              <dd>{p.brand}</dd>
-              <dt className="text-kart-muted">Unit</dt>
-              <dd>{p.unit}</dd>
-              <dt className="text-kart-muted">Category</dt>
-              <dd>{p.subcategory}</dd>
+              <dt className="text-kart-muted">
+                <T>Brand</T>
+              </dt>
+              <dd>
+                <T>{p.brand}</T>
+              </dd>
+              <dt className="text-kart-muted">
+                <T>Unit</T>
+              </dt>
+              <dd>
+                <T unit>{p.unit}</T>
+              </dd>
+              <dt className="text-kart-muted">
+                <T>Category</T>
+              </dt>
+              <dd>
+                <T>{p.subcategory}</T>
+              </dd>
             </dl>
           </section>
         </div>

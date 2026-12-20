@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/lib/store/user";
+import { useT } from "@/lib/i18n";
 
 export function AccountButton({ className = "" }: { className?: string }) {
   const user = useUser((s) => s.user);
   const logout = useUser((s) => s.logout);
   const setLoginOpen = useUser((s) => s.setLoginOpen);
+  const t = useT();
   const [menu, setMenu] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -27,7 +29,7 @@ export function AccountButton({ className = "" }: { className?: string }) {
   if (!user) {
     return (
       <button type="button" onClick={() => setLoginOpen(true)} className={`${base} ${className}`}>
-        Login
+        {t("Login")}
       </button>
     );
   }
@@ -41,7 +43,7 @@ export function AccountButton({ className = "" }: { className?: string }) {
         onClick={() => setMenu((m) => !m)}
         className={`${base} flex items-center gap-1`}
       >
-        Account <span className="text-kart-green">▾</span>
+        {t("Account")} <span className="text-kart-green">▾</span>
       </button>
       {menu && (
         <div
@@ -49,7 +51,7 @@ export function AccountButton({ className = "" }: { className?: string }) {
           className="absolute right-0 z-50 mt-2 w-60 rounded-xl border border-kart-line bg-white p-2 shadow-kart-lg"
         >
           <div className="px-3 py-2">
-            <strong className="block">{user.name || "My Account"}</strong>
+            <strong className="block">{user.name || t("My Account")}</strong>
             <span className="text-sm text-kart-muted">+91 {user.phone}</span>
           </div>
           <hr className="my-1 border-kart-line" />
@@ -62,7 +64,7 @@ export function AccountButton({ className = "" }: { className?: string }) {
             }}
             className="w-full rounded-lg px-3 py-2 text-left font-semibold text-red-600 hover:bg-red-50"
           >
-            Log out
+            {t("Log out")}
           </button>
         </div>
       )}

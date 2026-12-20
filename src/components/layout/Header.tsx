@@ -7,6 +7,7 @@ import { AccountButton } from "@/components/auth/AccountButton";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { LocationButton } from "@/components/location/LocationButton";
 import { SearchBox } from "@/components/layout/SearchBox";
+import { LangToggle } from "@/components/i18n/LangToggle";
 
 export const DEFAULT_LOCATION = "Vuyyuru, Andhra Pradesh";
 
@@ -23,6 +24,7 @@ export function Header() {
         >
           ✨ Kart AI
         </Link>
+        <LangToggle />
         <AccountButton className="shrink-0" />
         <div className="hidden md:block">
           <CartButton />

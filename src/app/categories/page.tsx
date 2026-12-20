@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getCategories, getProducts } from "@/lib/api";
+import { T } from "@/components/i18n/T";
 
 export const metadata: Metadata = { title: "All categories" };
 
@@ -16,16 +17,16 @@ export default async function CategoriesPage() {
   );
   return (
     <div className="mt-5">
-      <h1 className="mb-5 text-2xl font-extrabold">All categories</h1>
+      <h1 className="mb-5 text-2xl font-extrabold"><T>All categories</T></h1>
       <div className="flex flex-col gap-8">
         {withIcons.map((c) => (
           <section key={c.slug}>
             <div className="mb-3 flex items-baseline justify-between">
               <h2 className="text-lg font-bold">
-                {c.icon} {c.name}
+                {c.icon} <T>{c.name}</T>
               </h2>
               <Link href={`/c/${c.slug}`} className="text-sm font-semibold text-kart-green">
-                See all
+                <T>See all</T>
               </Link>
             </div>
             <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-8">
@@ -36,7 +37,7 @@ export default async function CategoriesPage() {
                   className="flex flex-col items-center gap-1.5 text-center text-xs font-semibold"
                 >
                   <span className="grid aspect-square w-full place-items-center rounded-2xl bg-kart-mint text-3xl">{s.icon}</span>
-                  {s.name}
+                  <T>{s.name}</T>
                 </Link>
               ))}
             </div>

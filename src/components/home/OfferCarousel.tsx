@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/i18n";
 
 const SLIDES = [
   { title: "₹100 off your first order", sub: "Use code WELCOME100 on orders above ₹499", art: "🎁", href: "/offers", bg: "bg-gradient-to-br from-kart-green to-kart-green-dark text-white" },
@@ -13,6 +14,7 @@ const SLIDES = [
 // Auto-sliding offer banners. Pauses on hover or touch, and when reduced motion is on.
 export function OfferCarousel() {
   const ref = useRef<HTMLDivElement>(null);
+  const t = useT();
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -25,8 +27,8 @@ export function OfferCarousel() {
 
   useEffect(() => {
     if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => go(i + 1), 4000);
-    return () => clearInterval(t);
+    const id = setInterval(() => go(i + 1), 4000);
+    return () => clearInterval(id);
   }, [i, paused]);
 
   return (
@@ -39,19 +41,19 @@ export function OfferCarousel() {
         }}
         className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-[18px]"
         aria-roledescription="carousel"
-        aria-label="Offers"
+        aria-label={t("Offers")}
       >
         {SLIDES.map((s, n) => (
           <Link
             key={s.title}
             href={s.href}
             aria-roledescription="slide"
-            aria-label={`${n + 1} of ${SLIDES.length}: ${s.title}`}
+            aria-label={`${n + 1} / ${SLIDES.length}: ${t(s.title)}`}
             className={`relative flex min-h-[150px] w-full shrink-0 snap-start flex-col justify-center overflow-hidden px-6 py-5 sm:min-h-[170px] sm:px-8 ${s.bg}`}
           >
-            <h2 className="max-w-[70%] text-xl font-extrabold sm:text-2xl">{s.title}</h2>
-            <p className="mt-1 max-w-[70%] text-sm opacity-90 sm:text-base">{s.sub}</p>
-            <span className="mt-3 self-start rounded-lg bg-white/95 px-3.5 py-2 text-sm font-bold text-kart-green-dark">Shop now</span>
+            <h2 className="max-w-[70%] text-xl font-extrabold sm:text-2xl">{t(s.title)}</h2>
+            <p className="mt-1 max-w-[70%] text-sm opacity-90 sm:text-base">{t(s.sub)}</p>
+            <span className="mt-3 self-start rounded-lg bg-white/95 px-3.5 py-2 text-sm font-bold text-kart-green-dark">{t("Shop now")}</span>
             <span className="absolute right-6 bottom-3 text-6xl sm:text-7xl" aria-hidden>
               {s.art}
             </span>
@@ -63,7 +65,7 @@ export function OfferCarousel() {
           <button
             key={s.title}
             type="button"
-            aria-label={`Show offer ${n + 1}`}
+            aria-label={t("Show offer {n}", { n: n + 1 })}
             aria-current={i === n}
             onClick={() => go(n)}
             className={`h-2 rounded-full transition-all ${i === n ? "w-6 bg-kart-green" : "w-2 bg-kart-mint-2"}`}

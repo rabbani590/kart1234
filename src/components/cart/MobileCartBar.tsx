@@ -5,10 +5,12 @@ import { hideBottomNav } from "@/components/layout/BottomNav";
 import { productById } from "@/lib/api";
 import { computeTotals, useCart } from "@/lib/store/cart";
 import { rupee } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 
 // Floating "View cart" bar on phones, above the tab bar, with item thumbnails.
 export function MobileCartBar() {
   const items = useCart((s) => s.items);
+  const tr = useT();
   const setOpen = useCart((s) => s.setOpen);
   const pathname = usePathname();
   const t = computeTotals(items);
@@ -33,10 +35,10 @@ export function MobileCartBar() {
           ))}
         </span>
         <span className="flex-1 text-left leading-tight">
-          <b className="block">View cart</b>
+          <b className="block">{tr("View cart")}</b>
           <span className="text-xs opacity-90">
-            {t.count} item{t.count > 1 ? "s" : ""} · {rupee(t.grand)}
-            {t.saved > 0 && ` · saved ${rupee(t.saved)}`}
+            {tr(t.count > 1 ? "{n} items" : "{n} item", { n: t.count })} · {rupee(t.grand)}
+            {t.saved > 0 && ` · ${tr("saved {amount}", { amount: rupee(t.saved) })}`}
           </span>
         </span>
         <span className="text-2xl" aria-hidden>›</span>
