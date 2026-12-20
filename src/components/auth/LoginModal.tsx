@@ -12,8 +12,12 @@ export function LoginModal() {
   const setOpen = useUser((s) => s.setLoginOpen);
 
   // Load the saved user from localStorage after the first render.
+  // Re-read it when another tab logs in or out.
   useEffect(() => {
     useUser.persist.rehydrate();
+    const onStorage = (e: StorageEvent) => e.key === "kart-user" && useUser.persist.rehydrate();
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   useEffect(() => {
@@ -37,7 +41,7 @@ export function LoginModal() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="login-title"
-        className="relative w-full max-w-[420px] rounded-t-2xl bg-white p-6 shadow-kart-lg sm:rounded-2xl"
+        className="relative max-h-[100dvh] w-full max-w-[420px] overflow-y-auto rounded-t-2xl bg-white p-6 shadow-kart-lg sm:rounded-2xl"
       >
         <button
           type="button"
@@ -63,6 +67,15 @@ function LoginFlow() {
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const otpRef = useRef<HTMLInputElement>(null);
+  // Bumped whenever the flow changes, so late async results are ignored.
+  const reqId = useRef(0);
+
+  useEffect(() => {
+    const ids = reqId;
+    return () => {
+      ids.current++; // modal closed: drop any pending request
+    };
+  }, []);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -71,9 +84,11 @@ function LoginFlow() {
   }, [resendIn]);
 
   const requestOtp = async () => {
+    const id = ++reqId.current;
     setBusy(true);
     setError("");
     const res = await sendOtp(phone);
+    if (id !== reqId.current) return;
     setBusy(false);
     if (!res.ok) return setError(res.error ?? "Could not send OTP");
     setStep("otp");
@@ -83,9 +98,11 @@ function LoginFlow() {
   };
 
   const submitOtp = async (code: string) => {
+    const id = ++reqId.current;
     setBusy(true);
     setError("");
     const res = await verifyOtp(phone, code);
+    if (id !== reqId.current) return;
     setBusy(false);
     if (!res.ok) {
       setOtp("");
@@ -116,10 +133,11 @@ function LoginFlow() {
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
-            maxLength={10}
             value={phone}
             onChange={(e) => {
-              setPhone(e.target.value.replace(/\D/g, "").slice(0, 10));
+              // Accept pasted "+91 98765-43210" etc: keep the last 10 digits.
+              const digits = e.target.value.replace(/\D/g, "");
+              setPhone((digits.length > 10 ? digits.replace(/^(91|0)/, "") : digits).slice(0, 10));
               setError("");
             }}
             placeholder="Enter mobile number"
@@ -152,6 +170,8 @@ function LoginFlow() {
       <button
         type="button"
         onClick={() => {
+          reqId.current++;
+          setBusy(false);
           setStep("phone");
           setError("");
         }}
@@ -170,7 +190,6 @@ function LoginFlow() {
         type="text"
         inputMode="numeric"
         autoComplete="one-time-code"
-        maxLength={OTP_LENGTH}
         value={otp}
         onChange={(e) => {
           const code = e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH);
