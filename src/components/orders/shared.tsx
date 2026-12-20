@@ -8,6 +8,7 @@ import { productById } from "@/lib/api";
 import { ORDER_STEPS, type Order, type OrderProgress } from "@/lib/orders";
 import { rupee } from "@/lib/format";
 import { refundOf } from "@/lib/packer";
+import { useT, useUnit } from "@/lib/i18n";
 
 // Returns undefined while loading saved orders, null if the id is unknown.
 export function useOrder(id: string): Order | null | undefined {
@@ -18,19 +19,21 @@ export function useOrder(id: string): Order | null | undefined {
 }
 
 export function StatusBadge({ progress }: { progress: OrderProgress | null }) {
+  const t = useT();
   if (!progress) return <span className="h-6 w-20 animate-pulse rounded-full bg-kart-mint" />;
   const [label, cls] = progress.cancelled
     ? ["Cancelled", "bg-red-50 text-red-700"]
     : progress.delivered
       ? ["Delivered", "bg-kart-mint text-kart-green-dark"]
       : [ORDER_STEPS[progress.step].label, "bg-amber-50 text-amber-700"];
-  return <span className={`rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ${cls}`}>{label}</span>;
+  return <span className={`rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ${cls}`}>{t(label)}</span>;
 }
 
 // Adds every in-stock item of a past order to the cart, then opens the cart page.
 export function ReorderButton({ order, className = "" }: { order: Order; className?: string }) {
   const router = useRouter();
   const add = useCart((s) => s.add);
+  const t = useT();
   return (
     <button
       type="button"
@@ -43,27 +46,28 @@ export function ReorderButton({ order, className = "" }: { order: Order; classNa
       }}
       className={`rounded-xl bg-kart-green px-4 py-2.5 text-sm font-bold text-white hover:bg-kart-green-dark ${className}`}
     >
-      Reorder
+      {t("Reorder")}
     </button>
   );
 }
 
 export function BillDetails({ order }: { order: Order }) {
+  const t = useT();
   return (
     <div className="rounded-2xl border border-kart-line bg-white p-4 text-sm">
-      <h2 className="mb-2 text-base font-bold">Bill details</h2>
-      <Row label="Items total">{rupee(order.subtotal)}</Row>
-      <Row label="Delivery charge">
-        {order.delivery ? rupee(order.delivery) : <span className="font-bold text-kart-green">FREE</span>}
+      <h2 className="mb-2 text-base font-bold">{t("Bill details")}</h2>
+      <Row label={t("Items total")}>{rupee(order.subtotal)}</Row>
+      <Row label={t("Delivery charge")}>
+        {order.delivery ? rupee(order.delivery) : <span className="font-bold text-kart-green">{t("FREE")}</span>}
       </Row>
-      <Row label="Handling charge">{rupee(order.handling)}</Row>
+      <Row label={t("Handling charge")}>{rupee(order.handling)}</Row>
       <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
-        <span>{/on delivery/i.test(order.payment) ? "Total (pay on delivery)" : "Total paid"}</span>
+        <span>{t(/on delivery/i.test(order.payment) ? "Total (pay on delivery)" : "Total paid")}</span>
         <span>{rupee(order.total)}</span>
       </div>
       {order.saved > 0 && (
         <p className="mt-2 rounded-lg bg-kart-mint px-3 py-2 font-semibold text-kart-green-dark">
-          You saved {rupee(order.saved)} on this order
+          {t("You saved {amount} on this order", { amount: rupee(order.saved) })}
         </p>
       )}
     </div>
@@ -80,6 +84,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 export function OrderLines({ order }: { order: Order }) {
+  const t = useT();
+  const unit = useUnit();
   return (
     <ul className="rounded-2xl border border-kart-line bg-white px-4">
       {order.lines.map((l) => (
@@ -91,9 +97,9 @@ export function OrderLines({ order }: { order: Order }) {
             {l.icon}
           </Link>
           <div className="min-w-0 flex-1 text-sm">
-            <p className="truncate">{l.name}</p>
+            <p className="truncate">{t(l.name)}</p>
             <small className="text-kart-muted">
-              {l.unit} × {l.qty}
+              {unit(l.unit)} × {l.qty}
             </small>
             <PackNote order={order} productId={l.productId} />
           </div>
@@ -102,7 +108,7 @@ export function OrderLines({ order }: { order: Order }) {
       ))}
       {refundOf(order) > 0 && (
         <li className="py-3 text-sm font-semibold text-red-700">
-          {rupee(refundOf(order))} for items the store did not have will be refunded.
+          {t("{amount} for items the store did not have will be refunded.", { amount: rupee(refundOf(order)) })}
         </li>
       )}
     </ul>
@@ -111,14 +117,16 @@ export function OrderLines({ order }: { order: Order }) {
 
 // What the store packer changed on a line: missing units or a replacement.
 function PackNote({ order, productId }: { order: Order; productId: number }) {
+  const t = useT();
+  const unit = useUnit();
   const pl = order.fulfilment?.lines[productId];
   if (!pl?.missing && !pl?.sub) return null;
   return (
     <span className="block text-xs font-semibold">
-      {pl.missing ? <span className="block text-red-700">{pl.missing} not available, refunded</span> : null}
+      {pl.missing ? <span className="block text-red-700">{t("{n} not available, refunded", { n: pl.missing })}</span> : null}
       {pl.sub ? (
         <span className="block text-amber-700">
-          {pl.sub.qty} replaced with {pl.sub.name} ({pl.sub.unit})
+          {t("{n} replaced with {name}", { n: pl.sub.qty, name: t(pl.sub.name) })} ({unit(pl.sub.unit)})
         </span>
       ) : null}
     </span>
@@ -126,16 +134,17 @@ function PackNote({ order, productId }: { order: Order; productId: number }) {
 }
 
 export function NotFoundCard() {
+  const t = useT();
   return (
     <div className="mx-auto mt-10 max-w-md rounded-3xl bg-kart-offwhite px-6 py-12 text-center">
       <div className="text-6xl">📦</div>
-      <b className="mt-2 block text-lg">We couldn&apos;t find that order</b>
-      <p className="mt-1 text-kart-muted">It may have been placed on another device.</p>
+      <b className="mt-2 block text-lg">{t("We couldn't find that order")}</b>
+      <p className="mt-1 text-kart-muted">{t("It may have been placed on another device.")}</p>
       <Link
         href="/account/orders"
         className="mt-5 inline-block rounded-xl bg-kart-green px-5 py-3 font-bold text-white hover:bg-kart-green-dark"
       >
-        See my orders
+        {t("See my orders")}
       </Link>
     </div>
   );

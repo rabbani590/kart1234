@@ -1,3 +1,5 @@
+import { T } from "@/components/i18n/T";
+
 export function Section({
   step,
   title,
@@ -22,7 +24,9 @@ export function Section({
           {done ? "✓" : step}
         </span>
         <div className="min-w-0">
-          <h2 className="text-lg font-extrabold">{title}</h2>
+          <h2 className="text-lg font-extrabold">
+            <T>{title}</T>
+          </h2>
           {summary && <p className="truncate text-sm text-kart-muted">{summary}</p>}
         </div>
       </header>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { COUPONS, couponDiscount, couponError, findCoupon, type Coupon } from "@/lib/checkout/coupons";
 import type { CartTotals } from "@/lib/store/cart";
 import { rupee } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 
 export function CouponBox({
   applied,
@@ -14,15 +15,16 @@ export function CouponBox({
   onApply: (c: Coupon | null) => void;
   totals: CartTotals;
 }) {
+  const t = useT();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
 
   function apply(raw: string) {
     const c = findCoupon(raw);
-    if (!c) return setError("This coupon code isn't valid");
+    if (!c) return setError(t("This coupon code isn't valid"));
     const err = couponError(c, totals);
-    if (err) return setError(err);
+    if (err) return setError(t(err));
     setError(null);
     setCode("");
     setShowAll(false);
@@ -34,7 +36,7 @@ export function CouponBox({
 
   return (
     <div className="rounded-2xl bg-white p-3.5">
-      <h3 className="mb-2 flex items-center gap-2 text-base font-bold">🏷️ Coupons and offers</h3>
+      <h3 className="mb-2 flex items-center gap-2 text-base font-bold">🏷️ {t("Coupons and offers")}</h3>
       {applied ? (
         <div
           className={`flex items-center justify-between rounded-xl border-[1.5px] border-dashed px-3 py-2.5 ${
@@ -44,13 +46,15 @@ export function CouponBox({
           <div className="text-sm">
             <b>{applied.code}</b>{" "}
             {appliedErr ? (
-              <span className="text-amber-700">· {appliedErr}</span>
+              <span className="text-amber-700">· {t(appliedErr)}</span>
             ) : (
-              <span className="text-kart-green-dark">· You save {rupee(couponDiscount(applied, totals))}</span>
+              <span className="text-kart-green-dark">
+                · {t("You save {amount}", { amount: rupee(couponDiscount(applied, totals)) })}
+              </span>
             )}
           </div>
           <button type="button" onClick={() => onApply(null)} className="text-sm font-bold text-kart-muted hover:text-kart-ink">
-            Remove
+            {t("Remove")}
           </button>
         </div>
       ) : (
@@ -67,8 +71,8 @@ export function CouponBox({
               setCode(e.target.value.toUpperCase());
               setError(null);
             }}
-            placeholder="Enter coupon code"
-            aria-label="Coupon code"
+            placeholder={t("Enter coupon code")}
+            aria-label={t("Coupon code")}
             className="min-w-0 flex-1 rounded-xl border-[1.5px] border-kart-line px-3 py-2 text-sm uppercase outline-none focus:border-kart-green"
           />
           <button
@@ -76,7 +80,7 @@ export function CouponBox({
             disabled={!code.trim()}
             className="rounded-xl px-4 text-sm font-extrabold text-kart-green hover:bg-kart-mint disabled:text-kart-muted/60 disabled:hover:bg-transparent"
           >
-            APPLY
+            {t("APPLY")}
           </button>
         </form>
       )}
@@ -91,7 +95,7 @@ export function CouponBox({
           onClick={() => setShowAll((s) => !s)}
           className="mt-2 text-[13px] font-bold text-kart-green hover:underline"
         >
-          {showAll ? "Hide offers" : `View all ${COUPONS.length} offers`}
+          {showAll ? t("Hide offers") : t("View all {n} offers", { n: COUPONS.length })}
         </button>
       )}
       {showAll && !applied && (
@@ -101,9 +105,9 @@ export function CouponBox({
             return (
               <li key={c.code} className="flex items-center justify-between gap-2 rounded-xl bg-kart-offwhite px-3 py-2.5">
                 <div className="min-w-0 text-sm">
-                  <b className="block">{c.title}</b>
+                  <b className="block">{t(c.title)}</b>
                   <span className="text-[13px] text-kart-muted">
-                    {c.code} · {err ?? c.description}
+                    {c.code} · {t(err ?? c.description)}
                   </span>
                 </div>
                 <button
@@ -112,7 +116,7 @@ export function CouponBox({
                   onClick={() => apply(c.code)}
                   className="shrink-0 rounded-lg border-[1.5px] border-kart-green px-3 py-1 text-xs font-extrabold text-kart-green hover:bg-kart-green hover:text-white disabled:border-kart-line disabled:text-kart-muted/60 disabled:hover:bg-transparent"
                 >
-                  APPLY
+                  {t("APPLY")}
                 </button>
               </li>
             );

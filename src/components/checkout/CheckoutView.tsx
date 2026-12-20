@@ -21,6 +21,7 @@ import { useCheckout, useStoresReady, type DeliverySlot, type PlacedOrder } from
 import { useOrders } from "@/lib/store/orders";
 import { useUser } from "@/lib/store/user";
 import { rupee } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 
 export function CheckoutView() {
   const ready = useStoresReady();
@@ -45,6 +46,7 @@ function Checkout() {
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
+  const tr = useT();
 
   const t = computeTotals(items);
   const discount = couponDiscount(coupon, t);
@@ -56,14 +58,14 @@ function Checkout() {
 
   async function placeOrder() {
     setError(null);
-    if (!address) return setError("Add a delivery address first");
+    if (!address) return setError(tr("Add a delivery address first"));
     const payErr = validatePayment(payment, grand, new Date());
-    if (payErr) return setError(payErr);
+    if (payErr) return setError(tr(payErr));
     setPlacing(true);
     const res = await processPayment(payment);
     if (!res.ok) {
       setPlacing(false);
-      setError(res.error);
+      setError(tr(res.error));
       return;
     }
     // Hand the order to tracking (/order/[id]) and keep a detailed receipt for the placed page.
@@ -101,15 +103,16 @@ function Checkout() {
     clearCart();
   }
 
-  const payLabel = payment.kind === "cod" ? `Place order · ${rupee(grand)}` : `Pay ${rupee(grand)}`;
+  const payLabel =
+    payment.kind === "cod" ? tr("Place order · {amount}", { amount: rupee(grand) }) : tr("Pay {amount}", { amount: rupee(grand) });
 
   return (
     <div className="mx-auto mt-5 mb-28 max-w-6xl md:mb-10">
       <div className="mb-4 flex items-center gap-3">
-        <Link href="/cart" aria-label="Back to cart" className="grid h-9 w-9 place-items-center rounded-full bg-kart-offwhite hover:bg-kart-mint">
+        <Link href="/cart" aria-label={tr("Back to cart")} className="grid h-9 w-9 place-items-center rounded-full bg-kart-offwhite hover:bg-kart-mint">
           ‹
         </Link>
-        <h1 className="text-2xl font-extrabold">Checkout</h1>
+        <h1 className="text-2xl font-extrabold">{tr("Checkout")}</h1>
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_380px]">
@@ -122,14 +125,15 @@ function Checkout() {
         <aside className="flex flex-col gap-3 rounded-3xl bg-kart-offwhite p-3.5 lg:sticky lg:top-24">
           <div className="rounded-2xl bg-white p-3.5">
             <h3 className="mb-2 text-base font-bold">
-              {t.count} item{t.count > 1 ? "s" : ""} · {slot.kind === "instant" ? "⚡ 10 min" : slotLabel(slot)}
+              {tr(t.count > 1 ? "{n} items" : "{n} item", { n: t.count })} ·{" "}
+              {slot.kind === "instant" ? `⚡ ${tr("10 min")}` : slotLabel(slot, tr)}
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(items).map(([id, q]) => {
                 const p = productById(Number(id));
                 if (!p) return null;
                 return (
-                  <span key={id} title={`${p.name} × ${q}`} className="relative grid h-12 w-12 place-items-center rounded-xl bg-kart-offwhite text-2xl">
+                  <span key={id} title={`${tr(p.name)} × ${q}`} className="relative grid h-12 w-12 place-items-center rounded-xl bg-kart-offwhite text-2xl">
                     {p.icon}
                     {q > 1 && (
                       <span className="absolute -top-1 -right-1 rounded-full bg-kart-green px-1.5 text-[11px] font-bold text-white">{q}</span>
@@ -143,32 +147,32 @@ function Checkout() {
           <CouponBox applied={coupon} onApply={setCoupon} totals={t} />
 
           <div className="rounded-2xl bg-white p-3.5 text-sm">
-            <h3 className="mb-2 text-base font-bold">Bill details</h3>
-            <Row label="Items total">
+            <h3 className="mb-2 text-base font-bold">{tr("Bill details")}</h3>
+            <Row label={tr("Items total")}>
               {t.saved > 0 && <s className="mr-1 text-kart-muted">{rupee(t.mrpTotal)}</s>}
               {rupee(t.subtotal)}
             </Row>
-            <Row label="Delivery charge">
+            <Row label={tr("Delivery charge")}>
               {t.delivery && !(coupon?.kind === "free-delivery" && discount) ? (
                 rupee(t.delivery)
               ) : (
-                <span className="font-bold text-kart-green">FREE</span>
+                <span className="font-bold text-kart-green">{tr("FREE")}</span>
               )}
             </Row>
-            <Row label="Handling charge">{rupee(t.handling)}</Row>
+            <Row label={tr("Handling charge")}>{rupee(t.handling)}</Row>
             {discount > 0 && coupon?.kind !== "free-delivery" && (
-              <Row label={`Coupon (${coupon?.code})`}>
+              <Row label={`${tr("Coupon")} (${coupon?.code})`}>
                 <span className="font-bold text-kart-green">−{rupee(discount)}</span>
               </Row>
             )}
-            {tip > 0 && <Row label="Delivery partner tip">{rupee(tip)}</Row>}
+            {tip > 0 && <Row label={tr("Delivery partner tip")}>{rupee(tip)}</Row>}
             <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
-              <span>To pay</span>
+              <span>{tr("To pay")}</span>
               <span>{rupee(grand)}</span>
             </div>
             {t.saved + discount > 0 && (
               <p className="mt-2 rounded-lg bg-kart-mint px-3 py-2 font-semibold text-kart-green-dark">
-                You save {rupee(t.saved + discount)} on this order
+                {tr("You save {amount} on this order", { amount: rupee(t.saved + discount) })}
               </p>
             )}
           </div>
@@ -186,14 +190,14 @@ function Checkout() {
               className="flex w-full items-center justify-between rounded-xl bg-kart-green px-4 py-3.5 text-base font-bold text-white shadow-kart-lg hover:bg-kart-green-dark lg:shadow-none"
             >
               <span className="text-left text-xs font-semibold opacity-90">
-                {address ? `Deliver to ${address.label}` : "Add address to continue"}
+                {address ? tr("Deliver to {label}", { label: tr(address.label) }) : tr("Add address to continue")}
                 <span className="block text-[11px] opacity-80">{describePayment(payment)}</span>
               </span>
               <span>{payLabel} ›</span>
             </button>
           </div>
           {coupon && couponError(coupon, t) && (
-            <p className="text-center text-xs text-kart-muted">Coupon {coupon.code} no longer applies and won&apos;t be used.</p>
+            <p className="text-center text-xs text-kart-muted">{tr("Coupon {code} no longer applies and won't be used.", { code: coupon.code })}</p>
           )}
         </aside>
       </div>
@@ -211,6 +215,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 function Processing({ payment, grand }: { payment: PaymentChoice; grand: number }) {
+  const t = useT();
   const msg =
     payment.kind === "upi"
       ? "Approve the payment request in your UPI app"
@@ -225,21 +230,24 @@ function Processing({ payment, grand }: { payment: PaymentChoice; grand: number 
     <div role="status" aria-live="polite" className="mx-auto my-20 max-w-sm text-center">
       <div className="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-kart-mint border-t-kart-green" />
       <h1 className="mt-5 text-xl font-extrabold">
-        {payment.kind === "cod" ? "Placing your order" : `Processing ${rupee(grand)}`}
+        {payment.kind === "cod" ? t("Placing your order") : t("Processing {amount}", { amount: rupee(grand) })}
       </h1>
-      <p className="mt-1 text-kart-muted">{msg}. Please don&apos;t close this page.</p>
+      <p className="mt-1 text-kart-muted">
+        {t(msg)}. {t("Please don't close this page.")}
+      </p>
     </div>
   );
 }
 
 function EmptyCart() {
+  const t = useT();
   return (
     <div className="py-20 text-center">
       <div className="text-6xl">🛒</div>
-      <h1 className="mt-3 text-xl font-extrabold">Your cart is empty</h1>
-      <p className="mt-1 text-kart-muted">Add something to check out.</p>
+      <h1 className="mt-3 text-xl font-extrabold">{t("Your cart is empty")}</h1>
+      <p className="mt-1 text-kart-muted">{t("Add something to check out.")}</p>
       <Link href="/" className="mt-5 inline-block rounded-xl bg-kart-green px-5 py-3 font-bold text-white hover:bg-kart-green-dark">
-        Start shopping
+        {t("Start shopping")}
       </Link>
     </div>
   );
@@ -247,17 +255,18 @@ function EmptyCart() {
 
 function LoginPrompt() {
   const openLogin = useUser((s) => s.setLoginOpen);
+  const t = useT();
   return (
     <div className="py-20 text-center">
       <div className="text-6xl">🔐</div>
-      <h1 className="mt-3 text-xl font-extrabold">Log in to place your order</h1>
-      <p className="mt-1 text-kart-muted">Your cart is saved.</p>
+      <h1 className="mt-3 text-xl font-extrabold">{t("Log in to place your order")}</h1>
+      <p className="mt-1 text-kart-muted">{t("Your cart is saved.")}</p>
       <button
         type="button"
         onClick={() => openLogin(true)}
         className="mt-5 inline-block rounded-xl bg-kart-green px-5 py-3 font-bold text-white hover:bg-kart-green-dark"
       >
-        Log in with phone
+        {t("Log in with phone")}
       </button>
     </div>
   );

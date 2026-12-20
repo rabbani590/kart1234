@@ -4,10 +4,14 @@ import Link from "next/link";
 import { slotLabel } from "@/components/checkout/DeliverySection";
 import { formatAddress, useCheckout, useMounted } from "@/lib/store/checkout";
 import { rupee } from "@/lib/format";
+import { useT, useUnit } from "@/lib/i18n";
+import { T } from "@/components/i18n/T";
 
 export function OrderPlaced({ id }: { id: string }) {
   const mounted = useMounted();
+  const unit = useUnit();
   const order = useCheckout((s) => s.orders[id]);
+  const t = useT();
 
   if (!mounted) return <div className="mx-auto my-20 h-64 max-w-xl animate-pulse rounded-3xl bg-kart-offwhite" />;
 
@@ -15,10 +19,10 @@ export function OrderPlaced({ id }: { id: string }) {
     return (
       <div className="py-20 text-center">
         <div className="text-6xl">🧾</div>
-        <h1 className="mt-3 text-xl font-extrabold">We couldn&apos;t find order {id}</h1>
-        <p className="mt-1 text-kart-muted">It may have been placed on another device.</p>
+        <h1 className="mt-3 text-xl font-extrabold">{t("We couldn't find order {id}", { id })}</h1>
+        <p className="mt-1 text-kart-muted">{t("It may have been placed on another device.")}</p>
         <Link href="/" className="mt-5 inline-block rounded-xl bg-kart-green px-5 py-3 font-bold text-white hover:bg-kart-green-dark">
-          Go to home
+          {t("Go to home")}
         </Link>
       </div>
     );
@@ -38,20 +42,20 @@ export function OrderPlaced({ id }: { id: string }) {
         <div className="mx-auto grid h-20 w-20 animate-[pop_0.5s_ease-out] place-items-center rounded-full bg-white text-4xl text-kart-green">
           ✓
         </div>
-        <h1 className="mt-4 text-2xl font-extrabold">Order placed!</h1>
+        <h1 className="mt-4 text-2xl font-extrabold">{t("Order placed!")}</h1>
         <p className="mt-1 opacity-90">
           {order.slot.kind === "instant"
-            ? "Your groceries are being packed and will arrive in about 10 minutes."
-            : `We'll deliver ${slotLabel(order.slot)}.`}
+            ? t("Your groceries are being packed and will arrive in about 10 minutes.")
+            : t("We'll deliver {slot}.", { slot: slotLabel(order.slot, t) })}
         </p>
         <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
-          Order #{order.id} · {placedAt}
+          {t("Order #{id}", { id: order.id })} · {placedAt}
         </p>
       </div>
 
       <div className="mt-4 flex flex-col gap-3 rounded-3xl bg-kart-offwhite p-3.5">
         <div className="rounded-2xl bg-white p-3.5 text-sm">
-          <b className="block text-base">📍 Delivering to {order.address.label}</b>
+          <b className="block text-base">📍 {t("Delivering to {label}", { label: t(order.address.label) })}</b>
           <p className="mt-1">
             {order.address.name} · +91 {order.address.phone}
           </p>
@@ -60,15 +64,15 @@ export function OrderPlaced({ id }: { id: string }) {
 
         <div className="rounded-2xl bg-white px-3.5">
           <h2 className="pt-3.5 text-base font-bold">
-            {count} item{count > 1 ? "s" : ""}
+            {t(count > 1 ? "{n} items" : "{n} item", { n: count })}
           </h2>
           {order.items.map((i) => (
             <div key={i.id} className="flex items-center gap-3 border-b border-kart-line py-2.5 text-sm last:border-0">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-kart-offwhite text-2xl">{i.icon}</span>
               <div className="min-w-0 flex-1">
-                <p className="truncate">{i.name}</p>
+                <p className="truncate">{t(i.name)}</p>
                 <small className="text-kart-muted">
-                  {i.unit} × {i.qty}
+                  {unit(i.unit)} × {i.qty}
                 </small>
               </div>
               <b>{rupee(i.price * i.qty)}</b>
@@ -81,7 +85,7 @@ export function OrderPlaced({ id }: { id: string }) {
           <Row label="Delivery charge">
             {order.bill.delivery && !(order.coupon && order.bill.discount === order.bill.delivery && order.coupon === "FREEDEL")
               ? rupee(order.bill.delivery)
-              : "FREE"}
+              : t("FREE")}
           </Row>
           <Row label="Handling charge">{rupee(order.bill.handling)}</Row>
           {order.bill.discount > 0 && order.coupon !== "FREEDEL" && (
@@ -89,13 +93,13 @@ export function OrderPlaced({ id }: { id: string }) {
           )}
           {order.bill.tip > 0 && <Row label="Tip">{rupee(order.bill.tip)}</Row>}
           <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
-            <span>{order.paid ? "Paid" : "To pay on delivery"}</span>
+            <span>{t(order.paid ? "Paid" : "To pay on delivery")}</span>
             <span>{rupee(order.bill.grand)}</span>
           </div>
-          <p className="mt-1 text-kart-muted">{order.payment}</p>
+          <p className="mt-1 text-kart-muted">{t(order.payment)}</p>
           {order.bill.saved > 0 && (
             <p className="mt-2 rounded-lg bg-kart-mint px-3 py-2 font-semibold text-kart-green-dark">
-              You saved {rupee(order.bill.saved)} on this order 🎉
+              {t("You saved {amount} on this order", { amount: rupee(order.bill.saved) })} 🎉
             </p>
           )}
         </div>
@@ -106,13 +110,13 @@ export function OrderPlaced({ id }: { id: string }) {
           href={`/order/${order.id}`}
           className="block rounded-xl bg-kart-green px-5 py-3.5 text-center font-bold text-white hover:bg-kart-green-dark"
         >
-          Track order
+          {t("Track order")}
         </Link>
         <Link
           href="/"
           className="block rounded-xl border-[1.5px] border-kart-green px-5 py-3.5 text-center font-bold text-kart-green hover:bg-kart-mint"
         >
-          Continue shopping
+          {t("Continue shopping")}
         </Link>
       </div>
     </div>
@@ -122,7 +126,9 @@ export function OrderPlaced({ id }: { id: string }) {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex justify-between py-1 text-kart-muted">
-      <span>{label}</span>
+      <span>
+        <T>{label}</T>
+      </span>
       <span className="text-kart-ink">{children}</span>
     </div>
   );

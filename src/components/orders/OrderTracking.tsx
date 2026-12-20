@@ -5,6 +5,7 @@ import { useOrders, useNow } from "@/lib/store/orders";
 import { canCancel, formatOrderDate, itemCount, orderProgress, ORDER_STEPS, stepStartedAt, type Order } from "@/lib/orders";
 import { rupee } from "@/lib/format";
 import { BillDetails, LoadingCard, NotFoundCard, OrderLines, ReorderButton, StatusBadge, useOrder } from "./shared";
+import { useT } from "@/lib/i18n";
 
 export function OrderTracking({ id }: { id: string }) {
   const order = useOrder(id);
@@ -16,6 +17,7 @@ export function OrderTracking({ id }: { id: string }) {
 
 function Tracking({ order, now }: { order: Order; now: number }) {
   const cancel = useOrders((s) => s.cancelOrder);
+  const t = useT();
   const p = orderProgress(order, now);
   const mm = Math.floor(p.secondsLeft / 60);
   const ss = String(p.secondsLeft % 60).padStart(2, "0");
@@ -25,9 +27,10 @@ function Tracking({ order, now }: { order: Order; now: number }) {
     <div className="mx-auto mt-5 max-w-3xl pb-10">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-extrabold">Track order</h1>
+          <h1 className="text-2xl font-extrabold">{t("Track order")}</h1>
           <p className="text-sm text-kart-muted">
-            #{order.id} · {formatOrderDate(order.placedAt)} · {itemCount(order)} items · {rupee(order.total)}
+            #{order.id} · {formatOrderDate(order.placedAt)} · {t("{n} items", { n: itemCount(order) })} ·{" "}
+            {rupee(order.total)}
           </p>
         </div>
         <StatusBadge progress={p} />
@@ -40,22 +43,22 @@ function Tracking({ order, now }: { order: Order; now: number }) {
       >
         {p.cancelled ? (
           <>
-            <b className="block text-xl">Order cancelled</b>
-            <span className="text-sm opacity-90">Any amount paid online will be refunded in 3 to 5 days.</span>
+            <b className="block text-xl">{t("Order cancelled")}</b>
+            <span className="text-sm opacity-90">{t("Any amount paid online will be refunded in 3 to 5 days.")}</span>
           </>
         ) : p.delivered ? (
           <>
-            <b className="block text-xl">Delivered 🎉</b>
-            <span className="text-sm opacity-90">Your order reached you. Thanks for shopping with Kart.</span>
+            <b className="block text-xl">{t("Delivered")} 🎉</b>
+            <span className="text-sm opacity-90">{t("Your order reached you. Thanks for shopping with Kart.")}</span>
           </>
         ) : (
           <div className="flex items-end justify-between gap-4">
             <div>
-              <span className="text-sm opacity-90">Arriving in</span>
+              <span className="text-sm opacity-90">{t("Arriving in")}</span>
               <b className="block text-4xl tabular-nums">
-                {mm}:{ss} <span className="text-lg font-semibold">min</span>
+                {mm}:{ss} <span className="text-lg font-semibold">{t("min")}</span>
               </b>
-              <span className="text-sm opacity-90">{ORDER_STEPS[p.step].note}</span>
+              <span className="text-sm opacity-90">{t(ORDER_STEPS[p.step].note)}</span>
             </div>
             <span className="text-5xl" aria-hidden>
               {p.step >= 2 ? "🛵" : "🛍️"}
@@ -89,14 +92,14 @@ function Tracking({ order, now }: { order: Order; now: number }) {
                 {done ? "✓" : i + 1}
               </span>
               <div>
-                <b className={done ? "" : "text-kart-muted"}>{s.label}</b>
+                <b className={done ? "" : "text-kart-muted"}>{t(s.label)}</b>
                 <p className="text-sm text-kart-muted">
                   {done
                     ? new Date(stepStartedAt(order, i)).toLocaleTimeString("en-IN", {
                         hour: "numeric",
                         minute: "2-digit",
                       })
-                    : s.note}
+                    : t(s.note)}
                 </p>
               </div>
             </li>
@@ -114,7 +117,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
               ★ {order.rider.rating} · {order.rider.vehicle}
             </span>
             <p className="text-xs text-kart-muted">
-              {p.step >= 2 ? "Your delivery partner" : "Will pick up your order once packed"}
+              {t(p.step >= 2 ? "Your delivery partner" : "Will pick up your order once packed")}
             </p>
           </div>
           {live && (
@@ -122,20 +125,20 @@ function Tracking({ order, now }: { order: Order; now: number }) {
               href={`tel:${order.rider.phone.replace(/\s/g, "")}`}
               className="rounded-xl border-[1.5px] border-kart-green bg-kart-mint px-4 py-2 text-sm font-bold text-kart-green hover:bg-kart-green hover:text-white"
             >
-              Call
+              {t("Call")}
             </a>
           )}
         </section>
       )}
 
       <section className="mt-4 rounded-2xl border border-kart-line bg-white p-4 text-sm">
-        <b className="block">Delivering to</b>
+        <b className="block">{t("Delivering to")}</b>
         <span className="text-kart-muted">{order.address}</span>
-        <b className="mt-3 block">Payment</b>
-        <span className="text-kart-muted">{order.payment}</span>
+        <b className="mt-3 block">{t("Payment")}</b>
+        <span className="text-kart-muted">{t(order.payment)}</span>
       </section>
 
-      <h2 className="mt-6 mb-2 text-lg font-bold">Items</h2>
+      <h2 className="mt-6 mb-2 text-lg font-bold">{t("Items")}</h2>
       <OrderLines order={order} />
       <div className="mt-4">
         <BillDetails order={order} />
@@ -148,7 +151,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
             onClick={() => cancel(order.id)}
             className="rounded-xl border border-kart-line px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50"
           >
-            Cancel order
+            {t("Cancel order")}
           </button>
         )}
         {!live && <ReorderButton order={order} />}
@@ -156,13 +159,13 @@ function Tracking({ order, now }: { order: Order; now: number }) {
           href="/help"
           className="rounded-xl border border-kart-line px-4 py-2.5 text-sm font-bold hover:bg-kart-mint"
         >
-          Need help?
+          {t("Need help?")}
         </Link>
         <Link
           href="/account/orders"
           className="rounded-xl border border-kart-line px-4 py-2.5 text-sm font-bold hover:bg-kart-mint"
         >
-          All orders
+          {t("All orders")}
         </Link>
       </div>
     </div>
@@ -170,6 +173,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
 }
 
 function RouteMap({ fraction }: { fraction: number }) {
+  const t = useT();
   const f = Math.max(0, Math.min(1, fraction));
   // Rider position on the quadratic curve store (40,110) → (300,-10) → home (560,110).
   const u = 1 - f;
@@ -177,7 +181,7 @@ function RouteMap({ fraction }: { fraction: number }) {
   const y = u * u * 110 + 2 * u * f * -10 + f * f * 110;
   return (
     <div className="mt-4 overflow-hidden rounded-3xl border border-kart-line bg-kart-offwhite">
-      <svg viewBox="0 0 600 160" className="block h-40 w-full" role="img" aria-label="Rider route from store to your home">
+      <svg viewBox="0 0 600 160" className="block h-40 w-full" role="img" aria-label={t("Rider route from store to your home")}>
         <defs>
           <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
             <path d="M30 0H0V30" fill="none" stroke="#E3EBE6" strokeWidth="1" />
@@ -193,9 +197,9 @@ function RouteMap({ fraction }: { fraction: number }) {
           strokeDasharray="8 8"
           strokeLinecap="round"
         />
-        <text x="40" y="140" textAnchor="middle" fontSize="12" fill="#5F7268">Kart store</text>
+        <text x="40" y="140" textAnchor="middle" fontSize="12" fill="#5F7268">{t("Kart store")}</text>
         <text x="40" y="117" textAnchor="middle" fontSize="22">🏪</text>
-        <text x="560" y="140" textAnchor="middle" fontSize="12" fill="#5F7268">Home</text>
+        <text x="560" y="140" textAnchor="middle" fontSize="12" fill="#5F7268">{t("Home")}</text>
         <text x="560" y="117" textAnchor="middle" fontSize="22">🏠</text>
         <g style={{ transition: "transform 1s linear" }} transform={`translate(${x} ${y})`}>
           <circle r="18" fill="#0E9F4F" opacity="0.15" />

@@ -8,11 +8,41 @@ function fill(s: string, vars?: Vars) {
   return s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
 
+// Keys with {placeholders} also match finished English sentences, so a message
+// built elsewhere ("Add ₹120 more to use FRESH10") still finds its Telugu.
+let patterns: { re: RegExp; names: string[]; te: string }[] | null = null;
+function byPattern(en: string): string | undefined {
+  patterns ??= Object.entries(te)
+    .filter(([k]) => k.includes("{"))
+    .map(([k, v]) => {
+      const names: string[] = [];
+      const src = k
+        .split(/(\{\w+\})/)
+        .map((part) => {
+          const m = /^\{(\w+)\}$/.exec(part);
+          if (m) {
+            names.push(m[1]);
+            return "(.+?)";
+          }
+          return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        })
+        .join("");
+      return { re: new RegExp(`^${src}$`), names, te: v };
+    });
+  for (const p of patterns) {
+    const m = p.re.exec(en);
+    if (m) return fill(p.te, Object.fromEntries(p.names.map((n, i) => [n, te[m[i + 1]] ?? m[i + 1]])));
+  }
+  return undefined;
+}
+
 // Translations are keyed by the English text itself, so a missing entry
 // simply shows English. Use {name} placeholders for values.
 export function translate(lang: Lang, en: string, vars?: Vars): string {
   if (lang === "en") return fill(en, vars);
-  return fill(te[en] ?? en, vars);
+  const hit = te[en];
+  if (hit !== undefined) return fill(hit, vars);
+  return (!vars && byPattern(en)) || fill(en, vars);
 }
 
 // Pack sizes like "6 pcs (approx. 600 g)": numbers and metric units stay,

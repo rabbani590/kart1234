@@ -18,6 +18,7 @@ import {
   type PaymentKind,
 } from "@/lib/checkout/payments";
 import { rupee } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 
 const DEFAULTS: Record<PaymentKind, PaymentChoice> = {
   upi: { kind: "upi", app: "gpay" },
@@ -37,6 +38,7 @@ export function PaymentSection({
   grand: number;
 }) {
   // Remember what was typed in each tab while switching between them.
+  const t = useT();
   const [drafts, setDrafts] = useState(DEFAULTS);
   const update = (p: PaymentChoice) => {
     setDrafts((d) => ({ ...d, [p.kind]: p }));
@@ -44,38 +46,38 @@ export function PaymentSection({
   };
 
   return (
-    <Section step={3} title="Payment" summary={describePayment(value)}>
+    <Section step={3} title="Payment" summary={t(describePayment(value))}>
       <div className="grid gap-3 md:grid-cols-[220px_1fr]">
-        <div role="tablist" aria-label="Payment methods" className="flex gap-2 overflow-x-auto no-scrollbar md:flex-col">
-          {PAYMENT_TABS.map((t) => {
-            const active = value.kind === t.kind;
+        <div role="tablist" aria-label={t("Payment methods")} className="flex gap-2 overflow-x-auto no-scrollbar md:flex-col">
+          {PAYMENT_TABS.map((tab) => {
+            const active = value.kind === tab.kind;
             return (
               <button
-                key={t.kind}
+                key={tab.kind}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => onChange(drafts[t.kind])}
+                onClick={() => onChange(drafts[tab.kind])}
                 className={`flex shrink-0 items-center gap-2.5 rounded-2xl border-[1.5px] px-3 py-2.5 text-left text-sm font-bold transition-colors ${
                   active ? "border-kart-green bg-kart-mint text-kart-green-deep" : "border-kart-line hover:border-kart-green/50"
                 }`}
               >
-                <span className="text-xl">{t.icon}</span>
-                <span>{t.label}</span>
+                <span className="text-xl">{tab.icon}</span>
+                <span>{t(tab.label)}</span>
               </button>
             );
           })}
         </div>
 
         <div role="tabpanel" className="rounded-2xl bg-kart-offwhite p-3.5">
-          <p className="mb-3 text-[13px] text-kart-muted">{PAYMENT_TABS.find((t) => t.kind === value.kind)?.hint}</p>
+          <p className="mb-3 text-[13px] text-kart-muted">{t(PAYMENT_TABS.find((tab) => tab.kind === value.kind)?.hint ?? "")}</p>
           {value.kind === "upi" && <UpiPanel value={value} onChange={update} />}
           {value.kind === "card" && <CardPanel value={value} onChange={update} />}
           {value.kind === "netbanking" && <BankPanel value={value} onChange={update} />}
           {value.kind === "wallet" && <WalletPanel value={value} onChange={update} />}
           {value.kind === "cod" && <CodPanel value={value} onChange={update} grand={grand} />}
           <p className="mt-3 flex items-center gap-1.5 text-xs text-kart-muted">
-            🔒 Payments are secured and encrypted. Demo mode: no money is charged.
+            🔒 {t("Payments are secured and encrypted. Demo mode: no money is charged.")}
           </p>
         </div>
       </div>
@@ -86,9 +88,10 @@ export function PaymentSection({
 type P<K extends PaymentKind> = { value: Extract<PaymentChoice, { kind: K }>; onChange: (p: PaymentChoice) => void };
 
 function UpiPanel({ value, onChange }: P<"upi">) {
+  const t = useT();
   return (
     <div>
-      <div role="radiogroup" aria-label="UPI app" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div role="radiogroup" aria-label={t("UPI app")} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {UPI_APPS.map((a) => (
           <Choice
             key={a.id}
@@ -97,7 +100,7 @@ function UpiPanel({ value, onChange }: P<"upi">) {
             className="text-sm font-bold"
           >
             <span className="mr-1.5">{a.icon}</span>
-            {a.name}
+            {t(a.name)}
           </Choice>
         ))}
       </div>
@@ -115,8 +118,9 @@ function UpiPanel({ value, onChange }: P<"upi">) {
       )}
       {value.app !== "other" && (
         <p className="mt-3 text-[13px] text-kart-muted">
-          We&apos;ll send a payment request to your {UPI_APPS.find((a) => a.id === value.app)?.name} app. Approve it to
-          place the order.
+          {t("We'll send a payment request to your {app} app. Approve it to place the order.", {
+            app: UPI_APPS.find((a) => a.id === value.app)?.name ?? "",
+          })}
         </p>
       )}
     </div>
@@ -126,10 +130,11 @@ function UpiPanel({ value, onChange }: P<"upi">) {
 function CardPanel({ value, onChange }: P<"card">) {
   const brand = cardBrand(value.number);
   const amex = brand === "Amex";
+  const t = useT();
   return (
     <div className="grid grid-cols-2 gap-2.5">
       <label className="col-span-2 block text-[13px] font-semibold text-kart-muted">
-        Card number
+        {t("Card number")}
         <div className="relative mt-1">
           <input
             className={inputCls}
@@ -147,7 +152,7 @@ function CardPanel({ value, onChange }: P<"card">) {
         </div>
       </label>
       <label className="col-span-2 block text-[13px] font-semibold text-kart-muted">
-        Name on card
+        {t("Name on card")}
         <input
           className={`${inputCls} mt-1`}
           autoComplete="cc-name"
@@ -156,7 +161,7 @@ function CardPanel({ value, onChange }: P<"card">) {
         />
       </label>
       <label className="block text-[13px] font-semibold text-kart-muted">
-        Expiry
+        {t("Expiry")}
         <input
           className={`${inputCls} mt-1`}
           inputMode="numeric"
@@ -173,21 +178,22 @@ function CardPanel({ value, onChange }: P<"card">) {
           inputMode="numeric"
           type="password"
           autoComplete="cc-csc"
-          placeholder={amex ? "4 digits" : "3 digits"}
+          placeholder={t(amex ? "4 digits" : "3 digits")}
           value={value.cvv}
           onChange={(e) => onChange({ ...value, cvv: digitsOnly(e.target.value).slice(0, amex ? 4 : 3) })}
         />
       </label>
-      <p className="col-span-2 text-xs text-kart-muted">Test card: 4111 1111 1111 1111, any future expiry, any CVV.</p>
+      <p className="col-span-2 text-xs text-kart-muted">{t("Test card: 4111 1111 1111 1111, any future expiry, any CVV.")}</p>
     </div>
   );
 }
 
 function BankPanel({ value, onChange }: P<"netbanking">) {
   const isPopular = POPULAR_BANKS.some((b) => b.id === value.bank);
+  const t = useT();
   return (
     <div>
-      <div role="radiogroup" aria-label="Popular banks" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div role="radiogroup" aria-label={t("Popular banks")} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {POPULAR_BANKS.map((b) => (
           <Choice
             key={b.id}
@@ -200,13 +206,13 @@ function BankPanel({ value, onChange }: P<"netbanking">) {
         ))}
       </div>
       <label className="mt-3 block text-[13px] font-semibold text-kart-muted">
-        Other banks
+        {t("Other banks")}
         <select
           className={`${inputCls} mt-1`}
           value={isPopular ? "" : value.bank}
           onChange={(e) => onChange({ ...value, bank: e.target.value })}
         >
-          <option value="">Select your bank</option>
+          <option value="">{t("Select your bank")}</option>
           {MORE_BANKS.map((b) => (
             <option key={b} value={b}>
               {b}
@@ -219,8 +225,9 @@ function BankPanel({ value, onChange }: P<"netbanking">) {
 }
 
 function WalletPanel({ value, onChange }: P<"wallet">) {
+  const t = useT();
   return (
-    <div role="radiogroup" aria-label="Wallets" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <div role="radiogroup" aria-label={t("Wallets")} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {WALLETS.map((w) => (
         <Choice
           key={w.id}
@@ -237,25 +244,28 @@ function WalletPanel({ value, onChange }: P<"wallet">) {
 }
 
 function CodPanel({ value, onChange, grand }: P<"cod"> & { grand: number }) {
+  const t = useT();
   if (grand > COD_LIMIT) {
     return (
       <p className="rounded-xl bg-white p-3 text-sm">
-        Cash on delivery is available for orders up to {rupee(COD_LIMIT)}. Please choose another method for this order.
+        {t("Cash on delivery is available for orders up to {amount}. Please choose another method for this order.", {
+          amount: rupee(COD_LIMIT),
+        })}
       </p>
     );
   }
   return (
-    <div role="radiogroup" aria-label="Pay on delivery" className="grid gap-2 sm:grid-cols-2">
+    <div role="radiogroup" aria-label={t("Pay on delivery")} className="grid gap-2 sm:grid-cols-2">
       <Choice selected={value.mode === "cash"} onSelect={() => onChange({ ...value, mode: "cash" })}>
-        <b className="block text-sm">💵 Cash</b>
-        <span className="text-[13px] text-kart-muted">Keep {rupee(grand)} ready, change may be limited</span>
+        <b className="block text-sm">💵 {t("Cash")}</b>
+        <span className="text-[13px] text-kart-muted">{t("Keep {amount} ready, change may be limited", { amount: rupee(grand) })}</span>
       </Choice>
       <Choice
         selected={value.mode === "upi-on-delivery"}
         onSelect={() => onChange({ ...value, mode: "upi-on-delivery" })}
       >
-        <b className="block text-sm">📷 Scan UPI QR at door</b>
-        <span className="text-[13px] text-kart-muted">Pay with any UPI app when it arrives</span>
+        <b className="block text-sm">📷 {t("Scan UPI QR at door")}</b>
+        <span className="text-[13px] text-kart-muted">{t("Pay with any UPI app when it arrives")}</span>
       </Choice>
     </div>
   );

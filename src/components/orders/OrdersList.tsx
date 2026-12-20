@@ -5,24 +5,26 @@ import { useNow, useOrders, useOrdersHydrated } from "@/lib/store/orders";
 import { formatOrderDate, itemCount, orderProgress } from "@/lib/orders";
 import { rupee } from "@/lib/format";
 import { LoadingCard, ReorderButton, StatusBadge } from "./shared";
+import { useT } from "@/lib/i18n";
 
 export function OrdersList() {
   const hydrated = useOrdersHydrated();
   const orders = useOrders((s) => s.orders);
   const now = useNow();
+  const t = useT();
 
   if (!hydrated) return <LoadingCard />;
   if (!orders.length) {
     return (
       <div className="rounded-3xl bg-kart-offwhite px-6 py-12 text-center">
         <div className="text-6xl">🧺</div>
-        <b className="mt-2 block text-lg">No orders yet</b>
-        <p className="text-kart-muted">Your past orders will show up here.</p>
+        <b className="mt-2 block text-lg">{t("No orders yet")}</b>
+        <p className="text-kart-muted">{t("Your past orders will show up here.")}</p>
         <Link
           href="/"
           className="mt-5 inline-block rounded-xl bg-kart-green px-5 py-3 font-bold text-white hover:bg-kart-green-dark"
         >
-          Start shopping
+          {t("Start shopping")}
         </Link>
       </div>
     );
@@ -38,10 +40,10 @@ export function OrdersList() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <Link href={`/account/orders/${o.id}`} className="font-bold hover:text-kart-green">
-                  Order #{o.id}
+                  {t("Order #{id}", { id: o.id })}
                 </Link>
                 <p className="text-sm text-kart-muted">
-                  {formatOrderDate(o.placedAt)} · {itemCount(o)} items · {rupee(o.total)}
+                  {formatOrderDate(o.placedAt)} · {t("{n} items", { n: itemCount(o) })} · {rupee(o.total)}
                 </p>
               </div>
               <StatusBadge progress={p} />
@@ -50,7 +52,7 @@ export function OrdersList() {
               {o.lines.slice(0, 6).map((l) => (
                 <span
                   key={l.productId}
-                  title={l.name}
+                  title={t(l.name)}
                   className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-kart-offwhite text-2xl"
                 >
                   {l.icon}
@@ -68,7 +70,7 @@ export function OrdersList() {
                   href={`/order/${o.id}`}
                   className="rounded-xl bg-kart-green px-4 py-2.5 text-sm font-bold text-white hover:bg-kart-green-dark"
                 >
-                  Track order
+                  {t("Track order")}
                 </Link>
               ) : (
                 <ReorderButton order={o} />
@@ -77,7 +79,7 @@ export function OrdersList() {
                 href={`/account/orders/${o.id}`}
                 className="rounded-xl border border-kart-line px-4 py-2.5 text-sm font-bold hover:bg-kart-mint"
               >
-                View details
+                {t("View details")}
               </Link>
             </div>
           </li>
