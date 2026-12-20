@@ -10,7 +10,7 @@ export function MobileCartBar() {
   const setOpen = useCart((s) => s.setOpen);
   const pathname = usePathname();
   const t = computeTotals(items);
-  if (!t.count || pathname === "/cart") return null;
+  if (!t.count || pathname === "/cart" || pathname === "/checkout" || pathname.startsWith("/order/")) return null;
   return (
     <div className="fixed inset-x-3 bottom-3 z-40 md:hidden">
       <button

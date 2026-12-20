@@ -1,0 +1,124 @@
+"use client";
+
+import { useState } from "react";
+import { COUPONS, couponDiscount, couponError, findCoupon, type Coupon } from "@/lib/checkout/coupons";
+import type { CartTotals } from "@/lib/store/cart";
+import { rupee } from "@/lib/format";
+
+export function CouponBox({
+  applied,
+  onApply,
+  totals,
+}: {
+  applied: Coupon | null;
+  onApply: (c: Coupon | null) => void;
+  totals: CartTotals;
+}) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+
+  function apply(raw: string) {
+    const c = findCoupon(raw);
+    if (!c) return setError("This coupon code isn't valid");
+    const err = couponError(c, totals);
+    if (err) return setError(err);
+    setError(null);
+    setCode("");
+    setShowAll(false);
+    onApply(c);
+  }
+
+  // A coupon that stopped qualifying (cart changed) is dropped visibly, not silently.
+  const appliedErr = applied ? couponError(applied, totals) : null;
+
+  return (
+    <div className="rounded-2xl bg-white p-3.5">
+      <h3 className="mb-2 flex items-center gap-2 text-base font-bold">🏷️ Coupons and offers</h3>
+      {applied ? (
+        <div
+          className={`flex items-center justify-between rounded-xl border-[1.5px] border-dashed px-3 py-2.5 ${
+            appliedErr ? "border-kart-warn bg-amber-50" : "border-kart-green bg-kart-mint"
+          }`}
+        >
+          <div className="text-sm">
+            <b>{applied.code}</b>{" "}
+            {appliedErr ? (
+              <span className="text-amber-700">· {appliedErr}</span>
+            ) : (
+              <span className="text-kart-green-dark">· You save {rupee(couponDiscount(applied, totals))}</span>
+            )}
+          </div>
+          <button type="button" onClick={() => onApply(null)} className="text-sm font-bold text-kart-muted hover:text-kart-ink">
+            Remove
+          </button>
+        </div>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            apply(code);
+          }}
+          className="flex gap-2"
+        >
+          <input
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value.toUpperCase());
+              setError(null);
+            }}
+            placeholder="Enter coupon code"
+            aria-label="Coupon code"
+            className="min-w-0 flex-1 rounded-xl border-[1.5px] border-kart-line px-3 py-2 text-sm uppercase outline-none focus:border-kart-green"
+          />
+          <button
+            type="submit"
+            disabled={!code.trim()}
+            className="rounded-xl px-4 text-sm font-extrabold text-kart-green hover:bg-kart-mint disabled:text-kart-muted/60 disabled:hover:bg-transparent"
+          >
+            APPLY
+          </button>
+        </form>
+      )}
+      {error && (
+        <p role="alert" className="mt-1.5 text-[13px] font-semibold text-red-600">
+          {error}
+        </p>
+      )}
+      {!applied && (
+        <button
+          type="button"
+          onClick={() => setShowAll((s) => !s)}
+          className="mt-2 text-[13px] font-bold text-kart-green hover:underline"
+        >
+          {showAll ? "Hide offers" : `View all ${COUPONS.length} offers`}
+        </button>
+      )}
+      {showAll && !applied && (
+        <ul className="mt-2 flex flex-col gap-2">
+          {COUPONS.map((c) => {
+            const err = couponError(c, totals);
+            return (
+              <li key={c.code} className="flex items-center justify-between gap-2 rounded-xl bg-kart-offwhite px-3 py-2.5">
+                <div className="min-w-0 text-sm">
+                  <b className="block">{c.title}</b>
+                  <span className="text-[13px] text-kart-muted">
+                    {c.code} · {err ?? c.description}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={!!err}
+                  onClick={() => apply(c.code)}
+                  className="shrink-0 rounded-lg border-[1.5px] border-kart-green px-3 py-1 text-xs font-extrabold text-kart-green hover:bg-kart-green hover:text-white disabled:border-kart-line disabled:text-kart-muted/60 disabled:hover:bg-transparent"
+                >
+                  APPLY
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

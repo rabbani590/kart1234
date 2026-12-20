@@ -1,0 +1,262 @@
+"use client";
+
+import { useState } from "react";
+import { Choice, inputCls, Section } from "@/components/checkout/Section";
+import {
+  cardBrand,
+  COD_LIMIT,
+  describePayment,
+  formatCardNumber,
+  formatExpiry,
+  MORE_BANKS,
+  PAYMENT_TABS,
+  POPULAR_BANKS,
+  UPI_APPS,
+  WALLETS,
+  digitsOnly,
+  type PaymentChoice,
+  type PaymentKind,
+} from "@/lib/checkout/payments";
+import { rupee } from "@/lib/format";
+
+const DEFAULTS: Record<PaymentKind, PaymentChoice> = {
+  upi: { kind: "upi", app: "gpay" },
+  card: { kind: "card", number: "", name: "", expiry: "", cvv: "" },
+  netbanking: { kind: "netbanking", bank: "" },
+  wallet: { kind: "wallet", wallet: "" },
+  cod: { kind: "cod", mode: "cash" },
+};
+
+export function PaymentSection({
+  value,
+  onChange,
+  grand,
+}: {
+  value: PaymentChoice;
+  onChange: (p: PaymentChoice) => void;
+  grand: number;
+}) {
+  // Remember what was typed in each tab while switching between them.
+  const [drafts, setDrafts] = useState(DEFAULTS);
+  const update = (p: PaymentChoice) => {
+    setDrafts((d) => ({ ...d, [p.kind]: p }));
+    onChange(p);
+  };
+
+  return (
+    <Section step={3} title="Payment" summary={describePayment(value)}>
+      <div className="grid gap-3 md:grid-cols-[220px_1fr]">
+        <div role="tablist" aria-label="Payment methods" className="flex gap-2 overflow-x-auto no-scrollbar md:flex-col">
+          {PAYMENT_TABS.map((t) => {
+            const active = value.kind === t.kind;
+            return (
+              <button
+                key={t.kind}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onChange(drafts[t.kind])}
+                className={`flex shrink-0 items-center gap-2.5 rounded-2xl border-[1.5px] px-3 py-2.5 text-left text-sm font-bold transition-colors ${
+                  active ? "border-kart-green bg-kart-mint text-kart-green-deep" : "border-kart-line hover:border-kart-green/50"
+                }`}
+              >
+                <span className="text-xl">{t.icon}</span>
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div role="tabpanel" className="rounded-2xl bg-kart-offwhite p-3.5">
+          <p className="mb-3 text-[13px] text-kart-muted">{PAYMENT_TABS.find((t) => t.kind === value.kind)?.hint}</p>
+          {value.kind === "upi" && <UpiPanel value={value} onChange={update} />}
+          {value.kind === "card" && <CardPanel value={value} onChange={update} />}
+          {value.kind === "netbanking" && <BankPanel value={value} onChange={update} />}
+          {value.kind === "wallet" && <WalletPanel value={value} onChange={update} />}
+          {value.kind === "cod" && <CodPanel value={value} onChange={update} grand={grand} />}
+          <p className="mt-3 flex items-center gap-1.5 text-xs text-kart-muted">
+            🔒 Payments are secured and encrypted. Demo mode: no money is charged.
+          </p>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+type P<K extends PaymentKind> = { value: Extract<PaymentChoice, { kind: K }>; onChange: (p: PaymentChoice) => void };
+
+function UpiPanel({ value, onChange }: P<"upi">) {
+  return (
+    <div>
+      <div role="radiogroup" aria-label="UPI app" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {UPI_APPS.map((a) => (
+          <Choice
+            key={a.id}
+            selected={value.app === a.id}
+            onSelect={() => onChange({ ...value, app: a.id })}
+            className="text-sm font-bold"
+          >
+            <span className="mr-1.5">{a.icon}</span>
+            {a.name}
+          </Choice>
+        ))}
+      </div>
+      {value.app === "other" && (
+        <label className="mt-3 block text-[13px] font-semibold text-kart-muted">
+          UPI ID
+          <input
+            className={`${inputCls} mt-1`}
+            placeholder="yourname@okbank"
+            autoCapitalize="off"
+            value={value.vpa ?? ""}
+            onChange={(e) => onChange({ ...value, vpa: e.target.value.trim() })}
+          />
+        </label>
+      )}
+      {value.app !== "other" && (
+        <p className="mt-3 text-[13px] text-kart-muted">
+          We&apos;ll send a payment request to your {UPI_APPS.find((a) => a.id === value.app)?.name} app. Approve it to
+          place the order.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CardPanel({ value, onChange }: P<"card">) {
+  const brand = cardBrand(value.number);
+  const amex = brand === "Amex";
+  return (
+    <div className="grid grid-cols-2 gap-2.5">
+      <label className="col-span-2 block text-[13px] font-semibold text-kart-muted">
+        Card number
+        <div className="relative mt-1">
+          <input
+            className={inputCls}
+            inputMode="numeric"
+            autoComplete="cc-number"
+            placeholder="1234 5678 9012 3456"
+            value={value.number}
+            onChange={(e) => onChange({ ...value, number: formatCardNumber(e.target.value) })}
+          />
+          {brand && (
+            <span className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md bg-kart-mint px-2 py-0.5 text-xs font-extrabold text-kart-green-deep">
+              {brand}
+            </span>
+          )}
+        </div>
+      </label>
+      <label className="col-span-2 block text-[13px] font-semibold text-kart-muted">
+        Name on card
+        <input
+          className={`${inputCls} mt-1`}
+          autoComplete="cc-name"
+          value={value.name}
+          onChange={(e) => onChange({ ...value, name: e.target.value })}
+        />
+      </label>
+      <label className="block text-[13px] font-semibold text-kart-muted">
+        Expiry
+        <input
+          className={`${inputCls} mt-1`}
+          inputMode="numeric"
+          autoComplete="cc-exp"
+          placeholder="MM/YY"
+          value={value.expiry}
+          onChange={(e) => onChange({ ...value, expiry: formatExpiry(e.target.value) })}
+        />
+      </label>
+      <label className="block text-[13px] font-semibold text-kart-muted">
+        CVV
+        <input
+          className={`${inputCls} mt-1`}
+          inputMode="numeric"
+          type="password"
+          autoComplete="cc-csc"
+          placeholder={amex ? "4 digits" : "3 digits"}
+          value={value.cvv}
+          onChange={(e) => onChange({ ...value, cvv: digitsOnly(e.target.value).slice(0, amex ? 4 : 3) })}
+        />
+      </label>
+      <p className="col-span-2 text-xs text-kart-muted">Test card: 4111 1111 1111 1111, any future expiry, any CVV.</p>
+    </div>
+  );
+}
+
+function BankPanel({ value, onChange }: P<"netbanking">) {
+  const isPopular = POPULAR_BANKS.some((b) => b.id === value.bank);
+  return (
+    <div>
+      <div role="radiogroup" aria-label="Popular banks" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {POPULAR_BANKS.map((b) => (
+          <Choice
+            key={b.id}
+            selected={value.bank === b.id}
+            onSelect={() => onChange({ ...value, bank: b.id })}
+            className="text-sm font-bold"
+          >
+            🏦 {b.name}
+          </Choice>
+        ))}
+      </div>
+      <label className="mt-3 block text-[13px] font-semibold text-kart-muted">
+        Other banks
+        <select
+          className={`${inputCls} mt-1`}
+          value={isPopular ? "" : value.bank}
+          onChange={(e) => onChange({ ...value, bank: e.target.value })}
+        >
+          <option value="">Select your bank</option>
+          {MORE_BANKS.map((b) => (
+            <option key={b} value={b}>
+              {b}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+function WalletPanel({ value, onChange }: P<"wallet">) {
+  return (
+    <div role="radiogroup" aria-label="Wallets" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {WALLETS.map((w) => (
+        <Choice
+          key={w.id}
+          selected={value.wallet === w.id}
+          onSelect={() => onChange({ ...value, wallet: w.id })}
+          className="text-sm font-bold"
+        >
+          <span className="mr-1.5">{w.icon}</span>
+          {w.name}
+        </Choice>
+      ))}
+    </div>
+  );
+}
+
+function CodPanel({ value, onChange, grand }: P<"cod"> & { grand: number }) {
+  if (grand > COD_LIMIT) {
+    return (
+      <p className="rounded-xl bg-white p-3 text-sm">
+        Cash on delivery is available for orders up to {rupee(COD_LIMIT)}. Please choose another method for this order.
+      </p>
+    );
+  }
+  return (
+    <div role="radiogroup" aria-label="Pay on delivery" className="grid gap-2 sm:grid-cols-2">
+      <Choice selected={value.mode === "cash"} onSelect={() => onChange({ ...value, mode: "cash" })}>
+        <b className="block text-sm">💵 Cash</b>
+        <span className="text-[13px] text-kart-muted">Keep {rupee(grand)} ready, change may be limited</span>
+      </Choice>
+      <Choice
+        selected={value.mode === "upi-on-delivery"}
+        onSelect={() => onChange({ ...value, mode: "upi-on-delivery" })}
+      >
+        <b className="block text-sm">📷 Scan UPI QR at door</b>
+        <span className="text-[13px] text-kart-muted">Pay with any UPI app when it arrives</span>
+      </Choice>
+    </div>
+  );
+}

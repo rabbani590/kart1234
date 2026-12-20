@@ -1,0 +1,275 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { AddressSection } from "@/components/checkout/AddressSection";
+import { CouponBox } from "@/components/checkout/CouponBox";
+import { DeliverySection, slotLabel } from "@/components/checkout/DeliverySection";
+import { PaymentSection } from "@/components/checkout/PaymentSection";
+import { useIsLoggedIn } from "@/lib/auth-stub";
+import { couponDiscount, couponError, type Coupon } from "@/lib/checkout/coupons";
+import {
+  describePayment,
+  processPayment,
+  validatePayment,
+  type PaymentChoice,
+} from "@/lib/checkout/payments";
+import { productById } from "@/lib/api";
+import { computeTotals, useCart } from "@/lib/store/cart";
+import {
+  newOrderId,
+  useCheckout,
+  useStoresReady,
+  type DeliverySlot,
+  type PlacedOrder,
+} from "@/lib/store/checkout";
+import { rupee } from "@/lib/format";
+
+export function CheckoutView() {
+  const ready = useStoresReady();
+  const loggedIn = useIsLoggedIn();
+  if (!ready) return <CheckoutSkeleton />;
+  if (!loggedIn) return <LoginPrompt />;
+  return <Checkout />;
+}
+
+function Checkout() {
+  const router = useRouter();
+  const items = useCart((s) => s.items);
+  const clearCart = useCart((s) => s.clear);
+  const addresses = useCheckout((s) => s.addresses);
+  const selectedId = useCheckout((s) => s.selectedAddressId);
+  const recordOrder = useCheckout((s) => s.recordOrder);
+
+  const [slot, setSlot] = useState<DeliverySlot>({ kind: "instant" });
+  const [tip, setTip] = useState(0);
+  const [note, setNote] = useState("");
+  const [payment, setPayment] = useState<PaymentChoice>({ kind: "upi", app: "gpay" });
+  const [coupon, setCoupon] = useState<Coupon | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [placing, setPlacing] = useState(false);
+
+  const t = computeTotals(items);
+  const discount = couponDiscount(coupon, t);
+  const grand = Math.max(0, t.grand - discount + tip);
+  const address = addresses.find((a) => a.id === selectedId) ?? null;
+
+  if (placing) return <Processing payment={payment} grand={grand} />;
+  if (!t.count) return <EmptyCart />;
+
+  async function placeOrder() {
+    setError(null);
+    if (!address) return setError("Add a delivery address first");
+    const payErr = validatePayment(payment, grand, new Date());
+    if (payErr) return setError(payErr);
+    setPlacing(true);
+    const res = await processPayment(payment);
+    if (!res.ok) {
+      setPlacing(false);
+      setError(res.error);
+      return;
+    }
+    const order: PlacedOrder = {
+      id: newOrderId(),
+      placedAt: new Date().toISOString(),
+      items: Object.entries(items).flatMap(([id, qty]) => {
+        const p = productById(Number(id));
+        return p ? [{ id: p.id, name: p.name, unit: p.unit, icon: p.icon, price: p.price, qty }] : [];
+      }),
+      address,
+      slot,
+      payment: describePayment(payment),
+      paymentKind: payment.kind,
+      paid: payment.kind !== "cod",
+      coupon: discount ? coupon?.code : undefined,
+      bill: {
+        subtotal: t.subtotal,
+        delivery: t.delivery,
+        handling: t.handling,
+        discount,
+        tip,
+        grand,
+        saved: t.saved + discount,
+      },
+    };
+    recordOrder(order);
+    router.replace(`/order/${order.id}/placed`);
+    clearCart();
+  }
+
+  const payLabel = payment.kind === "cod" ? `Place order · ${rupee(grand)}` : `Pay ${rupee(grand)}`;
+
+  return (
+    <div className="mx-auto mt-5 mb-28 max-w-6xl md:mb-10">
+      <div className="mb-4 flex items-center gap-3">
+        <Link href="/cart" aria-label="Back to cart" className="grid h-9 w-9 place-items-center rounded-full bg-kart-offwhite hover:bg-kart-mint">
+          ‹
+        </Link>
+        <h1 className="text-2xl font-extrabold">Checkout</h1>
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_380px]">
+        <div className="flex flex-col gap-4">
+          <AddressSection />
+          <DeliverySection slot={slot} onSlot={setSlot} tip={tip} onTip={setTip} note={note} onNote={setNote} />
+          <PaymentSection value={payment} onChange={(p) => { setPayment(p); setError(null); }} grand={grand} />
+        </div>
+
+        <aside className="flex flex-col gap-3 rounded-3xl bg-kart-offwhite p-3.5 lg:sticky lg:top-24">
+          <div className="rounded-2xl bg-white p-3.5">
+            <h3 className="mb-2 text-base font-bold">
+              {t.count} item{t.count > 1 ? "s" : ""} · {slot.kind === "instant" ? "⚡ 10 min" : slotLabel(slot)}
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {Object.entries(items).map(([id, q]) => {
+                const p = productById(Number(id));
+                if (!p) return null;
+                return (
+                  <span key={id} title={`${p.name} × ${q}`} className="relative grid h-12 w-12 place-items-center rounded-xl bg-kart-offwhite text-2xl">
+                    {p.icon}
+                    {q > 1 && (
+                      <span className="absolute -top-1 -right-1 rounded-full bg-kart-green px-1.5 text-[11px] font-bold text-white">{q}</span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          <CouponBox applied={coupon} onApply={setCoupon} totals={t} />
+
+          <div className="rounded-2xl bg-white p-3.5 text-sm">
+            <h3 className="mb-2 text-base font-bold">Bill details</h3>
+            <Row label="Items total">
+              {t.saved > 0 && <s className="mr-1 text-kart-muted">{rupee(t.mrpTotal)}</s>}
+              {rupee(t.subtotal)}
+            </Row>
+            <Row label="Delivery charge">
+              {t.delivery && !(coupon?.kind === "free-delivery" && discount) ? (
+                rupee(t.delivery)
+              ) : (
+                <span className="font-bold text-kart-green">FREE</span>
+              )}
+            </Row>
+            <Row label="Handling charge">{rupee(t.handling)}</Row>
+            {discount > 0 && coupon?.kind !== "free-delivery" && (
+              <Row label={`Coupon (${coupon?.code})`}>
+                <span className="font-bold text-kart-green">−{rupee(discount)}</span>
+              </Row>
+            )}
+            {tip > 0 && <Row label="Delivery partner tip">{rupee(tip)}</Row>}
+            <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
+              <span>To pay</span>
+              <span>{rupee(grand)}</span>
+            </div>
+            {t.saved + discount > 0 && (
+              <p className="mt-2 rounded-lg bg-kart-mint px-3 py-2 font-semibold text-kart-green-dark">
+                You save {rupee(t.saved + discount)} on this order
+              </p>
+            )}
+          </div>
+
+          {error && (
+            <p role="alert" className="rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">
+              {error}
+            </p>
+          )}
+
+          <div className="fixed inset-x-3 bottom-3 z-40 lg:static">
+            <button
+              type="button"
+              onClick={placeOrder}
+              className="flex w-full items-center justify-between rounded-xl bg-kart-green px-4 py-3.5 text-base font-bold text-white shadow-kart-lg hover:bg-kart-green-dark lg:shadow-none"
+            >
+              <span className="text-left text-xs font-semibold opacity-90">
+                {address ? `Deliver to ${address.label}` : "Add address to continue"}
+                <span className="block text-[11px] opacity-80">{describePayment(payment)}</span>
+              </span>
+              <span>{payLabel} ›</span>
+            </button>
+          </div>
+          {coupon && couponError(coupon, t) && (
+            <p className="text-center text-xs text-kart-muted">Coupon {coupon.code} no longer applies and won&apos;t be used.</p>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex justify-between py-1 text-kart-muted">
+      <span>{label}</span>
+      <span className="text-kart-ink">{children}</span>
+    </div>
+  );
+}
+
+function Processing({ payment, grand }: { payment: PaymentChoice; grand: number }) {
+  const msg =
+    payment.kind === "upi"
+      ? "Approve the payment request in your UPI app"
+      : payment.kind === "card"
+        ? "Verifying with your bank (OTP)"
+        : payment.kind === "netbanking"
+          ? "Redirecting to your bank"
+          : payment.kind === "wallet"
+            ? "Confirming with your wallet"
+            : "Confirming your order";
+  return (
+    <div role="status" aria-live="polite" className="mx-auto my-20 max-w-sm text-center">
+      <div className="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-kart-mint border-t-kart-green" />
+      <h1 className="mt-5 text-xl font-extrabold">
+        {payment.kind === "cod" ? "Placing your order" : `Processing ${rupee(grand)}`}
+      </h1>
+      <p className="mt-1 text-kart-muted">{msg}. Please don&apos;t close this page.</p>
+    </div>
+  );
+}
+
+function EmptyCart() {
+  return (
+    <div className="py-20 text-center">
+      <div className="text-6xl">🛒</div>
+      <h1 className="mt-3 text-xl font-extrabold">Your cart is empty</h1>
+      <p className="mt-1 text-kart-muted">Add something to check out.</p>
+      <Link href="/" className="mt-5 inline-block rounded-xl bg-kart-green px-5 py-3 font-bold text-white hover:bg-kart-green-dark">
+        Start shopping
+      </Link>
+    </div>
+  );
+}
+
+function LoginPrompt() {
+  return (
+    <div className="py-20 text-center">
+      <div className="text-6xl">🔐</div>
+      <h1 className="mt-3 text-xl font-extrabold">Log in to place your order</h1>
+      <p className="mt-1 text-kart-muted">Your cart is saved.</p>
+      <Link
+        href="/login?next=/checkout"
+        className="mt-5 inline-block rounded-xl bg-kart-green px-5 py-3 font-bold text-white hover:bg-kart-green-dark"
+      >
+        Log in with phone
+      </Link>
+    </div>
+  );
+}
+
+export function CheckoutSkeleton() {
+  return (
+    <div className="mx-auto mt-5 max-w-6xl animate-pulse" aria-busy="true">
+      <div className="mb-4 h-8 w-40 rounded-lg bg-kart-offwhite" />
+      <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+        <div className="flex flex-col gap-4">
+          <div className="h-40 rounded-3xl bg-kart-offwhite" />
+          <div className="h-40 rounded-3xl bg-kart-offwhite" />
+          <div className="h-64 rounded-3xl bg-kart-offwhite" />
+        </div>
+        <div className="h-96 rounded-3xl bg-kart-offwhite" />
+      </div>
+    </div>
+  );
+}
