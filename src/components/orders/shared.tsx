@@ -7,6 +7,7 @@ import { useOrders, useOrdersHydrated } from "@/lib/store/orders";
 import { productById } from "@/lib/api";
 import { ORDER_STEPS, type Order, type OrderProgress } from "@/lib/orders";
 import { rupee } from "@/lib/format";
+import { refundOf } from "@/lib/packer";
 
 // Returns undefined while loading saved orders, null if the id is unknown.
 export function useOrder(id: string): Order | null | undefined {
@@ -94,11 +95,33 @@ export function OrderLines({ order }: { order: Order }) {
             <small className="text-kart-muted">
               {l.unit} × {l.qty}
             </small>
+            <PackNote order={order} productId={l.productId} />
           </div>
           <b className="text-sm">{rupee(l.price * l.qty)}</b>
         </li>
       ))}
+      {refundOf(order) > 0 && (
+        <li className="py-3 text-sm font-semibold text-red-700">
+          {rupee(refundOf(order))} for items the store did not have will be refunded.
+        </li>
+      )}
     </ul>
+  );
+}
+
+// What the store packer changed on a line: missing units or a replacement.
+function PackNote({ order, productId }: { order: Order; productId: number }) {
+  const pl = order.fulfilment?.lines[productId];
+  if (!pl?.missing && !pl?.sub) return null;
+  return (
+    <span className="block text-xs font-semibold">
+      {pl.missing ? <span className="block text-red-700">{pl.missing} not available, refunded</span> : null}
+      {pl.sub ? (
+        <span className="block text-amber-700">
+          {pl.sub.qty} replaced with {pl.sub.name} ({pl.sub.unit})
+        </span>
+      ) : null}
+    </span>
   );
 }
 

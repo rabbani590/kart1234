@@ -28,6 +28,24 @@ export type Order = {
   address: string;
   payment: string;
   rider: Rider;
+  fulfilment?: Fulfilment; // set when a store packer handles the order (see /packer)
+};
+
+// In-store picking. Orders placed while a packer is signed in wait for the packer
+// instead of following the timed demo timeline below.
+export type PackLine = {
+  picked: number; // units picked of the ordered product
+  missing?: number; // units not available (refunded)
+  sub?: { productId: number; name: string; icon: string; unit: string; qty: number }; // replacement for some units
+};
+
+export type Fulfilment = {
+  packer?: string;
+  startedAt?: number;
+  packedAt?: number;
+  handedAt?: number;
+  bags?: number;
+  lines: Record<number, PackLine>; // by productId
 };
 
 // Mock timeline: minutes after placing when each step starts.
@@ -48,7 +66,28 @@ export type OrderProgress = {
   fraction: number; // 0..1 of the trip so far
 };
 
+const OUT_AT = ORDER_STEPS[2].at;
+
 export function orderProgress(order: Order, now: number): OrderProgress {
+  const f = order.fulfilment;
+  if (f && !f.handedAt) {
+    // Waiting for the store: no clock until the rider has the bag.
+    const step = f.startedAt && !order.cancelledAt ? 1 : 0;
+    const secondsLeft = (DELIVERY_MINUTES - OUT_AT) * 60 + (f.packedAt ? 60 : 120);
+    return { step, delivered: false, cancelled: !!order.cancelledAt, secondsLeft, fraction: 0 };
+  }
+  if (f?.handedAt) {
+    // Out for delivery from the handover onwards, on the usual ride time.
+    const mins = OUT_AT + Math.max(0, (now - f.handedAt) / 60000);
+    const delivered = mins >= DELIVERY_MINUTES;
+    return {
+      step: delivered ? ORDER_STEPS.length - 1 : 2,
+      delivered,
+      cancelled: false,
+      secondsLeft: Math.max(0, Math.ceil((DELIVERY_MINUTES - mins) * 60)),
+      fraction: Math.min(1, mins / DELIVERY_MINUTES),
+    };
+  }
   const end = order.cancelledAt ?? now;
   const mins = Math.max(0, (end - order.placedAt) / 60000);
   let step = 0;
@@ -63,6 +102,16 @@ export function orderProgress(order: Order, now: number): OrderProgress {
     secondsLeft: Math.max(0, Math.ceil(DELIVERY_MINUTES * 60 - mins * 60)),
     fraction: Math.min(1, mins / DELIVERY_MINUTES),
   };
+}
+
+// When a step started (ms), for the tracking timeline.
+export function stepStartedAt(order: Order, step: number): number {
+  const f = order.fulfilment;
+  if (!f) return order.placedAt + ORDER_STEPS[step].at * 60000;
+  if (step === 0) return order.placedAt;
+  if (step === 1) return f.startedAt ?? order.placedAt;
+  const out = f.handedAt ?? order.placedAt;
+  return step === 2 ? out : out + (DELIVERY_MINUTES - OUT_AT) * 60000;
 }
 
 // Orders can be cancelled until they are packed.

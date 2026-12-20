@@ -5,7 +5,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { productById } from "@/lib/api";
 import { computeTotals, type CartTotals } from "@/lib/store/cart";
-import { canCancel, orderProgress, seedOrders, type Order, type OrderLine } from "@/lib/orders";
+import { canCancel, orderProgress, seedOrders, type Fulfilment, type Order, type OrderLine } from "@/lib/orders";
 
 export type PlaceOrderInput = {
   items: Record<number, number>; // productId -> quantity (the cart's shape)
@@ -18,7 +18,19 @@ type OrdersState = {
   orders: Order[]; // newest first
   placeOrder: (input: PlaceOrderInput) => Order;
   cancelOrder: (id: string) => void;
+  // Store side (packer screen): change how the order is being picked and packed.
+  updateFulfilment: (id: string, change: (f: Fulfilment) => Fulfilment) => void;
 };
+
+// True while a packer is signed in on this device (see src/lib/store/staff.ts).
+// New orders then wait for the packer instead of the timed demo timeline.
+function packerOnShift() {
+  try {
+    return !!JSON.parse(localStorage.getItem("kart-staff") ?? "null")?.state?.staff;
+  } catch {
+    return false;
+  }
+}
 
 const RIDERS = [
   { name: "Ravi Kumar", phone: "+91 98480 12345", rating: 4.8, vehicle: "AP 16 BK 4521" },
@@ -67,6 +79,7 @@ export const useOrders = create<OrdersState>()(
           address: address ?? "Home · Main Road, Vuyyuru, Andhra Pradesh 521165",
           payment: payment ?? "Cash on delivery",
           rider: RIDERS[Math.floor(Math.random() * RIDERS.length)],
+          ...(packerOnShift() ? { fulfilment: { lines: {} } } : {}),
         };
         set((s) => ({ orders: [order, ...s.orders] }));
         return order;
@@ -78,6 +91,12 @@ export const useOrders = create<OrdersState>()(
           orders: s.orders.map((o) =>
             o.id === id && canCancel(orderProgress(o, now)) ? { ...o, cancelledAt: now } : o,
           ),
+        }));
+      },
+      updateFulfilment: (id, change) => {
+        ensureLoaded();
+        set((s) => ({
+          orders: s.orders.map((o) => (o.id === id ? { ...o, fulfilment: change(o.fulfilment ?? { lines: {} }) } : o)),
         }));
       },
     }),
@@ -107,6 +126,10 @@ function subscribeHydration(cb: () => void) {
   hydrationListeners.add(cb);
   if (!hydrationStarted) {
     hydrationStarted = true;
+    // Another tab (say the packer screen) changed orders: show it here too.
+    window.addEventListener("storage", (e) => {
+      if (e.key === "kart-orders") void useOrders.persist.rehydrate();
+    });
     Promise.resolve(useOrders.persist.rehydrate())
       .catch(() => {})
       .finally(() => {

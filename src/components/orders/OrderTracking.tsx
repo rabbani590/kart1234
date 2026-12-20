@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useOrders, useNow } from "@/lib/store/orders";
-import { canCancel, formatOrderDate, itemCount, orderProgress, ORDER_STEPS, type Order } from "@/lib/orders";
+import { canCancel, formatOrderDate, itemCount, orderProgress, ORDER_STEPS, stepStartedAt, type Order } from "@/lib/orders";
 import { rupee } from "@/lib/format";
 import { BillDetails, LoadingCard, NotFoundCard, OrderLines, ReorderButton, StatusBadge, useOrder } from "./shared";
 
@@ -92,7 +92,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
                 <b className={done ? "" : "text-kart-muted"}>{s.label}</b>
                 <p className="text-sm text-kart-muted">
                   {done
-                    ? new Date(order.placedAt + s.at * 60000).toLocaleTimeString("en-IN", {
+                    ? new Date(stepStartedAt(order, i)).toLocaleTimeString("en-IN", {
                         hour: "numeric",
                         minute: "2-digit",
                       })
