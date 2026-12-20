@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useUser } from "@/lib/store/user";
+
+export function AccountButton({ className = "" }: { className?: string }) {
+  const user = useUser((s) => s.user);
+  const logout = useUser((s) => s.logout);
+  const setLoginOpen = useUser((s) => s.setLoginOpen);
+  const [menu, setMenu] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setMenu(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  const base = "rounded-lg px-3.5 py-2.5 font-semibold hover:bg-kart-mint hover:text-kart-green-dark";
+
+  if (!user) {
+    return (
+      <button type="button" onClick={() => setLoginOpen(true)} className={`${base} ${className}`}>
+        Login
+      </button>
+    );
+  }
+
+  return (
+    <div ref={ref} className={`relative ${className}`}>
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={menu}
+        onClick={() => setMenu((m) => !m)}
+        className={`${base} flex items-center gap-1`}
+      >
+        Account <span className="text-kart-green">▾</span>
+      </button>
+      {menu && (
+        <div
+          role="menu"
+          className="absolute right-0 z-50 mt-2 w-60 rounded-xl border border-kart-line bg-white p-2 shadow-kart-lg"
+        >
+          <div className="px-3 py-2">
+            <strong className="block">{user.name || "My Account"}</strong>
+            <span className="text-sm text-kart-muted">+91 {user.phone}</span>
+          </div>
+          <hr className="my-1 border-kart-line" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              logout();
+              setMenu(false);
+            }}
+            className="w-full rounded-lg px-3 py-2 text-left font-semibold text-red-600 hover:bg-red-50"
+          >
+            Log out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

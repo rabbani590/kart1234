@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/layout/Logo";
 import { CartButton } from "@/components/cart/CartButton";
+import { AccountButton } from "@/components/auth/AccountButton";
+import { LoginModal } from "@/components/auth/LoginModal";
 
 export const DEFAULT_LOCATION = "Vuyyuru, Andhra Pradesh";
 
@@ -64,16 +65,12 @@ export function Header() {
             className="h-12 w-full rounded-xl border border-kart-line bg-kart-offwhite pr-4 pl-12 text-base outline-none transition-colors focus:border-kart-green focus:bg-white"
           />
         </form>
-        <Link
-          href="/account"
-          className="hidden rounded-lg px-3.5 py-2.5 font-semibold hover:bg-kart-mint hover:text-kart-green-dark md:block"
-        >
-          Login
-        </Link>
+        <AccountButton className="shrink-0" />
         <div className="hidden md:block">
           <CartButton />
         </div>
       </div>
+      <LoginModal />
     </header>
   );
 }
