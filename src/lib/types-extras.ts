@@ -9,6 +9,7 @@ export type Coupon = {
   value: number; // ₹ for flat, % for percent
   maxDiscount?: number;
   minOrder: number;
+  category?: string; // Category.slug the coupon is limited to
   expires: string; // ISO date
 };
 

@@ -17,6 +17,7 @@ export const coupons: Coupon[] = [
     kind: "percent",
     value: 20,
     maxDiscount: 80,
+    category: "fruits-vegetables",
     minOrder: 249,
     expires: "2027-01-31",
   },
@@ -27,6 +28,7 @@ export const coupons: Coupon[] = [
     kind: "flat",
     value: 30,
     minOrder: 299,
+    category: "dairy-breakfast",
     expires: "2027-01-15",
   },
   {

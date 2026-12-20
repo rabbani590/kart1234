@@ -16,7 +16,7 @@ export function WalletView() {
   const [amount, setAmount] = useState(200);
   const [method, setMethod] = useState(METHODS[0]);
   const [done, setDone] = useState<string | null>(null);
-  const valid = Number.isFinite(amount) && amount >= 10 && amount <= 10000;
+  const valid = Number.isInteger(amount) && amount >= 10 && amount <= 10000;
 
   return (
     <div className="grid gap-5 md:grid-cols-[1fr_1.2fr]">
@@ -40,13 +40,14 @@ export function WalletView() {
         >
           <h2 className="mb-3 font-bold">Add money</h2>
           <label className="block text-sm text-kart-muted" htmlFor="wallet-amount">
-            Amount (₹10 to ₹10,000)
+            Amount in whole rupees (₹10 to ₹10,000)
           </label>
           <input
             id="wallet-amount"
             type="number"
             inputMode="numeric"
             min={10}
+            step={1}
             max={10000}
             value={Number.isNaN(amount) ? "" : amount}
             onChange={(e) => {
