@@ -57,7 +57,7 @@ export function BillDetails({ order }: { order: Order }) {
       </Row>
       <Row label="Handling charge">{rupee(order.handling)}</Row>
       <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
-        <span>Total paid</span>
+        <span>{/on delivery/i.test(order.payment) ? "Total (pay on delivery)" : "Total paid"}</span>
         <span>{rupee(order.total)}</span>
       </div>
       {order.saved > 0 && (

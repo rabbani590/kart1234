@@ -5,7 +5,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { productById } from "@/lib/api";
 import { computeTotals, type CartTotals } from "@/lib/store/cart";
-import { seedOrders, type Order, type OrderLine } from "@/lib/orders";
+import { canCancel, orderProgress, seedOrders, type Order, type OrderLine } from "@/lib/orders";
 
 export type PlaceOrderInput = {
   items: Record<number, number>; // productId -> quantity (the cart's shape)
@@ -26,22 +26,37 @@ const RIDERS = [
   { name: "Naveen Reddy", phone: "+91 90000 24680", rating: 4.7, vehicle: "AP 16 EF 1093" },
 ];
 
-const newId = () => "KRT" + Math.floor(100000 + Math.random() * 900000);
+function newId(taken: Order[]) {
+  const ids = new Set(taken.map((o) => o.id));
+  let id: string;
+  do id = "KRT" + Math.floor(100000 + Math.random() * 900000);
+  while (ids.has(id));
+  return id;
+}
+
+// Load saved orders before any write, so a write never replaces them with the
+// sample history. localStorage is synchronous, so this finishes immediately.
+function ensureLoaded() {
+  if (!useOrders.persist.hasHydrated()) void useOrders.persist.rehydrate();
+}
 
 export const useOrders = create<OrdersState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       orders: seedOrders,
       placeOrder: ({ items, address, payment, totals }) => {
+        ensureLoaded();
         const lines: OrderLine[] = [];
         for (const [id, qty] of Object.entries(items)) {
           const p = productById(Number(id));
           if (!p || qty <= 0) continue;
           lines.push({ productId: p.id, slug: p.slug, name: p.name, icon: p.icon, unit: p.unit, price: p.price, mrp: p.mrp, qty });
         }
-        const t = totals ?? computeTotals(items);
+        // Bill always matches the lines; caller totals are used only if they agree.
+        const computed = computeTotals(items);
+        const t = totals && totals.subtotal === computed.subtotal ? totals : computed;
         const order: Order = {
-          id: newId(),
+          id: newId(get().orders),
           placedAt: Date.now(),
           lines,
           subtotal: t.subtotal,
@@ -56,8 +71,15 @@ export const useOrders = create<OrdersState>()(
         set((s) => ({ orders: [order, ...s.orders] }));
         return order;
       },
-      cancelOrder: (id) =>
-        set((s) => ({ orders: s.orders.map((o) => (o.id === id ? { ...o, cancelledAt: Date.now() } : o)) })),
+      cancelOrder: (id) => {
+        ensureLoaded();
+        const now = Date.now();
+        set((s) => ({
+          orders: s.orders.map((o) =>
+            o.id === id && canCancel(orderProgress(o, now)) ? { ...o, cancelledAt: now } : o,
+          ),
+        }));
+      },
     }),
     {
       name: "kart-orders",
@@ -77,17 +99,25 @@ export const useOrders = create<OrdersState>()(
 // True once saved orders are loaded from localStorage. Server render and the
 // first client render both see false, so markup matches.
 // Subscribing (which React does after mount) also kicks off the one-time load.
+// "Done" is set even if the saved data can't be read, so screens never hang.
 let hydrationStarted = false;
+let hydrationDone = false;
+const hydrationListeners = new Set<() => void>();
 function subscribeHydration(cb: () => void) {
-  const unsub = useOrders.persist.onFinishHydration(cb);
+  hydrationListeners.add(cb);
   if (!hydrationStarted) {
     hydrationStarted = true;
-    void useOrders.persist.rehydrate();
+    Promise.resolve(useOrders.persist.rehydrate())
+      .catch(() => {})
+      .finally(() => {
+        hydrationDone = true;
+        hydrationListeners.forEach((l) => l());
+      });
   }
-  return unsub;
+  return () => hydrationListeners.delete(cb);
 }
 export function useOrdersHydrated() {
-  return useSyncExternalStore(subscribeHydration, () => useOrders.persist.hasHydrated(), () => false);
+  return useSyncExternalStore(subscribeHydration, () => hydrationDone, () => false);
 }
 
 // A shared ticking clock (ms). Returns 0 on the server and first paint.
