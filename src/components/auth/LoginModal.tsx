@@ -11,6 +11,7 @@ type Step = "phone" | "otp";
 export function LoginModal() {
   const open = useUser((s) => s.loginOpen);
   const setOpen = useUser((s) => s.setLoginOpen);
+  const t = useT();
 
   // Load the saved user from localStorage after the first render.
   // Re-read it when another tab logs in or out.
