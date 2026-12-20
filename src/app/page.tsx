@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { CategoryTiles } from "@/components/catalog/CategoryTiles";
 import { ProductRow } from "@/components/catalog/ProductRow";
-import { getBestsellers, getCategories, getProducts } from "@/lib/api";
+import { Countdown } from "@/components/home/Countdown";
+import { OfferCarousel } from "@/components/home/OfferCarousel";
+import { OrderAgain } from "@/components/home/OrderAgain";
+import { brandSlug, getBestsellers, getBrands, getCategories, getDeals, getProducts } from "@/lib/api";
 
 export default async function HomePage() {
   const [categories, bestsellers, fruits, dairy, snacks] = await Promise.all([
@@ -11,43 +14,50 @@ export default async function HomePage() {
     getProducts("dairy-breakfast"),
     getProducts("snacks"),
   ]);
+  const deals = getDeals(20);
+  const brands = getBrands().slice(0, 12);
 
   return (
     <>
-      {/* Hero banners */}
-      <section className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
-        <div className="relative flex min-h-[200px] flex-col justify-center overflow-hidden rounded-[18px] bg-gradient-to-br from-kart-green to-kart-green-dark p-7 text-white sm:col-span-2 lg:col-span-1">
-          <span className="mb-2.5 self-start rounded-full bg-kart-lime px-2.5 py-1 text-xs font-bold text-kart-green-deep">
-            ⚡ 10-minute delivery in Vuyyuru
-          </span>
-          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight sm:text-3xl">
-            Fresh groceries,
-            <br />
-            at your door in minutes
-          </h1>
-          <p className="mt-2 mb-4 max-w-sm opacity-90">
-            Fruits, vegetables, dairy and daily essentials, picked fresh from a store near you.
-          </p>
-          <Link
-            href="/c/fruits-vegetables"
-            className="self-start rounded-lg bg-white px-4 py-2.5 font-bold text-kart-green-dark"
-          >
-            Shop now
-          </Link>
-          <span className="absolute right-5 bottom-2 hidden text-7xl sm:block" aria-hidden>
-            🥬🍅
-          </span>
-        </div>
-        <Banner href="/c/fruits-vegetables" title="Farm-fresh fruits" sub="Up to 30% off this week" art="🍎" tone="mint" />
-        <Banner href="/c/dairy-breakfast" title="Dairy & breakfast" sub="Milk, eggs, bread and more" art="🥛" tone="deep" />
-      </section>
+      <OfferCarousel />
 
-      <section className="mt-9">
+      <section className="mt-7">
         <h2 className="mb-3.5 text-xl font-bold tracking-tight">Shop by category</h2>
         <CategoryTiles categories={categories} />
       </section>
 
+      <OrderAgain variant="row" />
+
+      <ProductRow
+        title="Deals of the day"
+        products={deals}
+        extra={
+          <span className="flex items-center gap-2 text-sm text-kart-muted">
+            Ends in <Countdown />
+          </span>
+        }
+      />
+
       <ProductRow title="Bestsellers" products={bestsellers} />
+
+      <section className="mt-9">
+        <h2 className="mb-3.5 text-xl font-bold tracking-tight">Shop by brand</h2>
+        <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+          {brands.map((b) => (
+            <Link
+              key={b.brand}
+              href={`/brand/${brandSlug(b.brand)}`}
+              className="flex w-24 shrink-0 flex-col items-center gap-1.5 text-center text-xs font-semibold"
+            >
+              <span className="grid size-20 place-items-center rounded-full border border-kart-line bg-white text-3xl shadow-kart">
+                {b.icon}
+              </span>
+              {b.brand}
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <ProductRow title="Fruits & Vegetables" products={fruits} href="/c/fruits-vegetables" />
       <ProductRow title="Dairy & Breakfast" products={dairy} href="/c/dairy-breakfast" />
       <ProductRow title="Snacks & Munchies" products={snacks} href="/c/snacks" />
@@ -70,42 +80,5 @@ export default async function HomePage() {
         ))}
       </section>
     </>
-  );
-}
-
-function Banner({
-  href,
-  title,
-  sub,
-  art,
-  tone,
-}: {
-  href: string;
-  title: string;
-  sub: string;
-  art: string;
-  tone: "mint" | "deep";
-}) {
-  const mint = tone === "mint";
-  return (
-    <Link
-      href={href}
-      className={`relative flex min-h-[200px] flex-col justify-center overflow-hidden rounded-[18px] p-7 ${
-        mint ? "bg-kart-mint text-kart-green-deep" : "bg-kart-green-deep text-white"
-      }`}
-    >
-      <h2 className="text-xl font-extrabold">{title}</h2>
-      <p className="mt-2 mb-4 opacity-90">{sub}</p>
-      <span
-        className={`self-start rounded-lg px-4 py-2.5 font-bold ${
-          mint ? "bg-kart-green text-white" : "bg-white text-kart-green-dark"
-        }`}
-      >
-        Order now
-      </span>
-      <span className="absolute right-5 bottom-2 text-6xl" aria-hidden>
-        {art}
-      </span>
-    </Link>
   );
 }

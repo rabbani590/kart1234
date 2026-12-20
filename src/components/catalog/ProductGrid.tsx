@@ -7,7 +7,7 @@ export function ProductGrid({ products, cols = 6 }: { products: Product[]; cols?
     return <p className="py-10 text-center text-kart-muted">No products found.</p>;
   }
   return (
-    <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 ${lg}`}>
+    <div className={`grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 ${lg}`}>
       {products.map((p) => (
         <ProductCard key={p.id} p={p} />
       ))}

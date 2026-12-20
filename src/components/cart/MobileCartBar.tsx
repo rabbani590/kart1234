@@ -1,27 +1,45 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { hideBottomNav } from "@/components/layout/BottomNav";
+import { productById } from "@/lib/api";
 import { computeTotals, useCart } from "@/lib/store/cart";
 import { rupee } from "@/lib/format";
 
-// Sticky "View cart" bar on phones, shown once the cart has items.
+// Floating "View cart" bar on phones, above the tab bar, with item thumbnails.
 export function MobileCartBar() {
   const items = useCart((s) => s.items);
   const setOpen = useCart((s) => s.setOpen);
   const pathname = usePathname();
   const t = computeTotals(items);
-  if (!t.count || pathname === "/cart" || pathname === "/checkout" || pathname.startsWith("/order/")) return null;
+  if (!t.count || pathname === "/cart" || hideBottomNav(pathname)) return null;
+  const icons = Object.keys(items)
+    .slice(-3)
+    .reverse()
+    .map((id) => productById(Number(id))?.icon)
+    .filter(Boolean);
   return (
-    <div className="fixed inset-x-3 bottom-3 z-40 md:hidden">
+    <div className="fixed inset-x-3 bottom-[72px] z-40 md:hidden">
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center justify-between rounded-xl bg-kart-green px-4 py-3.5 font-bold text-white shadow-kart-lg"
+        className="flex w-full items-center gap-3 rounded-2xl bg-kart-green px-3 py-2.5 text-white shadow-kart-lg"
       >
-        <span>
-          {t.count} item{t.count > 1 ? "s" : ""} · {rupee(t.grand)}
+        <span className="flex -space-x-3">
+          {icons.map((icon, i) => (
+            <span key={i} className="grid size-10 place-items-center rounded-full border-2 border-kart-green bg-white text-xl">
+              {icon}
+            </span>
+          ))}
         </span>
-        <span>View cart ›</span>
+        <span className="flex-1 text-left leading-tight">
+          <b className="block">View cart</b>
+          <span className="text-xs opacity-90">
+            {t.count} item{t.count > 1 ? "s" : ""} · {rupee(t.grand)}
+            {t.saved > 0 && ` · saved ${rupee(t.saved)}`}
+          </span>
+        </span>
+        <span className="text-2xl" aria-hidden>›</span>
       </button>
     </div>
   );

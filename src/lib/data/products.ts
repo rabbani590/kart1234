@@ -59,6 +59,13 @@ const rows: Row[] = [
   ["Detergent Powder", "Sparkle", "cleaning", "Laundry", "1 kg", 135, 150, "🫧", "Detergent powder for bright clothes."],
   // Baby care
   ["Baby Diapers (M)", "Tiny Steps", "baby-care", "Diapers & Wipes", "34 pcs", 499, 699, "🍼", "Soft pant-style diapers, size M."],
+  // Extra pack sizes (same name = one product with options)
+  ["Banana Robusta", "Kart Fresh", "fruits-vegetables", "Fresh Fruits", "12 pcs", 79, 110, "🍌", "Naturally ripened Robusta bananas, sweet and soft. Great for breakfast and smoothies."],
+  ["Onion", "Kart Fresh", "fruits-vegetables", "Fresh Vegetables", "2 kg", 72, 98, "🧅", "Everyday onions, medium sized."],
+  ["Toned Fresh Milk", "Green Meadows", "dairy-breakfast", "Milk", "1 L", 55, 56, "🥛", "Pasteurised toned milk, 3% fat."],
+  ["Farm Eggs", "Happy Hens", "dairy-breakfast", "Eggs", "30 pcs", 209, 249, "🥚", "Farm-fresh white eggs, protein packed."],
+  ["Basmati Rice", "Golden Grain", "staples", "Rice", "5 kg", 589, 799, "🍚", "Long-grain aged basmati rice."],
+  ["Whole Wheat Atta", "Golden Grain", "staples", "Atta & Flours", "10 kg", 479, 580, "🌾", "100% whole wheat chakki atta."],
   ["Baby Wipes", "Tiny Steps", "baby-care", "Diapers & Wipes", "72 pcs", 129, 160, "🧻", "Alcohol-free, gentle baby wipes."],
 ];
 
@@ -67,6 +74,12 @@ const slugify = (s: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
+
+const hash = (s: string) => {
+  let h = 0;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h;
+};
 
 export const products: Product[] = rows.map(
   ([name, brand, category, subcategory, unit, price, mrp, icon, description, tags], i) => ({
@@ -82,5 +95,9 @@ export const products: Product[] = rows.map(
     icon,
     description,
     tags,
+    group: slugify(name),
+    // Stable sample rating from the name, so it never changes between builds.
+    rating: 3.9 + (hash(name) % 10) / 10,
+    ratingCount: 120 + (hash(name + unit) % 4800),
   }),
 );

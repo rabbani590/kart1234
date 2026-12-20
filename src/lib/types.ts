@@ -18,6 +18,9 @@ export type Product = {
   icon: string; // placeholder image until real photos exist
   description: string;
   tags?: string[];
+  group: string; // products with the same group are pack sizes of one item
+  rating: number; // sample rating, 3.9 to 4.8
+  ratingCount: number;
 };
 
 export type SortKey = "relevance" | "price-asc" | "price-desc" | "discount";

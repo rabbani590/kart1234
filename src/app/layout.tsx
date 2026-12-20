@@ -4,6 +4,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { MobileCartBar } from "@/components/cart/MobileCartBar";
+import { BottomNav } from "@/components/layout/BottomNav";
 import { CartHydrator } from "@/components/cart/CartHydrator";
 import { LocationPicker } from "@/components/location/LocationPicker";
 import "./globals.css";
@@ -13,10 +14,13 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: { default: "Kart · Groceries delivered in 10 minutes", template: "%s · Kart" },
   description: "Fresh fruits, vegetables, dairy and daily essentials delivered to your door in minutes.",
+  applicationName: "Kart",
+  appleWebApp: { capable: true, title: "Kart", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   themeColor: "#0E9F4F",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -27,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="mx-auto w-full max-w-[1240px] flex-1 px-4">{children}</main>
         <Footer />
         <MobileCartBar />
+        <BottomNav />
         <CartDrawer />
         <CartHydrator />
         <LocationPicker />

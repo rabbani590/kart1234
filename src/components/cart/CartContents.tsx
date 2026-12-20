@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { AddToCart } from "@/components/ui/AddToCart";
-import { productById } from "@/lib/api";
+import { getMissedItems, productById } from "@/lib/api";
+import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { computeTotals, FREE_DELIVERY_ABOVE, useCart } from "@/lib/store/cart";
 import { rupee } from "@/lib/format";
 
@@ -81,6 +82,8 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
         })}
       </div>
 
+      <MissedSomething items={items} />
+
       <div className="rounded-2xl bg-white p-3.5 text-sm">
         <h3 className="mb-2 text-base font-bold">Bill details</h3>
         <Row label="Items total">
@@ -135,5 +138,29 @@ export function CheckoutButton() {
       <span>{rupee(t.grand)}</span>
       <span>Proceed to checkout ›</span>
     </Link>
+  );
+}
+
+// "You might have missed": cheap everyday items not yet in the cart.
+function MissedSomething({ items }: { items: Record<number, number> }) {
+  const list = getMissedItems(Object.keys(items).map(Number));
+  if (!list.length) return null;
+  return (
+    <div className="rounded-2xl bg-white p-3.5">
+      <h3 className="mb-2.5 text-base font-bold">You might have missed</h3>
+      <div className="no-scrollbar -mx-3.5 flex gap-2.5 overflow-x-auto px-3.5">
+        {list.map((p) => (
+          <div key={p.id} className="flex w-32 shrink-0 flex-col rounded-xl border border-kart-line p-2">
+            <span className="grid aspect-square place-items-center rounded-lg bg-kart-offwhite text-4xl">{p.icon}</span>
+            <p className="mt-1.5 line-clamp-2 min-h-8 text-xs font-semibold">{p.name}</p>
+            <p className="text-[11px] text-kart-muted">{p.unit}</p>
+            <div className="mt-1.5 flex items-center justify-between gap-1">
+              <PriceBlock price={p.price} mrp={p.mrp} />
+              <AddToCart id={p.id} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

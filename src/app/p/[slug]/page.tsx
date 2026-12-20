@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { AddToCart } from "@/components/ui/AddToCart";
-import { discountOf, getCategory, getProduct, getProducts, getSimilar } from "@/lib/api";
+import { brandSlug, discountOf, getCategory, getProduct, getProducts, getSimilar, variantsOf } from "@/lib/api";
 
 export async function generateStaticParams() {
   const all = await getProducts();
@@ -54,8 +54,35 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
           <span className="rounded-md bg-kart-mint px-2 py-1 text-xs font-bold text-kart-green-dark">⏱ 10 MINS</span>
           <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">{p.name}</h1>
           <p className="mt-1 text-kart-muted">
-            {p.brand} · {p.unit}
+            <Link href={`/brand/${brandSlug(p.brand)}`} className="font-semibold text-kart-green hover:underline">
+              {p.brand}
+            </Link>{" "}
+            · {p.unit} ·{" "}
+            <span className="font-bold text-kart-green-dark">★ {p.rating.toFixed(1)}</span> (
+            {p.ratingCount.toLocaleString("en-IN")} ratings)
           </p>
+
+          {variantsOf(p).length > 1 && (
+            <div className="mt-5">
+              <p className="mb-2 text-sm font-bold">Pack size</p>
+              <div className="flex flex-wrap gap-2.5">
+                {variantsOf(p).map((v) => (
+                  <Link
+                    key={v.id}
+                    href={`/p/${v.slug}`}
+                    aria-current={v.id === p.id ? "page" : undefined}
+                    className={`rounded-xl border-2 px-4 py-2.5 text-sm ${
+                      v.id === p.id ? "border-kart-green bg-kart-mint" : "border-kart-line hover:border-kart-green"
+                    }`}
+                  >
+                    <b className="block">{v.unit}</b>
+                    ₹{v.price}
+                    {discountOf(v) > 0 && <span className="ml-1.5 font-bold text-kart-green-dark">{discountOf(v)}% off</span>}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-kart-line p-4">
             <div>

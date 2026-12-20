@@ -3,11 +3,24 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import type { Product } from "@/lib/types";
 
 // Horizontal scrolling row of product cards with a heading.
-export function ProductRow({ title, products, href }: { title: string; products: Product[]; href?: string }) {
+export function ProductRow({
+  title,
+  products,
+  href,
+  extra,
+}: {
+  title: string;
+  products: Product[];
+  href?: string;
+  extra?: React.ReactNode;
+}) {
   return (
     <section className="mt-9">
-      <div className="mb-3.5 flex items-baseline justify-between">
-        <h2 className="text-xl font-bold tracking-tight">{title}</h2>
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex flex-wrap items-center gap-3 text-xl font-bold tracking-tight">
+          {title}
+          {extra}
+        </h2>
         {href && (
           <Link href={href} className="text-[15px] font-semibold text-kart-green">
             See all

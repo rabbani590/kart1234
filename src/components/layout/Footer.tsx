@@ -9,7 +9,7 @@ const columns = [
 
 export function Footer() {
   return (
-    <footer className="mt-14 bg-kart-green-deep pt-10 pb-24 text-[#D9F2E3] md:pb-7">
+    <footer className="mt-14 bg-kart-green-deep pt-10 pb-40 text-[#D9F2E3] md:pb-7">
       <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-6 px-4 md:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="col-span-2 md:col-span-1">
           <Logo inverted />

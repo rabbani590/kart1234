@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ProductGrid } from "@/components/catalog/ProductGrid";
 import { sortProducts } from "@/lib/api";
 import type { Category, Product, SortKey } from "@/lib/types";
@@ -23,10 +23,19 @@ export function CategoryView({
   products: Product[];
   allCategories: Category[];
 }) {
-  const [sub, setSub] = useState<string>("All");
+  const [picked, setSub] = useState<string | null>(null);
+  // /categories links here with ?sub=… ; used until the shopper picks another.
+  const urlSub = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).get("sub"),
+    () => null,
+  );
+  const sub = picked ?? (urlSub && category.subcategories.includes(urlSub) ? urlSub : "All");
   const [sort, setSort] = useState<SortKey>("relevance");
 
   const subs = ["All", ...category.subcategories];
+  const subIcon = (s: string) =>
+    s === "All" ? category.icon : (products.find((p) => p.subcategory === s)?.icon ?? category.icon);
   const shown = sortProducts(sub === "All" ? products : products.filter((p) => p.subcategory === sub), sort);
 
   return (
@@ -48,21 +57,25 @@ export function CategoryView({
         ))}
       </nav>
 
-      <div className="flex gap-5">
-        {/* Sidebar on desktop */}
-        <aside className="hidden w-52 shrink-0 md:block">
-          <ul className="sticky top-24 overflow-hidden rounded-2xl border border-kart-line">
+      <div className="flex gap-3 md:gap-5">
+        {/* Sub-category rail: narrow icon rail on phones, list on desktop */}
+        <aside className="-ml-4 w-[76px] shrink-0 md:ml-0 md:w-52">
+          <ul className="no-scrollbar sticky top-[136px] max-h-[calc(100vh-150px)] overflow-y-auto border-r border-kart-line md:top-24 md:overflow-hidden md:rounded-2xl md:border">
             {subs.map((s) => (
               <li key={s}>
                 <button
                   type="button"
                   onClick={() => setSub(s)}
-                  className={`w-full border-l-4 px-4 py-3 text-left text-sm font-semibold ${
+                  aria-pressed={sub === s}
+                  className={`flex w-full flex-col items-center gap-1 border-r-4 px-1 py-2.5 text-center text-[11px] leading-tight font-semibold md:flex-row md:gap-2.5 md:border-r-0 md:border-l-4 md:px-4 md:py-3 md:text-left md:text-sm ${
                     sub === s
                       ? "border-kart-green bg-kart-mint text-kart-green-dark"
                       : "border-transparent hover:bg-kart-offwhite"
                   }`}
                 >
+                  <span className={`grid size-11 place-items-center rounded-xl text-2xl md:size-8 md:text-lg ${sub === s ? "bg-white" : "bg-kart-offwhite"}`}>
+                    {subIcon(s)}
+                  </span>
                   {s}
                 </button>
               </li>
@@ -72,7 +85,7 @@ export function CategoryView({
 
         <div className="min-w-0 flex-1">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+            <h1 className="text-lg font-bold tracking-tight sm:text-2xl">
               {sub === "All" ? category.name : sub}
               <span className="ml-2 text-sm font-medium text-kart-muted">{shown.length} items</span>
             </h1>
@@ -90,22 +103,6 @@ export function CategoryView({
                 ))}
               </select>
             </label>
-          </div>
-
-          {/* Sub-category chips on mobile */}
-          <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 md:hidden">
-            {subs.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSub(s)}
-                className={`shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold ${
-                  sub === s ? "bg-kart-green-deep text-white" : "bg-kart-mint text-kart-green-deep"
-                }`}
-              >
-                {s}
-              </button>
-            ))}
           </div>
 
           <ProductGrid products={shown} cols={5} />
