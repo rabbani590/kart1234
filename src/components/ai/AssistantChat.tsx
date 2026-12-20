@@ -114,11 +114,11 @@ export function AssistantChat() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col">
-      <div className="sticky top-[136px] z-10 -mx-4 flex items-center gap-3 border-b border-kart-line bg-white/95 px-4 py-3 backdrop-blur md:top-[76px]">
+      <div className="sticky top-[150px] z-10 -mx-4 flex items-center gap-3 border-b border-kart-line bg-white/95 px-4 py-3 backdrop-blur md:top-[76px]">
         <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-kart-green to-kart-green-deep text-xl text-white">✨</span>
         <div className="flex-1">
           <h1 className="text-lg leading-tight font-extrabold">Kart AI</h1>
-          <p className="text-xs text-kart-muted">Your shopping assistant · works offline in your browser</p>
+          <p className="text-xs text-kart-muted">Your shopping assistant</p>
         </div>
         {cartTotals.count > 0 && (
           <Link href="/checkout" className="rounded-xl bg-kart-green px-3 py-2 text-sm font-bold text-white">
