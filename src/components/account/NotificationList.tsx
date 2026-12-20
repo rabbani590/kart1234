@@ -5,11 +5,13 @@ import { dateTime } from "@/lib/format-date";
 import { useNotificationState } from "@/lib/store/notifications";
 import { useRehydrate } from "@/lib/store/wishlist";
 import type { AppNotification } from "@/lib/types-extras";
+import { useT } from "@/lib/i18n";
 
 const ICON: Record<AppNotification["kind"], string> = { order: "🛵", offer: "🏷️", wallet: "👛", system: "💚" };
 
 export function NotificationList({ items }: { items: AppNotification[] }) {
   useRehydrate(useNotificationState);
+  const t = useT();
   const read = useNotificationState((s) => s.read);
   const markRead = useNotificationState((s) => s.markRead);
   const markAll = useNotificationState((s) => s.markAll);
@@ -18,10 +20,10 @@ export function NotificationList({ items }: { items: AppNotification[] }) {
   return (
     <>
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm text-kart-muted">{unread ? `${unread} unread` : "You're all caught up"}</p>
+        <p className="text-sm text-kart-muted">{unread ? t("{n} unread", { n: unread }) : t("You're all caught up")}</p>
         {unread > 0 && (
           <button type="button" onClick={() => markAll(items.map((n) => n.id))} className="text-sm font-bold text-kart-green hover:underline">
-            Mark all as read
+            {t("Mark all as read")}
           </button>
         )}
       </div>
@@ -34,11 +36,11 @@ export function NotificationList({ items }: { items: AppNotification[] }) {
                 {ICON[n.kind]}
               </span>
               <div className="min-w-0 flex-1">
-                <p className={`text-[15px] ${isRead ? "font-semibold" : "font-extrabold"}`}>{n.title}</p>
-                <p className="text-sm text-kart-muted">{n.body}</p>
+                <p className={`text-[15px] ${isRead ? "font-semibold" : "font-extrabold"}`}>{t(n.title)}</p>
+                <p className="text-sm text-kart-muted">{t(n.body)}</p>
                 <p className="mt-1 text-xs text-kart-muted">{dateTime(n.at)}</p>
               </div>
-              {!isRead && <span className="mt-1.5 size-2.5 shrink-0 rounded-full bg-kart-green" aria-label="Unread" />}
+              {!isRead && <span className="mt-1.5 size-2.5 shrink-0 rounded-full bg-kart-green" aria-label={t("Unread")} />}
             </>
           );
           const cls = `flex gap-3 border-b border-kart-line p-4 last:border-b-0 ${isRead ? "bg-white" : "bg-kart-offwhite"}`;

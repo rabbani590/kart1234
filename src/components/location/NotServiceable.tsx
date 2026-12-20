@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { requestNotify } from "@/lib/api";
 import { useLocation } from "@/lib/store/location";
+import { useT } from "@/lib/i18n";
 
 export function NotServiceable() {
   const params = useSearchParams();
@@ -17,6 +18,7 @@ function NotServiceableView({ params }: { params: URLSearchParams }) {
   const lat = params.get("lat") ? Number(params.get("lat")) : undefined;
   const lng = params.get("lng") ? Number(params.get("lng")) : undefined;
   const setOpen = useLocation((s) => s.setOpen);
+  const t = useT();
   const [contact, setContact] = useState("");
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
@@ -28,16 +30,17 @@ function NotServiceableView({ params }: { params: URLSearchParams }) {
       <div className="text-7xl" aria-hidden>
         🛵
       </div>
-      <h1 className="mt-4 text-2xl font-extrabold">We don&apos;t deliver here yet</h1>
+      <h1 className="mt-4 text-2xl font-extrabold">{t("We don't deliver here yet")}</h1>
       <p className="mt-2 text-kart-muted">
-        {pincode ? `Kart isn't available at ${pincode} yet.` : "Kart isn't available at your location yet."}{" "}
-        We&apos;re live in Vuyyuru, Kankipadu and Pamarru, and growing fast.
+        {pincode ? t("Kart isn't available at {pin} yet.", { pin: pincode }) : t("Kart isn't available at your location yet.")}{" "}
+        {t("We're live in Vuyyuru, Kankipadu and Pamarru, and growing fast.")}
       </p>
 
       {done ? (
         <p role="status" className="mt-6 rounded-xl bg-kart-mint px-4 py-3 font-semibold text-kart-green-dark">
-          Thanks! We&apos;ll let you know as soon as we start delivering
-          {pincode ? ` to ${pincode}` : " near you"}.
+          {pincode
+            ? t("Thanks! We'll let you know as soon as we start delivering to {pin}.", { pin: pincode })
+            : t("Thanks! We'll let you know as soon as we start delivering near you.")}
         </p>
       ) : (
         <form
@@ -54,7 +57,7 @@ function NotServiceableView({ params }: { params: URLSearchParams }) {
           }}
         >
           <label htmlFor="notify" className="text-sm font-semibold">
-            Notify me when Kart arrives
+            {t("Notify me when Kart arrives")}
           </label>
           <div className="mt-1.5 flex gap-2">
             <input
@@ -64,7 +67,7 @@ function NotServiceableView({ params }: { params: URLSearchParams }) {
                 setContact(e.target.value);
                 setError("");
               }}
-              placeholder="Mobile number or email"
+              placeholder={t("Mobile number or email")}
               autoComplete="email"
               className="h-12 min-w-0 flex-1 rounded-xl border border-kart-line bg-kart-offwhite px-4 outline-none focus:border-kart-green focus:bg-white"
             />
@@ -72,12 +75,12 @@ function NotServiceableView({ params }: { params: URLSearchParams }) {
               type="submit"
               className="rounded-xl bg-kart-green px-5 font-bold text-white hover:bg-kart-green-dark"
             >
-              Notify me
+              {t("Notify me")}
             </button>
           </div>
           {error && (
             <p role="alert" className="mt-2 text-sm text-red-600">
-              {error}
+              {t(error)}
             </p>
           )}
         </form>
@@ -89,10 +92,10 @@ function NotServiceableView({ params }: { params: URLSearchParams }) {
           onClick={() => setOpen(true)}
           className="rounded-xl border border-kart-green px-5 py-3 font-bold text-kart-green-dark hover:bg-kart-mint"
         >
-          Change location
+          {t("Change location")}
         </button>
         <Link href="/" className="rounded-xl px-5 py-3 font-bold text-kart-muted hover:bg-kart-offwhite">
-          Browse anyway
+          {t("Browse anyway")}
         </Link>
       </div>
     </div>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useT } from "@/lib/i18n";
 
 export const ACCOUNT_LINKS = [
   { href: "/account", label: "My account", icon: "👤" },
@@ -15,8 +16,9 @@ const isActive = (pathname: string | null, href: string) =>
   !!pathname && (href === "/account" ? pathname === href : pathname.startsWith(href));
 
 function NavList({ pathname }: { pathname: string | null }) {
+  const t = useT();
   return (
-    <nav aria-label="Account" className="flex gap-2 overflow-x-auto no-scrollbar md:flex-col md:gap-1">
+    <nav aria-label={t("Account")} className="flex gap-2 overflow-x-auto no-scrollbar md:flex-col md:gap-1">
       {ACCOUNT_LINKS.map((l) => {
         const active = isActive(pathname, l.href);
         return (
@@ -29,7 +31,7 @@ function NavList({ pathname }: { pathname: string | null }) {
             }`}
           >
             <span aria-hidden>{l.icon}</span>
-            {l.label}
+            {t(l.label)}
           </Link>
         );
       })}

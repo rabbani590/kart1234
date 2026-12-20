@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MOCK_OTP, OTP_LENGTH, RESEND_SECONDS, isValidPhone, sendOtp, verifyOtp } from "@/lib/auth";
 import { useUser } from "@/lib/store/user";
+import { useT } from "@/lib/i18n";
 
 type Step = "phone" | "otp";
 
@@ -45,7 +46,7 @@ export function LoginModal() {
       >
         <button
           type="button"
-          aria-label="Close login"
+          aria-label={t("Close login")}
           onClick={() => setOpen(false)}
           className="absolute top-3 right-3 h-9 w-9 rounded-lg text-2xl hover:bg-kart-mint"
         >
@@ -60,6 +61,7 @@ export function LoginModal() {
 
 function LoginFlow() {
   const login = useUser((s) => s.login);
+  const t = useT();
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -79,8 +81,8 @@ function LoginFlow() {
 
   useEffect(() => {
     if (resendIn <= 0) return;
-    const t = setTimeout(() => setResendIn((n) => n - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setResendIn((n) => n - 1), 1000);
+    return () => clearTimeout(timer);
   }, [resendIn]);
 
   const requestOtp = async () => {
@@ -123,9 +125,9 @@ function LoginFlow() {
           🛒
         </div>
         <h2 id="login-title" className="text-xl font-bold">
-          Log in or sign up
+          {t("Log in or sign up")}
         </h2>
-        <p className="mt-1 text-sm text-kart-muted">Groceries delivered in 10 minutes</p>
+        <p className="mt-1 text-sm text-kart-muted">{t("Groceries delivered in 10 minutes")}</p>
         <label className="mt-5 flex h-12 items-center rounded-xl border border-kart-line bg-kart-offwhite focus-within:border-kart-green focus-within:bg-white">
           <span className="border-r border-kart-line px-3 font-semibold">+91</span>
           <input
@@ -140,21 +142,21 @@ function LoginFlow() {
               setPhone((digits.length > 10 ? digits.replace(/^(91|0)/, "") : digits).slice(0, 10));
               setError("");
             }}
-            placeholder="Enter mobile number"
-            aria-label="Mobile number"
+            placeholder={t("Enter mobile number")}
+            aria-label={t("Mobile number")}
             className="h-full flex-1 bg-transparent px-3 text-base outline-none"
           />
         </label>
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-2 text-sm text-red-600">{t(error)}</p>}
         <button
           type="submit"
           disabled={!isValidPhone(phone) || busy}
           className="mt-4 h-12 w-full rounded-xl bg-kart-green font-semibold text-white hover:bg-kart-green-dark disabled:cursor-not-allowed disabled:bg-kart-line disabled:text-kart-muted"
         >
-          {busy ? "Sending OTP…" : "Continue"}
+          {t(busy ? "Sending OTP…" : "Continue")}
         </button>
         <p className="mt-3 text-center text-xs text-kart-muted">
-          By continuing, you agree to our Terms of Service and Privacy Policy
+          {t("By continuing, you agree to our Terms of Service and Privacy Policy")}
         </p>
       </form>
     );
@@ -177,13 +179,13 @@ function LoginFlow() {
         }}
         className="mb-2 text-sm font-semibold text-kart-green hover:underline"
       >
-        ← Change number
+        ← {t("Change number")}
       </button>
       <h2 id="login-title" className="text-xl font-bold">
-        Enter OTP
+        {t("Enter OTP")}
       </h2>
       <p className="mt-1 text-sm text-kart-muted">
-        Sent to <strong className="text-kart-ink">+91 {phone}</strong>
+        {t("Sent to")} <strong className="text-kart-ink">+91 {phone}</strong>
       </p>
       <input
         ref={otpRef}
@@ -198,23 +200,23 @@ function LoginFlow() {
           if (code.length === OTP_LENGTH && !busy) submitOtp(code);
         }}
         placeholder="• • • • • •"
-        aria-label="One-time password"
+        aria-label={t("One-time password")}
         className="mt-5 h-14 w-full rounded-xl border border-kart-line bg-kart-offwhite text-center text-2xl font-bold tracking-[0.5em] outline-none focus:border-kart-green focus:bg-white"
       />
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-sm text-red-600">{t(error)}</p>}
       <p className="mt-2 rounded-lg bg-kart-mint px-3 py-2 text-xs text-kart-green-deep">
-        Demo mode: use OTP <strong>{MOCK_OTP}</strong>
+        {t("Demo mode: use OTP")} <strong>{MOCK_OTP}</strong>
       </p>
       <button
         type="submit"
         disabled={otp.length !== OTP_LENGTH || busy}
         className="mt-4 h-12 w-full rounded-xl bg-kart-green font-semibold text-white hover:bg-kart-green-dark disabled:cursor-not-allowed disabled:bg-kart-line disabled:text-kart-muted"
       >
-        {busy ? "Verifying…" : "Verify & continue"}
+        {t(busy ? "Verifying…" : "Verify & continue")}
       </button>
       <div className="mt-3 text-center text-sm">
         {resendIn > 0 ? (
-          <span className="text-kart-muted">Resend OTP in {resendIn}s</span>
+          <span className="text-kart-muted">{t("Resend OTP in {n}s", { n: resendIn })}</span>
         ) : (
           <button
             type="button"
@@ -222,7 +224,7 @@ function LoginFlow() {
             onClick={requestOtp}
             className="font-semibold text-kart-green hover:underline"
           >
-            Resend OTP
+            {t("Resend OTP")}
           </button>
         )}
       </div>

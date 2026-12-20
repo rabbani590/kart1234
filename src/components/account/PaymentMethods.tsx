@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { cardBrand, paymentLabel, useAccount } from "@/lib/store/account";
 import { EmptyState, Field, GhostButton, Loading, PageTitle, PrimaryButton } from "@/components/account/ui";
+import { useT } from "@/lib/i18n";
 
 const UPI_RE = /^[a-z0-9.\-_]{2,256}@[a-z][a-z0-9]{1,64}$/i;
 
@@ -29,6 +30,7 @@ function expiryOk(v: string) {
 
 function UpiForm({ onDone }: { onDone: () => void }) {
   const addUpi = useAccount((s) => s.addUpi);
+  const t = useT();
   const [vpa, setVpa] = useState("");
   const [tried, setTried] = useState(false);
   const error = UPI_RE.test(vpa.trim()) ? undefined : "Enter a UPI ID like name@okhdfcbank";
@@ -47,8 +49,10 @@ function UpiForm({ onDone }: { onDone: () => void }) {
       <Field label="UPI ID" value={vpa} placeholder="yourname@upi" autoCapitalize="none" autoFocus
         error={tried ? error : undefined} onChange={(e) => setVpa(e.target.value)} />
       <div className="flex gap-2">
-        <PrimaryButton type="submit">Save UPI ID</PrimaryButton>
-        <GhostButton type="button" onClick={onDone}>Cancel</GhostButton>
+        <PrimaryButton type="submit">{t("Save UPI ID")}</PrimaryButton>
+        <GhostButton type="button" onClick={onDone}>
+          {t("Cancel")}
+        </GhostButton>
       </div>
     </form>
   );
@@ -56,6 +60,7 @@ function UpiForm({ onDone }: { onDone: () => void }) {
 
 function CardForm({ onDone }: { onDone: () => void }) {
   const addCard = useAccount((s) => s.addCard);
+  const t = useT();
   const [number, setNumber] = useState("");
   const [expiry, setExpiry] = useState("");
   const [name, setName] = useState("");
@@ -79,7 +84,7 @@ function CardForm({ onDone }: { onDone: () => void }) {
       }}
     >
       <Field
-        label={`Card number${digits.length >= 2 ? ` · ${cardBrand(digits)}` : ""}`}
+        label={`${t("Card number")}${digits.length >= 2 ? ` · ${cardBrand(digits)}` : ""}`}
         value={number}
         inputMode="numeric"
         autoComplete="cc-number"
@@ -105,11 +110,13 @@ function CardForm({ onDone }: { onDone: () => void }) {
       <Field label="Name on card" value={name} autoComplete="cc-name" error={tried ? errors.name : undefined}
         onChange={(e) => setName(e.target.value)} />
       <p className="text-xs text-kart-muted sm:col-span-2">
-        🔒 We keep only the card brand, last 4 digits and expiry. CVV is asked at payment and never saved.
+        🔒 {t("We keep only the card brand, last 4 digits and expiry. CVV is asked at payment and never saved.")}
       </p>
       <div className="flex gap-2 sm:col-span-2">
-        <PrimaryButton type="submit">Save card</PrimaryButton>
-        <GhostButton type="button" onClick={onDone}>Cancel</GhostButton>
+        <PrimaryButton type="submit">{t("Save card")}</PrimaryButton>
+        <GhostButton type="button" onClick={onDone}>
+          {t("Cancel")}
+        </GhostButton>
       </div>
     </form>
   );
@@ -118,16 +125,21 @@ function CardForm({ onDone }: { onDone: () => void }) {
 export function PaymentMethods() {
   const { hydrated, payments, removePayment, setDefaultPayment } = useAccount();
   const [adding, setAdding] = useState<"upi" | "card" | null>(null);
+  const t = useT();
   if (!hydrated) return <Loading />;
 
   return (
     <div>
-      <PageTitle>Payment methods</PageTitle>
+      <PageTitle>{t("Payment methods")}</PageTitle>
 
       {adding === null && (
         <div className="mb-4 flex flex-wrap gap-2">
-          <PrimaryButton type="button" className="text-sm" onClick={() => setAdding("upi")}>+ Add UPI ID</PrimaryButton>
-          <PrimaryButton type="button" className="text-sm" onClick={() => setAdding("card")}>+ Add card</PrimaryButton>
+          <PrimaryButton type="button" className="text-sm" onClick={() => setAdding("upi")}>
+            + {t("Add UPI ID")}
+          </PrimaryButton>
+          <PrimaryButton type="button" className="text-sm" onClick={() => setAdding("card")}>
+            + {t("Add card")}
+          </PrimaryButton>
         </div>
       )}
       {adding && (
@@ -139,7 +151,7 @@ export function PaymentMethods() {
       {payments.length === 0 ? (
         adding === null && (
           <EmptyState icon="💳" title="No saved payment methods">
-            Save a UPI ID or card to pay faster at checkout.
+            {t("Save a UPI ID or card to pay faster at checkout.")}
           </EmptyState>
         )
       ) : (
@@ -153,20 +165,22 @@ export function PaymentMethods() {
                 <div className="flex flex-wrap items-center gap-2">
                   <b className="truncate">{paymentLabel(p)}</b>
                   {p.isDefault && (
-                    <span className="rounded-full bg-kart-green px-2 py-0.5 text-[11px] font-bold text-white">DEFAULT</span>
+                    <span className="rounded-full bg-kart-green px-2 py-0.5 text-[11px] font-bold text-white">{t("DEFAULT")}</span>
                   )}
                 </div>
                 <small className="text-kart-muted">
-                  {p.kind === "upi" ? "UPI" : `${p.nameOnCard} · Expires ${p.expiry}`}
+                  {p.kind === "upi" ? "UPI" : `${p.nameOnCard} · ${t("Expires {date}", { date: p.expiry })}`}
                 </small>
               </div>
               <div className="flex flex-col gap-1 sm:flex-row">
                 {!p.isDefault && (
-                  <GhostButton type="button" onClick={() => setDefaultPayment(p.id)}>Set default</GhostButton>
+                  <GhostButton type="button" onClick={() => setDefaultPayment(p.id)}>
+                    {t("Set default")}
+                  </GhostButton>
                 )}
                 <GhostButton type="button" className="text-red-600 hover:bg-red-50" onClick={() => removePayment(p.id)}
-                  aria-label={`Remove ${paymentLabel(p)}`}>
-                  Remove
+                  aria-label={`${t("Remove")} ${paymentLabel(p)}`}>
+                  {t("Remove")}
                 </GhostButton>
               </div>
             </li>
@@ -175,7 +189,7 @@ export function PaymentMethods() {
       )}
 
       <p className="mt-5 rounded-2xl bg-kart-offwhite p-4 text-sm text-kart-muted">
-        Netbanking, wallets and cash on delivery are always available at checkout and don&apos;t need saving.
+        {t("Netbanking, wallets and cash on delivery are always available at checkout and don't need saving.")}
       </p>
     </div>
   );

@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import { T } from "@/components/i18n/T";
 
 export function Field({
   label,
@@ -8,7 +9,9 @@ export function Field({
 }: { label: string; error?: string } & ComponentProps<"input">) {
   return (
     <label className={`block text-sm ${className}`}>
-      <span className="mb-1 block font-semibold">{label}</span>
+      <span className="mb-1 block font-semibold">
+        <T>{label}</T>
+      </span>
       <input
         {...input}
         aria-invalid={!!error || undefined}
@@ -16,7 +19,11 @@ export function Field({
           error ? "border-red-500" : "border-kart-line"
         }`}
       />
-      {error && <span className="mt-1 block text-xs text-red-600">{error}</span>}
+      {error && (
+        <span className="mt-1 block text-xs text-red-600">
+          <T>{error}</T>
+        </span>
+      )}
     </label>
   );
 }
@@ -54,7 +61,9 @@ export function EmptyState({ icon, title, children }: { icon: string; title: str
       <div className="text-5xl" aria-hidden>
         {icon}
       </div>
-      <b className="mt-2 mb-1 block text-lg text-kart-ink">{title}</b>
+      <b className="mt-2 mb-1 block text-lg text-kart-ink">
+        <T>{title}</T>
+      </b>
       {children}
     </div>
   );

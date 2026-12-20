@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { defaultAddress, formatAddress, useAccount, type Profile } from "@/lib/store/account";
 import { Field, GhostButton, Loading, PageTitle, PrimaryButton } from "@/components/account/ui";
+import { useT } from "@/lib/i18n";
 
 const PHONE_RE = /^[6-9]\d{9}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function ProfileForm({ profile, onDone }: { profile: Profile; onDone: () => void }) {
   const updateProfile = useAccount((s) => s.updateProfile);
+  const t = useT();
   const [form, setForm] = useState(profile);
   const [tried, setTried] = useState(false);
   const errors = {
@@ -39,8 +41,10 @@ function ProfileForm({ profile, onDone }: { profile: Profile; onDone: () => void
         error={tried ? errors.email : undefined}
         onChange={(e) => setForm({ ...form, email: e.target.value })} />
       <div className="flex gap-2 sm:col-span-2">
-        <PrimaryButton type="submit">Save</PrimaryButton>
-        <GhostButton type="button" onClick={onDone}>Cancel</GhostButton>
+        <PrimaryButton type="submit">{t("Save")}</PrimaryButton>
+        <GhostButton type="button" onClick={onDone}>
+          {t("Cancel")}
+        </GhostButton>
       </div>
     </form>
   );
@@ -51,6 +55,7 @@ const tile = "flex items-center gap-3 rounded-2xl border border-kart-line bg-whi
 export function AccountHome() {
   const { hydrated, profile, addresses, payments } = useAccount();
   const [editing, setEditing] = useState(false);
+  const t = useT();
   if (!hydrated) return <Loading />;
 
   const home = defaultAddress({ addresses });
@@ -58,12 +63,12 @@ export function AccountHome() {
 
   return (
     <div>
-      <PageTitle>My Account</PageTitle>
+      <PageTitle>{t("My Account")}</PageTitle>
 
       <div className="rounded-3xl bg-kart-mint p-5">
         {editing || !hasProfile ? (
           <>
-            {!editing && <p className="mb-3 text-sm text-kart-muted">Add your details so the delivery partner can reach you.</p>}
+            {!editing && <p className="mb-3 text-sm text-kart-muted">{t("Add your details so the delivery partner can reach you.")}</p>}
             <ProfileForm profile={profile} onDone={() => setEditing(false)} />
           </>
         ) : (
@@ -78,7 +83,9 @@ export function AccountHome() {
                 {profile.email && ` · ${profile.email}`}
               </span>
             </div>
-            <GhostButton type="button" onClick={() => setEditing(true)}>Edit</GhostButton>
+            <GhostButton type="button" onClick={() => setEditing(true)}>
+              {t("Edit")}
+            </GhostButton>
           </div>
         )}
       </div>
@@ -86,27 +93,30 @@ export function AccountHome() {
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Link href="/account/orders" className={tile}>
           <span className="text-2xl" aria-hidden>📦</span>
-          <span><b className="block">My orders</b><small className="text-kart-muted">Track and reorder</small></span>
+          <span><b className="block">{t("My orders")}</b>
+            <small className="text-kart-muted">{t("Track and reorder")}</small></span>
         </Link>
         <Link href="/account/addresses" className={tile}>
           <span className="text-2xl" aria-hidden>📍</span>
-          <span><b className="block">Saved addresses</b><small className="text-kart-muted">{addresses.length} saved</small></span>
+          <span><b className="block">{t("Saved addresses")}</b>
+            <small className="text-kart-muted">{t("{n} saved", { n: addresses.length })}</small></span>
         </Link>
         <Link href="/account/payments" className={tile}>
           <span className="text-2xl" aria-hidden>💳</span>
-          <span><b className="block">Payment methods</b><small className="text-kart-muted">{payments.length} saved</small></span>
+          <span><b className="block">{t("Payment methods")}</b>
+            <small className="text-kart-muted">{t("{n} saved", { n: payments.length })}</small></span>
         </Link>
       </div>
 
       <div className="mt-4 rounded-2xl border border-kart-line p-4">
         <div className="flex items-center justify-between">
-          <b>Delivering to</b>
+          <b>{t("Delivering to")}</b>
           <Link href="/account/addresses" className="text-sm font-semibold text-kart-green-dark hover:underline">
-            {home ? "Change" : "Add address"}
+            {t(home ? "Change" : "Add address")}
           </Link>
         </div>
         <p className="mt-1 text-sm text-kart-muted">
-          {home ? <><b className="text-kart-ink">{home.label}</b> · {formatAddress(home)}</> : "No saved address yet."}
+          {home ? <><b className="text-kart-ink">{t(home.label)}</b> · {formatAddress(home)}</> : t("No saved address yet.")}
         </p>
       </div>
     </div>

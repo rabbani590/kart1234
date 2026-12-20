@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Address, AddressLabel } from "@/lib/types";
 import { DEFAULT_CITY, DEFAULT_PINCODE, DEFAULT_STATE, useAccount, type AddressInput } from "@/lib/store/account";
 import { Field, GhostButton, PrimaryButton } from "@/components/account/ui";
+import { useT } from "@/lib/i18n";
 
 const LABELS: AddressLabel[] = ["Home", "Work", "Other"];
 
@@ -18,6 +19,7 @@ export function AddressForm({
   onSaved?: (id: string) => void;
 }) {
   const { addAddress, updateAddress, profile, addresses } = useAccount();
+  const t = useT();
   const [form, setForm] = useState<AddressInput>(
     address ?? {
       label: "Home",
@@ -71,7 +73,7 @@ export function AddressForm({
       }}
     >
       <fieldset className="sm:col-span-2">
-        <legend className="mb-1 text-sm font-semibold">Save as</legend>
+        <legend className="mb-1 text-sm font-semibold">{t("Save as")}</legend>
         <div className="flex gap-2">
           {LABELS.map((l) => (
             <button
@@ -83,7 +85,7 @@ export function AddressForm({
                 form.label === l ? "border-kart-green bg-kart-mint text-kart-green-dark" : "border-kart-line hover:border-kart-green"
               }`}
             >
-              {l}
+              {t(l)}
             </button>
           ))}
         </div>
@@ -108,11 +110,13 @@ export function AddressForm({
       <label className="flex items-center gap-2 text-sm sm:col-span-2">
         <input type="checkbox" className="h-4 w-4 accent-kart-green" checked={!!form.isDefault}
           onChange={(e) => set({ isDefault: e.target.checked })} />
-        Make this my default address
+        {t("Make this my default address")}
       </label>
       <div className="flex gap-2 sm:col-span-2">
-        <PrimaryButton type="submit">{address ? "Save changes" : "Save address"}</PrimaryButton>
-        <GhostButton type="button" onClick={onDone}>Cancel</GhostButton>
+        <PrimaryButton type="submit">{t(address ? "Save changes" : "Save address")}</PrimaryButton>
+        <GhostButton type="button" onClick={onDone}>
+          {t("Cancel")}
+        </GhostButton>
       </div>
     </form>
   );

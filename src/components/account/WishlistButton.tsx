@@ -1,9 +1,11 @@
 "use client";
 
 import { useRehydrate, useWishlist } from "@/lib/store/wishlist";
+import { useT } from "@/lib/i18n";
 
 export function WishlistButton({ id, className = "" }: { id: number; className?: string }) {
   useRehydrate(useWishlist);
+  const t = useT();
   const saved = useWishlist((s) => s.ids.includes(id));
   const toggle = useWishlist((s) => s.toggle);
   return (
@@ -11,7 +13,7 @@ export function WishlistButton({ id, className = "" }: { id: number; className?:
       type="button"
       onClick={() => toggle(id)}
       aria-pressed={saved}
-      aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+      aria-label={t(saved ? "Remove from wishlist" : "Save to wishlist")}
       className={`grid size-8 place-items-center rounded-full bg-white/90 shadow-kart transition-transform hover:scale-110 ${className}`}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden fill={saved ? "#E5484D" : "none"} stroke={saved ? "#E5484D" : "currentColor"} strokeWidth="2">
