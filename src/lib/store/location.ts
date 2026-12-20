@@ -27,3 +27,10 @@ export const useLocation = create<LocationState>()(
     },
   ),
 );
+
+// Keep other open tabs in sync when the location changes in one of them.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key === "kart-location") useLocation.persist.rehydrate();
+  });
+}

@@ -7,7 +7,15 @@ import { requestNotify } from "@/lib/api";
 import { useLocation } from "@/lib/store/location";
 
 export function NotServiceable() {
-  const pincode = useSearchParams().get("pincode") ?? undefined;
+  const params = useSearchParams();
+  // Re-mount the form when the location changes, so an earlier "thanks" doesn't carry over.
+  return <NotServiceableView key={params.toString()} params={params} />;
+}
+
+function NotServiceableView({ params }: { params: URLSearchParams }) {
+  const pincode = params.get("pincode") ?? undefined;
+  const lat = params.get("lat") ? Number(params.get("lat")) : undefined;
+  const lng = params.get("lng") ? Number(params.get("lng")) : undefined;
   const setOpen = useLocation((s) => s.setOpen);
   const [contact, setContact] = useState("");
   const [done, setDone] = useState(false);
@@ -40,8 +48,9 @@ export function NotServiceable() {
               setError("Enter a 10-digit mobile number or an email address.");
               return;
             }
-            await requestNotify(contact.trim(), pincode);
-            setDone(true);
+            const res = await requestNotify(contact.trim(), { pincode, lat, lng });
+            if (res.ok) setDone(true);
+            else setError("We couldn't save your request. Please try again.");
           }}
         >
           <label htmlFor="notify" className="text-sm font-semibold">

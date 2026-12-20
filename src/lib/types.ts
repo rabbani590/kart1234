@@ -28,8 +28,10 @@ export type ServiceArea = {
   city: string;
   pincode: string;
   etaMinutes: number;
+  lat: number; // approximate centre, used for GPS matching
+  lng: number;
 };
 
 export type Serviceability =
-  | { serviceable: true; area: ServiceArea }
-  | { serviceable: false; pincode?: string };
+  | { serviceable: true; area: ServiceArea; areas: ServiceArea[] } // areas: every match, e.g. several localities share a pincode
+  | { serviceable: false; pincode?: string; lat?: number; lng?: number };

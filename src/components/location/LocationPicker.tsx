@@ -1,21 +1,26 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { checkCoordinates, checkPincode, searchServiceAreas } from "@/lib/api";
 import { useLocation } from "@/lib/store/location";
-import type { Serviceability } from "@/lib/types";
+import type { ServiceArea, Serviceability } from "@/lib/types";
 
 export function LocationPicker() {
   const router = useRouter();
+  const pathname = usePathname();
   const open = useLocation((s) => s.open);
   const setOpen = useLocation((s) => s.setOpen);
   const current = useLocation((s) => s.area);
   const setArea = useLocation((s) => s.setArea);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
+  const [hint, setHint] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  // Each lookup gets a number; a result is ignored if a newer choice was made since.
+  const lookup = useRef(0);
 
   useEffect(() => {
     useLocation.persist.rehydrate();
@@ -33,16 +38,38 @@ export function LocationPicker() {
     };
   }, [open, setOpen]);
 
-  const handle = (res: Serviceability) => {
+  const choose = (area: ServiceArea) => {
+    lookup.current++;
     setBusy(false);
+    setLocating(false);
+    setArea(area);
+    setQ("");
+    setError("");
+    setHint("");
+    if (pathname === "/not-serviceable") router.push("/");
+  };
+
+  const handle = (id: number, res: Serviceability) => {
+    if (id !== lookup.current) return; // a newer choice won
+    setBusy(false);
+    setLocating(false);
     if (res.serviceable) {
-      setArea(res.area);
-      setQ("");
-      setError("");
+      if (res.areas.length > 1) {
+        setHint(`We deliver to ${res.areas.length} areas in ${res.area.pincode}. Pick yours below.`);
+        return;
+      }
+      choose(res.area);
       return;
     }
     setOpen(false);
-    router.push(res.pincode ? `/not-serviceable?pincode=${res.pincode}` : "/not-serviceable");
+    const params = new URLSearchParams();
+    if (res.pincode) params.set("pincode", res.pincode);
+    if (res.lat !== undefined && res.lng !== undefined) {
+      params.set("lat", String(res.lat));
+      params.set("lng", String(res.lng));
+    }
+    const qs = params.toString();
+    router.push(qs ? `/not-serviceable?${qs}` : "/not-serviceable");
   };
 
   const submitPincode = async () => {
@@ -51,8 +78,10 @@ export function LocationPicker() {
       setError("Enter a 6-digit pincode, or pick an area below.");
       return;
     }
+    const id = ++lookup.current;
+    setLocating(false);
     setBusy(true);
-    handle(await checkPincode(pin));
+    handle(id, await checkPincode(pin));
   };
 
   const useGps = () => {
@@ -60,12 +89,15 @@ export function LocationPicker() {
       setError("Location is not available on this device. Enter your pincode instead.");
       return;
     }
-    setBusy(true);
+    const id = ++lookup.current;
+    setLocating(true);
     setError("");
+    setHint("");
     navigator.geolocation.getCurrentPosition(
-      async (pos) => handle(await checkCoordinates(pos.coords.latitude, pos.coords.longitude)),
+      async (pos) => handle(id, await checkCoordinates(pos.coords.latitude, pos.coords.longitude)),
       () => {
-        setBusy(false);
+        if (id !== lookup.current) return;
+        setLocating(false);
         setError("We couldn't get your location. Enter your pincode instead.");
       },
       { timeout: 10000 },
@@ -109,11 +141,11 @@ export function LocationPicker() {
         <button
           type="button"
           onClick={useGps}
-          disabled={busy}
+          disabled={locating}
           className="mt-4 flex w-full items-center gap-3 rounded-xl border border-kart-green bg-kart-mint px-4 py-3 text-left font-semibold text-kart-green-dark hover:bg-kart-mint-2 disabled:opacity-60"
         >
           <span aria-hidden>📍</span>
-          {busy ? "Checking…" : "Use my current location"}
+          {locating ? "Finding you…" : "Use my current location"}
         </button>
 
         <form
@@ -129,6 +161,7 @@ export function LocationPicker() {
             onChange={(e) => {
               setQ(e.target.value);
               setError("");
+              setHint("");
             }}
             inputMode="search"
             placeholder="Search area or enter pincode"
@@ -148,6 +181,11 @@ export function LocationPicker() {
             {error}
           </p>
         )}
+        {hint && (
+          <p role="status" className="mt-2 text-sm font-semibold text-kart-green-dark">
+            {hint}
+          </p>
+        )}
 
         <h3 className="mt-5 text-xs font-bold tracking-wide text-kart-muted uppercase">
           We deliver in
@@ -157,10 +195,7 @@ export function LocationPicker() {
             <li key={a.id}>
               <button
                 type="button"
-                onClick={() => {
-                  setArea(a);
-                  setQ("");
-                }}
+                onClick={() => choose(a)}
                 className="flex w-full items-center justify-between gap-3 px-1 py-3 text-left hover:bg-kart-offwhite"
               >
                 <span>
