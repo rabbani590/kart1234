@@ -62,6 +62,13 @@ export const useOrders = create<OrdersState>()(
     {
       name: "kart-orders",
       partialize: (s) => ({ orders: s.orders }),
+      // Keep any order placed before saved orders finished loading.
+      merge: (saved, current) => {
+        const savedOrders = (saved as Partial<OrdersState> | undefined)?.orders ?? current.orders;
+        const known = new Set(savedOrders.map((o) => o.id));
+        const fresh = current.orders.filter((o) => !known.has(o.id) && !seedOrders.includes(o));
+        return { ...current, orders: [...fresh, ...savedOrders] };
+      },
       skipHydration: true, // hydrated on the client by useOrdersHydrated()
     },
   ),
