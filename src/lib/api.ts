@@ -2,7 +2,8 @@
 // backend later means changing only this file (see the frontend plan's API contracts).
 import { categories } from "@/lib/data/categories";
 import { products } from "@/lib/data/products";
-import type { Product, SortKey } from "@/lib/types";
+import { serviceAreas, SERVICE_RADIUS_KM } from "@/lib/data/serviceability";
+import type { Product, Serviceability, SortKey } from "@/lib/types";
 
 export const discountOf = (p: Product) =>
   p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
@@ -50,4 +51,62 @@ export function searchProducts(q: string): Product[] {
 
 export function productById(id: number) {
   return products.find((p) => p.id === id);
+}
+
+// --- Serviceability (mock: Vuyyuru launch zone) ---
+
+export function searchServiceAreas(q: string) {
+  const s = q.trim().toLowerCase();
+  if (!s) return serviceAreas;
+  return serviceAreas.filter((a) =>
+    [a.name, a.city, a.pincode].some((f) => f.toLowerCase().includes(s)),
+  );
+}
+
+export async function checkPincode(pincode: string): Promise<Serviceability> {
+  const pin = pincode.trim();
+  const areas = serviceAreas.filter((a) => a.pincode === pin);
+  return areas.length ? { serviceable: true, area: areas[0], areas } : { serviceable: false, pincode: pin };
+}
+
+function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const r = Math.PI / 180;
+  const dLat = (lat2 - lat1) * r;
+  const dLng = (lng2 - lng1) * r;
+  const a =
+    Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+
+// Picks the nearest service area; serviceable when within SERVICE_RADIUS_KM of it.
+export async function checkCoordinates(lat: number, lng: number): Promise<Serviceability> {
+  let best = serviceAreas[0];
+  let bestKm = Infinity;
+  for (const a of serviceAreas) {
+    const km = distanceKm(lat, lng, a.lat, a.lng);
+    if (km < bestKm) [best, bestKm] = [a, km];
+  }
+  return bestKm <= SERVICE_RADIUS_KM
+    ? { serviceable: true, area: best, areas: [best] }
+    : { serviceable: false, lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)) };
+}
+
+// Mock "notify me when you deliver here". Stored locally until the backend exists,
+// so it is per-browser and not safe across tabs; the real API replaces it.
+export async function requestNotify(contact: string, where: { pincode?: string; lat?: number; lng?: number }) {
+  try {
+    const key = "kart-notify-requests";
+    let list: unknown[] = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) ?? "[]");
+      if (Array.isArray(parsed)) list = parsed;
+    } catch {
+      // ignore malformed saved data
+    }
+    list.push({ contact, ...where, at: new Date().toISOString() });
+    localStorage.setItem(key, JSON.stringify(list));
+    return { ok: true as const };
+  } catch {
+    return { ok: false as const };
+  }
 }

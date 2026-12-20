@@ -21,3 +21,17 @@ export type Product = {
 };
 
 export type SortKey = "relevance" | "price-asc" | "price-desc" | "discount";
+
+export type ServiceArea = {
+  id: string;
+  name: string; // locality
+  city: string;
+  pincode: string;
+  etaMinutes: number;
+  lat: number; // approximate centre, used for GPS matching
+  lng: number;
+};
+
+export type Serviceability =
+  | { serviceable: true; area: ServiceArea; areas: ServiceArea[] } // areas: every match, e.g. several localities share a pincode
+  | { serviceable: false; pincode?: string; lat?: number; lng?: number };
