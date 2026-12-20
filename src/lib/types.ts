@@ -21,3 +21,15 @@ export type Product = {
 };
 
 export type SortKey = "relevance" | "price-asc" | "price-desc" | "discount";
+
+export type ServiceArea = {
+  id: string;
+  name: string; // locality
+  city: string;
+  pincode: string;
+  etaMinutes: number;
+};
+
+export type Serviceability =
+  | { serviceable: true; area: ServiceArea }
+  | { serviceable: false; pincode?: string };

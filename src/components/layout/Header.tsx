@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/layout/Logo";
 import { CartButton } from "@/components/cart/CartButton";
+import { LocationButton } from "@/components/location/LocationButton";
 
 export const DEFAULT_LOCATION = "Vuyyuru, Andhra Pradesh";
 
@@ -24,15 +25,7 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-kart-line bg-white">
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-3 md:h-[76px] md:flex-nowrap md:py-0">
         <Logo />
-        <button
-          type="button"
-          className="min-w-0 flex-1 text-left md:w-52 md:flex-none md:border-l md:border-kart-line md:pl-5"
-        >
-          <strong className="block text-base">Delivery in 10 minutes</strong>
-          <span className="block truncate text-[13px] text-kart-muted">
-            {DEFAULT_LOCATION} <span className="text-kart-green">▾</span>
-          </span>
-        </button>
+        <LocationButton />
         <form
           role="search"
           className="relative order-last basis-full md:order-none md:flex-1 md:basis-auto"

@@ -5,6 +5,7 @@ import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { MobileCartBar } from "@/components/cart/MobileCartBar";
 import { CartHydrator } from "@/components/cart/CartHydrator";
+import { LocationPicker } from "@/components/location/LocationPicker";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MobileCartBar />
         <CartDrawer />
         <CartHydrator />
+        <LocationPicker />
       </body>
     </html>
   );
