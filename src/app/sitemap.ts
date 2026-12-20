@@ -1,0 +1,14 @@
+import type { MetadataRoute } from "next";
+import { brandSlug, getBrands, getCategories, getProducts } from "@/lib/api";
+import { SITE_URL } from "@/lib/site";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [cats, products] = await Promise.all([getCategories(), getProducts()]);
+  const pages = ["", "/categories", "/offers", "/assistant", "/search", "/help", "/about", "/terms", "/privacy", "/refunds"];
+  return [
+    ...pages.map((p) => ({ url: `${SITE_URL}${p}`, changeFrequency: "daily" as const, priority: p === "" ? 1 : 0.6 })),
+    ...cats.map((c) => ({ url: `${SITE_URL}/c/${c.slug}`, changeFrequency: "daily" as const, priority: 0.8 })),
+    ...getBrands().map((b) => ({ url: `${SITE_URL}/brand/${brandSlug(b.brand)}`, priority: 0.5 })),
+    ...products.map((p) => ({ url: `${SITE_URL}/p/${p.slug}`, changeFrequency: "daily" as const, priority: 0.7 })),
+  ];
+}

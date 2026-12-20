@@ -3,7 +3,7 @@ import type { Category } from "@/lib/types";
 
 export function CategoryTiles({ categories }: { categories: Category[] }) {
   return (
-    <div className="grid grid-cols-4 gap-3 sm:grid-cols-5 lg:grid-cols-10">
+    <div className="grid grid-cols-4 gap-3 sm:grid-cols-5 lg:grid-cols-11">
       {categories.map((c) => (
         <Link
           key={c.slug}

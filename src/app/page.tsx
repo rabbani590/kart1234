@@ -3,6 +3,7 @@ import { CategoryTiles } from "@/components/catalog/CategoryTiles";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { Countdown } from "@/components/home/Countdown";
 import { OfferCarousel } from "@/components/home/OfferCarousel";
+import { AskKartAI } from "@/components/home/AskKartAI";
 import { OrderAgain } from "@/components/home/OrderAgain";
 import { brandSlug, getBestsellers, getBrands, getCategories, getDeals, getProducts } from "@/lib/api";
 
@@ -20,6 +21,8 @@ export default async function HomePage() {
   return (
     <>
       <OfferCarousel />
+
+      <AskKartAI />
 
       <section className="mt-7">
         <h2 className="mb-3.5 text-xl font-bold tracking-tight">Shop by category</h2>

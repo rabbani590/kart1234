@@ -24,7 +24,7 @@ export const categories: Category[] = [
     slug: "drinks",
     name: "Cold Drinks & Juices",
     icon: "🧃",
-    subcategories: ["Juices", "Coconut Water", "Coffee & Tea Drinks"],
+    subcategories: ["Juices", "Coconut Water", "Coffee & Tea Drinks", "Tea & Coffee"],
   },
   {
     slug: "bakery",
@@ -42,7 +42,13 @@ export const categories: Category[] = [
     slug: "meat-fish",
     name: "Chicken, Meat & Fish",
     icon: "🍗",
-    subcategories: ["Chicken", "Fish & Seafood"],
+    subcategories: ["Chicken", "Mutton", "Fish & Seafood"],
+  },
+  {
+    slug: "masala-oil",
+    name: "Masala, Oil & More",
+    icon: "🫙",
+    subcategories: ["Oils & Ghee", "Masalas & Spices", "Salt, Sugar & Jaggery"],
   },
   {
     slug: "personal-care",

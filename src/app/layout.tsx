@@ -7,6 +7,7 @@ import { MobileCartBar } from "@/components/cart/MobileCartBar";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { CartHydrator } from "@/components/cart/CartHydrator";
 import { LocationPicker } from "@/components/location/LocationPicker";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -15,6 +16,15 @@ export const metadata: Metadata = {
   title: { default: "Kart · Groceries delivered in 10 minutes", template: "%s · Kart" },
   description: "Fresh fruits, vegetables, dairy and daily essentials delivered to your door in minutes.",
   applicationName: "Kart",
+  metadataBase: new URL(SITE_URL),
+  keywords: ["grocery delivery", "10 minute delivery", "Vuyyuru", "online groceries", "Kart"],
+  openGraph: {
+    type: "website",
+    siteName: "Kart",
+    title: "Kart · Groceries delivered in 10 minutes",
+    description: "Fresh fruits, vegetables, dairy and daily essentials delivered in minutes in Vuyyuru.",
+    locale: "en_IN",
+  },
   appleWebApp: { capable: true, title: "Kart", statusBarStyle: "default" },
 };
 

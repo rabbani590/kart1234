@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { AddToCart } from "@/components/ui/AddToCart";
+import { boughtTogether } from "@/lib/ai/assistant";
 import { brandSlug, discountOf, getCategory, getProduct, getProducts, getSimilar, variantsOf } from "@/lib/api";
 
 export async function generateStaticParams() {
@@ -23,6 +24,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
   if (!p) notFound();
   const [cat, similar] = await Promise.all([getCategory(p.category), getSimilar(p)]);
   const off = discountOf(p);
+  const together = boughtTogether(p);
 
   return (
     <>
@@ -120,7 +122,25 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
         </div>
       </div>
 
+      {together.length > 0 && <ProductRow title="Frequently bought together" products={together} />}
       {similar.length > 0 && <ProductRow title="You might also like" products={similar} href={`/c/${p.category}`} />}
+
+      <script
+        type="application/ld+json"
+        // Product details for search engines (Google rich results).
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: `${p.name} ${p.unit}`,
+            brand: { "@type": "Brand", name: p.brand },
+            description: p.description,
+            category: p.subcategory,
+            aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating.toFixed(1), reviewCount: p.ratingCount },
+            offers: { "@type": "Offer", priceCurrency: "INR", price: p.price, availability: "https://schema.org/InStock" },
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
     </>
   );
 }
