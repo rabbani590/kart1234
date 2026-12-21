@@ -239,3 +239,19 @@ export function useShopStock(id: number): number | null {
   if (deleted) return 0;
   return availableStock(id, entry ? { [id]: entry } : {}, orders);
 }
+
+// Cart lines the store can't fill any more (sold out or fewer left), for checkout.
+export function useStockIssues(items: Record<number, number>) {
+  const ready = useCatalogHydrated();
+  const ordersReady = useOrdersHydrated();
+  const stock = useCatalogAdmin((s) => s.stock);
+  const deleted = useCatalogAdmin((s) => s.deleted);
+  const orders = useOrders((s) => s.orders);
+  if (!ready || !ordersReady) return [];
+  return Object.entries(items).flatMap(([id, qty]) => {
+    const pid = Number(id);
+    const left = deleted.includes(pid) ? 0 : availableStock(pid, stock, orders);
+    const p = productById(pid);
+    return qty > left ? [{ id: pid, name: p?.name ?? "An item", left }] : [];
+  });
+}

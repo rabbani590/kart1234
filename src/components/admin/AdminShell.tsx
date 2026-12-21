@@ -18,6 +18,7 @@ const NAV = [
   { href: "/admin/orders", label: "Orders", icon: "🧾" },
   { href: "/admin/products", label: "Products", icon: "📦" },
   { href: "/admin/categories", label: "Categories", icon: "🗂️" },
+  { href: "/admin/store", label: "Hours, zones & fees", icon: "🕒" },
   { href: "/admin/billing", label: "Counter billing", icon: "🧮" },
   { href: "/admin/report", label: "Sales report", icon: "🖨️" },
 ];

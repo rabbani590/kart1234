@@ -7,13 +7,17 @@ import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { computeTotals, FREE_DELIVERY_ABOVE, useCart } from "@/lib/store/cart";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
+import { FeeRows, useOrderBlocker } from "@/components/store/StoreStatus";
+import { useStoreNow } from "@/lib/store/store-settings";
 
 // Cart body shared by the desktop drawer and the mobile /cart page.
 export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
   const items = useCart((s) => s.items);
   const tr = useT();
   const unit = useUnit();
-  const t = computeTotals(items);
+  const { fees } = useStoreNow();
+  const blocker = useOrderBlocker();
+  const t = computeTotals(items, fees);
 
   if (!t.count) {
     return (
@@ -38,6 +42,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex flex-col gap-3">
+      {blocker && <p className="rounded-2xl bg-red-50 p-3.5 text-sm font-semibold text-red-700">{blocker}</p>}
       <div className="flex items-center gap-3 rounded-2xl bg-white p-3.5">
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-kart-mint text-2xl">⏱</span>
         <div>
@@ -97,6 +102,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
           {t.delivery ? rupee(t.delivery) : <span className="font-bold text-kart-green">{tr("FREE")}</span>}
         </Row>
         <Row label={tr("Handling charge")}>{rupee(t.handling)}</Row>
+        <FeeRows fees={t.fees} />
         <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
           <span>{tr("Grand total")}</span>
           <span>{rupee(t.grand)}</span>
@@ -129,7 +135,8 @@ export function CheckoutButton() {
   const items = useCart((s) => s.items);
   const setOpen = useCart((s) => s.setOpen);
   const tr = useT();
-  const t = computeTotals(items);
+  const { fees } = useStoreNow();
+  const t = computeTotals(items, fees);
   return (
     <Link
       href="/checkout"

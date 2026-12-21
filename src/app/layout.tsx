@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans_Telugu } from "next/font/google";
 import { Header } from "@/components/layout/Header";
+import { StoreBanner } from "@/components/store/StoreStatus";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { MobileCartBar } from "@/components/cart/MobileCartBar";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${inter.variable} ${telugu.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <Header />
+        <StoreBanner />
         <main className="mx-auto w-full max-w-[1240px] flex-1 px-4">{children}</main>
         <Footer />
         <MobileCartBar />

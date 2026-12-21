@@ -23,6 +23,9 @@ import { useLocation } from "@/lib/store/location";
 import { useUser } from "@/lib/store/user";
 import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { FeeRows, useOrderBlocker } from "@/components/store/StoreStatus";
+import { useStoreNow } from "@/lib/store/store-settings";
+import { useStockIssues } from "@/lib/store/catalog-admin";
 
 export function CheckoutView() {
   const ready = useStoresReady();
@@ -49,7 +52,10 @@ function Checkout() {
   const [placing, setPlacing] = useState(false);
   const tr = useT();
 
-  const t = computeTotals(items);
+  const { fees } = useStoreNow();
+  const blocker = useOrderBlocker();
+  const stockIssues = useStockIssues(items);
+  const t = computeTotals(items, fees);
   const discount = couponDiscount(coupon, t);
   const grand = Math.max(0, t.grand - discount + tip);
   const address = addresses.find((a) => a.id === selectedId) ?? defaultAddress({ addresses });
@@ -60,6 +66,8 @@ function Checkout() {
   async function placeOrder() {
     setError(null);
     if (!address) return setError(tr("Add a delivery address first"));
+    if (blocker) return setError(blocker);
+    if (stockIssues.length) return setError(tr("Some items sold out. Update your cart to continue."));
     const payErr = validatePayment(payment, grand, new Date());
     if (payErr) return setError(tr(payErr));
     setPlacing(true);
@@ -168,6 +176,7 @@ function Checkout() {
                 <span className="font-bold text-kart-green">−{rupee(discount)}</span>
               </Row>
             )}
+            <FeeRows fees={t.fees} />
             {tip > 0 && <Row label={tr("Delivery partner tip")}>{rupee(tip)}</Row>}
             <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
               <span>{tr("To pay")}</span>
@@ -180,6 +189,21 @@ function Checkout() {
             )}
           </div>
 
+          {blocker && <p className="rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">{blocker}</p>}
+          {stockIssues.length > 0 && (
+            <div className="rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">
+              {stockIssues.map((s) => (
+                <p key={s.id}>
+                  {s.left
+                    ? tr("Only {n} left of {name}", { n: s.left, name: tr(s.name) })
+                    : tr("{name} is out of stock", { name: tr(s.name) })}
+                </p>
+              ))}
+              <Link href="/cart" className="mt-1 inline-block underline">
+                {tr("Update cart")}
+              </Link>
+            </div>
+          )}
           {error && (
             <p role="alert" className="rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">
               {error}
@@ -190,7 +214,8 @@ function Checkout() {
             <button
               type="button"
               onClick={placeOrder}
-              className="flex w-full items-center justify-between rounded-xl bg-kart-green px-4 py-3.5 text-base font-bold text-white shadow-kart-lg hover:bg-kart-green-dark lg:shadow-none"
+              disabled={!!blocker || stockIssues.length > 0}
+              className="disabled:bg-[#A9C9B6] flex w-full items-center justify-between rounded-xl bg-kart-green px-4 py-3.5 text-base font-bold text-white shadow-kart-lg hover:bg-kart-green-dark lg:shadow-none"
             >
               <span className="text-left text-xs font-semibold opacity-90">
                 {address ? tr("Deliver to {label}", { label: tr(address.label) }) : tr("Add address to continue")}
