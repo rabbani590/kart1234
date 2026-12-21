@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { products as baseProducts } from "@/lib/data/products";
 import { rupee } from "@/lib/format";
-import { DELIVERY_MINUTES, formatOrderDate, itemCount, ORDER_STEPS } from "@/lib/orders";
+import { formatOrderDate, itemCount } from "@/lib/orders";
 import { useAdminAuth } from "@/lib/store/admin-auth";
 import { isOpenStatus, NEXT_STATUS, STATUS_LABEL, STORE_STATUSES, useOrderStatus, type StoreStatus } from "@/lib/store/order-status";
 import { useNow, useOrders } from "@/lib/store/orders";
@@ -17,9 +17,6 @@ const ACTION_LABEL: Partial<Record<StoreStatus, string>> = {
   out: "Hand to rider",
   delivered: "Mark delivered",
 };
-
-// Ride time after handover, so "delivered" also reads as delivered for the customer.
-const RIDE_MS = (DELIVERY_MINUTES - ORDER_STEPS[2].at) * 60000;
 
 type Tab = "open" | "all" | StoreStatus;
 
@@ -109,8 +106,8 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
       const g = { ...f, packer: f.packer ?? staff };
       if (to === "picking" || to === "packed" || to === "out" || to === "delivered") g.startedAt ??= now;
       if (to === "packed" || to === "out" || to === "delivered") g.packedAt ??= now;
-      if (to === "out") g.handedAt ??= now;
-      if (to === "delivered") g.handedAt = Math.min(g.handedAt ?? now, now - RIDE_MS);
+      if (to === "out" || to === "delivered") g.handedAt ??= now;
+      if (to === "delivered") g.deliveredAt = now;
       return g;
     });
     setStatus(o.id, to, staff);

@@ -60,7 +60,7 @@ export function OfferCarousel() {
           </Link>
         ))}
       </div>
-      <div className="mt-2.5 flex justify-center gap-1.5">
+      <div className="mt-1.5 flex justify-center gap-0.5">
         {SLIDES.map((s, n) => (
           <button
             key={s.title}
@@ -68,8 +68,10 @@ export function OfferCarousel() {
             aria-label={t("Show offer {n}", { n: n + 1 })}
             aria-current={i === n}
             onClick={() => go(n)}
-            className={`h-2 rounded-full transition-all ${i === n ? "w-6 bg-kart-green" : "w-2 bg-kart-mint-2"}`}
-          />
+            className="grid h-6 min-w-6 place-items-center"
+          >
+            <span className={`block h-2 rounded-full transition-all ${i === n ? "w-6 bg-kart-green" : "w-2 bg-kart-mint-2"}`} />
+          </button>
         ))}
       </div>
     </section>

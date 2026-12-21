@@ -24,7 +24,7 @@ export function AccountButton({ className = "" }: { className?: string }) {
     };
   }, [menu]);
 
-  const base = "rounded-lg px-3.5 py-2.5 font-semibold hover:bg-kart-mint hover:text-kart-green-dark";
+  const base = "rounded-lg px-2 py-2.5 sm:px-3.5 font-semibold hover:bg-kart-mint hover:text-kart-green-dark";
 
   if (!user) {
     return (

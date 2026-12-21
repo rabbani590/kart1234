@@ -797,4 +797,6 @@ export const te: Record<string, string> = {
   "Every payment method: UPI, cards, netbanking, wallet and cash on delivery.": "అన్ని చెల్లింపు పద్ధతులు: UPI, కార్డులు, నెట్ బ్యాంకింగ్, వాలెట్, క్యాష్ ఆన్ డెలివరీ.",
   // zz_other
   "Out of stock": "స్టాక్ లేదు",
+  "{n} min delivery": "{n} నిమి డెలివరీ",
+  "Kart: groceries delivered in minutes": "Kart: నిమిషాల్లో కిరాణా డెలివరీ",
 };

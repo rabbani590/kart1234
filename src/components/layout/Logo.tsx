@@ -5,7 +5,7 @@ export function Logo({ inverted = false }: { inverted?: boolean }) {
     <Link
       href="/"
       aria-label="Kart home"
-      className={`flex items-center gap-2 text-[28px] font-extrabold tracking-tighter ${
+      className={`flex shrink-0 items-center gap-1.5 text-2xl font-extrabold sm:gap-2 sm:text-[28px] tracking-tighter ${
         inverted ? "text-white" : "text-kart-green"
       }`}
     >

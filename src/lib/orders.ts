@@ -44,6 +44,7 @@ export type Fulfilment = {
   startedAt?: number;
   packedAt?: number;
   handedAt?: number;
+  deliveredAt?: number; // set when the store marks it delivered early
   bags?: number;
   lines: Record<number, PackLine>; // by productId
 };
@@ -78,7 +79,7 @@ export function orderProgress(order: Order, now: number): OrderProgress {
   }
   if (f?.handedAt) {
     // Out for delivery from the handover onwards, on the usual ride time.
-    const mins = OUT_AT + Math.max(0, (now - f.handedAt) / 60000);
+    const mins = f.deliveredAt && now >= f.deliveredAt ? DELIVERY_MINUTES : OUT_AT + Math.max(0, (now - f.handedAt) / 60000);
     const delivered = mins >= DELIVERY_MINUTES;
     return {
       step: delivered ? ORDER_STEPS.length - 1 : 2,
@@ -111,7 +112,7 @@ export function stepStartedAt(order: Order, step: number): number {
   if (step === 0) return order.placedAt;
   if (step === 1) return f.startedAt ?? order.placedAt;
   const out = f.handedAt ?? order.placedAt;
-  return step === 2 ? out : out + (DELIVERY_MINUTES - OUT_AT) * 60000;
+  return step === 2 ? out : (f.deliveredAt ?? out + (DELIVERY_MINUTES - OUT_AT) * 60000);
 }
 
 // Orders can be cancelled until they are packed.

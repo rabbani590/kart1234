@@ -14,7 +14,8 @@ export function LocationButton() {
       aria-haspopup="dialog"
       className="min-w-0 flex-1 text-left md:w-52 md:flex-none md:border-l md:border-kart-line md:pl-5"
     >
-      <strong className="block truncate text-base">{t("Delivery in {n} minutes", { n: area.etaMinutes })}</strong>
+      <strong className="block truncate text-base sm:hidden">⚡ {t("{n} min delivery", { n: area.etaMinutes })}</strong>
+      <strong className="hidden truncate text-base sm:block">{t("Delivery in {n} minutes", { n: area.etaMinutes })}</strong>
       <span className="block truncate text-[13px] text-kart-muted">
         {area.name === area.city ? t(area.name) : `${t(area.name)}, ${t(area.city)}`} {area.pincode} <span className="text-kart-green">▾</span>
       </span>

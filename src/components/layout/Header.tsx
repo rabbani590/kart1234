@@ -14,7 +14,7 @@ export const DEFAULT_LOCATION = "Vuyyuru, Andhra Pradesh";
 export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-kart-line bg-white">
-      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-3 md:h-[76px] md:flex-nowrap md:py-0">
+      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-3 gap-y-2.5 px-4 md:gap-x-5 py-3 md:h-[76px] md:flex-nowrap md:py-0">
         <Logo />
         <LocationButton />
         <SearchBox />
