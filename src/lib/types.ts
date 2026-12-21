@@ -40,7 +40,7 @@ export type Serviceability =
   | { serviceable: false; pincode?: string; lat?: number; lng?: number };
 
 // Account: saved addresses and payment methods (stored on the device for now).
-export type AddressLabel = "Home" | "Work" | "Other";
+export type AddressLabel = "Home" | "Work" | "Parents" | "Other";
 
 export type Address = {
   id: string;

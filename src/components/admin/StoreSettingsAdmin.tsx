@@ -104,6 +104,20 @@ export function StoreSettingsAdmin() {
           <p className="mt-2 text-xs text-kart-muted">Charged from this time until closing. Set ₹0 to turn it off.</p>
         </Card>
 
+        <Card title="Store phone for shoppers">
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <label className="font-semibold">
+              Call number
+              <input className={`${inputCls} mt-1`} value={s.storePhone} inputMode="tel" maxLength={16} onChange={(e) => s.update({ storePhone: e.target.value })} />
+            </label>
+            <label className="font-semibold">
+              WhatsApp number
+              <input className={`${inputCls} mt-1`} value={s.whatsapp} inputMode="tel" maxLength={16} onChange={(e) => s.update({ whatsapp: e.target.value })} />
+            </label>
+          </div>
+          <p className="mt-2 text-xs text-kart-muted">The green phone button on every shop page calls or WhatsApps these numbers. Use +91 and the 10-digit number.</p>
+        </Card>
+
         <Card title="Surge fee">
           <label className="flex items-center gap-2 text-sm font-semibold">
             <input type="checkbox" className="h-5 w-5 accent-kart-green" checked={s.surgeOn} onChange={(e) => s.update({ surgeOn: e.target.checked })} />

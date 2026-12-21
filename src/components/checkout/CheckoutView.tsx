@@ -28,6 +28,7 @@ import { useStoreNow } from "@/lib/store/store-settings";
 import { useStockIssues } from "@/lib/store/catalog-admin";
 import { useKhataNow } from "@/components/khata/useKhataNow";
 import { FamilyOrderingAs, useFamilyBuyer } from "@/components/family/FamilyOrderingAs";
+import { areaIdForPincode, isForParents, useForParents } from "@/lib/store/for-parents";
 
 export function CheckoutView() {
   const ready = useStoresReady();
@@ -90,9 +91,12 @@ function Checkout() {
       address: `${address.label} · ${formatAddress(address)}`,
       payment: describePayment(payment),
       totals: { ...t, grand },
-      areaId: useLocation.getState().area.id,
+      areaId: (isForParents(address) && areaIdForPincode(address.pincode)) || useLocation.getState().area.id,
       tip,
       orderedBy: buyer.member ? { id: buyer.member.id, name: buyer.member.name } : undefined,
+      forOther: isForParents(address)
+        ? { name: address.name, phone: address.phone, hidePrices: useForParents.getState().hidePrices }
+        : undefined,
     });
     const order: PlacedOrder = {
       id: tracked.id,

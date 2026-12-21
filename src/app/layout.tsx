@@ -10,6 +10,8 @@ import { CartHydrator } from "@/components/cart/CartHydrator";
 import { LocationPicker } from "@/components/location/LocationPicker";
 import { LangHydrator } from "@/components/i18n/LangHydrator";
 import { SITE_URL } from "@/lib/site";
+import { CallStore } from "@/components/easy/CallStore";
+import { LiteHydrator } from "@/components/easy/LiteMode";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -50,6 +52,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <CartHydrator />
         <LocationPicker />
         <LangHydrator />
+        <CallStore />
+        <LiteHydrator />
       </body>
     </html>
   );

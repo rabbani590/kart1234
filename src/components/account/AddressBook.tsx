@@ -6,7 +6,7 @@ import { AddressForm } from "@/components/account/AddressForm";
 import { EmptyState, GhostButton, Loading, PageTitle, PrimaryButton } from "@/components/account/ui";
 import { useT } from "@/lib/i18n";
 
-const ICON = { Home: "🏠", Work: "🏢", Other: "📍" } as const;
+const ICON = { Home: "🏠", Work: "🏢", Parents: "👵", Other: "📍" } as const;
 
 export function AddressBook() {
   const { hydrated, addresses, removeAddress, setDefaultAddress } = useAccount();

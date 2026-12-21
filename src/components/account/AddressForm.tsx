@@ -5,15 +5,20 @@ import type { Address, AddressLabel } from "@/lib/types";
 import { DEFAULT_CITY, DEFAULT_PINCODE, DEFAULT_STATE, useAccount, type AddressInput } from "@/lib/store/account";
 import { Field, GhostButton, PrimaryButton } from "@/components/account/ui";
 import { useT } from "@/lib/i18n";
+import { serviceAreas } from "@/lib/data/serviceability";
 
-const LABELS: AddressLabel[] = ["Home", "Work", "Other"];
+const LABELS: AddressLabel[] = ["Home", "Work", "Parents", "Other"];
+
+export const labelIcon = (l: AddressLabel) => ({ Home: "🏠", Work: "🏢", Parents: "👵", Other: "📍" })[l] ?? "📍";
 
 // Add or edit one address. Reusable from checkout: pass onSaved to get the new id.
 export function AddressForm({
   address,
   onDone,
   onSaved,
+  forParents = false,
 }: {
+  forParents?: boolean; // new address for parents / family elsewhere: empty name and phone, label Parents
   address?: Address;
   onDone: () => void;
   onSaved?: (id: string) => void;
@@ -22,16 +27,16 @@ export function AddressForm({
   const t = useT();
   const [form, setForm] = useState<AddressInput>(
     address ?? {
-      label: "Home",
-      name: profile.name,
-      phone: profile.phone,
+      label: forParents ? "Parents" : "Home",
+      name: forParents ? "" : profile.name,
+      phone: forParents ? "" : profile.phone,
       line1: "",
       area: "",
       landmark: "",
       city: DEFAULT_CITY,
       state: DEFAULT_STATE,
       pincode: DEFAULT_PINCODE,
-      isDefault: addresses.length === 0,
+      isDefault: addresses.length === 0 && !forParents,
     },
   );
   const [tried, setTried] = useState(false);
@@ -72,9 +77,14 @@ export function AddressForm({
         onDone();
       }}
     >
+      {form.label === "Parents" && (
+        <p className="rounded-2xl bg-rose-50 p-3 text-sm sm:col-span-2">
+          👵 {t("Living in another town? Add your parents' house here. We deliver to them, call them before we arrive, and you pay from your phone.")}
+        </p>
+      )}
       <fieldset className="sm:col-span-2">
         <legend className="mb-1 text-sm font-semibold">{t("Save as")}</legend>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {LABELS.map((l) => (
             <button
               key={l}
@@ -85,7 +95,7 @@ export function AddressForm({
                 form.label === l ? "border-kart-green bg-kart-mint text-kart-green-dark" : "border-kart-line hover:border-kart-green"
               }`}
             >
-              {t(l)}
+              {labelIcon(l)} {t(l)}
             </button>
           ))}
         </div>
@@ -102,7 +112,13 @@ export function AddressForm({
         onChange={(e) => set({ state: e.target.value })} />
       <Field label="Pincode" value={form.pincode} inputMode="numeric" maxLength={6} autoComplete="postal-code"
         error={err("pincode")} onChange={(e) => set({ pincode: e.target.value.replace(/\D/g, "") })} />
-      <div className="hidden sm:block" />
+      {/^[1-9]\d{5}$/.test(form.pincode) && !serviceAreas.some((a) => a.pincode === form.pincode) ? (
+        <p className="self-end text-[13px] font-semibold text-amber-700">
+          {t("We don't deliver to this pincode yet. Kart delivers around Vuyyuru, Kankipadu and Pamarru.")}
+        </p>
+      ) : (
+        <div className="hidden sm:block" />
+      )}
       <Field label="Receiver's name" value={form.name} autoComplete="name" error={err("name")}
         onChange={(e) => set({ name: e.target.value })} />
       <Field label="Receiver's mobile" value={form.phone} inputMode="numeric" maxLength={10} autoComplete="tel-national"

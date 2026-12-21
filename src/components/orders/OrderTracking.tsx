@@ -8,6 +8,7 @@ import { canCancel, formatOrderDate, itemCount, orderProgress, ORDER_STEPS, step
 import { rupee } from "@/lib/format";
 import { BillDetails, LoadingCard, NotFoundCard, OrderLines, ReorderButton, StatusBadge, useOrder } from "./shared";
 import { useT } from "@/lib/i18n";
+import { ShareWithParents } from "@/components/easy/ShareWithParents";
 
 export function OrderTracking({ id }: { id: string }) {
   const order = useOrder(id);
@@ -74,6 +75,12 @@ function Tracking({ order, now }: { order: Order; now: number }) {
       </section>
 
       <SubstitutionApprovals order={order} />
+
+      {order.forOther && live && (
+        <div className="mt-4">
+          <ShareWithParents name={order.forOther.name} phone={order.forOther.phone} orderId={order.id} hidePrices={order.forOther.hidePrices} />
+        </div>
+      )}
 
       {/* Mock map: store → home with the rider moving along the route */}
       {live && <RouteMap fraction={p.step >= 2 ? (p.fraction * 10 - 3) / 7 : 0} />}

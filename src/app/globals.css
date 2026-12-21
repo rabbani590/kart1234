@@ -98,3 +98,16 @@ body {
     overflow: visible !important;
   }
 }
+
+/* Lite mode for slow internet (src/components/easy/LiteMode.tsx): no motion, no shadows,
+   and sections marked data-heavy are skipped. */
+html.lite *,
+html.lite *::before,
+html.lite *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html.lite [data-heavy] {
+  display: none !important;
+}

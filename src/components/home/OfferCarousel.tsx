@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
+import { useLiteMode } from "@/components/easy/LiteMode";
 
 const SLIDES = [
   { title: "₹100 off your first order", sub: "Use code WELCOME100 on orders above ₹499", art: "🎁", href: "/offers", bg: "bg-gradient-to-br from-kart-green to-kart-green-dark text-white" },
@@ -17,6 +18,7 @@ export function OfferCarousel() {
   const t = useT();
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const lite = useLiteMode();
 
   const go = (n: number) => {
     const el = ref.current;
@@ -26,10 +28,10 @@ export function OfferCarousel() {
   };
 
   useEffect(() => {
-    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (paused || lite || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => go(i + 1), 4000);
     return () => clearInterval(id);
-  }, [i, paused]);
+  }, [i, paused, lite]);
 
   return (
     <section className="relative mt-5" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onTouchStart={() => setPaused(true)}>

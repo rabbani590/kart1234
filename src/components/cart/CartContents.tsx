@@ -9,6 +9,7 @@ import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
 import { FeeRows, useOrderBlocker } from "@/components/store/StoreStatus";
 import { useStoreNow } from "@/lib/store/store-settings";
+import { SaveAsRegular } from "@/components/easy/SaveAsRegular";
 
 // Cart body shared by the desktop drawer and the mobile /cart page.
 export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
@@ -89,6 +90,8 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
           );
         })}
       </div>
+
+      <SaveAsRegular items={items} onNavigate={onNavigate} />
 
       <MissedSomething items={items} />
 

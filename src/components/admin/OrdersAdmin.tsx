@@ -196,6 +196,12 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
             <div>
               <h3 className="mb-1 text-xs font-bold text-kart-muted uppercase">Delivery</h3>
               <p className="text-sm">{o.address}</p>
+              {o.forOther && (
+                <p className="mt-1 rounded-lg bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-800">
+                  👵 For {o.forOther.name} (+91 {o.forOther.phone}), ordered by family. Call before delivering.
+                  {o.forOther.hidePrices && " No bill in the bag."}
+                </p>
+              )}
               <p className="text-xs text-kart-muted">Placed {formatOrderDate(o.placedAt)}</p>
               <p className="text-xs text-kart-muted">
                 Rider: {o.rider.name} · {o.rider.vehicle}
