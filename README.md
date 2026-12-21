@@ -1,7 +1,9 @@
-# Kart: 10-minute grocery delivery (frontend)
+# Kart: 10-minute grocery delivery
 
 Green and white customer storefront, built with Next.js 16, React 19, TypeScript and Tailwind CSS 4.
 Launch city: Vuyyuru, Andhra Pradesh.
+
+The backend API (phone OTP login, products, cart bill, orders, wallet) is in the same app: see [BACKEND.md](BACKEND.md).
 
 ## Run it
 

@@ -1,25 +1,40 @@
-// Mock phone OTP auth. Swap these for real API calls (e.g. MSG91 / Firebase) later.
+// Phone OTP login against the Kart API (src/app/api/auth). The SMS is a dummy for now,
+// so the API hands back the code (demoOtp) and the login box shows it.
+import { apiFetch } from "@/lib/backend";
 
-export const MOCK_OTP = "123456";
 export const OTP_LENGTH = 6;
 export const RESEND_SECONDS = 30;
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export type ApiUser = { id: string; phone: string; name: string | null; email: string | null; wallet: number };
 
 /** Valid Indian mobile: 10 digits starting 6-9. */
 export function isValidPhone(phone: string) {
   return /^[6-9]\d{9}$/.test(phone);
 }
 
-export async function sendOtp(phone: string): Promise<{ ok: boolean; error?: string }> {
-  await wait(500);
+export async function sendOtp(
+  phone: string,
+): Promise<{ ok: true; otpToken: string; resendIn: number; demoOtp?: string } | { ok: false; error: string; retryAfter?: number }> {
   if (!isValidPhone(phone)) return { ok: false, error: "Enter a valid 10-digit mobile number" };
-  return { ok: true };
+  const r = await apiFetch<{ otpToken: string; resendIn: number; demoOtp?: string }>("/api/auth/send-otp", { body: { phone } });
+  if (!r.ok) return { ok: false, error: r.error, retryAfter: typeof r.extra?.retryAfter === "number" ? r.extra.retryAfter : undefined };
+  return { ok: true, ...r.data };
 }
 
-export async function verifyOtp(phone: string, otp: string): Promise<{ ok: boolean; error?: string }> {
-  await wait(500);
-  if (!isValidPhone(phone)) return { ok: false, error: "Invalid mobile number" };
-  if (otp !== MOCK_OTP) return { ok: false, error: "Incorrect OTP. Please try again." };
-  return { ok: true };
+export async function verifyOtp(phone: string, otp: string, otpToken: string): Promise<{ ok: true; user: ApiUser } | { ok: false; error: string }> {
+  const r = await apiFetch<{ user: ApiUser }>("/api/auth/verify-otp", { body: { phone, otp, otpToken } });
+  return r.ok ? { ok: true, user: r.data.user } : { ok: false, error: r.error };
+}
+
+export async function fetchMe(): Promise<ApiUser | null | undefined> {
+  const r = await apiFetch<{ user: ApiUser | null }>("/api/auth/me");
+  return r.ok ? r.data.user : undefined; // undefined = couldn't tell (offline)
+}
+
+export function logoutApi() {
+  return apiFetch("/api/auth/logout", { method: "POST", body: {} });
+}
+
+export function saveName(name: string) {
+  return apiFetch("/api/me", { method: "PATCH", body: { name } });
 }

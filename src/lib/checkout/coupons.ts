@@ -1,5 +1,5 @@
 // Mock coupons. Will come from the offers API later.
-import type { CartTotals } from "@/lib/store/cart";
+import type { CartTotals } from "@/lib/pricing";
 
 export type Coupon = {
   code: string;

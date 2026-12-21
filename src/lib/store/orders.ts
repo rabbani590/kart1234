@@ -6,9 +6,11 @@ import { persist } from "zustand/middleware";
 import { productById } from "@/lib/api";
 import { computeTotals, type CartTotals } from "@/lib/store/cart";
 import { useWallet } from "@/lib/store/wallet";
+import { apiFetch } from "@/lib/backend";
 import { canCancel, orderProgress, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine } from "@/lib/orders";
 
 export type PlaceOrderInput = {
+  id?: string; // order number from the server, when it was placed through the API
   items: Record<number, number>; // productId -> quantity (the cart's shape)
   address?: string;
   payment?: string;
@@ -22,6 +24,8 @@ export type PlaceOrderInput = {
 type OrdersState = {
   orders: Order[]; // newest first
   placeOrder: (input: PlaceOrderInput) => Order;
+  // Orders from the server (another device, or placed before this browser had them).
+  mergeServerOrders: (orders: Order[]) => void;
   // Customers can cancel until packing starts; the store can cancel any open order.
   // Online payments are refunded to the Kart wallet straight away.
   cancelOrder: (id: string, reason?: string, by?: "customer" | "store") => void;
@@ -65,7 +69,7 @@ export const useOrders = create<OrdersState>()(
   persist(
     (set, get) => ({
       orders: seedOrders,
-      placeOrder: ({ items, address, payment, totals, areaId, tip, orderedBy, forOther }) => {
+      placeOrder: ({ id, items, address, payment, totals, areaId, tip, orderedBy, forOther }) => {
         ensureLoaded();
         const lines: OrderLine[] = [];
         for (const [id, qty] of Object.entries(items)) {
@@ -79,7 +83,7 @@ export const useOrders = create<OrdersState>()(
         const now = Date.now();
         const fees: Fee[] | undefined = t.fees?.length ? t.fees : undefined;
         const order: Order = {
-          id: newId(get().orders),
+          id: id && !get().orders.some((o) => o.id === id) ? id : newId(get().orders),
           placedAt: now,
           lines,
           subtotal: t.subtotal,
@@ -100,6 +104,29 @@ export const useOrders = create<OrdersState>()(
         set((s) => ({ orders: [order, ...s.orders] }));
         return order;
       },
+      mergeServerOrders: (incoming) => {
+        ensureLoaded();
+        set((s) => {
+          const byId = new Map(s.orders.map((o) => [o.id, o]));
+          let changed = false;
+          for (const raw of incoming) {
+            // Drop the API-only fields (live status is worked out on the device).
+            const o = { ...raw } as Order & { status?: unknown; progress?: unknown; canCancel?: unknown };
+            delete o.status;
+            delete o.progress;
+            delete o.canCancel;
+            const mine = byId.get(o.id);
+            if (!mine) {
+              byId.set(o.id, o);
+              changed = true;
+            } else if (o.cancelledAt && !mine.cancelledAt) {
+              byId.set(o.id, { ...mine, cancelledAt: o.cancelledAt, cancel: o.cancel });
+              changed = true;
+            }
+          }
+          return changed ? { orders: [...byId.values()].sort((a, b) => b.placedAt - a.placedAt) } : {};
+        });
+      },
       cancelOrder: (id, reason = "Other", by = "customer") => {
         ensureLoaded();
         const now = Date.now();
@@ -118,6 +145,8 @@ export const useOrders = create<OrdersState>()(
           ),
         }));
         if (refund) useWallet.getState().credit(refund, `Refund for cancelled order #${id}`);
+        // Tell the server too (orders placed before the backend existed just get a 404).
+        if (by === "customer") void apiFetch(`/api/orders/${encodeURIComponent(id)}/cancel`, { body: { reason } });
       },
       updateOrder: (id, change) => {
         ensureLoaded();

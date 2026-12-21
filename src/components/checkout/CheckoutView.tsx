@@ -21,6 +21,7 @@ import { useCheckout, useStoresReady, type DeliverySlot, type PlacedOrder } from
 import { useOrders } from "@/lib/store/orders";
 import { useLocation } from "@/lib/store/location";
 import { useUser } from "@/lib/store/user";
+import { apiFetch } from "@/lib/backend";
 import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { FeeRows, useOrderBlocker } from "@/components/store/StoreStatus";
@@ -85,18 +86,48 @@ function Checkout() {
       setError(tr(res.error));
       return;
     }
+    // Place it on the server: it re-checks prices, coupon, stock and store hours,
+    // and gives the order its number.
+    const areaId = (isForParents(address) && areaIdForPincode(address.pincode)) || useLocation.getState().area.id;
+    const forOther = isForParents(address)
+      ? { name: address.name, phone: address.phone, hidePrices: useForParents.getState().hidePrices }
+      : undefined;
+    const orderedBy = buyer.member ? { id: buyer.member.id, name: buyer.member.name } : undefined;
+    const server = await apiFetch<{ order: { id: string } }>("/api/orders", {
+      body: {
+        items,
+        address: `${address.label} · ${formatAddress(address)}`,
+        pincode: address.pincode,
+        areaId,
+        payment: { kind: payment.kind, label: describePayment(payment) },
+        coupon: discount ? coupon?.code : undefined,
+        tip,
+        fees: t.fees,
+        forOther,
+        orderedBy,
+      },
+    });
+    // Items the store admin added in this browser only aren't on the server yet; keep those orders on this device.
+    if (!server.ok && server.code !== "unknown_product") {
+      setPlacing(false);
+      if (server.status === 401) {
+        useUser.getState().forget();
+        useUser.getState().setLoginOpen(true);
+      }
+      setError(tr(server.error));
+      return;
+    }
     // Hand the order to tracking (/order/[id]) and keep a detailed receipt for the placed page.
     const tracked = useOrders.getState().placeOrder({
+      id: server.ok ? server.data.order.id : undefined,
       items,
       address: `${address.label} · ${formatAddress(address)}`,
       payment: describePayment(payment),
       totals: { ...t, grand },
-      areaId: (isForParents(address) && areaIdForPincode(address.pincode)) || useLocation.getState().area.id,
+      areaId,
       tip,
-      orderedBy: buyer.member ? { id: buyer.member.id, name: buyer.member.name } : undefined,
-      forOther: isForParents(address)
-        ? { name: address.name, phone: address.phone, hidePrices: useForParents.getState().hidePrices }
-        : undefined,
+      orderedBy,
+      forOther,
     });
     const order: PlacedOrder = {
       id: tracked.id,

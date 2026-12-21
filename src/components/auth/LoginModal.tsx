@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MOCK_OTP, OTP_LENGTH, RESEND_SECONDS, isValidPhone, sendOtp, verifyOtp } from "@/lib/auth";
+import { OTP_LENGTH, RESEND_SECONDS, isValidPhone, sendOtp, verifyOtp } from "@/lib/auth";
+import { syncSession } from "@/lib/session-sync";
 import { useUser } from "@/lib/store/user";
 import { useT } from "@/lib/i18n";
 
@@ -16,7 +17,7 @@ export function LoginModal() {
   // Load the saved user from localStorage after the first render.
   // Re-read it when another tab logs in or out.
   useEffect(() => {
-    useUser.persist.rehydrate();
+    Promise.resolve(useUser.persist.rehydrate()).then(() => syncSession());
     const onStorage = (e: StorageEvent) => e.key === "kart-user" && useUser.persist.rehydrate();
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -69,6 +70,8 @@ function LoginFlow() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
+  const [otpToken, setOtpToken] = useState("");
+  const [demoOtp, setDemoOtp] = useState("");
   const otpRef = useRef<HTMLInputElement>(null);
   // Bumped whenever the flow changes, so late async results are ignored.
   const reqId = useRef(0);
@@ -93,10 +96,15 @@ function LoginFlow() {
     const res = await sendOtp(phone);
     if (id !== reqId.current) return;
     setBusy(false);
-    if (!res.ok) return setError(res.error ?? "Could not send OTP");
+    if (!res.ok) {
+      if (res.retryAfter) setResendIn(res.retryAfter);
+      return setError(res.error ?? "Could not send OTP");
+    }
     setStep("otp");
     setOtp("");
-    setResendIn(RESEND_SECONDS);
+    setOtpToken(res.otpToken);
+    setDemoOtp(res.demoOtp ?? "");
+    setResendIn(res.resendIn || RESEND_SECONDS);
     setTimeout(() => otpRef.current?.focus(), 0);
   };
 
@@ -104,14 +112,15 @@ function LoginFlow() {
     const id = ++reqId.current;
     setBusy(true);
     setError("");
-    const res = await verifyOtp(phone, code);
+    const res = await verifyOtp(phone, code, otpToken);
     if (id !== reqId.current) return;
     setBusy(false);
     if (!res.ok) {
       setOtp("");
       return setError(res.error ?? "Could not verify OTP");
     }
-    login({ phone });
+    login({ phone, name: res.user.name ?? undefined });
+    syncSession();
   };
 
   if (step === "phone") {
@@ -205,9 +214,12 @@ function LoginFlow() {
         className="mt-5 h-14 w-full rounded-xl border border-kart-line bg-kart-offwhite text-center text-2xl font-bold tracking-[0.5em] outline-none focus:border-kart-green focus:bg-white"
       />
       {error && <p className="mt-2 text-sm text-red-600">{t(error)}</p>}
-      <p className="mt-2 rounded-lg bg-kart-mint px-3 py-2 text-xs text-kart-green-deep">
-        {t("Demo mode: use OTP")} <strong>{MOCK_OTP}</strong>
-      </p>
+      {demoOtp && (
+        // Dummy SMS: the server sends the code back so the demo works without a real SMS provider.
+        <p className="mt-2 rounded-lg bg-kart-mint px-3 py-2 text-xs text-kart-green-deep">
+          {t("Demo mode: use OTP")} <strong className="tracking-widest">{demoOtp}</strong>
+        </p>
+      )}
       <button
         type="submit"
         disabled={otp.length !== OTP_LENGTH || busy}
