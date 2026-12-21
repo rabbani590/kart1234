@@ -8,6 +8,9 @@ import { useAdminAuth, DEMO_ADMIN } from "@/lib/store/admin-auth";
 import { useCatalogHydrated } from "@/lib/store/catalog-admin";
 import { useOrdersHydrated } from "@/lib/store/orders";
 import { isOpenStatus } from "@/lib/store/order-status";
+import { LiveAlerts } from "./LiveAlerts";
+import { QuickSearch } from "./QuickSearch";
+import { VoiceCommand } from "./VoiceCommand";
 import { btnPrimary, inputCls, useAdminOrders } from "./ui";
 
 const NAV = [
@@ -15,6 +18,8 @@ const NAV = [
   { href: "/admin/orders", label: "Orders", icon: "🧾" },
   { href: "/admin/products", label: "Products", icon: "📦" },
   { href: "/admin/categories", label: "Categories", icon: "🗂️" },
+  { href: "/admin/billing", label: "Counter billing", icon: "🧮" },
+  { href: "/admin/report", label: "Sales report", icon: "🖨️" },
 ];
 
 // Staff login is kept in the browser; load it once on the client.
@@ -53,18 +58,20 @@ export function AdminShell({ children }: { children: ReactNode }) {
   else if (!name) body = <AdminLogin />;
   else body = <Frame name={name}>{children}</Frame>;
 
-  return <div className="fixed inset-0 z-[80] overflow-y-auto bg-kart-offwhite text-kart-ink">{body}</div>;
+  return <div className="admin-root fixed inset-0 z-[80] overflow-y-auto bg-kart-offwhite text-kart-ink">{body}</div>;
 }
 
 function Frame({ name, children }: { name: string; children: ReactNode }) {
   const path = usePathname();
   const logout = useAdminAuth((s) => s.logout);
-  const openOrders = useAdminOrders().filter((o) => isOpenStatus(o.status)).length;
+  const orders = useAdminOrders();
+  const openOrders = orders.filter((o) => isOpenStatus(o.status)).length;
+  const newOrders = orders.filter((o) => o.status === "new").length;
   const active = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
 
   return (
     <div className="min-h-full md:grid md:grid-cols-[220px_1fr]">
-      <aside className="sticky top-0 z-10 border-b border-kart-line bg-white md:h-screen md:border-r md:border-b-0">
+      <aside className="z-10 print:hidden md:sticky md:top-0 border-b border-kart-line bg-white md:h-screen md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-2 px-4 py-3 md:block md:py-5">
           <div>
             <Logo />
@@ -73,6 +80,9 @@ function Frame({ name, children }: { name: string; children: ReactNode }) {
           <button type="button" onClick={logout} className="text-sm font-semibold text-kart-muted hover:text-kart-ink md:hidden">
             Log out
           </button>
+        </div>
+        <div className="px-3 pb-2">
+          <QuickSearch />
         </div>
         <nav aria-label="Admin" className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-2 md:flex-col md:px-3">
           {NAV.map((n) => (
@@ -96,7 +106,10 @@ function Frame({ name, children }: { name: string; children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="mt-6 hidden border-t border-kart-line px-4 pt-4 text-sm md:block">
+        <div className="px-3 md:mt-2">
+          <LiveAlerts newCount={newOrders} />
+        </div>
+        <div className="mt-4 hidden border-t border-kart-line px-4 pt-4 text-sm md:block">
           <p className="font-semibold">{name}</p>
           <p className="text-xs text-kart-muted">{DEMO_ADMIN.email}</p>
           <div className="mt-3 flex flex-col gap-2">
@@ -109,7 +122,8 @@ function Frame({ name, children }: { name: string; children: ReactNode }) {
           </div>
         </div>
       </aside>
-      <main className="mx-auto w-full max-w-6xl p-4 md:p-8">{children}</main>
+      <main className="mx-auto w-full max-w-6xl p-4 pb-24 md:p-8 print:p-0">{children}</main>
+      <VoiceCommand />
     </div>
   );
 }
