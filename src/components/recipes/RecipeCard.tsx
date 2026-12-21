@@ -8,6 +8,7 @@ import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { useCatalogVersion } from "@/lib/store/catalog-admin";
 import { useAddKit } from "@/components/recipes/useAddKit";
+import { RECIPE_VIDEOS } from "@/lib/data/recipe-videos";
 
 export function VegMark({ veg, className = "" }: { veg: boolean; className?: string }) {
   const t = useT();
@@ -53,6 +54,9 @@ export function RecipeCard({ kit }: { kit: Kit }) {
       <Link href={`/recipes/${kit.slug}`} className={`relative grid aspect-[4/3] place-items-center bg-gradient-to-br ${kitBg(kit)} text-6xl`}>
         <span aria-hidden>{kit.icon}</span>
         <VegMark veg={kit.veg} className="absolute top-2.5 left-2.5" />
+        {RECIPE_VIDEOS[kit.slug] && (
+          <span className="absolute top-2 right-2 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">▶ {t("Video")}</span>
+        )}
         {kit.minutes > 0 && (
           <span className="absolute right-2.5 bottom-2.5 rounded-md bg-white/90 px-1.5 py-0.5 text-[11px] font-bold">
             ⏱ {t("{n} min", { n: kit.minutes })}

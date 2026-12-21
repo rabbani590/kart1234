@@ -42,6 +42,13 @@ export const teRecipes: Record<string, string> = {
   "Ask Kart AI to fit this in a budget": "బడ్జెట్‌లో సరిపెట్టమని Kart AI ని అడగండి",
   "How to make it": "ఎలా చేయాలి",
   "Goes well with": "దీనితో బాగుంటాయి",
+  "Watch how to make it": "ఎలా చేయాలో చూడండి",
+  "Cooking video": "వంట వీడియో",
+  "More videos on YouTube": "YouTube లో మరిన్ని వీడియోలు",
+  "Watch how to make it on YouTube": "YouTube లో ఎలా చేయాలో చూడండి",
+  "Play video: {name}": "వీడియో ప్లే చేయండి: {name}",
+  "Video by {channel} on YouTube": "YouTube లో {channel} వీడియో",
+  "Video": "వీడియో",
 
   "Gongura chicken for 6": "6 మందికి గోంగూర చికెన్",
   "Cool drinks for 10": "10 మందికి కూల్ డ్రింక్స్",

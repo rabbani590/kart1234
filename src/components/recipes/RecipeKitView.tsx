@@ -12,6 +12,7 @@ import { useCart } from "@/lib/store/cart";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { RecipeRow, VegMark, kitBg } from "@/components/recipes/RecipeCard";
 import { useAddKit } from "@/components/recipes/useAddKit";
+import { RecipeVideo } from "@/components/recipes/RecipeVideo";
 import type { Product } from "@/lib/types";
 
 // One recipe kit: pick how many people, untick what you already have, add the rest in one tap.
@@ -75,6 +76,10 @@ export function RecipeKitView({ slug }: { slug: string }) {
             {kit.minutes > 0 && <span className="rounded-lg bg-kart-offwhite px-2.5 py-1">⏱ {t("{n} min", { n: kit.minutes })}</span>}
             <span className="rounded-lg bg-kart-offwhite px-2.5 py-1">{kit.veg ? "🟢 " + t("Veg") : "🔴 " + t("Non-veg")}</span>
             <span className="rounded-lg bg-kart-mint px-2.5 py-1 text-kart-green-dark">⚡ {t("Delivered in 10 mins")}</span>
+          </div>
+
+          <div className="mt-5">
+            <RecipeVideo slug={kit.slug} dish={kit.name} />
           </div>
 
           {kit.steps.length > 0 && (
