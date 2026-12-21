@@ -1,0 +1,128 @@
+// Find products by their Telugu or Hindi names typed in English letters
+// ("kandipappu", "ullipayalu", "arhar dal"), the way people actually search.
+// Two sources: the Telugu dictionary (te.ts), turned into English letters
+// automatically, and a list of common spoken names per item (LOCAL_NAMES).
+import { te } from "@/lib/i18n/te";
+import type { Product } from "@/lib/types";
+
+// Spoken names (Telugu and Hindi, in English letters) -> product group.
+// Also used by Kart AI to pick the item someone asked for.
+export const LOCAL_NAMES: Record<string, string> = {
+  milk: "toned-fresh-milk", pala: "toned-fresh-milk", paalu: "toned-fresh-milk", palu: "toned-fresh-milk", doodh: "toned-fresh-milk", dudh: "toned-fresh-milk",
+  egg: "farm-eggs", eggs: "farm-eggs", guddu: "farm-eggs", gudlu: "farm-eggs", kodiguddu: "farm-eggs", anda: "farm-eggs", ande: "farm-eggs",
+  bread: "whole-wheat-bread", tomato: "hybrid-tomato", tomatoes: "hybrid-tomato", tamata: "hybrid-tomato", tamatar: "hybrid-tomato", tomatalu: "hybrid-tomato",
+  onion: "onion", onions: "onion", ullipaya: "onion", ullipayalu: "onion", ulli: "onion", pyaz: "onion", pyaaz: "onion",
+  potato: "potato", potatoes: "potato", aloo: "potato", alu: "potato", bangaladumpa: "potato", bangaladumpalu: "potato",
+  curd: "thick-curd", perugu: "thick-curd", dahi: "thick-curd", yogurt: "thick-curd",
+  rice: "sona-masoori-rice", biyyam: "sona-masoori-rice", chawal: "sona-masoori-rice", basmati: "basmati-rice",
+  atta: "whole-wheat-atta", wheat: "whole-wheat-atta", godhuma: "whole-wheat-atta", godhumapindi: "whole-wheat-atta", gehun: "whole-wheat-atta",
+  dal: "toor-dal", pappu: "toor-dal", kandi: "toor-dal", kandipappu: "toor-dal", kandulu: "toor-dal", toor: "toor-dal", tur: "toor-dal", tuvar: "toor-dal", arhar: "toor-dal",
+  moong: "moong-dal", pesara: "moong-dal", pesarapappu: "moong-dal", pesalu: "moong-dal", mung: "moong-dal",
+  oil: "sunflower-oil", nune: "sunflower-oil", noone: "sunflower-oil", tel: "sunflower-oil", ghee: "desi-ghee", neyyi: "desi-ghee", nei: "desi-ghee",
+  salt: "iodised-salt", uppu: "iodised-salt", namak: "iodised-salt", sugar: "sugar", chakkera: "sugar", panchadara: "sugar", cheeni: "sugar", chini: "sugar",
+  jaggery: "jaggery", bellam: "jaggery", gud: "jaggery", gur: "jaggery",
+  tea: "tea-powder", chai: "tea-powder", teapodi: "tea-powder", coffee: "filter-coffee-powder", kaapi: "filter-coffee-powder", kapi: "filter-coffee-powder",
+  chicken: "chicken-curry-cut", kodi: "chicken-curry-cut", kodimamsam: "chicken-curry-cut", murgi: "chicken-curry-cut",
+  mutton: "mutton-curry-cut", mamsam: "mutton-curry-cut", meka: "mutton-curry-cut", fish: "fresh-rohu-fish", chepa: "fresh-rohu-fish", chepalu: "fresh-rohu-fish", machli: "fresh-rohu-fish",
+  banana: "banana-robusta", bananas: "banana-robusta", arati: "banana-robusta", aratipandu: "banana-robusta", aratipallu: "banana-robusta", kela: "banana-robusta",
+  apple: "shimla-apple", apples: "shimla-apple", seb: "shimla-apple",
+  chilli: "green-chilli", chillies: "green-chilli", mirchi: "green-chilli", mirapakaya: "green-chilli", mirapakayalu: "green-chilli", pachimirchi: "green-chilli",
+  coriander: "coriander-leaves", kothimeera: "coriander-leaves", kottimeera: "coriander-leaves", dhaniya: "coriander-leaves", dhania: "coriander-leaves",
+  ginger: "ginger", allam: "ginger", adrak: "ginger", garlic: "garlic", vellulli: "garlic", vellullipaya: "garlic", lehsun: "garlic", lasun: "garlic",
+  lemon: "lemon", nimmakaya: "lemon", nimmakayalu: "lemon", nimbu: "lemon", mint: "mint-leaves", pudina: "mint-leaves",
+  turmeric: "turmeric-powder", pasupu: "turmeric-powder", haldi: "turmeric-powder",
+  chips: "classic-salted-chips", butter: "salted-butter", venna: "salted-butter", makhan: "salted-butter", paneer: "fresh-paneer", cheese: "cheese-slices",
+  soap: "neem-soap", sabbu: "neem-soap", toothpaste: "toothpaste", shampoo: "herbal-shampoo", detergent: "detergent-powder", surf: "detergent-powder",
+  diapers: "baby-diapers-m", rava: "bombay-rava-sooji", ravva: "bombay-rava-sooji", upmaravva: "bombay-rava-sooji", sooji: "bombay-rava-sooji", suji: "bombay-rava-sooji",
+  besan: "besan", senagapindi: "besan", noodles: "instant-noodles",
+};
+
+// ---- Telugu script -> English letters ----
+const VOWELS: Record<string, string> = {
+  "అ": "a", "ఆ": "aa", "ఇ": "i", "ఈ": "ii", "ఉ": "u", "ఊ": "uu", "ఋ": "ru", "ఎ": "e", "ఏ": "ee", "ఐ": "ai", "ఒ": "o", "ఓ": "oo", "ఔ": "au",
+};
+const SIGNS: Record<string, string> = {
+  "ా": "aa", "ి": "i", "ీ": "ii", "ు": "u", "ూ": "uu", "ృ": "ru", "ె": "e", "ే": "ee", "ై": "ai", "ొ": "o", "ో": "oo", "ౌ": "au",
+};
+const CONSONANTS: Record<string, string> = {
+  "క": "k", "ఖ": "kh", "గ": "g", "ఘ": "gh", "ఙ": "n", "చ": "ch", "ఛ": "chh", "జ": "j", "ఝ": "jh", "ఞ": "n",
+  "ట": "t", "ఠ": "th", "డ": "d", "ఢ": "dh", "ణ": "n", "త": "t", "థ": "th", "ద": "d", "ధ": "dh", "న": "n",
+  "ప": "p", "ఫ": "ph", "బ": "b", "భ": "bh", "మ": "m", "య": "y", "ర": "r", "ఱ": "r", "ల": "l", "ళ": "l",
+  "వ": "v", "శ": "sh", "ష": "sh", "స": "s", "హ": "h",
+};
+
+export function teluguToLatin(text: string): string {
+  let out = "";
+  const chars = [...text];
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    const next = chars[i + 1];
+    if (CONSONANTS[c]) {
+      out += CONSONANTS[c];
+      if (next === "్") i++; // no vowel
+      else if (next && SIGNS[next]) {
+        out += SIGNS[next];
+        i++;
+      } else out += "a";
+    } else if (VOWELS[c]) out += VOWELS[c];
+    else if (c === "ం" || c === "ఁ") out += "m";
+    else if (c === "ః") out += "h";
+    else out += c;
+  }
+  return out;
+}
+
+// Spelling-tolerant form: "Kandi Pappu", "kandipapu" and "kamdippappu" all match.
+export function looseSpelling(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z]/g, "")
+    .replace(/m(?=[^aeioumpby])/g, "n") // anusvara before a consonant sounds like n
+    .replace(/(ph|f)/g, "p")
+    .replace(/([kgcjtdpbs])h/g, "$1")
+    .replace(/ee|ii/g, "i")
+    .replace(/oo|uu/g, "u")
+    .replace(/w/g, "v")
+    .replace(/z/g, "j")
+    .replace(/(.)\1+/g, "$1");
+}
+
+const keyCache = new Map<string, string[]>();
+// Every way of writing a product's name (whole names and single words), loosely spelt.
+function looseKeys(p: Product): string[] {
+  const id = `${p.name}|${p.subcategory}|${p.group}`;
+  let keys = keyCache.get(id);
+  if (!keys) {
+    const forms = [p.name, p.subcategory];
+    for (const en of [p.name, p.subcategory]) if (te[en]) forms.push(teluguToLatin(te[en]));
+    for (const [word, group] of Object.entries(LOCAL_NAMES)) if (group === p.group) forms.push(word);
+    const all = forms.flatMap((f) => [f, ...f.split(/[\s,&()/-]+/)]).map(looseSpelling).filter(Boolean);
+    keys = [...new Set(all)];
+    keyCache.set(id, keys);
+  }
+  return keys;
+}
+
+// A typed word matches a name exactly, is a long enough piece of one ("kandi" in "kandipapu"),
+// or ends it, as Telugu compound names end in the main word ("pappu" in "pesarapappu").
+const hit = (keys: string[], l: string) =>
+  keys.some((k) => k === l || (l.length >= 5 && k.includes(l)) || (l.length >= 4 && k.endsWith(l)));
+
+// True when the shopper's words name this product in English, Telugu or Hindi,
+// typed in English letters with any common spelling.
+export function matchesLocalName(p: Product, query: string): boolean {
+  const keys = looseKeys(p);
+  const whole = looseSpelling(query);
+  if (whole.length >= 3 && hit(keys, whole)) return true; // "kandi pappu" or "kandipappu"
+  const words = query.toLowerCase().split(/\s+/).map(looseSpelling).filter(Boolean);
+  // Every word found ("toor dal", "arhar dal").
+  return words.length > 1 && words.every((w) => w.length >= 2 && hit(keys, w));
+}
+
+// Product group a single spoken word names, for Kart AI ("kandipappu" -> toor dal).
+export function groupForWord(word: string, catalogue: Product[]): string | undefined {
+  if (LOCAL_NAMES[word]) return LOCAL_NAMES[word];
+  const l = looseSpelling(word);
+  if (l.length < 4) return undefined;
+  return catalogue.find((p) => looseKeys(p).includes(l))?.group;
+}

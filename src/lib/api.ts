@@ -5,6 +5,7 @@ import { products } from "@/lib/data/products";
 import { serviceAreas, SERVICE_RADIUS_KM } from "@/lib/data/serviceability";
 import type { Product, Serviceability, SortKey } from "@/lib/types";
 import { te } from "@/lib/i18n/te";
+import { matchesLocalName } from "@/lib/search/local-names";
 
 // --- Store admin's catalogue edits (prices, new and removed products) ---
 // The admin panel keeps its changes in this browser (src/lib/store/catalog-admin.ts),
@@ -74,7 +75,9 @@ export function searchProducts(q: string): Product[] {
   return onePerGroup(
     allProducts().filter((p) =>
       // Telugu names too, so "పాలు" finds milk.
-      [p.name, p.brand, p.subcategory, te[p.name] ?? "", te[p.subcategory] ?? ""].some((f) => f.toLowerCase().includes(s)),
+      [p.name, p.brand, p.subcategory, te[p.name] ?? "", te[p.subcategory] ?? ""].some((f) => f.toLowerCase().includes(s)) ||
+      // Telugu/Hindi names typed in English letters: "kandipappu", "ullipaya", "arhar".
+      matchesLocalName(p, s),
     ),
   );
 }

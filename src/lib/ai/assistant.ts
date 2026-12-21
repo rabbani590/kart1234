@@ -7,6 +7,7 @@ import { discountOf, getDeals, onePerGroup, variantsOf } from "@/lib/api";
 import { products } from "@/lib/data/products";
 import type { Product } from "@/lib/types";
 import { te } from "@/lib/i18n/te";
+import { groupForWord, LOCAL_NAMES } from "@/lib/search/local-names";
 import { translate, type Vars } from "@/lib/i18n/translate";
 import type { Lang } from "@/lib/i18n/store";
 
@@ -171,31 +172,8 @@ const RECIPES: Recipe[] = [
 ];
 
 // Everyday words people use, mapped to catalogue items (English, Telugu, Hindi).
-const SYNONYMS: Record<string, string> = {
-  milk: "toned-fresh-milk", pala: "toned-fresh-milk", paalu: "toned-fresh-milk", doodh: "toned-fresh-milk",
-  egg: "farm-eggs", eggs: "farm-eggs", guddu: "farm-eggs", gudlu: "farm-eggs", anda: "farm-eggs", ande: "farm-eggs",
-  bread: "whole-wheat-bread", tomato: "hybrid-tomato", tomatoes: "hybrid-tomato", tamata: "hybrid-tomato", tamatar: "hybrid-tomato",
-  onion: "onion", onions: "onion", ullipaya: "onion", ullipayalu: "onion", pyaz: "onion", pyaaz: "onion",
-  potato: "potato", potatoes: "potato", aloo: "potato", bangaladumpa: "potato",
-  curd: "thick-curd", perugu: "thick-curd", dahi: "thick-curd", yogurt: "thick-curd",
-  rice: "sona-masoori-rice", biyyam: "sona-masoori-rice", chawal: "sona-masoori-rice", basmati: "basmati-rice",
-  atta: "whole-wheat-atta", wheat: "whole-wheat-atta", godhuma: "whole-wheat-atta",
-  dal: "toor-dal", pappu: "toor-dal", kandi: "toor-dal", moong: "moong-dal", pesara: "moong-dal",
-  oil: "sunflower-oil", nune: "sunflower-oil", tel: "sunflower-oil", ghee: "desi-ghee", neyyi: "desi-ghee",
-  salt: "iodised-salt", uppu: "iodised-salt", namak: "iodised-salt", sugar: "sugar", chakkera: "sugar", cheeni: "sugar",
-  jaggery: "jaggery", bellam: "jaggery", gud: "jaggery",
-  tea: "tea-powder", chai: "tea-powder", coffee: "filter-coffee-powder",
-  chicken: "chicken-curry-cut", kodi: "chicken-curry-cut", mutton: "mutton-curry-cut", fish: "fresh-rohu-fish", chepa: "fresh-rohu-fish",
-  banana: "banana-robusta", bananas: "banana-robusta", arati: "banana-robusta", apple: "shimla-apple", apples: "shimla-apple",
-  chilli: "green-chilli", chillies: "green-chilli", mirchi: "green-chilli", mirapakaya: "green-chilli",
-  coriander: "coriander-leaves", kothimeera: "coriander-leaves", dhaniya: "coriander-leaves",
-  ginger: "ginger", allam: "ginger", adrak: "ginger", garlic: "garlic", vellulli: "garlic", lehsun: "garlic",
-  lemon: "lemon", nimmakaya: "lemon", nimbu: "lemon", mint: "mint-leaves", pudina: "mint-leaves",
-  turmeric: "turmeric-powder", pasupu: "turmeric-powder", haldi: "turmeric-powder",
-  chips: "classic-salted-chips", butter: "salted-butter", paneer: "fresh-paneer", cheese: "cheese-slices",
-  soap: "neem-soap", toothpaste: "toothpaste", shampoo: "herbal-shampoo", detergent: "detergent-powder",
-  diapers: "baby-diapers-m", rava: "bombay-rava-sooji", sooji: "bombay-rava-sooji", besan: "besan", noodles: "instant-noodles",
-};
+// Spoken names now live in src/lib/search/local-names.ts (shared with shop search).
+const SYNONYMS = LOCAL_NAMES;
 
 const NUMBER_WORDS: Record<string, number> = {
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dozen: 12,
@@ -326,6 +304,7 @@ function parseListItem(raw: string): { pick?: Pick; miss?: string } {
   // 1) synonyms, 2) best word overlap with product names
   let group: string | undefined;
   for (const w of words) if (SYNONYMS[w]) group = SYNONYMS[w];
+  if (!group) for (const w of words) group ??= groupForWord(w, products);
   if (!group) {
     let best = 0;
     for (const p of allGroups()) {
