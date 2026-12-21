@@ -304,6 +304,7 @@ export function teluguToLatin(text: string): string {
         i++;
       } else out += "a";
     } else if (VOWELS[c]) out += VOWELS[c];
+    else if (SIGNS[c]) out += SIGNS[c]; // a stray vowel sign, as misread handwriting gives
     else if (c === "ం" || c === "ఁ") out += "m";
     else if (c === "ః") out += "h";
     else out += c;
@@ -328,12 +329,14 @@ export function looseSpelling(s: string): string {
 
 const keyCache = new Map<string, string[]>();
 // Every way of writing a product's name (whole names and single words), loosely spelt.
-function looseKeys(p: Product): string[] {
-  const id = `${p.name}|${p.subcategory}|${p.group}`;
+// withSection: also the shelf it sits on ("Sugar, Salt & Jaggery"), which is too loose for guessing.
+function looseKeys(p: Product, withSection = true): string[] {
+  const id = `${p.name}|${p.subcategory}|${p.group}|${withSection}`;
   let keys = keyCache.get(id);
   if (!keys) {
-    const forms = [p.name, p.subcategory];
-    for (const en of [p.name, p.subcategory])
+    const names = withSection ? [p.name, p.subcategory] : [p.name];
+    const forms = [...names];
+    for (const en of names)
       if (te[en]) forms.push(teluguToLatin(te[en]));
     for (const [word, group] of Object.entries(LOCAL_NAMES))
       if (group === p.group) forms.push(word);
@@ -381,4 +384,40 @@ export function groupForWord(
   const l = looseSpelling(word);
   if (l.length < 4) return undefined;
   return catalogue.find((p) => looseKeys(p).includes(l))?.group;
+}
+
+// Edit distance, for misread handwriting ("tomoto" -> "tomato").
+function distance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      best = Math.min(best, cur[j]);
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+// Closest product group to a word that may be misspelt or misread: one letter off for
+// short words, two for long ones. Only words of 4+ letters, so "tea" never becomes "pea".
+export function fuzzyGroupForWord(
+  word: string,
+  catalogue: Product[],
+): string | undefined {
+  const l = looseSpelling(word);
+  if (l.length < 4) return undefined;
+  const max = l.length >= 7 ? 2 : 1;
+  let best: { group: string; d: number } | undefined;
+  for (const p of catalogue)
+    for (const k of looseKeys(p, false)) {
+      if (k.length < 4) continue;
+      const d = distance(l, k, max);
+      if (d <= max && (!best || d < best.d)) best = { group: p.group, d };
+    }
+  return best?.group;
 }

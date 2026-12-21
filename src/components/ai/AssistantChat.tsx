@@ -124,6 +124,9 @@ export function AssistantChat() {
           <h1 className="text-lg leading-tight font-extrabold">Kart AI</h1>
           <p className="text-xs text-kart-muted">{t("Your shopping assistant")}</p>
         </div>
+        <Link href="/scan-list" className="hidden rounded-xl border border-kart-green/40 px-3 py-2 text-sm font-bold text-kart-green-dark sm:block">
+          📷 {t("Snap your list")}
+        </Link>
         {cartTotals.count > 0 && (
           <Link href="/checkout" className="rounded-xl bg-kart-green px-3 py-2 text-sm font-bold text-white">
             {t("Checkout")} · {rupee(cartTotals.grand)}
@@ -191,6 +194,14 @@ export function AssistantChat() {
           aria-label={t("Message Kart AI")}
           className="h-12 min-w-0 flex-1 rounded-xl border border-kart-line bg-kart-offwhite px-4 text-base outline-none focus:border-kart-green focus:bg-white"
         />
+        <Link
+          href="/scan-list"
+          aria-label={t("Snap your shopping list")}
+          title={t("Snap your shopping list")}
+          className="grid size-12 shrink-0 place-items-center rounded-xl bg-kart-mint text-xl text-kart-green-dark"
+        >
+          📷
+        </Link>
         {canSpeak && (
           <button
             type="button"

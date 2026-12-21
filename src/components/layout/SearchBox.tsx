@@ -113,8 +113,16 @@ export function SearchBox() {
         aria-expanded={showDrop}
         aria-controls="search-suggestions"
         autoComplete="off"
-        className="peer h-12 w-full rounded-xl border border-kart-line bg-kart-offwhite pr-4 pl-12 text-base outline-none transition-colors focus:border-kart-green focus:bg-white"
+        className="peer h-12 w-full rounded-xl border border-kart-line bg-kart-offwhite pr-12 pl-12 text-base outline-none transition-colors focus:border-kart-green focus:bg-white"
       />
+      <Link
+        href="/scan-list"
+        aria-label={t("Snap your shopping list")}
+        title={t("Snap your shopping list")}
+        className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-lg hover:bg-kart-mint"
+      >
+        📷
+      </Link>
       {!q && (
         <span className="pointer-events-none absolute top-1/2 left-12 -translate-y-1/2 text-base text-kart-muted" aria-hidden>
           {t("Search for")}{" "}

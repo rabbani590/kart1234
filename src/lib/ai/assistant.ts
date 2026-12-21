@@ -7,7 +7,7 @@ import { discountOf, getDeals, onePerGroup, variantsOf } from "@/lib/api";
 import { products } from "@/lib/data/products";
 import type { Product } from "@/lib/types";
 import { te } from "@/lib/i18n/te";
-import { groupForWord, LOCAL_NAMES } from "@/lib/search/local-names";
+import { fuzzyGroupForWord, groupForWord, LOCAL_NAMES, teluguToLatin } from "@/lib/search/local-names";
 import { translate, type Vars } from "@/lib/i18n/translate";
 import type { Lang } from "@/lib/i18n/store";
 import { KITS } from "@/lib/data/recipes";
@@ -120,7 +120,8 @@ const TELUGU: [RegExp | string, string][] = [
   ["ఆలుగడ్డ", "potato"], ["బంగాళదుంప", "potato"], ["అరటిపండ్లు", "banana"], ["అరటి", "banana"], ["నూనె", "oil"],
   ["ఉప్పు", "salt"], ["చక్కెర", "sugar"], ["పెరుగు", "curd"], ["నెయ్యి", "ghee"], ["చేపలు", "fish"], ["చేప", "fish"],
   ["మిర్చి", "chilli"], ["పప్పు", "dal"], ["బియ్యం", "rice"], ["గుడ్లు", "eggs"], ["పాలు", "milk"],
-  ["సరుకులు", "groceries"], ["డజను", "dozen"], ["కిలో", "kg"], ["లీటర్", "l"], ["ప్యాకెట్", "pack"],
+  ["సరుకులు", "groceries"], ["డజను", "dozen"], ["కిలోలు", "kg"], ["కిలో", "kg"], ["కేజీలు", "kg"], ["కేజీ", "kg"], ["కేజి", "kg"],
+  ["గ్రాములు", "g"], ["గ్రాం", "g"], ["లీటర్లు", "l"], ["ప్యాకెట్లు", "pack"], ["లీటర్", "l"], ["ప్యాకెట్", "pack"],
   [" మరియు ", " and "], [" ఇంకా ", " and "], ["కావాలి", ""], ["కి ", " "],
 ];
 let teNames: [string, string][] | null = null;
@@ -208,8 +209,16 @@ function fitBudget(picks: Pick[], budget: number): { picks: Pick[]; dropped: str
   return { picks: out, dropped };
 }
 
-// "2 kg onion", "a dozen eggs", "bread", "3 milk"
-function parseListItem(raw: string): { pick?: Pick; miss?: string } {
+// Pack size in kg or litres ("500 g" -> 0.5, "1 kg" -> 1), or NaN for pieces and packs.
+const packSize = (unit: string) => {
+  const m = unit.toLowerCase().match(/([\d.]+)\s*(kg|g|l|ml)\b/);
+  if (!m) return NaN;
+  return Number(m[1]) * (m[2] === "g" || m[2] === "ml" ? 0.001 : 1);
+};
+
+// "2 kg onion", "a dozen eggs", "bread", "3 milk".
+// fuzzy: also accept a near spelling ("tomoto", "suger"), as handwriting is often misread; such picks come back as guesses.
+function parseListItem(raw: string, fuzzy = false): { pick?: Pick; miss?: string; guess?: boolean } {
   let t = raw.trim().replace(/^(and|also|plus|some|get|add|buy|i need|need|want|please)\s+/g, "").trim();
   if (!t) return {};
   let qty = 1;
@@ -220,42 +229,109 @@ function parseListItem(raw: string): { pick?: Pick; miss?: string } {
     qty = m[2] === "dozen" ? n * 12 : n;
     unit = m[2] ?? null;
     t = m[3];
+    // Grams and millilitres become kg and litres so the pack-size logic below handles them.
+    if (unit && /^(g|gm|grams?|ml)$/.test(unit)) {
+      qty = qty / 1000;
+      unit = unit === "ml" ? "l" : "kg";
+    }
   }
+  // Telugu words the dictionary didn't know ("తమాటా") are spelt out in English letters ("tamaataa").
+  if (/[\u0C00-\u0C7F]/.test(t)) t = teluguToLatin(t);
   const words = t.toLowerCase().replace(/ice ?creams?/g, "icecream").replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);
   // 1) synonyms, 2) best word overlap with product names
   let group: string | undefined;
-  for (const w of words) if (SYNONYMS[w]) group = SYNONYMS[w];
+  // Several known words: the item whose name holds the others ("basmati rice" is Basmati Rice),
+  // else the last one, as English puts the main word last ("coconut oil" is oil).
+  const hits = words.filter((w) => SYNONYMS[w]);
+  if (hits.length) {
+    const nameOf = (g: string) => products.find((p) => p.group === g)?.name.toLowerCase() ?? "";
+    const fits = hits.find((h) => hits.every((o) => o === h || nameOf(SYNONYMS[h]).includes(o)));
+    group = SYNONYMS[fits ?? hits[hits.length - 1]];
+  }
   if (!group) for (const w of words) group ??= groupForWord(w, products);
   if (!group) {
     let best = 0;
     for (const p of allGroups()) {
       const hay = `${p.name} ${p.brand} ${p.subcategory}`.toLowerCase();
-      const score = words.filter((w) => w.length > 2 && hay.includes(w.replace(/s$/, ""))).length;
+      // From a photo, only whole words of 4+ letters count, so misread scraps ("nel") don't match "Boneless".
+      const score = fuzzy
+        ? words.filter((w) => w.length >= 4 && hay.split(/[^a-z]+/).some((h) => h === w || h === w.replace(/s$/, ""))).length
+        : words.filter((w) => w.length > 2 && hay.includes(w.replace(/s$/, ""))).length;
       if (score > best) {
         best = score;
         group = p.group;
       }
     }
   }
+  let guess = false;
+  if (!group && fuzzy)
+    for (const w of words) {
+      group ??= fuzzyGroupForWord(w, products);
+      if (group) guess = true;
+    }
   if (!group) return { miss: raw.trim() };
+  const g = (r: { pick: Pick }) => (guess ? { ...r, guess } : r);
   const variants = variantsOf(products.find((p) => p.group === group) as Product);
 
   // Eggs counted in pieces: 12 → one 12-pack, 30 → the 30 pack.
   if (/egg/.test(group) && (!unit || /^(dozen|pcs|pieces?)$/.test(unit)) && qty >= 6) {
     const exact = variants.find((v) => parseInt(v.unit) === qty);
-    if (exact) return { pick: { id: exact.id, qty: 1 } };
-    return { pick: { id: variants[0].id, qty: Math.max(1, Math.round(qty / 12)) } };
+    if (exact) return g({ pick: { id: exact.id, qty: 1 } });
+    return g({ pick: { id: variants[0].id, qty: Math.max(1, Math.round(qty / 12)) } });
   }
-  // Weight/volume given: pick the pack that matches, else repeat the smallest pack.
+  // Weight/volume given: pick the pack that matches, else the biggest pack that fits, repeated.
   if (unit && /^(kg|l|ltr|litre|litres|liter|liters)$/.test(unit)) {
-    const want = `${qty} ${unit.startsWith("k") ? "kg" : "L"}`;
-    const exact = variants.find((v) => v.unit.toLowerCase() === want.toLowerCase());
-    if (exact) return { pick: { id: exact.id, qty: 1 } };
-    const base = variants[0];
-    const size = parseFloat(base.unit) * (/(g|ml)\b/.test(base.unit) && !/kg/.test(base.unit) ? 0.001 : 1);
-    return { pick: { id: base.id, qty: Math.max(1, Math.round(qty / (size || 1))) } };
+    const sized = variants.filter((v) => packSize(v.unit) > 0);
+    const exact = sized.find((v) => Math.abs(packSize(v.unit) - qty) < 1e-6);
+    if (exact) return g({ pick: { id: exact.id, qty: 1 } });
+    if (sized.length) {
+      const fits = [...sized].sort((a, b) => packSize(b.unit) - packSize(a.unit)).find((v) => packSize(v.unit) <= qty) ?? sized[0];
+      return g({ pick: { id: fits.id, qty: Math.max(1, Math.round(qty / packSize(fits.unit))) } });
+    }
+    return g({ pick: { id: variants[0].id, qty: Math.max(1, Math.round(qty)) } });
   }
-  return { pick: { id: variants[0].id, qty: Math.min(qty, 20) } };
+  // A count over 10 with no unit ("Atta 56") is usually a misread "5 kg": take one and flag it.
+  if (fuzzy && !unit && qty > 10) return { pick: { id: variants[0].id, qty: 1 }, guess: true };
+  return g({ pick: { id: variants[0].id, qty: Math.max(1, Math.min(Math.round(qty), 20)) } });
+}
+
+// One line of a written shopping list (typed, or read from a photo), in English or Telugu.
+// Copes with the ways people write lists: "1. Rice 5kg", "onions - 2 kg", "milk x2", "తమాటా 1 కేజీ", "½ kg dal".
+export type ListLine = { read: string; pick?: Pick; guess?: boolean };
+export function readListLine(raw: string): ListLine {
+  const read = raw.replace(/\s+/g, " ").trim();
+  let t = teluguToLatin(fromTelugu(read))
+    .toLowerCase()
+    .replace(/(^|\s)[|!il](?=\s*(?:kg|kgs|g|gm|l|ltr|ml|pcs|pack|packet|dozen)\b)/g, "$11") // "Tomato | kg": a 1 read as | or l
+    .replace(/½/g, "0.5").replace(/¼/g, "0.25").replace(/¾/g, "0.75")
+    .replace(/\b1\s*\/\s*2\b/g, "0.5").replace(/\b1\s*\/\s*4\b/g, "0.25").replace(/\b3\s*\/\s*4\b/g, "0.75")
+    .replace(/^\s*(?:\d{1,2}\s*[.)]|[-*•·>~]+|[☐□✓✔]+)\s*/, "") // "1." "2)" "-" bullets
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(/(\d)\s*(?:kgs|kilos?|kilograms?)\b/g, "$1 kg")
+    .replace(/(\d)\s*(?:pkts?|packets?)\b/g, "$1 pack")
+    .replace(/(\d)\s*(?:nos?|pcs?)\b\.?/g, "$1 pcs")
+    // OCR reads o as 0, l as 1, s as 5 inside words ("0nion", "mi1k")
+    .replace(/\b[a-z0-9]*[a-z][a-z0-9]*\b/g, (w) => (/^\d+(\.\d+)?(kg|g|gm|l|ml|pcs|pack)$/.test(w) ? w : w.replace(/0/g, "o").replace(/1/g, "l").replace(/5/g, "s")))
+    .replace(/[|_=:;"“”'’()[\]{}]/g, " ")
+    .replace(/\s+[-–—]+\s*|\s*[-–—]+\s+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  // Quantity written after the item: "onion 2 kg", "milk x2", "eggs 12" -> "2 kg onion"
+  const after = t.match(/^(.*?[a-z].*?)\s*(?:x|×|\*)?\s*(\d+(?:\.\d+)?)\s*(kg|g|gm|grams?|l|ltr|ml|pcs|pack|packs|dozen)?$/);
+  if (after && !/^\d/.test(t)) t = `${after[2]}${after[3] ? ` ${after[3]}` : ""} ${after[1]}`;
+  t = t.replace(/^(\d+(?:\.\d+)?)\s*(?:x|×|\*)\s*/, "$1 ").replace(/^(\d+(?:\.\d+)?)(kg|g|gm|l|ml|pcs|pack)\b/, "$1 $2");
+  if (!/[a-z]{2}/.test(t)) return { read };
+  const r = parseListItem(t, true);
+  return r.pick ? { read, pick: r.pick, guess: r.guess } : { read };
+}
+
+// Every line of a list: one item per line, or several on a line split by commas.
+export function readList(text: string): ListLine[] {
+  return text
+    .split(/\n|,|;/)
+    .map((l) => l.trim())
+    .filter((l) => /[a-zA-Z\u0C00-\u0C7F]{2}/.test(l))
+    .map(readListLine);
 }
 
 function mergePicks(picks: Pick[]): Pick[] {

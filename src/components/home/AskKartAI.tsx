@@ -12,6 +12,17 @@ export function AskKartAI() {
         <div className="min-w-0 flex-1">
           <h2 className="text-xl font-extrabold"><T>Ask Kart AI</T></h2>
           <p className="mt-0.5 text-sm opacity-90"><T>{"Say what you're cooking or paste your list. Kart AI fills the cart for you."}</T></p>
+          <Link
+            href="/scan-list"
+            className="mt-3 flex items-center gap-3 rounded-2xl bg-white/15 px-3 py-2.5 ring-1 ring-white/30 hover:bg-white/20"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-kart-lime text-xl text-kart-green-deep">📷</span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <b className="block"><T>Snap your shopping list</T></b>
+              <span className="text-xs opacity-90"><T>Photo of a handwritten list, in English or Telugu</T></span>
+            </span>
+            <span aria-hidden className="text-lg">›</span>
+          </Link>
           <div className="mt-3 flex flex-wrap gap-2">
             {PROMPTS.map((p) => (
               <Link

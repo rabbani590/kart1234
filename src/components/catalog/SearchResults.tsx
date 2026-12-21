@@ -18,6 +18,17 @@ export function SearchResults() {
   if (!q.trim()) {
     return (
       <section className="mt-6">
+        <Link
+          href="/scan-list"
+          className="mb-6 flex items-center gap-3 rounded-2xl border border-kart-green/30 bg-kart-mint px-4 py-3"
+        >
+          <span className="text-2xl">📷</span>
+          <span className="min-w-0 flex-1 leading-tight">
+            <b className="block text-kart-green-deep">{t("Got a written list? Snap it")}</b>
+            <span className="text-xs text-kart-muted">{t("Kart AI reads your list and adds every item")}</span>
+          </span>
+          <span aria-hidden className="text-kart-green">›</span>
+        </Link>
         <h1 className="mb-3 text-xl font-bold">{t("Trending searches")}</h1>
         <div className="flex flex-wrap gap-2">
           {TRENDING.map((w) => (
@@ -47,6 +58,9 @@ export function SearchResults() {
           <div className="text-6xl">🔍</div>
           <p className="mt-3 font-bold">{t("No results for “{q}”", { q: q.trim() })}</p>
           <p className="text-kart-muted">{t("Try a different word, like “milk” or “rice”.")}</p>
+          <Link href="/scan-list" className="mt-4 inline-block rounded-xl bg-kart-green px-4 py-2.5 text-sm font-bold text-white">
+            📷 {t("Snap your shopping list")}
+          </Link>
         </div>
       )}
     </section>
