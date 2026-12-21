@@ -21,7 +21,7 @@ export function Header() {
         <SearchBox />
         <Link
           href="/recipes"
-          className="hidden shrink-0 items-center gap-1.5 rounded-xl bg-orange-50 px-3.5 py-2.5 font-bold text-orange-800 hover:bg-orange-100 lg:flex"
+          className="hidden shrink-0 items-center gap-1.5 rounded-xl bg-orange-50 px-3.5 py-2.5 font-bold text-orange-800 hover:bg-orange-100 xl:flex"
         >
           🍛 <T>Recipes</T>
         </Link>
