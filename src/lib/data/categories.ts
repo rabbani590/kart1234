@@ -12,19 +12,19 @@ export const categories: Category[] = [
     slug: "dairy-breakfast",
     name: "Dairy & Breakfast",
     icon: "🥛",
-    subcategories: ["Milk", "Eggs", "Butter & Cheese", "Paneer & Curd"],
+    subcategories: ["Milk", "Eggs", "Butter & Cheese", "Paneer & Curd", "Batter & Ready Mix"],
   },
   {
     slug: "snacks",
     name: "Snacks & Munchies",
     icon: "🍿",
-    subcategories: ["Chips", "Popcorn & Namkeen", "Chocolates"],
+    subcategories: ["Chips", "Popcorn & Namkeen", "Chocolates", "Sweets"],
   },
   {
     slug: "drinks",
     name: "Cold Drinks & Juices",
     icon: "🧃",
-    subcategories: ["Juices", "Coconut Water", "Coffee & Tea Drinks", "Tea & Coffee"],
+    subcategories: ["Soft Drinks", "Juices", "Milk Drinks & Lassi", "Water & Soda", "Ice Creams", "Coconut Water", "Coffee & Tea Drinks", "Tea & Coffee"],
   },
   {
     slug: "bakery",
@@ -48,7 +48,7 @@ export const categories: Category[] = [
     slug: "masala-oil",
     name: "Masala, Oil & More",
     icon: "🫙",
-    subcategories: ["Oils & Ghee", "Masalas & Spices", "Salt, Sugar & Jaggery"],
+    subcategories: ["Oils & Ghee", "Masalas & Spices", "Salt, Sugar & Jaggery", "Dry Fruits & Nuts", "Pickles"],
   },
   {
     slug: "personal-care",
@@ -60,7 +60,7 @@ export const categories: Category[] = [
     slug: "cleaning",
     name: "Cleaning Essentials",
     icon: "🧽",
-    subcategories: ["Dishwash", "Floor & Surface", "Laundry"],
+    subcategories: ["Dishwash", "Floor & Surface", "Laundry", "Party & Pooja Needs"],
   },
   {
     slug: "baby-care",

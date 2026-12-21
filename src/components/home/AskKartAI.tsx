@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { T } from "@/components/i18n/T";
 
-const PROMPTS = ["Chicken biryani for 4", "Weekly groceries under ₹800", "Tea time snacks", "Reorder my last order"];
+const PROMPTS = ["Chicken biryani for 4", "Gongura chicken for 6", "Cool drinks for 10", "Weekly groceries under ₹800", "Reorder my last order"];
 
 // Home entry point to the assistant.
 export function AskKartAI() {

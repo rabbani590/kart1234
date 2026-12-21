@@ -19,6 +19,17 @@ export default async function CategoriesPage() {
   return (
     <div className="mt-5">
       <h1 className="mb-5 text-2xl font-extrabold"><T>All categories</T></h1>
+      <Link
+        href="/recipes"
+        className="mb-7 flex items-center gap-4 rounded-2xl bg-gradient-to-br from-orange-100 to-amber-50 p-4 hover:shadow-kart"
+      >
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-3xl">🍛</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold"><T>Recipes & ready kits</T></span>
+          <span className="block text-sm text-kart-muted"><T>Curries, biryani, tiffin, cool drinks and party packs in one tap</T></span>
+        </span>
+        <span className="text-xl text-kart-green">→</span>
+      </Link>
       <div className="flex flex-col gap-8">
         {withIcons.map((c) => (
           <section key={c.slug}>

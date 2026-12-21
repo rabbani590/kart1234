@@ -14,7 +14,7 @@ export function MobileCartBar() {
   const setOpen = useCart((s) => s.setOpen);
   const pathname = usePathname();
   const t = computeTotals(items);
-  if (!t.count || pathname === "/cart" || pathname === "/assistant" || hideBottomNav(pathname)) return null;
+  if (!t.count || pathname === "/cart" || pathname === "/assistant" || pathname.startsWith("/recipes/") || hideBottomNav(pathname)) return null;
   const icons = Object.keys(items)
     .slice(-3)
     .reverse()

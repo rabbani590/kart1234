@@ -7,6 +7,8 @@ import { AddToCart } from "@/components/ui/AddToCart";
 import { boughtTogether } from "@/lib/ai/assistant";
 import { brandSlug, discountOf, getCategory, getProduct, getProducts, getSimilar, variantsOf } from "@/lib/api";
 import { T } from "@/components/i18n/T";
+import { RecipeRow } from "@/components/recipes/RecipeCard";
+import { KITS } from "@/lib/data/recipes";
 
 export async function generateStaticParams() {
   const all = await getProducts();
@@ -27,6 +29,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
   const [cat, similar] = await Promise.all([getCategory(p.category), getSimilar(p)]);
   const off = discountOf(p);
   const together = boughtTogether(p);
+  const cookWith = KITS.filter((k) => k.lines.some((l) => l.group === p.group)).slice(0, 10);
 
   return (
     <>
@@ -144,6 +147,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
         </div>
       </div>
 
+      {cookWith.length > 0 && <RecipeRow title="Recipes with this item" kits={cookWith} href="/recipes" />}
       {together.length > 0 && <ProductRow title="Frequently bought together" products={together} />}
       {similar.length > 0 && <ProductRow title="You might also like" products={similar} href={`/c/${p.category}`} />}
 
