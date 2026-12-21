@@ -5,13 +5,17 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { productById } from "@/lib/api";
 import { computeTotals, type CartTotals } from "@/lib/store/cart";
-import { canCancel, orderProgress, seedOrders, type Fulfilment, type Order, type OrderLine } from "@/lib/orders";
+import { canCancel, orderProgress, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine } from "@/lib/orders";
+import { newOtp, payoutFor, toRider, tripKm } from "@/lib/rider";
+import { riderOnDuty } from "@/lib/store/rider";
 
 export type PlaceOrderInput = {
   items: Record<number, number>; // productId -> quantity (the cart's shape)
   address?: string;
   payment?: string;
   totals?: CartTotals;
+  areaId?: string;
+  tip?: number;
 };
 
 type OrdersState = {
@@ -20,6 +24,8 @@ type OrdersState = {
   cancelOrder: (id: string) => void;
   // Store side (packer screen): change how the order is being picked and packed.
   updateFulfilment: (id: string, change: (f: Fulfilment) => Fulfilment) => void;
+  // Any other change to one order (rider app, refunds, issue reports).
+  updateOrder: (id: string, change: (o: Order) => Order) => void;
 };
 
 // True while a packer is signed in on this device (see src/lib/store/staff.ts).
@@ -56,7 +62,7 @@ export const useOrders = create<OrdersState>()(
   persist(
     (set, get) => ({
       orders: seedOrders,
-      placeOrder: ({ items, address, payment, totals }) => {
+      placeOrder: ({ items, address, payment, totals, areaId, tip }) => {
         ensureLoaded();
         const lines: OrderLine[] = [];
         for (const [id, qty] of Object.entries(items)) {
@@ -67,9 +73,21 @@ export const useOrders = create<OrdersState>()(
         // Bill always matches the lines; caller totals are used only if they agree.
         const computed = computeTotals(items);
         const t = totals && totals.subtotal === computed.subtotal ? totals : computed;
+        const now = Date.now();
+        // A rider online on the rider app gets the order. With no packer on shift
+        // the store packs it on the demo clock (ready a minute after placing).
+        const onDuty = riderOnDuty();
+        const packer = packerOnShift();
+        const fulfilment = packer
+          ? { lines: {} }
+          : onDuty
+            ? { lines: {}, packer: "Kart store", startedAt: now, packedAt: now + 60_000, bags: 1 }
+            : undefined;
+        const km = tripKm(areaId);
+        const fees: Fee[] | undefined = t.fees?.length ? t.fees : undefined;
         const order: Order = {
           id: newId(get().orders),
-          placedAt: Date.now(),
+          placedAt: now,
           lines,
           subtotal: t.subtotal,
           saved: t.saved,
@@ -78,8 +96,13 @@ export const useOrders = create<OrdersState>()(
           total: t.grand,
           address: address ?? "Home · Main Road, Vuyyuru, Andhra Pradesh 521165",
           payment: payment ?? "Cash on delivery",
-          rider: RIDERS[Math.floor(Math.random() * RIDERS.length)],
-          ...(packerOnShift() ? { fulfilment: { lines: {} } } : {}),
+          rider: onDuty ? toRider(onDuty) : RIDERS[Math.floor(Math.random() * RIDERS.length)],
+          otp: newOtp(),
+          ...(areaId ? { areaId } : {}),
+          ...(tip ? { tip } : {}),
+          ...(fees ? { fees } : {}),
+          ...(fulfilment ? { fulfilment } : {}),
+          ...(onDuty ? { dispatch: { riderId: onDuty.id, assignedAt: now, distanceKm: km, payout: payoutFor(km) } } : {}),
         };
         set((s) => ({ orders: [order, ...s.orders] }));
         return order;
@@ -92,6 +115,10 @@ export const useOrders = create<OrdersState>()(
             o.id === id && canCancel(orderProgress(o, now)) ? { ...o, cancelledAt: now } : o,
           ),
         }));
+      },
+      updateOrder: (id, change) => {
+        ensureLoaded();
+        set((s) => ({ orders: s.orders.map((o) => (o.id === id ? change(o) : o)) }));
       },
       updateFulfilment: (id, change) => {
         ensureLoaded();

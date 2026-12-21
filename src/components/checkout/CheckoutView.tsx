@@ -19,6 +19,7 @@ import { computeTotals, useCart } from "@/lib/store/cart";
 import { defaultAddress, formatAddress, useAccount } from "@/lib/store/account";
 import { useCheckout, useStoresReady, type DeliverySlot, type PlacedOrder } from "@/lib/store/checkout";
 import { useOrders } from "@/lib/store/orders";
+import { useLocation } from "@/lib/store/location";
 import { useUser } from "@/lib/store/user";
 import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -74,6 +75,8 @@ function Checkout() {
       address: `${address.label} · ${formatAddress(address)}`,
       payment: describePayment(payment),
       totals: { ...t, grand },
+      areaId: useLocation.getState().area.id,
+      tip,
     });
     const order: PlacedOrder = {
       id: tracked.id,

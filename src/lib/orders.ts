@@ -29,6 +29,40 @@ export type Order = {
   payment: string;
   rider: Rider;
   fulfilment?: Fulfilment; // set when a store packer handles the order (see /packer)
+  areaId?: string; // delivery zone (src/lib/data/serviceability.ts)
+  tip?: number;
+  fees?: Fee[]; // extra charges: surge, late night, far zone
+  otp?: string; // 4 digits the customer gives the rider at the door
+  dispatch?: Dispatch; // set when a rider on the rider app (/rider) is delivering it
+  cancel?: { reason: string; by: "customer" | "store"; refund: number; refundTo?: "wallet" | "source" | "none" };
+  issues?: Issue[]; // missing, damaged or wrong items reported after delivery
+};
+
+export type Fee = { key: string; label: string; amount: number };
+
+// The rider's side of a delivery. The rider app moves an order through these steps.
+export type Dispatch = {
+  riderId: string;
+  assignedAt: number;
+  acceptedAt?: number;
+  reachedStoreAt?: number;
+  arrivedAt?: number; // at the customer's door
+  distanceKm: number;
+  payout: number; // what the rider earns for this trip (INR), before tip
+  cashCollected?: number; // cash taken at the door for cash-on-delivery orders
+};
+
+export type IssueKind = "missing" | "damaged" | "wrong" | "expired";
+export type Issue = {
+  id: string;
+  productId: number;
+  qty: number;
+  kind: IssueKind;
+  note?: string;
+  photo?: boolean;
+  at: number;
+  refund: number;
+  status: "refunded" | "review";
 };
 
 // In-store picking. Orders placed while a packer is signed in wait for the packer
@@ -36,7 +70,18 @@ export type Order = {
 export type PackLine = {
   picked: number; // units picked of the ordered product
   missing?: number; // units not available (refunded)
-  sub?: { productId: number; name: string; icon: string; unit: string; qty: number }; // replacement for some units
+  // Replacement for some units. The customer approves it on the tracking page;
+  // a rejected replacement is refunded like a missing item. No status = approved (older orders).
+  sub?: {
+    productId: number;
+    name: string;
+    icon: string;
+    unit: string;
+    qty: number;
+    price?: number;
+    status?: "pending" | "approved" | "rejected";
+    askedAt?: number;
+  };
 };
 
 export type Fulfilment = {
@@ -58,6 +103,7 @@ export const ORDER_STEPS = [
 ] as const;
 
 export const DELIVERY_MINUTES = ORDER_STEPS[ORDER_STEPS.length - 1].at;
+export const RIDE_MINUTES = DELIVERY_MINUTES - ORDER_STEPS[2].at; // store to door
 
 export type OrderProgress = {
   step: number; // index into ORDER_STEPS
@@ -65,6 +111,7 @@ export type OrderProgress = {
   cancelled: boolean;
   secondsLeft: number; // until delivery
   fraction: number; // 0..1 of the trip so far
+  arrived?: boolean; // rider is at the door waiting for the OTP
 };
 
 const OUT_AT = ORDER_STEPS[2].at;
@@ -79,7 +126,11 @@ export function orderProgress(order: Order, now: number): OrderProgress {
   }
   if (f?.handedAt) {
     // Out for delivery from the handover onwards, on the usual ride time.
-    const mins = f.deliveredAt && now >= f.deliveredAt ? DELIVERY_MINUTES : OUT_AT + Math.max(0, (now - f.handedAt) / 60000);
+    let mins = f.deliveredAt && now >= f.deliveredAt ? DELIVERY_MINUTES : OUT_AT + Math.max(0, (now - f.handedAt) / 60000);
+    const d = order.dispatch;
+    const arrived = !!d?.arrivedAt && mins < DELIVERY_MINUTES;
+    // A rider-app delivery only ends when the rider enters the customer's OTP.
+    if (d && mins < DELIVERY_MINUTES) mins = arrived ? DELIVERY_MINUTES - 1 / 60 : Math.min(mins, DELIVERY_MINUTES - 0.5);
     const delivered = mins >= DELIVERY_MINUTES;
     return {
       step: delivered ? ORDER_STEPS.length - 1 : 2,
@@ -87,6 +138,7 @@ export function orderProgress(order: Order, now: number): OrderProgress {
       cancelled: false,
       secondsLeft: Math.max(0, Math.ceil((DELIVERY_MINUTES - mins) * 60)),
       fraction: Math.min(1, mins / DELIVERY_MINUTES),
+      arrived,
     };
   }
   const end = order.cancelledAt ?? now;
