@@ -9,6 +9,7 @@ import type { Product } from "@/lib/types";
 import { te } from "@/lib/i18n/te";
 import { translate, type Vars } from "@/lib/i18n/translate";
 import type { Lang } from "@/lib/i18n/store";
+import { KITS } from "@/lib/data/recipes";
 
 export type Pick = { id: number; qty: number; note?: string };
 export type Action = "add-all" | "checkout" | "view-cart" | "clear-cart";
@@ -34,103 +35,21 @@ type Recipe = { name: string; keys: string[]; serves?: number; lines: Line[]; ti
 
 const L = (group: string, qty = 1, opts: Partial<Line> = {}): Line => ({ group, qty, ...opts });
 
-const RECIPES: Recipe[] = [
-  {
-    name: "Chicken biryani",
-    keys: ["chicken biryani", "biryani"],
-    lines: [
-      L("chicken-curry-cut", 2), L("basmati-rice"), L("onion"), L("hybrid-tomato"), L("thick-curd"),
-      L("biryani-masala", 1, { fixed: true }), L("ginger-garlic-paste", 1, { fixed: true }), L("green-chilli", 1, { fixed: true }),
-      L("mint-leaves", 1, { fixed: true }), L("coriander-leaves", 1, { fixed: true }), L("lemon", 1, { fixed: true }),
-      L("sunflower-oil", 1, { fixed: true }), L("desi-ghee", 1, { fixed: true, optional: true }),
-    ],
-    tip: "Marinate the chicken in curd and masala for at least an hour for the best dum biryani.",
-  },
-  {
-    name: "Mutton biryani",
-    keys: ["mutton biryani"],
-    lines: [
-      L("mutton-curry-cut", 2), L("basmati-rice"), L("onion"), L("thick-curd"),
-      L("biryani-masala", 1, { fixed: true }), L("ginger-garlic-paste", 1, { fixed: true }), L("green-chilli", 1, { fixed: true }),
-      L("mint-leaves", 1, { fixed: true }), L("lemon", 1, { fixed: true }), L("desi-ghee", 1, { fixed: true }),
-    ],
-  },
-  {
-    name: "Veg biryani",
-    keys: ["veg biryani", "vegetable biryani"],
-    lines: [
-      L("basmati-rice"), L("carrot-ooty"), L("potato"), L("capsicum"), L("onion"), L("thick-curd"),
-      L("biryani-masala", 1, { fixed: true }), L("ginger-garlic-paste", 1, { fixed: true }), L("mint-leaves", 1, { fixed: true }),
-      L("desi-ghee", 1, { fixed: true, optional: true }),
-    ],
-  },
-  {
-    name: "Sambar and rice",
-    keys: ["sambar", "dal rice"],
-    lines: [
-      L("toor-dal", 1, { fixed: true }), L("sona-masoori-rice", 1, { fixed: true }), L("tamarind", 1, { fixed: true }),
-      L("sambar-powder", 1, { fixed: true }), L("hybrid-tomato"), L("onion", 1, { fixed: true }), L("carrot-ooty"),
-      L("curry-leaves", 1, { fixed: true }), L("mustard-seeds", 1, { fixed: true }), L("coriander-leaves", 1, { fixed: true }),
-    ],
-  },
-  {
-    name: "Chicken curry",
-    keys: ["chicken curry", "chicken fry", "kodi kura"],
-    lines: [
-      L("chicken-curry-cut", 2), L("onion", 1, { fixed: true }), L("hybrid-tomato"), L("ginger-garlic-paste", 1, { fixed: true }),
-      L("red-chilli-powder", 1, { fixed: true }), L("turmeric-powder", 1, { fixed: true }), L("garam-masala", 1, { fixed: true }),
-      L("coriander-leaves", 1, { fixed: true }), L("sunflower-oil", 1, { fixed: true }),
-    ],
-  },
-  {
-    name: "Egg curry",
-    keys: ["egg curry", "egg", "guddu kura"],
-    lines: [
-      L("farm-eggs"), L("onion", 1, { fixed: true }), L("hybrid-tomato"), L("ginger-garlic-paste", 1, { fixed: true }),
-      L("red-chilli-powder", 1, { fixed: true }), L("turmeric-powder", 1, { fixed: true }), L("coriander-leaves", 1, { fixed: true }),
-    ],
-  },
-  {
-    name: "Paneer butter masala",
-    keys: ["paneer butter masala", "paneer"],
-    lines: [
-      L("fresh-paneer", 2), L("salted-butter"), L("hybrid-tomato", 2), L("onion", 1, { fixed: true }),
-      L("ginger-garlic-paste", 1, { fixed: true }), L("garam-masala", 1, { fixed: true }), L("red-chilli-powder", 1, { fixed: true }),
-    ],
-  },
-  {
-    name: "Upma",
-    keys: ["upma"],
-    lines: [
-      L("bombay-rava-sooji"), L("onion", 1, { fixed: true }), L("green-chilli", 1, { fixed: true }), L("ginger", 1, { fixed: true }),
-      L("curry-leaves", 1, { fixed: true }), L("mustard-seeds", 1, { fixed: true }), L("sunflower-oil", 1, { fixed: true, optional: true }),
-    ],
-  },
-  {
-    name: "Onion pakodi",
-    keys: ["pakodi", "pakoda", "pakora", "bajji", "snacks for rain"],
-    lines: [
-      L("besan"), L("onion", 1, { fixed: true }), L("green-chilli", 1, { fixed: true }), L("curry-leaves", 1, { fixed: true }),
-      L("sunflower-oil", 1, { fixed: true }), L("tea-powder", 1, { fixed: true, optional: true }),
-    ],
-  },
-  {
-    name: "Masala chai",
-    keys: ["chai", "tea", "tea time"],
-    lines: [L("toned-fresh-milk"), L("tea-powder", 1, { fixed: true }), L("sugar", 1, { fixed: true }), L("ginger", 1, { fixed: true }), L("milk-rusk", 1, { optional: true })],
-  },
+// Food recipes and drink / party packs come from the recipe kits (src/lib/data/recipes.ts),
+// so the Recipes screen and Kart AI always agree. Shopping baskets stay here.
+const KIT_RECIPES: Recipe[] = KITS.map((k) => ({
+  name: k.name,
+  keys: [...new Set([k.name.toLowerCase().replace(/\s*\(.*?\)/g, ""), ...k.keys])],
+  serves: k.serves,
+  lines: k.lines,
+  tip: k.tip,
+}));
+
+const BASKETS: Recipe[] = [
   {
     name: "Breakfast",
     keys: ["breakfast", "bread omelette", "omelette"],
     lines: [L("whole-wheat-bread"), L("farm-eggs"), L("salted-butter", 1, { fixed: true }), L("toned-fresh-milk"), L("banana-robusta")],
-  },
-  {
-    name: "Party snacks",
-    keys: ["party", "movie night", "snacks", "match night", "cricket"],
-    lines: [
-      L("classic-salted-chips", 2), L("masala-chips", 2), L("butter-popcorn"), L("aloo-bhujia"),
-      L("dark-chocolate-bar"), L("mixed-fruit-juice"), L("cold-coffee", 2),
-    ],
   },
   {
     name: "Fruit salad",
@@ -170,6 +89,8 @@ const RECIPES: Recipe[] = [
   },
 ];
 
+const RECIPES: Recipe[] = [...KIT_RECIPES, ...BASKETS];
+
 // Everyday words people use, mapped to catalogue items (English, Telugu, Hindi).
 const SYNONYMS: Record<string, string> = {
   milk: "toned-fresh-milk", pala: "toned-fresh-milk", paalu: "toned-fresh-milk", doodh: "toned-fresh-milk",
@@ -194,6 +115,15 @@ const SYNONYMS: Record<string, string> = {
   turmeric: "turmeric-powder", pasupu: "turmeric-powder", haldi: "turmeric-powder",
   chips: "classic-salted-chips", butter: "salted-butter", paneer: "fresh-paneer", cheese: "cheese-slices",
   soap: "neem-soap", toothpaste: "toothpaste", shampoo: "herbal-shampoo", detergent: "detergent-powder",
+  brinjal: "brinjal-vankaya", vankaya: "brinjal-vankaya", baingan: "brinjal-vankaya", bhindi: "lady-finger-bhindi", okra: "lady-finger-bhindi", bendakaya: "lady-finger-bhindi",
+  drumstick: "drumstick", munagakaya: "drumstick", gongura: "gongura-leaves", coconut: "fresh-coconut", kobbari: "fresh-coconut",
+  prawns: "fresh-prawns", prawn: "fresh-prawns", royyalu: "fresh-prawns", sorakaya: "bottle-gourd", cream: "fresh-cream", batter: "idli-dosa-batter",
+  cashew: "cashew-nuts", cashews: "cashew-nuts", jeedipappu: "cashew-nuts", kismis: "raisins", raisins: "raisins", elaichi: "cardamom-elaichi", yalakulu: "cardamom-elaichi",
+  pickle: "mango-pickle-avakaya", avakaya: "mango-pickle-avakaya", papad: "appadalu-papad", appadalu: "appadalu-papad", poha: "poha-atukulu", atukulu: "poha-atukulu",
+  semiya: "vermicelli-semiya", vermicelli: "vermicelli-semiya", peanuts: "groundnuts", palli: "groundnuts", murukku: "murukku", mixture: "spicy-mixture",
+  cola: "cola", coke: "cola", pepsi: "cola", sprite: "lemon-soda", soda: "soda-water", fanta: "orange-fizz", water: "packaged-drinking-water", neellu: "packaged-drinking-water",
+  ice: "ice-cubes", buttermilk: "masala-buttermilk", majjiga: "masala-buttermilk", lassi: "sweet-lassi", icecream: "vanilla-ice-cream", kulfi: "mango-kulfi",
+  maaza: "mango-drink", frooti: "mango-drink", plates: "paper-plates", cups: "paper-cups", agarbatti: "agarbatti", camphor: "camphor-karpooram", karpooram: "camphor-karpooram",
   diapers: "baby-diapers-m", rava: "bombay-rava-sooji", sooji: "bombay-rava-sooji", besan: "besan", noodles: "instant-noodles",
 };
 
@@ -234,7 +164,7 @@ export function fromTelugu(input: string): string {
   const words = TELUGU.filter((e): e is [string, string] => typeof e[0] === "string").sort((a, b) => b[0].length - a[0].length);
   for (const [from, to] of words) s = s.split(from).join(` ${to} `);
   // Product and section names from the Telugu dictionary, longest first.
-  const known = new Set(products.flatMap((p) => [p.name, p.subcategory]));
+  const known = new Set([...products.flatMap((p) => [p.name, p.subcategory]), ...KITS.map((k) => k.name)]);
   teNames ??= Object.entries(te)
     .filter(([en]) => known.has(en))
     .map(([en, tel]): [string, string] => [tel.replace(/\s*\(.*?\)\s*/g, " ").trim(), en.toLowerCase()])
@@ -322,7 +252,7 @@ function parseListItem(raw: string): { pick?: Pick; miss?: string } {
     unit = m[2] ?? null;
     t = m[3];
   }
-  const words = t.toLowerCase().replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);
+  const words = t.toLowerCase().replace(/ice ?creams?/g, "icecream").replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);
   // 1) synonyms, 2) best word overlap with product names
   let group: string | undefined;
   for (const w of words) if (SYNONYMS[w]) group = SYNONYMS[w];
@@ -433,18 +363,18 @@ export function ask(input: string, ctx: Context, lang: Lang = "en"): Reply {
     return { text: tr("Here are a few ideas. Tap one and I'll add everything you need:"), chips: ["Chicken biryani for 4", "Sambar and rice", "Paneer butter masala", "Egg curry", "Veg biryani for 3"] };
   }
 
-  const people = parsePeople(t) ?? 4;
   const budget = parseBudget(t);
 
   // Recipe or basket (a comma or line separated list is always treated as a list)
   const looksLikeList = /,|\n/.test(t);
   const recipe = looksLikeList ? null : findRecipe(t);
   if (recipe) {
+    const people = parsePeople(t) ?? recipe.serves ?? 4;
     let picks = recipePicks(recipe, people);
     let dropped: string[] = [];
     if (budget) ({ picks, dropped } = fitBudget(picks, budget));
     const name = tr(recipe.name);
-    const serving = /weekly|monthly|kit|essentials|snacks/i.test(recipe.name)
+    const serving = /weekly|monthly|kit|essentials|snacks|pack|coolers/i.test(recipe.name)
       ? name
       : tr("{name} for {n}", { name, n: people });
     let text = tr("{what}: here's everything you need, ₹{total}.", { what: serving, total: price(picks) });

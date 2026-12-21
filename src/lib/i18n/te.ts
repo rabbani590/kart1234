@@ -1,3 +1,5 @@
+import { teRecipes } from "@/lib/i18n/te-recipes";
+
 // Telugu translations, keyed by the English text shown on the site.
 // A missing key falls back to English. Use {name} for values, e.g. "{n} items".
 // Product, category and area names live here too: add one when you add a product.
@@ -809,4 +811,5 @@ export const te: Record<string, string> = {
   "Track, reorder or get help": "ట్రాక్ చేయండి, మళ్లీ ఆర్డర్ చేయండి లేదా సహాయం పొందండి",
   "Add your name": "మీ పేరు జోడించండి",
   "Log in to see your orders, wallet and saved addresses.": "మీ ఆర్డర్లు, వాలెట్, సేవ్ చేసిన చిరునామాలు చూడటానికి లాగిన్ అవ్వండి.",
+  ...teRecipes,
 };
