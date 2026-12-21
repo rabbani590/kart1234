@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CartContents, CheckoutButton } from "@/components/cart/CartContents";
 import { T } from "@/components/i18n/T";
+import { BackButton } from "@/components/layout/BackButton";
 
 export const metadata: Metadata = { title: "My Cart" };
 
@@ -8,9 +9,12 @@ export const metadata: Metadata = { title: "My Cart" };
 export default function CartPage() {
   return (
     <div className="mx-auto mt-5 max-w-xl">
-      <h1 className="mb-4 text-2xl font-extrabold">
-        <T>My Cart</T>
-      </h1>
+      <div className="mb-4 flex items-center gap-3">
+        <BackButton fallback="/" />
+        <h1 className="text-2xl font-extrabold">
+          <T>My Cart</T>
+        </h1>
+      </div>
       <div className="rounded-3xl bg-kart-offwhite p-3.5">
         <CartContents />
       </div>

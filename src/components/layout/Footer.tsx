@@ -5,13 +5,14 @@ import { T } from "@/components/i18n/T";
 const columns = [
   { title: "Company", links: [["About", "/about"], ["Help & FAQs", "/help"], ["Offers", "/offers"]] },
   { title: "Help", links: [["FAQs", "/help"], ["Contact us", "/help#contact"], ["Kart Wallet", "/wallet"], ["Wishlist", "/wishlist"], ["Notifications", "/notifications"], ["My orders", "/account/orders"]] },
+  { title: "Only at Kart", links: [["Order by voice", "/voice"], ["Festivals", "/festivals"], ["Farm fresh", "/farm-fresh"], ["Pooja items", "/pooja"], ["Mandi prices", "/mandi"], ["Meal planner", "/meal-planner"], ["Recipes", "/recipes"], ["Shop from your list", "/scan-list"]] },
   { title: "Legal", links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"]] },
 ];
 
 export function Footer() {
   return (
     <footer className="mt-14 bg-kart-green-deep pt-10 pb-40 text-[#D9F2E3] md:pb-7">
-      <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-6 px-4 md:grid-cols-[2fr_1fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-6 px-4 md:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
         <div className="col-span-2 md:col-span-1">
           <Logo inverted />
           <p className="mt-2.5 max-w-xs text-sm">
