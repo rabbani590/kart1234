@@ -21,8 +21,8 @@ export function WalletView() {
   const valid = Number.isInteger(amount) && amount >= 10 && amount <= 10000;
 
   return (
-    <div className="grid gap-5 md:grid-cols-[1fr_1.2fr]">
-      <section>
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_1.2fr]">
+      <section className="min-w-0">
         <div className="rounded-3xl bg-gradient-to-br from-kart-green to-kart-green-deep p-6 text-white shadow-kart-lg">
           <p className="text-sm font-semibold text-kart-lime">{tr("Kart Wallet balance")}</p>
           <p className="mt-1 text-4xl font-extrabold" aria-live="polite">
@@ -75,7 +75,7 @@ export function WalletView() {
           </div>
           <fieldset className="mt-4">
             <legend className="mb-1.5 text-sm text-kart-muted">{tr("Pay with")}</legend>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {METHODS.map((m) => (
                 <label key={m} className={`flex-1 cursor-pointer rounded-lg border px-3 py-2 text-center text-sm font-semibold ${method === m ? "border-kart-green bg-kart-mint text-kart-green-dark" : "border-kart-line"}`}>
                   <input type="radio" name="method" value={m} checked={method === m} onChange={() => setMethod(m)} className="sr-only" />

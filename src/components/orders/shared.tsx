@@ -131,8 +131,12 @@ function PackNote({ order, productId }: { order: Order; productId: number }) {
     <span className="block text-xs font-semibold">
       {pl.missing ? <span className="block text-red-700">{t("{n} not available, refunded", { n: pl.missing })}</span> : null}
       {pl.sub ? (
-        <span className="block text-amber-700">
-          {t("{n} replaced with {name}", { n: pl.sub.qty, name: t(pl.sub.name) })} ({unit(pl.sub.unit)})
+        <span className={`block ${pl.sub.status === "rejected" ? "text-red-700" : "text-amber-700"}`}>
+          {pl.sub.status === "rejected"
+            ? t("{n} not available, you chose a refund", { n: pl.sub.qty })
+            : `${t("{n} replaced with {name}", { n: pl.sub.qty, name: t(pl.sub.name) })} (${unit(pl.sub.unit)})${
+                pl.sub.status === "pending" ? ` · ${t("waiting for your answer")}` : ""
+              }`}
         </span>
       ) : null}
     </span>

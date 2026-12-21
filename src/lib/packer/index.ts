@@ -52,15 +52,26 @@ export function pickCounts(order: Order) {
   return { done, total: order.lines.length };
 }
 
-// Money to give back for items the store did not have.
+// Money to give back for items the store did not have: missing units, replacements
+// the customer turned down, and the difference when a replacement costs less.
 export function refundOf(order: Order) {
   const f = order.fulfilment;
   if (!f) return 0;
   return order.lines.reduce((sum, l) => {
     const pl = lineOf(f, l.productId);
-    return sum + (pl.missing ?? 0) * l.price;
+    let r = (pl.missing ?? 0) * l.price;
+    if (pl.sub?.status === "rejected") r += pl.sub.qty * l.price;
+    else if (pl.sub && pl.sub.status !== "pending" && pl.sub.price !== undefined && pl.sub.price < l.price)
+      r += pl.sub.qty * (l.price - pl.sub.price);
+    return sum + r;
   }, 0);
 }
+
+// How long the customer has to answer a replacement before the packer may go on without them.
+export const SUB_REPLY_SECONDS = 90;
+
+export const pendingSubs = (order: Order) =>
+  order.lines.filter((l) => order.fulfilment?.lines[l.productId]?.sub?.status === "pending");
 
 // Good replacements: other pack sizes first, then the same shelf.
 export function substitutesFor(productId: number, limit = 4): Product[] {

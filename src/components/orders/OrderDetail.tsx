@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useNow } from "@/lib/store/orders";
 import { formatOrderDate, itemCount, orderProgress } from "@/lib/orders";
+import { IssueList, ReportIssueButton } from "./OrderActions";
 import { BillDetails, LoadingCard, NotFoundCard, OrderLines, ReorderButton, StatusBadge, useOrder } from "./shared";
 import { useT } from "@/lib/i18n";
 
@@ -41,10 +42,13 @@ export function OrderDetail({ id }: { id: string }) {
         ) : (
           <ReorderButton order={order} />
         )}
+        <ReportIssueButton order={order} />
         <Link href="/help" className="rounded-xl border border-kart-line px-4 py-2.5 text-sm font-bold hover:bg-kart-mint">
           {t("Get help")}
         </Link>
       </div>
+
+      <IssueList order={order} />
 
       <h2 className="mt-6 mb-2 text-lg font-bold">{t("Items")}</h2>
       <OrderLines order={order} />

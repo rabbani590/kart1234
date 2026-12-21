@@ -12,8 +12,10 @@ import {
   packStage,
   pickCounts,
   pickRoute,
+  pendingSubs,
   refundOf,
   substitutesFor,
+  SUB_REPLY_SECONDS,
   PACK_TARGET_SECONDS,
   type Staff,
 } from "@/lib/packer";
@@ -56,6 +58,11 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
   const stage = packStage(order);
   const { done, total } = pickCounts(order);
   const allDone = done === total;
+  const waiting = pendingSubs(order);
+  const waitedOut =
+    waiting.length > 0 &&
+    !!now &&
+    waiting.every((l) => now - (f.lines[l.productId]?.sub?.askedAt ?? 0) >= SUB_REPLY_SECONDS * 1000);
   const editable = stage === "picking";
   const refund = refundOf(order);
 
@@ -148,7 +155,17 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
           onSubstitute={(p, n) => {
             setLine(subFor.productId, (pl) => ({
               ...pl,
-              sub: { productId: p.id, name: p.name, icon: p.icon, unit: p.unit, qty: (pl.sub?.qty ?? 0) + n },
+              // The customer approves the replacement on their tracking page.
+              sub: {
+                productId: p.id,
+                name: p.name,
+                icon: p.icon,
+                unit: p.unit,
+                qty: (pl.sub?.qty ?? 0) + n,
+                price: p.price,
+                status: "pending",
+                askedAt: Date.now(),
+              },
             }));
             setSubFor(null);
           }}
@@ -179,11 +196,25 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
                 </div>
                 <button
                   type="button"
-                  disabled={!allDone}
-                  onClick={() => change((cur) => ({ ...cur, packedAt: Date.now(), bags }), "packed")}
+                  disabled={!allDone || (waiting.length > 0 && !waitedOut)}
+                  onClick={() =>
+                    change((cur) => {
+                      // No reply in time: leave the replacement out and refund it.
+                      const lines = { ...cur.lines };
+                      for (const [id, pl] of Object.entries(lines))
+                        if (pl.sub?.status === "pending") lines[Number(id)] = { ...pl, sub: { ...pl.sub, status: "rejected" } };
+                      return { ...cur, lines, packedAt: Date.now(), bags };
+                    }, "packed")
+                  }
                   className="flex-1 rounded-xl bg-kart-green py-3.5 text-lg font-bold text-white hover:bg-kart-green-dark disabled:bg-kart-line disabled:text-kart-muted"
                 >
-                  {allDone ? "Mark packed" : `${total - done} left to pick`}
+                  {!allDone
+                    ? `${total - done} left to pick`
+                    : waiting.length && !waitedOut
+                      ? "Waiting for customer to approve…"
+                      : waiting.length
+                        ? "No reply · pack without replacement"
+                        : "Mark packed"}
                 </button>
               </div>
             )}
@@ -269,8 +300,11 @@ function PickLine({
           {pl.picked > 0 && <p className="font-semibold text-kart-green-dark">✓ {pl.picked} picked</p>}
           {pl.missing ? <p className="font-semibold text-red-700">✕ {pl.missing} not available · refund {rupee(pl.missing * line.price)}</p> : null}
           {pl.sub && (
-            <p className="font-semibold text-amber-700">
+            <p className={`font-semibold ${pl.sub.status === "rejected" ? "text-red-700 line-through" : "text-amber-700"}`}>
               ⇄ Replaced {pl.sub.qty} with {pl.sub.icon} {pl.sub.name} ({pl.sub.unit})
+              {pl.sub.status === "pending" && <span className="ml-1 no-underline">· ⏳ waiting for customer</span>}
+              {pl.sub.status === "approved" && <span className="ml-1 text-kart-green-dark">· ✓ customer approved</span>}
+              {pl.sub.status === "rejected" && <span className="ml-1">· customer said no, refund</span>}
             </p>
           )}
         </div>

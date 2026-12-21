@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { productById } from "@/lib/api";
 import { computeTotals, type CartTotals } from "@/lib/store/cart";
+import { useWallet } from "@/lib/store/wallet";
 import { canCancel, orderProgress, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine } from "@/lib/orders";
 
 export type PlaceOrderInput = {
@@ -19,7 +20,9 @@ export type PlaceOrderInput = {
 type OrdersState = {
   orders: Order[]; // newest first
   placeOrder: (input: PlaceOrderInput) => Order;
-  cancelOrder: (id: string) => void;
+  // Customers can cancel until packing starts; the store can cancel any open order.
+  // Online payments are refunded to the Kart wallet straight away.
+  cancelOrder: (id: string, reason?: string, by?: "customer" | "store") => void;
   // Store side (packer screen): change how the order is being picked and packed.
   updateFulfilment: (id: string, change: (f: Fulfilment) => Fulfilment) => void;
   // Any other change to one order (rider app, refunds, issue reports).
@@ -93,14 +96,23 @@ export const useOrders = create<OrdersState>()(
         set((s) => ({ orders: [order, ...s.orders] }));
         return order;
       },
-      cancelOrder: (id) => {
+      cancelOrder: (id, reason = "Other", by = "customer") => {
         ensureLoaded();
         const now = Date.now();
+        const o = get().orders.find((x) => x.id === id);
+        if (!o || o.cancelledAt) return;
+        const p = orderProgress(o, now);
+        if (by === "customer" ? !canCancel(p) : p.delivered) return;
+        const paid = !/on delivery/i.test(o.payment);
+        const refund = paid ? o.total : 0;
         set((s) => ({
-          orders: s.orders.map((o) =>
-            o.id === id && canCancel(orderProgress(o, now)) ? { ...o, cancelledAt: now } : o,
+          orders: s.orders.map((x) =>
+            x.id === id
+              ? { ...x, cancelledAt: now, cancel: { reason, by, refund, refundTo: paid ? "wallet" : "none" } }
+              : x,
           ),
         }));
+        if (refund) useWallet.getState().credit(refund, `Refund for cancelled order #${id}`);
       },
       updateOrder: (id, change) => {
         ensureLoaded();
