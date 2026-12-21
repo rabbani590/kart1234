@@ -51,6 +51,12 @@ export const categories: Category[] = [
     subcategories: ["Oils & Ghee", "Masalas & Spices", "Salt, Sugar & Jaggery", "Dry Fruits & Nuts", "Pickles"],
   },
   {
+    slug: "pooja",
+    name: "Pooja & Temple Needs",
+    icon: "🪔",
+    subcategories: ["Flowers & Leaves", "Pooja Essentials", "Lamps & Oil", "Pooja Kits", "Idols & Festival Decor"],
+  },
+  {
     slug: "personal-care",
     name: "Personal Care",
     icon: "🧴",
@@ -60,7 +66,7 @@ export const categories: Category[] = [
     slug: "cleaning",
     name: "Cleaning Essentials",
     icon: "🧽",
-    subcategories: ["Dishwash", "Floor & Surface", "Laundry", "Party & Pooja Needs"],
+    subcategories: ["Dishwash", "Floor & Surface", "Laundry", "Party Needs"],
   },
   {
     slug: "baby-care",

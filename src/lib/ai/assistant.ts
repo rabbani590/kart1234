@@ -103,6 +103,12 @@ const NUMBER_WORDS: Record<string, number> = {
 // Telugu words people type or say, mapped to what the rules below understand.
 const TELUGU: [RegExp | string, string][] = [
   [/(\d+)\s*(?:మందికి|మంది|మనుషులకు)/g, "for $1 people"],
+  // Spoken quantities: "అర కిలో", "పావు కిలో", "ఒక కిలో", "రెండు లీటర్లు"
+  [/అర\s*(?=కిలో|కేజీ|కేజి|లీటర్)/g, " 0.5 "], [/పావు\s*(?=కిలో|కేజీ|కేజి|లీటర్)/g, " 0.25 "],
+  [/(^|\s)(?:ఒక|ఒకటి|ఓ)(?=\s|$)/g, "$1 1 "], [/(^|\s)రెండు(?=\s|$)/g, "$1 2 "], [/(^|\s)మూడు(?=\s|$)/g, "$1 3 "],
+  [/(^|\s)నాలుగు(?=\s|$)/g, "$1 4 "], [/(^|\s)ఐదు(?=\s|$)/g, "$1 5 "], [/(^|\s)ఆరు(?=\s|$)/g, "$1 6 "],
+  [/(^|\s)ఏడు(?=\s|$)/g, "$1 7 "], [/(^|\s)ఎనిమిది(?=\s|$)/g, "$1 8 "], [/(^|\s)తొమ్మిది(?=\s|$)/g, "$1 9 "],
+  [/(^|\s)పది(?=\s|$)/g, "$1 10 "], [/(^|\s)పన్నెండు(?=\s|$)/g, "$1 12 "],
   [/₹?\s*(\d+)\s*(?:లోపు|లోపల|కంటే తక్కువ)/g, "under $1"],
   ["చెక్అవుట్", "checkout"], ["ఆర్డర్ చేయండి", "place order"], ["ఇప్పుడే ఆర్డర్", "order now"],
   ["కార్ట్ ఖాళీ", "clear cart"], ["కార్ట్ చూపించు", "show cart"], ["నా కార్ట్", "show cart"],
@@ -121,12 +127,12 @@ const TELUGU: [RegExp | string, string][] = [
   ["ఉప్పు", "salt"], ["చక్కెర", "sugar"], ["పెరుగు", "curd"], ["నెయ్యి", "ghee"], ["చేపలు", "fish"], ["చేప", "fish"],
   ["మిర్చి", "chilli"], ["పప్పు", "dal"], ["బియ్యం", "rice"], ["గుడ్లు", "eggs"], ["పాలు", "milk"],
   ["సరుకులు", "groceries"], ["డజను", "dozen"], ["కిలోలు", "kg"], ["కిలో", "kg"], ["కేజీలు", "kg"], ["కేజీ", "kg"], ["కేజి", "kg"],
-  ["గ్రాములు", "g"], ["గ్రాం", "g"], ["లీటర్లు", "l"], ["ప్యాకెట్లు", "pack"], ["లీటర్", "l"], ["ప్యాకెట్", "pack"],
+  ["కిలోల", "kg"], ["లీటర్ల", "l"], ["ప్యాకెట్ల", "pack"], ["ఇవ్వండి", ""], ["పంపండి", ""], ["తీసుకురండి", ""], ["గ్రాములు", "g"], ["గ్రాం", "g"], ["లీటర్లు", "l"], ["ప్యాకెట్లు", "pack"], ["లీటర్", "l"], ["ప్యాకెట్", "pack"],
   [" మరియు ", " and "], [" ఇంకా ", " and "], ["కావాలి", ""], ["కి ", " "],
 ];
 let teNames: [string, string][] | null = null;
 
-export function fromTelugu(input: string): string {
+export function fromTelugu(input: string, reorder = true): string {
   if (!/[\u0C00-\u0C7F]/.test(input)) return input;
   let s = input.replace(/[౦-౯]/g, (d) => String(d.charCodeAt(0) - 0x0c66));
   // Patterns first, then words, longest first so "ఉల్లిపాయ" wins over "ఉల్లి".
@@ -142,7 +148,7 @@ export function fromTelugu(input: string): string {
     .sort((a, b) => b[0].length - a[0].length);
   for (const [tel, en] of teNames) if (s.includes(tel)) s = s.split(tel).join(` ${en} `);
   // "onion 2 kg" (Telugu word order) → "2 kg onion"
-  s = s.replace(/([a-z][a-z ()]*?)\s+(\d+(?:\.\d+)?)\s*(kg|l|g|ml)\b/g, "$2 $3 $1");
+  if (reorder) s = s.replace(/([a-z][a-z ()]*?)\s+(\d+(?:\.\d+)?)\s*(kg|l|g|ml)\b/g, "$2 $3 $1");
   return s.replace(/\s+/g, " ").trim();
 }
 
@@ -305,7 +311,7 @@ export function readListLine(raw: string): ListLine {
     .replace(/(^|\s)[|!il](?=\s*(?:kg|kgs|g|gm|l|ltr|ml|pcs|pack|packet|dozen)\b)/g, "$11") // "Tomato | kg": a 1 read as | or l
     .replace(/½/g, "0.5").replace(/¼/g, "0.25").replace(/¾/g, "0.75")
     .replace(/\b1\s*\/\s*2\b/g, "0.5").replace(/\b1\s*\/\s*4\b/g, "0.25").replace(/\b3\s*\/\s*4\b/g, "0.75")
-    .replace(/^\s*(?:\d{1,2}\s*[.)]|[-*•·>~]+|[☐□✓✔]+)\s*/, "") // "1." "2)" "-" bullets
+    .replace(/^\s*(?:\d{1,2}\s*[.)](?!\d)|[-*•·>~]+|[☐□✓✔]+)\s*/, "") // "1." "2)" "-" bullets
     .replace(/(\d),(\d)/g, "$1.$2")
     .replace(/(\d)\s*(?:kgs|kilos?|kilograms?)\b/g, "$1 kg")
     .replace(/(\d)\s*(?:pkts?|packets?)\b/g, "$1 pack")
@@ -345,6 +351,41 @@ function mergePicks(picks: Pick[]): Pick[] {
 }
 
 const CHIPS_START = ["Chicken biryani for 4", "Weekly groceries under ₹800", "2 milk, bread and a dozen eggs", "Reorder my last order", "Today's best deals"];
+
+// Voice orders: "ఒక కిలో టమాటా, రెండు లీటర్ల పాలు" or "1 kg tomato and 2 litre milk".
+// One spoken sentence holds many items, so it is split before each quantity.
+const SPOKEN_NUMBERS: Record<string, number> = { ...NUMBER_WORDS, twelve: 12, twenty: 20 };
+export function readSpoken(text: string): ListLine[] {
+  const s = fromTelugu(text, false)
+    .toLowerCase()
+    .replace(/\bhalf\s+(?:a\s+)?(?=kg|kilo|litre|liter|l\b)/g, "0.5 ")
+    .replace(/\b(?:a\s+)?quarter\s+(?:kg|kilo)\b/g, "0.25 kg")
+    .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty)\b/g, (w) => String(SPOKEN_NUMBERS[w]))
+    .replace(/(\d)\s*(?:kilos?|kgs?|kilograms?)\b/g, "$1 kg")
+    .replace(/(\d)\s*(?:litres?|liters?|ltrs?)\b/g, "$1 l")
+    .replace(/(\d)\s*(?:packets?|pkts?)\b/g, "$1 pack");
+  const parts: string[] = [];
+  // Split at pauses and "and"; then between items: before each quantity when the
+  // quantity comes first ("1 kg tomato 2 l milk"), after it when the item comes
+  // first, as in Telugu ("tomato 1 kg onion 2 kg").
+  const chunks = s.split(/\s*(?:[,;]|(?<!\d)\.|\.(?!\d)|\band\b|\balso\b|\bthen\b|\n)\s*/);
+  const items = chunks.flatMap((c) =>
+    /^\s*\d/.test(c)
+      ? c.split(/\s+(?=\d)/)
+      : c.split(/(?<=\d\s*(?:kg|g|l|ml|pack|pcs|dozen))\s+(?=[a-z\u0C00-\u0C7F])|(?<=\d)\s+(?!(?:kg|g|l|ml|pack|pcs|dozen)\b)(?=[a-z\u0C00-\u0C7F])/),
+  );
+  for (const raw of items) {
+    const part = raw.trim();
+    if (!part) continue;
+    // "tomato 1 kg": a bare quantity belongs to the item said just before it.
+    if (/^\d+(?:\.\d+)?\s*(?:kg|g|l|ml|pack|pcs|dozen)?$/.test(part) && parts.length && !/\d/.test(parts[parts.length - 1])) {
+      parts[parts.length - 1] += ` ${part}`;
+      continue;
+    }
+    parts.push(part);
+  }
+  return parts.filter((p) => /[a-z\u0C00-\u0C7F]{2}/.test(p)).map(readListLine);
+}
 
 export function welcome(lang: Lang = "en"): Reply {
   return {

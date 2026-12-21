@@ -34,6 +34,7 @@ export type Order = {
   fees?: Fee[]; // extra charges: surge, late night, far zone
   cancel?: { reason: string; by: "customer" | "store"; refund: number; refundTo?: "wallet" | "source" | "none" };
   issues?: Issue[]; // missing, damaged or wrong items reported after delivery
+  orderedBy?: { id: string; name: string }; // family member who placed it (src/lib/store/family.ts)
 };
 
 export type Fee = { key: string; label: string; amount: number };

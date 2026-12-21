@@ -1,4 +1,5 @@
 import { teRecipes } from "@/lib/i18n/te-recipes";
+import { teLocal } from "@/lib/i18n/te-local";
 
 // Telugu translations, keyed by the English text shown on the site.
 // A missing key falls back to English. Use {name} for values, e.g. "{n} items".
@@ -907,4 +908,5 @@ export const te: Record<string, string> = {
   "Got a written list? Snap it": "రాసిన లిస్ట్ ఉందా? ఫోటో తీయండి",
   "Kart AI reads your list and adds every item": "Kart AI మీ లిస్ట్ చదివి ప్రతి వస్తువు చేర్చుతుంది",
   ...teRecipes,
+  ...teLocal,
 };

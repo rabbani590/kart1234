@@ -17,7 +17,9 @@ import {
   type PaymentChoice,
   type PaymentKind,
 } from "@/lib/checkout/payments";
+import Link from "next/link";
 import { rupee } from "@/lib/format";
+import { useKhataNow } from "@/components/khata/useKhataNow";
 import { useT } from "@/lib/i18n";
 
 const DEFAULTS: Record<PaymentKind, PaymentChoice> = {
@@ -26,6 +28,7 @@ const DEFAULTS: Record<PaymentKind, PaymentChoice> = {
   netbanking: { kind: "netbanking", bank: "" },
   wallet: { kind: "wallet", wallet: "" },
   cod: { kind: "cod", mode: "cash" },
+  khata: { kind: "khata", available: 0 },
 };
 
 export function PaymentSection({
@@ -40,6 +43,7 @@ export function PaymentSection({
   // Remember what was typed in each tab while switching between them.
   const t = useT();
   const [drafts, setDrafts] = useState(DEFAULTS);
+  const khata = useKhataNow();
   const update = (p: PaymentChoice) => {
     setDrafts((d) => ({ ...d, [p.kind]: p }));
     onChange(p);
@@ -57,7 +61,7 @@ export function PaymentSection({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => onChange(drafts[tab.kind])}
+                onClick={() => onChange(tab.kind === "khata" ? { kind: "khata", available: khata.available } : drafts[tab.kind])}
                 className={`flex shrink-0 items-center gap-2.5 rounded-2xl border-[1.5px] px-3 py-2.5 text-left text-sm font-bold transition-colors ${
                   active ? "border-kart-green bg-kart-mint text-kart-green-deep" : "border-kart-line hover:border-kart-green/50"
                 }`}
@@ -76,6 +80,7 @@ export function PaymentSection({
           {value.kind === "netbanking" && <BankPanel value={value} onChange={update} />}
           {value.kind === "wallet" && <WalletPanel value={value} onChange={update} />}
           {value.kind === "cod" && <CodPanel value={value} onChange={update} grand={grand} />}
+          {value.kind === "khata" && <KhataPanel grand={grand} />}
           <p className="mt-3 flex items-center gap-1.5 text-xs text-kart-muted">
             🔒 {t("Payments are secured and encrypted. Demo mode: no money is charged.")}
           </p>
@@ -267,6 +272,46 @@ function CodPanel({ value, onChange, grand }: P<"cod"> & { grand: number }) {
         <b className="block text-sm">📷 {t("Scan UPI QR at door")}</b>
         <span className="text-[13px] text-kart-muted">{t("Pay with any UPI app when it arrives")}</span>
       </Choice>
+    </div>
+  );
+}
+
+function KhataPanel({ grand }: { grand: number }) {
+  const t = useT();
+  const k = useKhataNow();
+  if (!k.ready) return null;
+  if (k.status !== "approved") {
+    return (
+      <div className="rounded-xl bg-white p-3 text-sm">
+        <p className="font-semibold">
+          {k.status === "pending"
+            ? t("Your khata request is waiting for the store to approve it.")
+            : k.status === "paused"
+              ? t("Your khata is paused. Please clear the dues or call the store.")
+              : t("Regular customers can buy now and pay at the end of the month.")}
+        </p>
+        <Link href="/account/khata" className="mt-2 inline-block font-bold text-kart-green">
+          📒 {k.status === "none" ? t("Open a khata") : t("View my khata")} ›
+        </Link>
+      </div>
+    );
+  }
+  const short = grand > k.available;
+  return (
+    <div className="rounded-xl bg-white p-3 text-sm">
+      <div className="flex justify-between gap-3">
+        <span className="text-kart-muted">{t("Due on khata now")}</span>
+        <b>{rupee(k.due)}</b>
+      </div>
+      <div className="mt-1 flex justify-between gap-3">
+        <span className="text-kart-muted">{t("Left to use this month")}</span>
+        <b className={short ? "text-red-600" : "text-kart-green-dark"}>{rupee(k.available)}</b>
+      </div>
+      <p className={`mt-2 text-[13px] ${short ? "font-semibold text-red-600" : "text-kart-muted"}`}>
+        {short
+          ? t("This order is more than your khata limit. Remove a few items or pay another way.")
+          : t("{amount} will be added to your khata. Pay by {date}.", { amount: rupee(grand), date: k.dueByLabel })}
+      </p>
     </div>
   );
 }

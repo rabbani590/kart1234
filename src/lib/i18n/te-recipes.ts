@@ -70,7 +70,7 @@ export const teRecipes: Record<string, string> = {
   "Ice Creams": "ఐస్ క్రీమ్‌లు",
   "Dry Fruits & Nuts": "డ్రై ఫ్రూట్స్ & గింజలు",
   "Pickles": "పచ్చళ్లు",
-  "Party & Pooja Needs": "పార్టీ & పూజ సామాగ్రి",
+  "Party Needs": "పార్టీ సామాగ్రి",
 
   // products
   "Brinjal (Vankaya)": "వంకాయ",

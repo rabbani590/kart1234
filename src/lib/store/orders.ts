@@ -15,6 +15,7 @@ export type PlaceOrderInput = {
   totals?: CartTotals;
   areaId?: string;
   tip?: number;
+  orderedBy?: { id: string; name: string };
 };
 
 type OrdersState = {
@@ -63,7 +64,7 @@ export const useOrders = create<OrdersState>()(
   persist(
     (set, get) => ({
       orders: seedOrders,
-      placeOrder: ({ items, address, payment, totals, areaId, tip }) => {
+      placeOrder: ({ items, address, payment, totals, areaId, tip, orderedBy }) => {
         ensureLoaded();
         const lines: OrderLine[] = [];
         for (const [id, qty] of Object.entries(items)) {
@@ -90,6 +91,7 @@ export const useOrders = create<OrdersState>()(
           rider: RIDERS[Math.floor(Math.random() * RIDERS.length)],
           ...(areaId ? { areaId } : {}),
           ...(tip ? { tip } : {}),
+          ...(orderedBy ? { orderedBy } : {}),
           ...(fees ? { fees } : {}),
           ...(packerOnShift() ? { fulfilment: { lines: {} } } : {}),
         };
@@ -103,7 +105,8 @@ export const useOrders = create<OrdersState>()(
         if (!o || o.cancelledAt) return;
         const p = orderProgress(o, now);
         if (by === "customer" ? !canCancel(p) : p.delivered) return;
-        const paid = !/on delivery/i.test(o.payment);
+        // Cash on delivery and khata were never paid, so there is nothing to refund.
+        const paid = !/on delivery|khata/i.test(o.payment);
         const refund = paid ? o.total : 0;
         set((s) => ({
           orders: s.orders.map((x) =>

@@ -9,6 +9,9 @@ import { brandSlug, getBestsellers, getBrands, getCategories, getDeals, getProdu
 import { T } from "@/components/i18n/T";
 import { RecipeRow } from "@/components/recipes/RecipeCard";
 import { COLLECTIONS, KITS, kitsIn } from "@/lib/data/recipes";
+import { LocalTiles } from "@/components/home/LocalTiles";
+import { FestivalBanner } from "@/components/festivals/FestivalBanner";
+import { MandiTeaser } from "@/components/mandi/MandiBoard";
 
 const FEATURED = ["andhra-chicken-curry", "chicken-biryani", "gongura-mutton", "tomato-pappu", "gutti-vankaya", "paneer-butter-masala", "fish-pulusu", "sambar", "egg-curry", "pulihora"];
 
@@ -27,11 +30,16 @@ export default async function HomePage() {
     .filter((p, i, a) => a.findIndex((x) => x.group === p.group) === i);
   const featured = FEATURED.map((s) => KITS.find((k) => k.slug === s)!).filter(Boolean);
   const brands = getBrands().slice(0, 12);
+  const farmFresh = (await getProducts()).filter((p) => p.tags?.includes("farm"));
 
   return (
     <>
       <h1 className="sr-only"><T>Kart: groceries delivered in minutes</T></h1>
       <OfferCarousel />
+
+      <FestivalBanner />
+
+      <LocalTiles />
 
       <AskKartAI />
 
@@ -65,6 +73,15 @@ export default async function HomePage() {
       <RecipeRow title="Popular curry kits" subtitle="Andhra favourites for 4, scale to any number" kits={featured} href="/recipes?c=curries" />
 
       <OrderAgain variant="row" />
+
+      <ProductRow
+        title="Farm fresh from Vuyyuru farmers"
+        products={farmFresh}
+        href="/farm-fresh"
+        extra={<span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-800">🌱 <T>Picked this morning</T></span>}
+      />
+
+      <MandiTeaser />
 
       <ProductRow
         title="Deals of the day"

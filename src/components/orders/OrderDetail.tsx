@@ -26,6 +26,7 @@ export function OrderDetail({ id }: { id: string }) {
           <h1 className="text-2xl font-extrabold">{t("Order #{id}", { id: order.id })}</h1>
           <p className="text-sm text-kart-muted">
             {formatOrderDate(order.placedAt)} · {t("{n} items", { n: itemCount(order) })}
+            {order.orderedBy && <> · 👤 {t("Ordered by {name}", { name: order.orderedBy.name })}</>}
           </p>
         </div>
         <StatusBadge progress={p} />

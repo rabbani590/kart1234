@@ -21,6 +21,8 @@ const NAV = [
   { href: "/admin/store", label: "Hours, zones & fees", icon: "🕒" },
   { href: "/admin/billing", label: "Counter billing", icon: "🧮" },
   { href: "/admin/report", label: "Sales report", icon: "🖨️" },
+  { href: "/admin/khata", label: "Khata", icon: "📒" },
+  { href: "/admin/mandi", label: "Mandi prices", icon: "📊" },
 ];
 
 // Staff login is kept in the browser; load it once on the client.

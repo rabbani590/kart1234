@@ -44,6 +44,7 @@ export function OrdersList() {
                 </Link>
                 <p className="text-sm text-kart-muted">
                   {formatOrderDate(o.placedAt)} · {t("{n} items", { n: itemCount(o) })} · {rupee(o.total)}
+                  {o.orderedBy && <> · 👤 {o.orderedBy.name}</>}
                 </p>
               </div>
               <StatusBadge progress={p} />

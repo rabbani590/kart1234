@@ -26,6 +26,8 @@ import { useT } from "@/lib/i18n";
 import { FeeRows, useOrderBlocker } from "@/components/store/StoreStatus";
 import { useStoreNow } from "@/lib/store/store-settings";
 import { useStockIssues } from "@/lib/store/catalog-admin";
+import { useKhataNow } from "@/components/khata/useKhataNow";
+import { FamilyOrderingAs, useFamilyBuyer } from "@/components/family/FamilyOrderingAs";
 
 export function CheckoutView() {
   const ready = useStoresReady();
@@ -51,6 +53,8 @@ function Checkout() {
   const [error, setError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   const tr = useT();
+  const khata = useKhataNow();
+  const buyer = useFamilyBuyer();
 
   const { fees } = useStoreNow();
   const blocker = useOrderBlocker();
@@ -68,7 +72,10 @@ function Checkout() {
     if (!address) return setError(tr("Add a delivery address first"));
     if (blocker) return setError(blocker);
     if (stockIssues.length) return setError(tr("Some items sold out. Update your cart to continue."));
-    const payErr = validatePayment(payment, grand, new Date());
+    if (payment.kind === "khata" && khata.status !== "approved") return setError(tr("Your khata is not active yet. Choose another payment method."));
+    if (buyer.overLimit(grand)) return setError(buyer.overLimit(grand));
+    const pay: PaymentChoice = payment.kind === "khata" ? { ...payment, available: khata.available } : payment;
+    const payErr = validatePayment(pay, grand, new Date());
     if (payErr) return setError(tr(payErr));
     setPlacing(true);
     const res = await processPayment(payment);
@@ -85,6 +92,7 @@ function Checkout() {
       totals: { ...t, grand },
       areaId: useLocation.getState().area.id,
       tip,
+      orderedBy: buyer.member ? { id: buyer.member.id, name: buyer.member.name } : undefined,
     });
     const order: PlacedOrder = {
       id: tracked.id,
@@ -97,7 +105,7 @@ function Checkout() {
       slot,
       payment: describePayment(payment),
       paymentKind: payment.kind,
-      paid: payment.kind !== "cod",
+      paid: payment.kind !== "cod" && payment.kind !== "khata",
       coupon: discount ? coupon?.code : undefined,
       bill: {
         subtotal: t.subtotal,
@@ -115,7 +123,7 @@ function Checkout() {
   }
 
   const payLabel =
-    payment.kind === "cod" ? tr("Place order · {amount}", { amount: rupee(grand) }) : tr("Pay {amount}", { amount: rupee(grand) });
+    payment.kind === "cod" || payment.kind === "khata" ? tr("Place order · {amount}", { amount: rupee(grand) }) : tr("Pay {amount}", { amount: rupee(grand) });
 
   return (
     <div className="mx-auto mt-5 mb-28 max-w-6xl md:mb-10">
@@ -130,6 +138,7 @@ function Checkout() {
         <div className="flex flex-col gap-4">
           <AddressSection />
           <DeliverySection slot={slot} onSlot={setSlot} tip={tip} onTip={setTip} note={note} onNote={setNote} />
+          <FamilyOrderingAs grand={grand} />
           <PaymentSection value={payment} onChange={(p) => { setPayment(p); setError(null); }} grand={grand} />
         </div>
 
@@ -258,7 +267,7 @@ function Processing({ payment, grand }: { payment: PaymentChoice; grand: number 
     <div role="status" aria-live="polite" className="mx-auto my-20 max-w-sm text-center">
       <div className="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-kart-mint border-t-kart-green" />
       <h1 className="mt-5 text-xl font-extrabold">
-        {payment.kind === "cod" ? t("Placing your order") : t("Processing {amount}", { amount: rupee(grand) })}
+        {payment.kind === "cod" || payment.kind === "khata" ? t("Placing your order") : t("Processing {amount}", { amount: rupee(grand) })}
       </h1>
       <p className="mt-1 text-kart-muted">
         {t(msg)}. {t("Please don't close this page.")}

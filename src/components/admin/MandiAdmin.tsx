@@ -1,0 +1,74 @@
+"use client";
+
+import { useMandiBoard } from "@/components/mandi/useMandiBoard";
+import { rupee } from "@/lib/format";
+import { istDate } from "@/lib/data/mandi";
+import { useMandi } from "@/lib/store/mandi";
+import { useNow } from "@/lib/store/orders";
+import { btnGhost, Card, inputCls, PageHead } from "./ui";
+
+// Store owner types this morning's market rates; the shop's price board shows them.
+export function MandiAdmin() {
+  const { ready, rows, day } = useMandiBoard();
+  const setRate = useMandi((s) => s.setRate);
+  const days = useMandi((s) => s.days);
+  const now = useNow();
+  if (!ready || !now) return <p className="p-10 text-center text-kart-muted">Loading…</p>;
+  const yesterday = days[istDate(now, -1)] ?? {};
+  const copyYesterday = () => Object.entries(yesterday).forEach(([g, v]) => setRate(day, g, v));
+  const typed = rows.filter((r) => r.fromStore).length;
+
+  return (
+    <div className="mx-auto max-w-4xl p-4 md:p-6">
+      <PageHead
+        title="Mandi prices"
+        sub={`Type this morning's wholesale rate per kg. Shoppers see it next to your price on the "Today's mandi prices" board. ${typed} of ${rows.length} entered for ${day}.`}
+        action={
+          Object.keys(yesterday).length > 0 && (
+            <button type="button" className={btnGhost} onClick={copyYesterday}>
+              Copy yesterday&apos;s rates
+            </button>
+          )
+        }
+      />
+      <Card>
+        <div className="grid grid-cols-[minmax(0,1fr)_110px_90px_70px] gap-2 border-b border-kart-line pb-2 text-xs font-bold text-kart-muted uppercase">
+          <span>Vegetable</span>
+          <span>Mandi ₹/kg</span>
+          <span className="text-right">Our ₹/kg</span>
+          <span className="text-right">Margin</span>
+        </div>
+        <ul>
+          {rows.map((r) => {
+            const margin = Math.round(((r.kartKg - r.today) / r.kartKg) * 100);
+            return (
+              <li key={r.group} className="grid grid-cols-[minmax(0,1fr)_110px_90px_70px] items-center gap-2 border-b border-kart-line py-2 last:border-b-0">
+                <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                  <span className="text-xl">{r.product.icon}</span>
+                  <span className="truncate">{r.product.name}</span>
+                </span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  aria-label={`Mandi rate for ${r.product.name}`}
+                  placeholder={`${r.today} (sample)`}
+                  value={r.fromStore ? r.today : ""}
+                  onChange={(e) => setRate(day, r.group, e.target.value ? Number(e.target.value) : null)}
+                  className={inputCls}
+                />
+                <span className="text-right text-sm font-bold tabular-nums">{rupee(r.kartKg)}</span>
+                <span className={`text-right text-sm font-bold tabular-nums ${margin > 45 ? "text-red-600" : margin < 10 ? "text-amber-600" : "text-kart-green-dark"}`}>
+                  {margin}%
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-3 text-xs text-kart-muted">
+          Margin above 45% shows red: shoppers may find the price unfair. Empty boxes show a sample rate in the shop. Change your selling price in Products.
+        </p>
+      </Card>
+    </div>
+  );
+}

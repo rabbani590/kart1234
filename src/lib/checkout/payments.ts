@@ -1,14 +1,18 @@
 // Payment options shown at checkout. Everything here is mocked: no money moves.
 // Swap processPayment() for a real gateway (Razorpay / Cashfree / PayU) later.
 
-export type PaymentKind = "upi" | "card" | "netbanking" | "wallet" | "cod";
+// Same text as KHATA_PAYMENT in src/lib/store/khata.ts (kept here so this file stays server-safe).
+const KHATA_PAYMENT = "Kart Khata · pay by month end";
+
+export type PaymentKind = "upi" | "card" | "netbanking" | "wallet" | "cod" | "khata";
 
 export type PaymentChoice =
   | { kind: "upi"; app: string; vpa?: string }
   | { kind: "card"; number: string; name: string; expiry: string; cvv: string }
   | { kind: "netbanking"; bank: string }
   | { kind: "wallet"; wallet: string }
-  | { kind: "cod"; mode: "cash" | "upi-on-delivery" };
+  | { kind: "cod"; mode: "cash" | "upi-on-delivery" }
+  | { kind: "khata"; available: number };
 
 export const PAYMENT_TABS: { kind: PaymentKind; label: string; icon: string; hint: string }[] = [
   { kind: "upi", label: "UPI", icon: "📲", hint: "GPay, PhonePe, Paytm, BHIM or any UPI ID" },
@@ -16,6 +20,7 @@ export const PAYMENT_TABS: { kind: PaymentKind; label: string; icon: string; hin
   { kind: "netbanking", label: "Net banking", icon: "🏦", hint: "All major Indian banks" },
   { kind: "wallet", label: "Wallets", icon: "👛", hint: "Paytm, PhonePe, Amazon Pay and more" },
   { kind: "cod", label: "Cash on delivery", icon: "💵", hint: "Pay cash or scan UPI at your door" },
+  { kind: "khata", label: "Khata (pay later)", icon: "📒", hint: "Add it to your credit book and pay by the end of the month" },
 ];
 
 export const UPI_APPS = [
@@ -135,6 +140,8 @@ export function validatePayment(p: PaymentChoice | null, grand: number, now: Dat
       return p.wallet ? null : "Choose a wallet";
     case "cod":
       return grand > COD_LIMIT ? `Cash on delivery is available for orders up to ₹${COD_LIMIT}` : null;
+    case "khata":
+      return grand > p.available ? `Only ₹${p.available} left on your khata this month` : null;
   }
 }
 
@@ -156,12 +163,14 @@ export function describePayment(p: PaymentChoice): string {
       return WALLETS.find((w) => w.id === p.wallet)?.name ?? "Wallet";
     case "cod":
       return p.mode === "cash" ? "Cash on delivery" : "Pay by UPI on delivery";
+    case "khata":
+      return KHATA_PAYMENT;
   }
 }
 
 // Mock gateway. Test failures: UPI ID starting with "fail", or card ending 0002.
 export async function processPayment(p: PaymentChoice): Promise<{ ok: true } | { ok: false; error: string }> {
-  await new Promise((r) => setTimeout(r, p.kind === "cod" ? 600 : 1600));
+  await new Promise((r) => setTimeout(r, p.kind === "cod" || p.kind === "khata" ? 600 : 1600));
   if (p.kind === "upi" && p.vpa?.toLowerCase().startsWith("fail"))
     return { ok: false, error: "UPI request was declined. Try again or use another method." };
   if (p.kind === "card" && digitsOnly(p.number).endsWith("0002"))

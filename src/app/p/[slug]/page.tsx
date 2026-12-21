@@ -9,6 +9,9 @@ import { brandSlug, discountOf, getCategory, getProduct, getProducts, getSimilar
 import { T } from "@/components/i18n/T";
 import { RecipeRow } from "@/components/recipes/RecipeCard";
 import { KITS } from "@/lib/data/recipes";
+import { farmByBrand } from "@/lib/data/farms";
+import { FarmerCard } from "@/components/farm/FarmerCard";
+import { MandiNote } from "@/components/mandi/MandiNote";
 
 export async function generateStaticParams() {
   const all = await getProducts();
@@ -29,6 +32,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
   const [cat, similar] = await Promise.all([getCategory(p.category), getSimilar(p)]);
   const off = discountOf(p);
   const together = boughtTogether(p);
+  const farm = farmByBrand(p.brand);
   const cookWith = KITS.filter((k) => k.lines.some((l) => l.group === p.group)).slice(0, 10);
 
   return (
@@ -104,6 +108,13 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
             </div>
             <AddToCart id={p.id} size="lg" />
           </div>
+
+          {farm && (
+            <div className="mt-4">
+              <FarmerCard farm={farm} />
+            </div>
+          )}
+          <MandiNote product={p} />
 
           <ul className="mt-6 grid grid-cols-3 gap-3 text-center text-xs font-semibold">
             {[
