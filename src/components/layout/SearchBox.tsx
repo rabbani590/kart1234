@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AddToCart } from "@/components/ui/AddToCart";
 import { searchProducts } from "@/lib/api";
+import { useCatalogVersion } from "@/lib/store/catalog-admin";
 import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 
@@ -71,6 +72,7 @@ export function SearchBox() {
     else setOpen(true);
   };
 
+  useCatalogVersion(); // re-run with the admin's added and edited products
   const results = q.trim() ? searchProducts(q).slice(0, 6) : [];
   const showDrop = open && !onSearchPage;
 

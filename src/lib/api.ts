@@ -6,6 +6,32 @@ import { serviceAreas, SERVICE_RADIUS_KM } from "@/lib/data/serviceability";
 import type { Product, Serviceability, SortKey } from "@/lib/types";
 import { te } from "@/lib/i18n/te";
 
+// --- Store admin's catalogue edits (prices, new and removed products) ---
+// The admin panel keeps its changes in this browser (src/lib/store/catalog-admin.ts),
+// which hands them here once loaded. Server renders never have an overlay, so they
+// show the base catalogue; client code that reads from here sees the edited one.
+type CatalogOverlay = { edits: Record<number, Partial<Product>>; added: Product[]; deleted: number[] };
+let overlay: CatalogOverlay | null = null;
+let live: Product[] | null = null;
+
+export function setCatalogOverlay(o: CatalogOverlay | null) {
+  overlay = o;
+  live = null;
+}
+
+export function allProducts(): Product[] {
+  if (!overlay) return products;
+  if (!live) {
+    const o = overlay;
+    const gone = new Set(o.deleted);
+    live = [
+      ...products.filter((p) => !gone.has(p.id)).map((p) => (o.edits[p.id] ? { ...p, ...o.edits[p.id] } : p)),
+      ...o.added.filter((p) => !gone.has(p.id)),
+    ];
+  }
+  return live;
+}
+
 export const discountOf = (p: Product) =>
   p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
 
@@ -26,19 +52,19 @@ export async function getCategory(slug: string) {
 }
 
 export async function getProducts(category?: string) {
-  return category ? onePerGroup(products.filter((p) => p.category === category)) : products;
+  return category ? onePerGroup(allProducts().filter((p) => p.category === category)) : allProducts();
 }
 
 export async function getProduct(slug: string) {
-  return products.find((p) => p.slug === slug) ?? null;
+  return allProducts().find((p) => p.slug === slug) ?? null;
 }
 
 export async function getBestsellers() {
-  return products.filter((p) => p.tags?.includes("bestseller"));
+  return allProducts().filter((p) => p.tags?.includes("bestseller"));
 }
 
 export async function getSimilar(p: Product, limit = 6) {
-  return onePerGroup(products.filter((x) => x.category === p.category && x.group !== p.group)).slice(0, limit);
+  return onePerGroup(allProducts().filter((x) => x.category === p.category && x.group !== p.group)).slice(0, limit);
 }
 
 // Sync helpers for client components (search, cart) that already hold the catalogue.
@@ -46,7 +72,7 @@ export function searchProducts(q: string): Product[] {
   const s = q.trim().toLowerCase();
   if (!s) return [];
   return onePerGroup(
-    products.filter((p) =>
+    allProducts().filter((p) =>
       // Telugu names too, so "పాలు" finds milk.
       [p.name, p.brand, p.subcategory, te[p.name] ?? "", te[p.subcategory] ?? ""].some((f) => f.toLowerCase().includes(s)),
     ),
@@ -54,7 +80,7 @@ export function searchProducts(q: string): Product[] {
 }
 
 export function productById(id: number) {
-  return products.find((p) => p.id === id);
+  return allProducts().find((p) => p.id === id);
 }
 
 // --- Serviceability (mock: Vuyyuru launch zone) ---
@@ -117,7 +143,7 @@ export async function requestNotify(contact: string, where: { pincode?: string; 
 
 // Pack sizes of the same item (same group), cheapest first.
 export function variantsOf(p: Product): Product[] {
-  return products.filter((x) => x.group === p.group).sort((a, b) => a.price - b.price);
+  return allProducts().filter((x) => x.group === p.group).sort((a, b) => a.price - b.price);
 }
 
 // One card per item on listing pages: keep the first pack size of each group.
@@ -127,12 +153,12 @@ export function onePerGroup(list: Product[]): Product[] {
 }
 
 export function getDeals(minOff = 20) {
-  return onePerGroup(products.filter((p) => discountOf(p) >= minOff));
+  return onePerGroup(allProducts().filter((p) => discountOf(p) >= minOff));
 }
 
 export function getBrands() {
   const map = new Map<string, { brand: string; icon: string; count: number }>();
-  for (const p of products) {
+  for (const p of allProducts()) {
     const b = map.get(p.brand) ?? { brand: p.brand, icon: p.icon, count: 0 };
     b.count++;
     map.set(p.brand, b);
@@ -141,7 +167,7 @@ export function getBrands() {
 }
 
 export function productsByBrand(brand: string) {
-  return products.filter((p) => p.brand === brand);
+  return allProducts().filter((p) => p.brand === brand);
 }
 
 export const brandSlug = (b: string) => b.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -149,5 +175,5 @@ export const brandSlug = (b: string) => b.toLowerCase().replace(/[^a-z0-9]+/g, "
 // Everyday add-ons under ₹60 that are not in the cart (by item, not pack size).
 export function getMissedItems(inCart: number[], limit = 8) {
   const groups = new Set(inCart.map((id) => productById(id)?.group));
-  return onePerGroup(products.filter((p) => p.price < 60 && !groups.has(p.group))).slice(0, limit);
+  return onePerGroup(allProducts().filter((p) => p.price < 60 && !groups.has(p.group))).slice(0, limit);
 }

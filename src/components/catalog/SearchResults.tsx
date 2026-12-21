@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ProductGrid } from "@/components/catalog/ProductGrid";
 import { searchProducts } from "@/lib/api";
+import { useCatalogVersion } from "@/lib/store/catalog-admin";
 import { useT } from "@/lib/i18n";
 
 const TRENDING = ["milk", "bread", "eggs", "banana", "atta", "chips", "paneer", "chicken"];
@@ -11,6 +12,7 @@ const TRENDING = ["milk", "bread", "eggs", "banana", "atta", "chips", "paneer", 
 export function SearchResults() {
   const q = useSearchParams().get("q") ?? "";
   const t = useT();
+  useCatalogVersion(); // re-run with the admin's added and edited products
   const results = searchProducts(q);
 
   if (!q.trim()) {

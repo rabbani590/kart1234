@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { WishlistButton } from "@/components/account/WishlistButton";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
@@ -5,8 +7,16 @@ import { ProductAction } from "@/components/catalog/ProductAction";
 import { discountOf, variantsOf } from "@/lib/api";
 import type { Product } from "@/lib/types";
 import { T } from "@/components/i18n/T";
+import { useLiveProduct } from "@/lib/store/catalog-admin";
 
-export function ProductCard({ p }: { p: Product }) {
+// Shows the store admin's latest price and name once their edits load; removed products disappear.
+export function ProductCard({ p: base }: { p: Product }) {
+  const p = useLiveProduct(base);
+  if (!p) return null;
+  return <Card p={p} />;
+}
+
+function Card({ p }: { p: Product }) {
   const off = discountOf(p);
   const variants = variantsOf(p);
   return (

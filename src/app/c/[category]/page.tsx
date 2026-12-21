@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { AdminCategoryView } from "@/components/catalog/LiveCatalog";
 import { CategoryView } from "@/components/catalog/CategoryView";
 import { getCategories, getCategory, getProducts } from "@/lib/api";
 
@@ -21,6 +21,7 @@ export default async function CategoryPage({ params }: PageProps<"/c/[category]"
     getProducts(category),
     getCategories(),
   ]);
-  if (!cat) notFound();
+  // Categories the store admin added exist only in their browser.
+  if (!cat) return <AdminCategoryView slug={category} allCategories={all} />;
   return <CategoryView category={cat} products={products} allCategories={all} />;
 }

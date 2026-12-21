@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { AdminProductView, LiveName } from "@/components/catalog/LiveCatalog";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { AddToCart } from "@/components/ui/AddToCart";
@@ -22,7 +22,8 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
 export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
   const { slug } = await params;
   const p = await getProduct(slug);
-  if (!p) notFound();
+  // Products the store admin added exist only in their browser: look them up there.
+  if (!p) return <AdminProductView slug={slug} />;
   const [cat, similar] = await Promise.all([getCategory(p.category), getSimilar(p)]);
   const off = discountOf(p);
   const together = boughtTogether(p);
@@ -58,7 +59,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
         <div>
           <span className="rounded-md bg-kart-mint px-2 py-1 text-xs font-bold text-kart-green-dark">⏱ <T>10 MINS</T></span>
           <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            <T>{p.name}</T>
+            <LiveName id={p.id} name={p.name} />
           </h1>
           <p className="mt-1 text-kart-muted">
             <Link href={`/brand/${brandSlug(p.brand)}`} className="font-semibold text-kart-green hover:underline">
@@ -95,7 +96,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
 
           <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-kart-line p-4">
             <div>
-              <PriceBlock price={p.price} mrp={p.mrp} large />
+              <PriceBlock id={p.id} price={p.price} mrp={p.mrp} large />
               <p className="mt-1 text-xs text-kart-muted"><T>Inclusive of all taxes</T></p>
             </div>
             <AddToCart id={p.id} size="lg" />

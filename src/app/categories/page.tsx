@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getCategories, getProducts } from "@/lib/api";
 import { T } from "@/components/i18n/T";
+import { ExtraCategories } from "@/components/catalog/LiveCatalog";
 
 export const metadata: Metadata = { title: "All categories" };
 
@@ -43,6 +44,7 @@ export default async function CategoriesPage() {
             </div>
           </section>
         ))}
+        <ExtraCategories />
       </div>
     </div>
   );

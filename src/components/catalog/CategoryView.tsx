@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { ProductGrid } from "@/components/catalog/ProductGrid";
-import { sortProducts } from "@/lib/api";
+import { onePerGroup, sortProducts } from "@/lib/api";
+import { useCatalogAdmin, useLiveCategoryProducts } from "@/lib/store/catalog-admin";
 import type { Category, Product, SortKey } from "@/lib/types";
 import { useT } from "@/lib/i18n";
 
@@ -17,13 +18,16 @@ const SORTS: { key: SortKey; label: string }[] = [
 // Category listing: sub-category sidebar (chips on mobile), sort, product grid.
 export function CategoryView({
   category,
-  products,
+  products: baseProducts,
   allCategories,
 }: {
   category: Category;
   products: Product[];
   allCategories: Category[];
 }) {
+  // Admin edits: new, removed and re-priced products, and added sub-categories.
+  const products = onePerGroup(useLiveCategoryProducts(category.slug, baseProducts));
+  const extraSubs = useCatalogAdmin((s) => s.extraSubcategories[category.slug]);
   const [picked, setSub] = useState<string | null>(null);
   const t = useT();
   // /categories links here with ?sub=… ; used until the shopper picks another.
@@ -35,7 +39,7 @@ export function CategoryView({
   const sub = picked ?? (urlSub && category.subcategories.includes(urlSub) ? urlSub : "All");
   const [sort, setSort] = useState<SortKey>("relevance");
 
-  const subs = ["All", ...category.subcategories];
+  const subs = ["All", ...category.subcategories, ...(extraSubs ?? []).filter((x) => !category.subcategories.includes(x))];
   const subIcon = (s: string) =>
     s === "All" ? category.icon : (products.find((p) => p.subcategory === s)?.icon ?? category.icon);
   const shown = sortProducts(sub === "All" ? products : products.filter((p) => p.subcategory === sub), sort);

@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { allProducts, productById, setCatalogOverlay } from "@/lib/api";
 import { categories as baseCategories } from "@/lib/data/categories";
 import { products as baseProducts } from "@/lib/data/products";
 import type { Order } from "@/lib/orders";
@@ -129,6 +130,17 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
   ),
 );
 
+// Hand every change to the shop's catalogue (src/lib/api.ts), and count changes so
+// shop screens can re-render with the edited prices and products.
+let version = 0;
+const versionListeners = new Set<() => void>();
+useCatalogAdmin.subscribe((s) => {
+  if (!done) return; // the first load is applied once it finishes, below
+  setCatalogOverlay({ edits: s.edits, added: s.added, deleted: s.deleted });
+  version++;
+  versionListeners.forEach((l) => l());
+});
+
 // True once saved edits are loaded. Server and first client render see false, so markup matches.
 let started = false;
 let done = false;
@@ -137,17 +149,54 @@ function subscribeHydration(cb: () => void) {
   hydrationListeners.add(cb);
   if (!started) {
     started = true;
+    // The admin panel in another tab changed the catalogue: show it here too.
+    window.addEventListener("storage", (e) => {
+      if (e.key === "kart-admin-catalog") void useCatalogAdmin.persist.rehydrate();
+    });
     Promise.resolve(useCatalogAdmin.persist.rehydrate())
       .catch(() => {})
       .finally(() => {
         done = true;
+        const s = useCatalogAdmin.getState();
+        setCatalogOverlay({ edits: s.edits, added: s.added, deleted: s.deleted });
+        version++;
         hydrationListeners.forEach((l) => l());
+        versionListeners.forEach((l) => l());
       });
   }
   return () => hydrationListeners.delete(cb);
 }
 export function useCatalogHydrated() {
   return useSyncExternalStore(subscribeHydration, () => done, () => false);
+}
+
+// 0 until the admin's edits are applied, then bumps on every change. Shop screens
+// call this to re-render with edited prices, names and added or removed products.
+function subscribeVersion(cb: () => void) {
+  versionListeners.add(cb);
+  const stop = subscribeHydration(() => {});
+  return () => {
+    versionListeners.delete(cb);
+    stop();
+  };
+}
+export function useCatalogVersion() {
+  return useSyncExternalStore(subscribeVersion, () => version, () => 0);
+}
+
+// A product as the shop should show it now: the admin's edits applied, or null
+// once removed. Before the edits load it is the product as given (server data).
+export function useLiveProduct(p: Product): Product | null {
+  const v = useCatalogVersion();
+  if (!v) return p;
+  return productById(p.id) ?? null;
+}
+
+// The shop's products in one category, with the admin's edits (client side).
+export function useLiveCategoryProducts(slug: string, fallback: Product[]): Product[] {
+  const v = useCatalogVersion();
+  if (!v) return fallback;
+  return allProducts().filter((p) => p.category === slug);
 }
 
 type CatalogData = Pick<CatalogAdminState, "edits" | "added" | "deleted" | "extraCategories" | "extraSubcategories">;
