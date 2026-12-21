@@ -73,7 +73,7 @@ export async function checkPincode(pincode: string): Promise<Serviceability> {
   return areas.length ? { serviceable: true, area: areas[0], areas } : { serviceable: false, pincode: pin };
 }
 
-function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number) {
+export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number) {
   const r = Math.PI / 180;
   const dLat = (lat2 - lat1) * r;
   const dLng = (lng2 - lng1) * r;

@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { productById } from "@/lib/api";
+import type { Fee } from "@/lib/orders";
 
 export const DELIVERY_FEE = 25;
 export const FREE_DELIVERY_ABOVE = 199;
@@ -51,9 +52,10 @@ export type CartTotals = {
   handling: number;
   grand: number;
   toFreeDelivery: number;
+  fees: Fee[]; // surge, late-night and zone charges (see src/lib/store/store-settings.ts)
 };
 
-export function computeTotals(items: Record<number, number>): CartTotals {
+export function computeTotals(items: Record<number, number>, extraFees: Fee[] = []): CartTotals {
   let count = 0;
   let subtotal = 0;
   let mrpTotal = 0;
@@ -66,6 +68,8 @@ export function computeTotals(items: Record<number, number>): CartTotals {
   }
   const delivery = count === 0 || subtotal >= FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE;
   const handling = count ? HANDLING_FEE : 0;
+  const fees = count ? extraFees.filter((f) => f.amount > 0) : [];
+  const feeTotal = fees.reduce((n, f) => n + f.amount, 0);
   return {
     count,
     subtotal,
@@ -73,7 +77,8 @@ export function computeTotals(items: Record<number, number>): CartTotals {
     saved: mrpTotal - subtotal,
     delivery,
     handling,
-    grand: subtotal + delivery + handling,
+    grand: subtotal + delivery + handling + feeTotal,
     toFreeDelivery: Math.max(0, FREE_DELIVERY_ABOVE - subtotal),
+    fees,
   };
 }

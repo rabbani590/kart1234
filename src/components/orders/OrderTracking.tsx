@@ -51,6 +51,11 @@ function Tracking({ order, now }: { order: Order; now: number }) {
             <b className="block text-xl">{t("Delivered")} 🎉</b>
             <span className="text-sm opacity-90">{t("Your order reached you. Thanks for shopping with Kart.")}</span>
           </>
+        ) : p.arrived ? (
+          <>
+            <b className="block text-xl">{t("Your rider is at your door")} 🛵</b>
+            <span className="text-sm opacity-90">{t("Share your delivery OTP to receive the order.")}</span>
+          </>
         ) : (
           <div className="flex items-end justify-between gap-4">
             <div>
@@ -66,6 +71,17 @@ function Tracking({ order, now }: { order: Order; now: number }) {
           </div>
         )}
       </section>
+
+      {/* Rider-app deliveries end with this code, entered by the rider at the door */}
+      {live && order.dispatch && order.otp && (
+        <section className="mt-4 flex items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-kart-green bg-kart-mint p-4">
+          <div>
+            <b className="block">{t("Delivery OTP")}</b>
+            <span className="text-sm text-kart-muted">{t("Share it with the rider only when you have your bag.")}</span>
+          </div>
+          <b className="text-3xl tracking-[0.3em] text-kart-green-dark tabular-nums">{order.otp}</b>
+        </section>
+      )}
 
       {/* Mock map: store → home with the rider moving along the route */}
       {live && <RouteMap fraction={p.step >= 2 ? (p.fraction * 10 - 3) / 7 : 0} />}
@@ -117,7 +133,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
               ★ {order.rider.rating} · {order.rider.vehicle}
             </span>
             <p className="text-xs text-kart-muted">
-              {t(p.step >= 2 ? "Your delivery partner" : "Will pick up your order once packed")}
+              {t(riderNote(order, p.step))}
             </p>
           </div>
           {live && (
@@ -208,4 +224,14 @@ function RouteMap({ fraction }: { fraction: number }) {
       </svg>
     </div>
   );
+}
+
+// What the rider is doing, from the rider app when one is delivering this order.
+function riderNote(order: Order, step: number) {
+  const d = order.dispatch;
+  if (d?.arrivedAt) return "At your door";
+  if (step >= 2) return "Your delivery partner";
+  if (d?.reachedStoreAt) return "At the store, picking up your order";
+  if (d?.acceptedAt) return "Accepted your order, heading to the store";
+  return "Will pick up your order once packed";
 }
