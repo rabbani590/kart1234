@@ -6,8 +6,6 @@ import { persist } from "zustand/middleware";
 import { productById } from "@/lib/api";
 import { computeTotals, type CartTotals } from "@/lib/store/cart";
 import { canCancel, orderProgress, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine } from "@/lib/orders";
-import { newOtp, payoutFor, toRider, tripKm } from "@/lib/rider";
-import { riderOnDuty } from "@/lib/store/rider";
 
 export type PlaceOrderInput = {
   items: Record<number, number>; // productId -> quantity (the cart's shape)
@@ -74,16 +72,6 @@ export const useOrders = create<OrdersState>()(
         const computed = computeTotals(items);
         const t = totals && totals.subtotal === computed.subtotal ? totals : computed;
         const now = Date.now();
-        // A rider online on the rider app gets the order. With no packer on shift
-        // the store packs it on the demo clock (ready a minute after placing).
-        const onDuty = riderOnDuty();
-        const packer = packerOnShift();
-        const fulfilment = packer
-          ? { lines: {} }
-          : onDuty
-            ? { lines: {}, packer: "Kart store", startedAt: now, packedAt: now + 60_000, bags: 1 }
-            : undefined;
-        const km = tripKm(areaId);
         const fees: Fee[] | undefined = t.fees?.length ? t.fees : undefined;
         const order: Order = {
           id: newId(get().orders),
@@ -96,13 +84,11 @@ export const useOrders = create<OrdersState>()(
           total: t.grand,
           address: address ?? "Home · Main Road, Vuyyuru, Andhra Pradesh 521165",
           payment: payment ?? "Cash on delivery",
-          rider: onDuty ? toRider(onDuty) : RIDERS[Math.floor(Math.random() * RIDERS.length)],
-          otp: newOtp(),
+          rider: RIDERS[Math.floor(Math.random() * RIDERS.length)],
           ...(areaId ? { areaId } : {}),
           ...(tip ? { tip } : {}),
           ...(fees ? { fees } : {}),
-          ...(fulfilment ? { fulfilment } : {}),
-          ...(onDuty ? { dispatch: { riderId: onDuty.id, assignedAt: now, distanceKm: km, payout: payoutFor(km) } } : {}),
+          ...(packerOnShift() ? { fulfilment: { lines: {} } } : {}),
         };
         set((s) => ({ orders: [order, ...s.orders] }));
         return order;
