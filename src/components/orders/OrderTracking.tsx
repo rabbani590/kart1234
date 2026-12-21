@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BackButton } from "@/components/layout/BackButton";
 import { useNow } from "@/lib/store/orders";
 import { CancelButton, CancelledNote, IssueList, ReportIssueButton, SubstitutionApprovals } from "./OrderActions";
 import { canCancel, formatOrderDate, itemCount, orderProgress, ORDER_STEPS, stepStartedAt, type Order } from "@/lib/orders";
@@ -26,12 +27,15 @@ function Tracking({ order, now }: { order: Order; now: number }) {
   return (
     <div className="mx-auto mt-5 max-w-3xl pb-10">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+        <div className="flex items-start gap-3">
+          <BackButton fallback="/account/orders" label="Back to my orders" />
+          <div>
           <h1 className="text-2xl font-extrabold">{t("Track order")}</h1>
           <p className="text-sm text-kart-muted">
             #{order.id} · {formatOrderDate(order.placedAt)} · {t("{n} items", { n: itemCount(order) })} ·{" "}
             {rupee(order.total)}
           </p>
+          </div>
         </div>
         <StatusBadge progress={p} />
       </div>

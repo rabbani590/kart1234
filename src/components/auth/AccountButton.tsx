@@ -1,8 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/lib/store/user";
 import { useT } from "@/lib/i18n";
+
+const MENU: [string, string, string][] = [
+  ["/account", "👤", "My account"],
+  ["/account/orders", "📦", "My orders"],
+  ["/wallet", "👛", "Kart Wallet"],
+  ["/account/khata", "📒", "Khata"],
+  ["/account/family", "👨‍👩‍👧", "Family account"],
+  ["/account/addresses", "📍", "Saved addresses"],
+  ["/wishlist", "❤️", "Wishlist"],
+];
 
 export function AccountButton({ className = "" }: { className?: string }) {
   const user = useUser((s) => s.user);
@@ -54,6 +65,19 @@ export function AccountButton({ className = "" }: { className?: string }) {
             <strong className="block">{user.name || t("My Account")}</strong>
             <span className="text-sm text-kart-muted">+91 {user.phone}</span>
           </div>
+          <hr className="my-1 border-kart-line" />
+          {MENU.map(([href, icon, label]) => (
+            <Link
+              key={href}
+              href={href}
+              role="menuitem"
+              onClick={() => setMenu(false)}
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2 font-semibold hover:bg-kart-mint hover:text-kart-green-dark"
+            >
+              <span aria-hidden>{icon}</span>
+              {t(label)}
+            </Link>
+          ))}
           <hr className="my-1 border-kart-line" />
           <button
             type="button"

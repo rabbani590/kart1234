@@ -73,8 +73,9 @@ export function AssistantChat() {
   };
 
   // Restore this tab's conversation, and run a prompt passed in the link (?q=…).
+  // Waits for saved orders so "Reorder my last order" from a link sees them.
   useEffect(() => {
-    if (started.current) return;
+    if (started.current || !ordersReady) return;
     started.current = true;
     let saved: Msg[] = [];
     try {
@@ -85,7 +86,7 @@ export function AssistantChat() {
     if (saved.length) setMsgs(saved);
     if (q) send(q, saved.length ? saved : undefined, t(q));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ordersReady]);
 
   const addAll = (msgId: number, picks: Pick[], thenCheckout = false) => {
     for (const p of picks) for (let i = 0; i < p.qty; i++) addToCart(p.id);

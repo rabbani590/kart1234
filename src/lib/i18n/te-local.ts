@@ -4,6 +4,9 @@
 export const teLocal: Record<string, string> = {
   // home tiles
   "Only at your local Kart": "మీ లోకల్ Kart లో మాత్రమే",
+  "Only at Kart": "Kart లో మాత్రమే",
+  "Back": "వెనక్కి",
+  "Back to my orders": "నా ఆర్డర్లకు వెనక్కి",
   "Order by voice": "మాటతో ఆర్డర్",
   "Festivals": "పండుగలు",
   "Farm fresh": "పొలం తాజా",

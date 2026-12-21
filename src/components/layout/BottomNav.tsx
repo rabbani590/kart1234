@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { useT } from "@/lib/i18n";
 
 // Phone tab bar. Hidden on desktop and during checkout / order tracking.
@@ -18,6 +19,12 @@ export const hideBottomNav = (path: string) => path === "/cart" || path === "/ch
 export function BottomNav() {
   const path = usePathname();
   const tr = useT();
+  // Count pages seen in this tab, so back buttons know if there is a Kart page to go back to.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("kart-pages", String(Number(sessionStorage.getItem("kart-pages") ?? 0) + 1));
+    } catch {}
+  }, [path]);
   if (hideBottomNav(path)) return null;
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
