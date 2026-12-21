@@ -799,4 +799,14 @@ export const te: Record<string, string> = {
   "Out of stock": "స్టాక్ లేదు",
   "{n} min delivery": "{n} నిమి డెలివరీ",
   "Kart: groceries delivered in minutes": "Kart: నిమిషాల్లో కిరాణా డెలివరీ",
+  // account home (redesign)
+  "Language": "భాష",
+  "Your orders": "మీ ఆర్డర్లు",
+  "Add a delivery address": "డెలివరీ చిరునామా జోడించండి",
+  "Your information": "మీ సమాచారం",
+  "Preferences": "ప్రాధాన్యతలు",
+  "Other information": "ఇతర సమాచారం",
+  "Track, reorder or get help": "ట్రాక్ చేయండి, మళ్లీ ఆర్డర్ చేయండి లేదా సహాయం పొందండి",
+  "Add your name": "మీ పేరు జోడించండి",
+  "Log in to see your orders, wallet and saved addresses.": "మీ ఆర్డర్లు, వాలెట్, సేవ్ చేసిన చిరునామాలు చూడటానికి లాగిన్ అవ్వండి.",
 };

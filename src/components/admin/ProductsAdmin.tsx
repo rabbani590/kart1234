@@ -6,6 +6,8 @@ import { discountOf } from "@/lib/api";
 import { rupee } from "@/lib/format";
 import { LOW_STOCK, useCatalogAdmin, type ProductDraft } from "@/lib/store/catalog-admin";
 import type { Category, Product } from "@/lib/types";
+import { describeProduct, guessFromName, suggestMrp } from "@/lib/admin/helpers";
+import { BulkBar, CsvTools } from "./ProductTools";
 import { btnGhost, btnPrimary, Card, inputCls, PageHead, StockPill, useAdminCatalog } from "./ui";
 
 type Row = Product & { stock: number };
@@ -20,6 +22,25 @@ export function ProductsAdmin() {
   const stockFilter = (params.get("stock") as StockFilter) || "all";
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+
+  // ?edit=<id> and ?add=1 open the editor (used by quick search and voice commands).
+  const editParam = params.get("edit");
+  const addParam = params.get("add");
+  const [lastParams, setLastParams] = useState("");
+  const paramKey = `${editParam}|${addParam}`;
+  if (paramKey !== lastParams) {
+    setLastParams(paramKey);
+    if (addParam) setEditing("new");
+    else if (editParam) {
+      const p = products.find((x) => x.id === Number(editParam));
+      if (p) setEditing(p);
+    }
+  }
+  const closeEditor = () => {
+    setEditing(null);
+    if (editParam || addParam) router.replace(stockFilter === "all" ? "/admin/products" : `/admin/products?stock=${stockFilter}`, { scroll: false });
+  };
   const setPrice = useCatalogAdmin((s) => s.setPrice);
   const setStock = useCatalogAdmin((s) => s.setStock);
   const remove = useCatalogAdmin((s) => s.deleteProduct);
@@ -31,6 +52,15 @@ export function ProductsAdmin() {
       (stockFilter === "all" || (stockFilter === "out" ? p.stock <= 0 : p.stock <= LOW_STOCK)) &&
       (!s || [p.name, p.brand, p.subcategory, String(p.id)].some((f) => f.toLowerCase().includes(s))),
   );
+  const allShownSelected = rows.length > 0 && rows.every((p) => selected.has(p.id));
+  const toggle = (id: number) =>
+    setSelected((cur) => {
+      const n = new Set(cur);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const toggleAll = () => setSelected(allShownSelected ? new Set() : new Set(rows.map((p) => p.id)));
   const catName = (slug: string) => categories.find((c) => c.slug === slug)?.name ?? slug;
 
   return (
@@ -39,11 +69,18 @@ export function ProductsAdmin() {
         title="Products"
         sub={`${products.length} products · prices, stock and details`}
         action={
-          <button type="button" onClick={() => setEditing("new")} className={btnPrimary}>
-            + Add product
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <CsvTools products={products} />
+            <button type="button" onClick={() => setEditing("new")} className={btnPrimary}>
+              + Add product
+            </button>
+          </div>
         }
       />
+
+      {selected.size > 0 && (
+        <BulkBar ids={[...selected]} products={products} onDone={() => setSelected(new Set())} />
+      )}
 
       <Card>
         <div className="mb-3 flex flex-wrap gap-2">
@@ -82,6 +119,9 @@ export function ProductsAdmin() {
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="border-b border-kart-line text-xs text-kart-muted uppercase">
               <tr>
+                <th className="w-8 py-2">
+                  <input type="checkbox" aria-label="Select all shown" checked={allShownSelected} onChange={toggleAll} className="size-4 accent-kart-green" />
+                </th>
                 <th className="py-2 pr-2 font-bold">Product</th>
                 <th className="px-2 font-bold">Category</th>
                 <th className="px-2 font-bold">Price (₹)</th>
@@ -93,7 +133,10 @@ export function ProductsAdmin() {
             </thead>
             <tbody className="divide-y divide-kart-line">
               {rows.map((p) => (
-                <tr key={p.id} className="align-middle">
+                <tr key={p.id} className={`align-middle ${selected.has(p.id) ? "bg-kart-mint/50" : ""}`}>
+                  <td className="py-2">
+                    <input type="checkbox" aria-label={`Select ${p.name}`} checked={selected.has(p.id)} onChange={() => toggle(p.id)} className="size-4 accent-kart-green" />
+                  </td>
                   <td className="py-2 pr-2">
                     <div className="flex items-center gap-2.5">
                       <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-kart-offwhite text-2xl" aria-hidden>
@@ -116,8 +159,18 @@ export function ProductsAdmin() {
                     {discountOf(p) > 0 && <span className="text-xs font-bold text-kart-green">{discountOf(p)}% off</span>}
                   </td>
                   <td className="px-2 text-kart-muted tabular-nums">{rupee(p.mrp)}</td>
-                  <td className="px-2">
+                  <td className="px-2 whitespace-nowrap">
                     <StockPill qty={p.stock} />
+                    {p.stock <= LOW_STOCK && (
+                      <button
+                        type="button"
+                        onClick={() => setStock(p.id, p.stock + 10)}
+                        title="Add 10 to stock"
+                        className="ml-1.5 rounded-md bg-kart-mint px-1.5 py-0.5 text-xs font-bold text-kart-green-dark hover:bg-kart-mint-2"
+                      >
+                        +10
+                      </button>
+                    )}
                   </td>
                   <td className="px-2">
                     <NumberCell label={`Stock of ${p.name}`} value={p.stock} min={0} onCommit={(v) => setStock(p.id, v)} />
@@ -163,7 +216,9 @@ export function ProductsAdmin() {
         </div>
       </Card>
 
-      {editing && <ProductEditor product={editing === "new" ? null : editing} categories={categories} onClose={() => setEditing(null)} />}
+      {editing && (
+        <ProductEditor product={editing === "new" ? null : editing} categories={categories} products={products} onClose={closeEditor} />
+      )}
     </>
   );
 }
@@ -196,7 +251,17 @@ function NumberCell({ value, min, label, onCommit }: { value: number; min: numbe
   );
 }
 
-function ProductEditor({ product, categories, onClose }: { product: Row | null; categories: Category[]; onClose: () => void }) {
+function ProductEditor({
+  product,
+  categories,
+  products,
+  onClose,
+}: {
+  product: Row | null;
+  categories: Category[];
+  products: Row[];
+  onClose: () => void;
+}) {
   const save = useCatalogAdmin((s) => s.saveProduct);
   const [d, setD] = useState<ProductDraft>(() => ({
     name: product?.name ?? "",
@@ -219,6 +284,24 @@ function ProductEditor({ product, categories, onClose }: { product: Row | null; 
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  // Fills blanks from a similar product and writes a description.
+  const autofill = () => {
+    if (!d.name.trim()) return setError("Type the product name first, then tap Fill in for me.");
+    const like = guessFromName(d.name, products.filter((p) => p.id !== product?.id));
+    const next = { ...d };
+    if (like) {
+      next.category = like.category;
+      next.subcategory = like.subcategory;
+      if (!product) next.brand = like.brand;
+      if (!product || d.icon === "🛒") next.icon = like.icon;
+      if (!next.unit) next.unit = like.unit;
+    }
+    if (!next.mrp || next.mrp < next.price) next.mrp = suggestMrp(next.price);
+    next.description = describeProduct(next);
+    setD(next);
+    setError("");
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -290,6 +373,16 @@ function ProductEditor({ product, categories, onClose }: { product: Row | null; 
           <Field label="Picture (emoji for now)">
             <input value={d.icon} maxLength={4} onChange={(e) => set("icon", e.target.value)} className={inputCls} />
           </Field>
+          <div className="col-span-2 -mb-1">
+            <button
+              type="button"
+              onClick={autofill}
+              className="h-9 rounded-lg bg-kart-mint px-3 text-sm font-bold text-kart-green-dark hover:bg-kart-mint-2"
+            >
+              ✨ Fill in for me
+            </button>
+            <span className="ml-2 text-xs text-kart-muted">Picks category and picture from similar items, suggests MRP and writes the description.</span>
+          </div>
           <Field label="Description" className="col-span-2">
             <textarea rows={3} value={d.description} onChange={(e) => set("description", e.target.value)} className={`${inputCls} h-auto py-2`} />
           </Field>

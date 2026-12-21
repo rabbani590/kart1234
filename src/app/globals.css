@@ -74,3 +74,27 @@ body {
     transform: none;
   }
 }
+
+/* Admin bills and reports: print only the .admin-print block. */
+@media print {
+  body:has(.admin-print) > :not(main) {
+    display: none !important;
+  }
+  body:has(.admin-print) * {
+    visibility: hidden;
+  }
+  body:has(.admin-print) .admin-print,
+  body:has(.admin-print) .admin-print * {
+    visibility: visible;
+  }
+  body:has(.admin-print) .admin-print {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+  .admin-root {
+    position: static !important;
+    overflow: visible !important;
+  }
+}

@@ -1,14 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { products as baseProducts } from "@/lib/data/products";
 import { rupee } from "@/lib/format";
 import { formatOrderDate, itemCount } from "@/lib/orders";
 import { useAdminAuth } from "@/lib/store/admin-auth";
-import { isOpenStatus, NEXT_STATUS, STATUS_LABEL, STORE_STATUSES, useOrderStatus, type StoreStatus } from "@/lib/store/order-status";
+import { isOpenStatus, NEXT_STATUS, STATUS_LABEL, STORE_STATUSES, type StoreStatus } from "@/lib/store/order-status";
+import { advanceOrder, cancelOrder } from "./actions";
 import { useNow, useOrders } from "@/lib/store/orders";
-import { btnGhost, btnPrimary, Card, PageHead, StatusPill, timeAgo, useAdminOrders, type AdminOrder } from "./ui";
+import { btnGhost, btnPrimary, Card, inputCls, PageHead, StatusPill, timeAgo, useAdminOrders, type AdminOrder } from "./ui";
 
 const ACTION_LABEL: Partial<Record<StoreStatus, string>> = {
   accepted: "Accept order",
@@ -25,11 +27,23 @@ export function OrdersAdmin() {
   const params = useSearchParams();
   const router = useRouter();
   const tab = (params.get("status") as Tab) || "open";
-  const [expanded, setExpanded] = useState<string | null>(params.get("open"));
+  const openParam = params.get("open");
+  const [expanded, setExpanded] = useState<string | null>(openParam);
+  const [lastOpenParam, setLastOpenParam] = useState(openParam);
+  if (openParam !== lastOpenParam) {
+    setLastOpenParam(openParam);
+    if (openParam) setExpanded(openParam);
+  }
   const placeOrder = useOrders((s) => s.placeOrder);
   const now = useNow();
 
-  const shown = orders.filter((o) => (tab === "all" ? true : tab === "open" ? isOpenStatus(o.status) : o.status === tab));
+  const [q, setQ] = useState("");
+  const staff = useAdminAuth((s) => s.name) ?? "Admin";
+  const needle = q.trim().toLowerCase();
+  const matches = (o: AdminOrder) =>
+    !needle || o.id.toLowerCase().includes(needle) || o.lines.some((l) => l.name.toLowerCase().includes(needle)) || o.address.toLowerCase().includes(needle);
+  const shown = orders.filter((o) => matches(o) && (tab === "all" ? true : tab === "open" ? isOpenStatus(o.status) : o.status === tab));
+  const newOnes = orders.filter((o) => o.status === "new");
   const count = (t: Tab) => orders.filter((o) => (t === "all" ? true : t === "open" ? isOpenStatus(o.status) : o.status === t)).length;
   const tabs: Tab[] = ["open", ...STORE_STATUSES, "all"];
 
@@ -52,10 +66,26 @@ export function OrdersAdmin() {
         title="Orders"
         sub="Incoming orders from the shop. Move each one along as the store works on it."
         action={
-          <button type="button" onClick={simulate} className={btnGhost}>
-            + Test order
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {newOnes.length > 1 && (
+              <button type="button" onClick={() => newOnes.forEach((o) => advanceOrder(o.id, "accepted", staff))} className={btnPrimary}>
+                Accept all new ({newOnes.length})
+              </button>
+            )}
+            <button type="button" onClick={simulate} className={btnGhost}>
+              + Test order
+            </button>
+          </div>
         }
+      />
+
+      <input
+        type="search"
+        aria-label="Find an order"
+        placeholder="Find by order number, item or address"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        className={`${inputCls} mb-3 max-w-md`}
       />
 
       <div role="tablist" aria-label="Order status" className="no-scrollbar mb-4 flex gap-1.5 overflow-x-auto pb-1">
@@ -93,39 +123,27 @@ export function OrdersAdmin() {
 }
 
 function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: number; open: boolean; onToggle: () => void }) {
-  const setStatus = useOrderStatus((s) => s.setStatus);
   const staff = useAdminAuth((s) => s.name) ?? "Admin";
   const [confirmCancel, setConfirmCancel] = useState(false);
   const next = NEXT_STATUS[o.status];
   const canCancel = o.status !== "out" && isOpenStatus(o.status);
-
-  // Also stamp the order's fulfilment, which the customer's tracking screen follows.
-  const advance = (to: StoreStatus) => {
-    const now = Date.now();
-    useOrders.getState().updateFulfilment(o.id, (f) => {
-      const g = { ...f, packer: f.packer ?? staff };
-      if (to === "picking" || to === "packed" || to === "out" || to === "delivered") g.startedAt ??= now;
-      if (to === "packed" || to === "out" || to === "delivered") g.packedAt ??= now;
-      if (to === "out" || to === "delivered") g.handedAt ??= now;
-      if (to === "delivered") g.deliveredAt = now;
-      return g;
-    });
-    setStatus(o.id, to, staff);
-  };
-
+  const advance = (to: StoreStatus) => advanceOrder(o.id, to, staff);
   const cancel = () => {
-    const at = Date.now();
-    useOrders.setState((s) => ({ orders: s.orders.map((x) => (x.id === o.id ? { ...x, cancelledAt: at } : x)) }));
-    setStatus(o.id, "cancelled", staff);
+    cancelOrder(o.id, staff);
     setConfirmCancel(false);
   };
+  const waitingMin = o.status === "new" ? Math.floor((now - o.placedAt) / 60000) : 0;
 
   return (
     <Card className={o.status === "new" ? "border-kart-warn" : ""}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-left">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-left">
         <div className="min-w-0 flex-1">
           <p className="font-extrabold">
             #{o.id} <span className="font-normal text-kart-muted">· {timeAgo(o.placedAt, now)}</span>
+            {waitingMin >= 3 && (
+              <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">Waiting {waitingMin} min</span>
+            )}
           </p>
           <p className="truncate text-sm text-kart-muted">
             {itemCount(o)} items · {o.payment} · {o.address}
@@ -137,6 +155,12 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
           ▾
         </span>
       </button>
+      {next && !open && (
+        <button type="button" onClick={() => advance(next)} className={`${btnPrimary} shrink-0`}>
+          {ACTION_LABEL[next]}
+        </button>
+      )}
+      </div>
 
       {open && (
         <div className="mt-4 grid gap-4 border-t border-kart-line pt-4 md:grid-cols-[3fr_2fr]">
@@ -187,6 +211,9 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
               </div>
             )}
             <div className="flex flex-wrap gap-2">
+              <Link href={`/admin/invoice?order=${o.id}`} className={`${btnGhost} grid place-items-center`}>
+                🖨 Print bill
+              </Link>
               {next && (
                 <button type="button" onClick={() => advance(next)} className={btnPrimary}>
                   {ACTION_LABEL[next]}
