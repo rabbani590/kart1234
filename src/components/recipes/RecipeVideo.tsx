@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { RECIPE_VIDEOS, youtubeSearchUrl } from "@/lib/data/recipe-videos";
 import { useT } from "@/lib/i18n";
+import { useLiteMode } from "@/components/easy/LiteMode";
 
 // Cooking video for a recipe. Shows the thumbnail first and loads YouTube's player
 // only when tapped, so the page stays fast on phones. Plays inside the page.
@@ -10,6 +11,7 @@ export function RecipeVideo({ slug, dish }: { slug: string; dish: string }) {
   const t = useT();
   const v = RECIPE_VIDEOS[slug];
   const [playing, setPlaying] = useState(false);
+  const lite = useLiteMode();
   const search = (
     <a
       href={youtubeSearchUrl(dish)}
@@ -50,13 +52,19 @@ export function RecipeVideo({ slug, dish }: { slug: string; dish: string }) {
             aria-label={t("Play video: {name}", { name: t(dish) })}
             className="group absolute inset-0 size-full"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- YouTube thumbnail, no need for image optimisation */}
+            {lite ? (
+              <span className="absolute inset-x-0 bottom-3 text-center text-xs font-semibold text-white/80">
+                {t("Lite mode: video picture not loaded. Tap to play (uses data).")}
+              </span>
+            ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- YouTube thumbnail, no need for image optimisation
             <img
               src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`}
               alt=""
               loading="lazy"
               className="size-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
             />
+            )}
             <span className="absolute inset-0 grid place-items-center">
               <span className="grid h-12 w-17 place-items-center rounded-2xl bg-red-600 text-white shadow-lg transition-transform group-hover:scale-110">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>

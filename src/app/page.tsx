@@ -12,6 +12,8 @@ import { COLLECTIONS, KITS, kitsIn } from "@/lib/data/recipes";
 import { LocalTiles } from "@/components/home/LocalTiles";
 import { FestivalBanner } from "@/components/festivals/FestivalBanner";
 import { MandiTeaser } from "@/components/mandi/MandiBoard";
+import { HomeQuick } from "@/components/easy/HomeQuick";
+import { EasyTiles } from "@/components/easy/EasyTiles";
 
 const FEATURED = ["andhra-chicken-curry", "chicken-biryani", "gongura-mutton", "tomato-pappu", "gutti-vankaya", "paneer-butter-masala", "fish-pulusu", "sambar", "egg-curry", "pulihora"];
 
@@ -35,7 +37,11 @@ export default async function HomePage() {
   return (
     <>
       <h1 className="sr-only"><T>Kart: groceries delivered in minutes</T></h1>
+      <HomeQuick />
+
       <OfferCarousel />
+
+      <EasyTiles />
 
       <FestivalBanner />
 

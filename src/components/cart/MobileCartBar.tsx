@@ -7,6 +7,16 @@ import { computeTotals, useCart } from "@/lib/store/cart";
 import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 
+export const cartBarHiddenOn = (pathname: string) =>
+  pathname === "/cart" || pathname === "/assistant" || pathname.startsWith("/recipes/") || pathname === "/regular-list" || hideBottomNav(pathname);
+
+/** True when the phone "View cart" bar is on screen (other floating buttons sit above it). */
+export function useCartBarShown() {
+  const pathname = usePathname();
+  const count = useCart((s) => Object.keys(s.items).length);
+  return count > 0 && !cartBarHiddenOn(pathname);
+}
+
 // Floating "View cart" bar on phones, above the tab bar, with item thumbnails.
 export function MobileCartBar() {
   const items = useCart((s) => s.items);
@@ -14,7 +24,7 @@ export function MobileCartBar() {
   const setOpen = useCart((s) => s.setOpen);
   const pathname = usePathname();
   const t = computeTotals(items);
-  if (!t.count || pathname === "/cart" || pathname === "/assistant" || pathname.startsWith("/recipes/") || hideBottomNav(pathname)) return null;
+  if (!t.count || cartBarHiddenOn(pathname)) return null;
   const icons = Object.keys(items)
     .slice(-3)
     .reverse()

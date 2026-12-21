@@ -1,5 +1,6 @@
 import { teRecipes } from "@/lib/i18n/te-recipes";
 import { teLocal } from "@/lib/i18n/te-local";
+import { teEasy } from "@/lib/i18n/te-easy";
 
 // Telugu translations, keyed by the English text shown on the site.
 // A missing key falls back to English. Use {name} for values, e.g. "{n} items".
@@ -909,4 +910,5 @@ export const te: Record<string, string> = {
   "Kart AI reads your list and adds every item": "Kart AI మీ లిస్ట్ చదివి ప్రతి వస్తువు చేర్చుతుంది",
   ...teRecipes,
   ...teLocal,
+  ...teEasy,
 };

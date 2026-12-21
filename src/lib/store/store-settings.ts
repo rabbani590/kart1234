@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { serviceAreas } from "@/lib/data/serviceability";
+import { SUPPORT_PHONE } from "@/lib/data/help";
 import type { Fee, Order } from "@/lib/orders";
 import { useNow, useOrders } from "@/lib/store/orders";
 import { useLocation } from "@/lib/store/location";
@@ -24,6 +25,8 @@ export type StoreSettings = {
   lateFrom: number; // hour the late-night fee starts
   lateFee: number;
   zones: Record<string, ZoneRule>; // by service area id
+  storePhone: string; // shoppers' "Call the store" button rings this
+  whatsapp: string; // and "WhatsApp the store" opens a chat with this
 };
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -37,6 +40,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   lateFrom: 23,
   lateFee: 15,
   zones: { kankipadu: { paused: false, fee: 15 }, pamarru: { paused: false, fee: 15 } },
+  storePhone: SUPPORT_PHONE,
+  whatsapp: SUPPORT_PHONE,
 };
 
 // Busy-hour rule: this many open orders in the last BUSY_WINDOW minutes adds BUSY_FEE.
@@ -72,6 +77,8 @@ export const useStoreSettings = create<SettingsState>()(
         lateFrom: s.lateFrom,
         lateFee: s.lateFee,
         zones: s.zones,
+        storePhone: s.storePhone,
+        whatsapp: s.whatsapp,
       }),
       skipHydration: true,
     },

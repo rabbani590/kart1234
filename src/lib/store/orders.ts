@@ -16,6 +16,7 @@ export type PlaceOrderInput = {
   areaId?: string;
   tip?: number;
   orderedBy?: { id: string; name: string };
+  forOther?: Order["forOther"];
 };
 
 type OrdersState = {
@@ -64,7 +65,7 @@ export const useOrders = create<OrdersState>()(
   persist(
     (set, get) => ({
       orders: seedOrders,
-      placeOrder: ({ items, address, payment, totals, areaId, tip, orderedBy }) => {
+      placeOrder: ({ items, address, payment, totals, areaId, tip, orderedBy, forOther }) => {
         ensureLoaded();
         const lines: OrderLine[] = [];
         for (const [id, qty] of Object.entries(items)) {
@@ -92,6 +93,7 @@ export const useOrders = create<OrdersState>()(
           ...(areaId ? { areaId } : {}),
           ...(tip ? { tip } : {}),
           ...(orderedBy ? { orderedBy } : {}),
+          ...(forOther ? { forOther } : {}),
           ...(fees ? { fees } : {}),
           ...(packerOnShift() ? { fulfilment: { lines: {} } } : {}),
         };

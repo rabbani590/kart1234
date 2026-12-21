@@ -6,11 +6,15 @@ import { formatAddress, useCheckout, useMounted } from "@/lib/store/checkout";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
 import { T } from "@/components/i18n/T";
+import { ShareWithParents } from "@/components/easy/ShareWithParents";
+import { useOrders, useOrdersHydrated } from "@/lib/store/orders";
 
 export function OrderPlaced({ id }: { id: string }) {
   const mounted = useMounted();
   const unit = useUnit();
   const order = useCheckout((s) => s.orders[id]);
+  useOrdersHydrated();
+  const forOther = useOrders((s) => s.orders.find((o) => o.id === id)?.forOther);
   const t = useT();
 
   if (!mounted) return <div className="mx-auto my-20 h-64 max-w-xl animate-pulse rounded-3xl bg-kart-offwhite" />;
@@ -61,6 +65,8 @@ export function OrderPlaced({ id }: { id: string }) {
           </p>
           <p className="text-kart-muted">{formatAddress(order.address)}</p>
         </div>
+
+        {forOther && <ShareWithParents name={forOther.name} phone={forOther.phone} orderId={order.id} hidePrices={forOther.hidePrices} />}
 
         <div className="rounded-2xl bg-white px-3.5">
           <h2 className="pt-3.5 text-base font-bold">

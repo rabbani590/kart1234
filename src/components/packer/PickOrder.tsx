@@ -110,6 +110,12 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
             {new Date(order.placedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
           </span>
         </div>
+        {order.forOther && (
+          <p className="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">
+            👵 Sent by family for {order.forOther.name}. Rider calls +91 {order.forOther.phone} before arriving.
+            {order.forOther.hidePrices && " Do NOT put the printed bill in the bag."}
+          </p>
+        )}
         <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-kart-offwhite">
           <div className="h-full rounded-full bg-kart-green transition-all" style={{ width: `${(done / total) * 100}%` }} />
         </div>
