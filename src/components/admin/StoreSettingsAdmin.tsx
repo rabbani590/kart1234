@@ -13,7 +13,7 @@ import {
   useSettingsHydrated,
   useStoreSettings,
 } from "@/lib/store/store-settings";
-import { btnGhost, Card, inputCls, PageHead } from "./ui";
+import { btnGhost, Card, inputCls, inputFit, PageHead } from "./ui";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
@@ -27,7 +27,7 @@ export function StoreSettingsAdmin() {
   const isBusy = busy(orders, now);
 
   return (
-    <div className="mx-auto max-w-4xl p-4 md:p-6">
+    <div className="max-w-4xl">
       <PageHead
         title="Hours, zones & fees"
         sub="What shoppers can order, where we deliver and what extra they pay. Changes apply in the shop at once."
@@ -143,7 +143,7 @@ export function StoreSettingsAdmin() {
                       type="number"
                       min={0}
                       max={200}
-                      className={`${inputCls} w-16`}
+                      className={`${inputFit} w-16`}
                       value={z.fee}
                       onChange={(e) => s.setZone(a.id, { fee: clampMoney(e.target.value) })}
                     />

@@ -155,7 +155,7 @@ export function ProductsAdmin() {
                     <span className="block text-kart-muted">{p.subcategory}</span>
                   </td>
                   <td className="px-2">
-                    <NumberCell label={`Price of ${p.name}`} value={p.price} min={1} onCommit={(v) => setPrice(p.id, v)} />
+                    <NumberCell label={`Price of ${p.name}`} value={p.price} min={1} max={p.mrp} onCommit={(v) => setPrice(p.id, v)} />
                     {discountOf(p) > 0 && <span className="text-xs font-bold text-kart-green">{discountOf(p)}% off</span>}
                   </td>
                   <td className="px-2 text-kart-muted tabular-nums">{rupee(p.mrp)}</td>
@@ -224,30 +224,43 @@ export function ProductsAdmin() {
 }
 
 // Number input that saves on Enter or when it loses focus.
-function NumberCell({ value, min, label, onCommit }: { value: number; min: number; label: string; onCommit: (v: number) => void }) {
+// A price can't go above the MRP (max): the box goes back and says why.
+function NumberCell(props: { value: number; min: number; max?: number; label: string; onCommit: (v: number) => void }) {
+  const { value, min, max, label, onCommit } = props;
   const [text, setText] = useState(String(value));
   const [prev, setPrev] = useState(value);
+  const [tooHigh, setTooHigh] = useState(false);
   if (prev !== value) {
     setPrev(value);
     setText(String(value));
   }
   const commit = () => {
-    const n = Math.round(Number(text));
-    if (Number.isFinite(n) && n >= min && n !== value) onCommit(n);
+    // Number("") is 0, so an emptied box counts as a slip and is put back.
+    const n = text.trim() === "" ? NaN : Math.round(Number(text));
+    const over = max !== undefined && n > max;
+    setTooHigh(over);
+    if (Number.isFinite(n) && n >= min && !over && n !== value) onCommit(n);
     else setText(String(value));
   };
   return (
-    <input
-      type="number"
-      inputMode="numeric"
-      min={min}
-      aria-label={label}
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-      className="h-9 w-20 rounded-lg border border-kart-line px-2 text-sm tabular-nums outline-none focus:border-kart-green"
-    />
+    <>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={min}
+        aria-label={label}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        className="h-9 w-20 rounded-lg border border-kart-line px-2 text-sm tabular-nums outline-none focus:border-kart-green"
+      />
+      {tooHigh && (
+        <span role="alert" className="block text-xs font-bold text-red-700">
+          Max MRP ₹{max}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -267,7 +280,7 @@ function ProductEditor({
     name: product?.name ?? "",
     brand: product?.brand ?? "Kart Fresh",
     category: product?.category ?? categories[0].slug,
-    subcategory: product?.subcategory ?? categories[0].subcategories[0] ?? "",
+    subcategory: product?.subcategory || categories[0].subcategories[0] || "General",
     unit: product?.unit ?? "",
     price: product?.price ?? 0,
     mrp: product?.mrp ?? 0,
@@ -343,7 +356,7 @@ function ProductEditor({
               value={d.category}
               onChange={(e) => {
                 const c = categories.find((x) => x.slug === e.target.value);
-                setD((x) => ({ ...x, category: e.target.value, subcategory: c?.subcategories[0] ?? "" }));
+                setD((x) => ({ ...x, category: e.target.value, subcategory: c?.subcategories[0] ?? "General" }));
               }}
               className={inputCls}
             >

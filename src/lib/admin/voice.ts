@@ -33,7 +33,7 @@ const TELUGU_ITEMS: [string, string][] = [
 
 const NUMBER_WORDS: Record<string, number> = {
   zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60,
   seventy: 70, eighty: 80, ninety: 90, hundred: 100,
 };
 
@@ -51,6 +51,10 @@ export function normalise(raw: string) {
   s = s.replace(/₹|\brs\b\.?|\brupees?\b/g, " ");
   for (const [tel, en] of TELUGU_ITEMS) s = s.split(tel).join(` ${en} `);
   s = s.replace(/\b[a-z]+\b/g, (w) => (w in NUMBER_WORDS ? String(NUMBER_WORDS[w]) : w));
+  // Spoken numbers come as parts: "two hundred fifty" -> "2 100 50" -> 250, "twenty five" -> 25.
+  s = s.replace(/\b(\d+) 100\b/g, (_, n) => String(Number(n) * 100));
+  s = s.replace(/\b([2-9]0) ([1-9])\b/g, (_, t, u) => String(Number(t) + Number(u)));
+  s = s.replace(/\b(\d*00) (\d{1,2})\b/g, (m, h, t) => (Number(h) >= 100 ? String(Number(h) + Number(t)) : m));
   return s.replace(/\s+/g, " ").trim();
 }
 

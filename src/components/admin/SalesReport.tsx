@@ -5,7 +5,7 @@ import { rupee } from "@/lib/format";
 import { useCounterBills } from "@/lib/store/counter-bills";
 import { useNow } from "@/lib/store/orders";
 import { PrintButton, Printable, STORE } from "./print";
-import { inputCls, useAdminOrders } from "./ui";
+import { inputFit, useAdminOrders } from "./ui";
 
 const ymd = (ms: number) => {
   const d = new Date(ms);
@@ -64,7 +64,7 @@ export function SalesReport() {
             aria-label="Day"
             value={day}
             onChange={(e) => e.target.value && router.replace(`/admin/report?date=${e.target.value}`, { scroll: false })}
-            className={`${inputCls} w-auto`}
+            className={`${inputFit} w-auto`}
           />
           <PrintButton label="🖨 Print report" />
         </div>

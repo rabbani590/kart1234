@@ -88,8 +88,10 @@ export function PageHead({ title, sub, action }: { title: string; sub?: string; 
   );
 }
 
-export const inputCls =
-  "h-10 w-full rounded-lg border border-kart-line bg-white px-3 text-sm outline-none focus:border-kart-green focus:ring-2 focus:ring-kart-mint-2";
+// inputFit has no width, for boxes that set their own (w-16 next to w-full loses to it).
+export const inputFit =
+  "h-10 rounded-lg border border-kart-line bg-white px-3 text-sm outline-none focus:border-kart-green focus:ring-2 focus:ring-kart-mint-2";
+export const inputCls = `${inputFit} w-full`;
 export const btnPrimary =
   "h-10 rounded-lg bg-kart-green px-4 text-sm font-bold text-white hover:bg-kart-green-dark disabled:opacity-50";
 export const btnGhost =

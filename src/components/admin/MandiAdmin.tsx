@@ -19,7 +19,7 @@ export function MandiAdmin() {
   const typed = rows.filter((r) => r.fromStore).length;
 
   return (
-    <div className="mx-auto max-w-4xl p-4 md:p-6">
+    <div className="max-w-4xl">
       <PageHead
         title="Mandi prices"
         sub={`Type this morning's wholesale rate per kg. Shoppers see it next to your price on the "Today's mandi prices" board. ${typed} of ${rows.length} entered for ${day}.`}

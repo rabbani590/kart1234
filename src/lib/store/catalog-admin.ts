@@ -33,7 +33,7 @@ type CatalogAdminState = {
   setPrice: (id: number, price: number) => void;
   setStock: (id: number, qty: number) => void;
   addCategory: (name: string, icon: string) => string | null;
-  addSubcategory: (slug: string, name: string) => void;
+  addSubcategory: (slug: string, name: string) => boolean; // false if the category already has it
   reset: () => void;
 };
 
@@ -103,16 +103,22 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
         }),
       setStock: (id, qty) => set((s) => ({ stock: { ...s.stock, [id]: { qty: Math.max(0, qty), setAt: Date.now() } } })),
       addCategory: (name, icon) => {
-        const slug = slugify(name);
-        if (!slug || [...baseCategories, ...get().extraCategories].some((c) => c.slug === slug)) return null;
+        const all = [...baseCategories, ...get().extraCategories];
+        if (all.some((c) => c.name.trim().toLowerCase() === name.trim().toLowerCase())) return null;
+        // Names in Telugu (or only symbols) give no Latin slug: number them instead.
+        let slug = slugify(name) || `category-${all.length + 1}`;
+        while (all.some((c) => c.slug === slug)) slug += "-2";
         set((s) => ({ extraCategories: [...s.extraCategories, { slug, name, icon: icon || "🛒", subcategories: [] }] }));
         return slug;
       },
-      addSubcategory: (slug, name) =>
-        set((s) => {
-          const list = s.extraSubcategories[slug] ?? [];
-          return list.includes(name) ? s : { extraSubcategories: { ...s.extraSubcategories, [slug]: [...list, name] } };
-        }),
+      addSubcategory: (slug, name) => {
+        const s = get();
+        const list = s.extraSubcategories[slug] ?? [];
+        const base = [...baseCategories, ...s.extraCategories].find((c) => c.slug === slug)?.subcategories ?? [];
+        if ([...base, ...list].some((x) => x.toLowerCase() === name.toLowerCase())) return false;
+        set({ extraSubcategories: { ...s.extraSubcategories, [slug]: [...list, name] } });
+        return true;
+      },
       reset: () => set(empty),
     }),
     {

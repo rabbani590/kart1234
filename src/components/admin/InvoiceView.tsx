@@ -30,6 +30,8 @@ export function InvoiceView() {
           ["Items total", rupee(order.subtotal)],
           ["Delivery", order.delivery ? rupee(order.delivery) : "Free"],
           ["Handling", rupee(order.handling)],
+          ...(order.fees ?? []).map((f) => [f.label, rupee(f.amount)] as [string, string]),
+          ...(order.tip ? ([["Rider tip", rupee(order.tip)]] as [string, string][]) : []),
           ...(order.cancelledAt ? ([["Status", "CANCELLED"]] as [string, string][]) : []),
         ]}
         total={order.total}

@@ -15,6 +15,11 @@ const PAGES: Hit[] = [
   { key: "p-low", href: "/admin/products?stock=low", icon: "⚠️", title: "Low stock", sub: "Go to page" },
   { key: "p-add", href: "/admin/products?add=1", icon: "➕", title: "Add a product", sub: "Action" },
   { key: "p-cats", href: "/admin/categories", icon: "🗂️", title: "Categories", sub: "Go to page" },
+  { key: "p-store", href: "/admin/store", icon: "🕒", title: "Hours, zones & fees", sub: "Go to page" },
+  { key: "p-bill", href: "/admin/billing", icon: "🧮", title: "Counter billing", sub: "Go to page" },
+  { key: "p-report", href: "/admin/report", icon: "🖨️", title: "Sales report", sub: "Go to page" },
+  { key: "p-khata", href: "/admin/khata", icon: "📒", title: "Khata", sub: "Go to page" },
+  { key: "p-mandi", href: "/admin/mandi", icon: "📊", title: "Mandi prices", sub: "Go to page" },
 ];
 
 // Search everything from anywhere: press "/" or Ctrl+K.

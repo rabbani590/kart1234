@@ -2,10 +2,19 @@
 
 // Order actions shared by the orders page, the dashboard and bulk buttons.
 import { useOrders } from "@/lib/store/orders";
-import { useOrderStatus, type StoreStatus } from "@/lib/store/order-status";
+import { isOpenStatus, storeStatusOf, STORE_STATUSES, useOrderStatus, type StoreStatus } from "@/lib/store/order-status";
+
+const currentStatus = (orderId: string) => {
+  const o = useOrders.getState().orders.find((x) => x.id === orderId);
+  return o ? storeStatusOf(o, useOrderStatus.getState().entries, Date.now()) : null;
+};
 
 // Moves an order on and stamps its fulfilment, which the customer's tracking screen follows.
-export function advanceOrder(orderId: string, to: StoreStatus, staff: string) {
+// Only moves forward: a stale button (a new-order card, a voice command) can't send an
+// order that is already packed or out back to "accepted". Returns false if nothing changed.
+export function advanceOrder(orderId: string, to: StoreStatus, staff: string): boolean {
+  const from = currentStatus(orderId);
+  if (!from || !isOpenStatus(from) || STORE_STATUSES.indexOf(to) <= STORE_STATUSES.indexOf(from)) return false;
   const now = Date.now();
   useOrders.getState().updateFulfilment(orderId, (f) => {
     const g = { ...f, packer: f.packer ?? staff };
@@ -16,12 +25,23 @@ export function advanceOrder(orderId: string, to: StoreStatus, staff: string) {
     return g;
   });
   useOrderStatus.getState().setStatus(orderId, to, staff);
+  return true;
 }
 
-export function cancelOrder(orderId: string, staff: string) {
-  // Refunds an online payment to the customer's Kart wallet.
-  useOrders.getState().cancelOrder(orderId, "Cancelled by the store", "store");
+// Refunds an online payment to the customer's Kart wallet. Returns false if the order
+// couldn't be cancelled (already out for delivery, delivered or cancelled).
+export function cancelOrder(orderId: string, staff: string): boolean {
+  const from = currentStatus(orderId);
+  if (!from || !isOpenStatus(from) || from === "out") return false;
+  const orders = useOrders.getState();
+  // An order the store hasn't touched yet follows the customer's demo timer, which may
+  // already call it delivered, and the orders store refuses to cancel a delivered order.
+  // Hand it to the store first (as accepting does) so the cancel and refund go through.
+  orders.updateFulfilment(orderId, (f) => f);
+  orders.cancelOrder(orderId, "Cancelled by the store", "store");
+  if (!useOrders.getState().orders.find((o) => o.id === orderId)?.cancelledAt) return false;
   useOrderStatus.getState().setStatus(orderId, "cancelled", staff);
+  return true;
 }
 
 // A short two-note chime for new orders (no sound file needed).

@@ -7,7 +7,7 @@ import { rupee } from "@/lib/format";
 import { useAdminAuth } from "@/lib/store/admin-auth";
 import { useNow } from "@/lib/store/orders";
 import { useCounterBills, type BillLine, type PayMode } from "@/lib/store/counter-bills";
-import { btnGhost, btnPrimary, Card, inputCls, PageHead, StockPill, useAdminCatalog } from "./ui";
+import { btnGhost, btnPrimary, Card, inputCls, inputFit, PageHead, StockPill, useAdminCatalog } from "./ui";
 
 // Store counter billing for walk-in customers: add items, take payment, print the bill.
 export function CounterBilling() {
@@ -143,7 +143,7 @@ export function CounterBilling() {
             <div className="flex items-center justify-between gap-2">
               <dt>Discount (₹)</dt>
               <dd>
-                <input type="number" min={0} aria-label="Discount" value={discount} onChange={(e) => setDiscount(e.target.value)} className={`${inputCls} h-9 w-24 text-right`} />
+                <input type="number" min={0} aria-label="Discount" value={discount} onChange={(e) => setDiscount(e.target.value)} className={`${inputFit} h-9 w-24 text-right`} />
               </dd>
             </div>
             <div className="flex justify-between border-t border-kart-line pt-2 text-xl font-extrabold">
@@ -168,7 +168,7 @@ export function CounterBilling() {
           {payment === "Cash" && (
             <label className="mt-3 flex items-center justify-between gap-2 text-sm">
               Cash received
-              <input type="number" min={0} value={received} onChange={(e) => setReceived(e.target.value)} className={`${inputCls} h-9 w-28 text-right`} />
+              <input type="number" min={0} value={received} onChange={(e) => setReceived(e.target.value)} className={`${inputFit} h-9 w-28 text-right`} />
             </label>
           )}
           {change !== null && total > 0 && <p className="mt-2 text-right font-bold text-kart-green-dark">Give back {rupee(change)}</p>}

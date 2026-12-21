@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { productsToCsv, readPriceStockCsv, type CsvResult } from "@/lib/admin/helpers";
 import { useCatalogAdmin } from "@/lib/store/catalog-admin";
 import type { Product } from "@/lib/types";
-import { btnGhost, btnPrimary, inputCls } from "./ui";
+import { btnGhost, btnPrimary, inputFit } from "./ui";
 
 type Row = Product & { stock: number };
 
@@ -56,7 +56,7 @@ export function BulkBar({ ids, products, onDone }: { ids: number[]; products: Ro
         <b>{chosen.length} selected</b>
         <span className="flex items-center gap-1.5">
           Price
-          <input aria-label="Percent" type="number" min={1} value={pct} onChange={(e) => setPct(e.target.value)} className={`${inputCls} h-9 w-16`} />%
+          <input aria-label="Percent" type="number" min={1} value={pct} onChange={(e) => setPct(e.target.value)} className={`${inputFit} h-9 w-16`} />%
           <button type="button" onClick={() => changePrice(1)} className="h-9 rounded-lg bg-kart-mint px-2.5 font-bold text-kart-green-dark hover:bg-kart-mint-2">
             Raise
           </button>
@@ -66,7 +66,7 @@ export function BulkBar({ ids, products, onDone }: { ids: number[]; products: Ro
         </span>
         <span className="flex items-center gap-1.5">
           Stock
-          <input aria-label="Units" type="number" min={0} value={qty} onChange={(e) => setQty(e.target.value)} className={`${inputCls} h-9 w-16`} />
+          <input aria-label="Units" type="number" min={0} value={qty} onChange={(e) => setQty(e.target.value)} className={`${inputFit} h-9 w-16`} />
           <button type="button" onClick={() => changeStock("add")} className="h-9 rounded-lg bg-kart-mint px-2.5 font-bold text-kart-green-dark hover:bg-kart-mint-2">
             Add
           </button>

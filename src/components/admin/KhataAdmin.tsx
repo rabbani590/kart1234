@@ -20,10 +20,11 @@ export function KhataAdmin() {
   const actions = useKhata();
   const [limit, setLimit] = useState("");
   const [cash, setCash] = useState("");
+  const [confirmClose, setConfirmClose] = useState(false);
   if (!k.ready) return <p className="p-10 text-center text-kart-muted">Loading…</p>;
 
   return (
-    <div className="mx-auto max-w-4xl p-4 md:p-6">
+    <div className="max-w-4xl">
       <PageHead title="Khata (credit book)" sub="Customers who buy now and pay at the end of the month. Approve requests, set limits and record cash payments." />
       {k.status === "none" ? (
         <Card>
@@ -62,9 +63,28 @@ export function KhataAdmin() {
                   Resume khata
                 </button>
               )}
-              <button type="button" className={btnGhost} onClick={actions.close}>
-                Close account
-              </button>
+              {confirmClose ? (
+                <span className="flex flex-wrap items-center gap-2 text-sm">
+                  {k.due > 0 ? `${rupee(k.due)} is still due. Close anyway?` : "Close this khata?"}
+                  <button
+                    type="button"
+                    className="h-10 rounded-lg bg-red-600 px-3 font-bold text-white hover:bg-red-700"
+                    onClick={() => {
+                      actions.close();
+                      setConfirmClose(false);
+                    }}
+                  >
+                    Yes, close
+                  </button>
+                  <button type="button" className={btnGhost} onClick={() => setConfirmClose(false)}>
+                    No
+                  </button>
+                </span>
+              ) : (
+                <button type="button" className={btnGhost} onClick={() => setConfirmClose(true)}>
+                  Close account
+                </button>
+              )}
             </div>
             <form
               className="mt-4 flex gap-2"

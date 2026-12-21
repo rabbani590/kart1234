@@ -26,7 +26,9 @@ export function OrdersAdmin() {
   const orders = useAdminOrders();
   const params = useSearchParams();
   const router = useRouter();
-  const tab = (params.get("status") as Tab) || "open";
+  const tabs: Tab[] = ["open", ...STORE_STATUSES, "all"];
+  const asked = params.get("status") as Tab | null;
+  const tab: Tab = asked && tabs.includes(asked) ? asked : "open";
   const openParam = params.get("open");
   const [expanded, setExpanded] = useState<string | null>(openParam);
   const [lastOpenParam, setLastOpenParam] = useState(openParam);
@@ -45,7 +47,6 @@ export function OrdersAdmin() {
   const shown = orders.filter((o) => matches(o) && (tab === "all" ? true : tab === "open" ? isOpenStatus(o.status) : o.status === tab));
   const newOnes = orders.filter((o) => o.status === "new");
   const count = (t: Tab) => orders.filter((o) => (t === "all" ? true : t === "open" ? isOpenStatus(o.status) : o.status === t)).length;
-  const tabs: Tab[] = ["open", ...STORE_STATUSES, "all"];
 
   // Demo helper: a customer order from a few random products, as if placed on the shop.
   const simulate = () => {
@@ -125,11 +126,12 @@ export function OrdersAdmin() {
 function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: number; open: boolean; onToggle: () => void }) {
   const staff = useAdminAuth((s) => s.name) ?? "Admin";
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelError, setCancelError] = useState("");
   const next = NEXT_STATUS[o.status];
   const canCancel = o.status !== "out" && isOpenStatus(o.status);
   const advance = (to: StoreStatus) => advanceOrder(o.id, to, staff);
   const cancel = () => {
-    cancelOrder(o.id, staff);
+    if (!cancelOrder(o.id, staff)) setCancelError("This order can't be cancelled any more.");
     setConfirmCancel(false);
   };
   const waitingMin = o.status === "new" ? Math.floor((now - o.placedAt) / 60000) : 0;
@@ -261,6 +263,11 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
                   </button>
                 ))}
             </div>
+            {cancelError && (
+              <p role="alert" className="text-sm font-semibold text-red-700">
+                {cancelError}
+              </p>
+            )}
           </div>
         </div>
       )}
