@@ -7,7 +7,7 @@ import { listProducts } from "@/server/catalog";
 export const GET = route(async (req: NextRequest) => {
   const s = req.nextUrl.searchParams;
   return ok(
-    listProducts({
+    await listProducts({
       search: s.get("q"),
       category: s.get("category"),
       subcategory: s.get("subcategory"),

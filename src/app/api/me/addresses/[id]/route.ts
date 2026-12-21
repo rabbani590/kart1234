@@ -9,13 +9,13 @@ type Ctx = RouteContext<"/api/me/addresses/[id]">;
 export const PATCH = route(async (req: NextRequest, ctx: Ctx) => {
   const u = await requireUser(req);
   const { id } = await ctx.params;
-  return ok({ address: updateAddress(u, id, await readJson(req)) });
+  return ok({ address: await updateAddress(u, id, await readJson(req)) });
 });
 
 // DELETE /api/me/addresses/:id
 export const DELETE = route(async (req: NextRequest, ctx: Ctx) => {
   const u = await requireUser(req);
   const { id } = await ctx.params;
-  deleteAddress(u, id);
+  await deleteAddress(u, id);
   return ok({ ok: true });
 });

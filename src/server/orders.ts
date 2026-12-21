@@ -9,7 +9,7 @@ import { DEFAULT_SETTINGS, feesFor, storeState } from "@/lib/store-rules";
 import type { Address } from "@/lib/types";
 import { ApiError, int, str } from "./http";
 import { areaById, areasForPincode } from "./catalog";
-import { newId, read, write, type OrderRecord, type UserRecord } from "./db";
+import { getStore, OutOfStock, type OrderRecord, type UserRecord } from "./db";
 
 const PAYMENT_KINDS = ["upi", "card", "netbanking", "wallet", "cod", "khata"] as const;
 type PaymentKind = (typeof PAYMENT_KINDS)[number];
@@ -68,11 +68,11 @@ function clientSurge(raw: unknown): Fee | null {
 
 // ---------- Bill ----------
 
-export type Quote = ReturnType<typeof quote>;
+export type Quote = Awaited<ReturnType<typeof quote>>;
 
-export function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string; fees?: unknown }, now = Date.now()) {
+export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string; fees?: unknown }, now = Date.now()) {
   const areaId = input.areaId && areaById(input.areaId) ? input.areaId : "vuyyuru";
-  const recent = read((d) => d.orders.filter((o) => now - o.placedAt < 3600_000));
+  const recent = await getStore().ordersSince(now - 3600_000);
   let fees = feesFor(DEFAULT_SETTINGS, areaId, now, recent);
   const surge = clientSurge(input.fees);
   if (surge) fees = [...fees.filter((f) => f.key !== "busy"), surge];
@@ -125,14 +125,6 @@ export function toApiOrder(o: OrderRecord, now = Date.now()) {
   };
 }
 
-function newOrderId(taken: OrderRecord[]) {
-  const ids = new Set(taken.map((o) => o.id));
-  let id: string;
-  do id = "KRT" + Math.floor(100000 + Math.random() * 900000);
-  while (ids.has(id));
-  return id;
-}
-
 function resolveAddress(user: UserRecord, body: Record<string, unknown>): { text: string; pincode: string } {
   if (body.addressId) {
     const a = user.addresses.find((x) => x.id === body.addressId);
@@ -147,7 +139,7 @@ function resolveAddress(user: UserRecord, body: Record<string, unknown>): { text
 export const formatAddress = (a: Address) =>
   [a.line1, a.area, a.landmark && `Near ${a.landmark}`, a.city, `${a.state} ${a.pincode}`].filter(Boolean).join(", ");
 
-export function placeOrder(user: UserRecord, body: Record<string, unknown>) {
+export async function placeOrder(user: UserRecord, body: Record<string, unknown>) {
   const now = Date.now();
   const items = parseItems(body.items);
   const address = resolveAddress(user, body);
@@ -163,7 +155,7 @@ export function placeOrder(user: UserRecord, body: Record<string, unknown>) {
   if (!PAYMENT_KINDS.includes(kind)) throw new ApiError(400, "bad_payment", `payment.kind must be one of: ${PAYMENT_KINDS.join(", ")}.`);
   const payLabel = str(pay.label, "payment.label", { max: 80, required: false }) || PAYMENT_LABELS[kind];
 
-  const bill = quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, fees: body.fees }, now);
+  const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, fees: body.fees }, now);
   if (!bill.store.open) throw new ApiError(409, "store_closed", `The store is closed now. We open at ${bill.store.opensAt}.`);
   if (kind === "cod" && bill.total > COD_LIMIT) throw new ApiError(400, "cod_limit", `Cash on delivery is available up to ₹${COD_LIMIT}. Choose another payment method.`);
   if (typeof body.expectedTotal === "number" && body.expectedTotal !== bill.total) {
@@ -173,23 +165,16 @@ export function placeOrder(user: UserRecord, body: Record<string, unknown>) {
   const forOther = body.forOther as Order["forOther"] | undefined;
   const orderedBy = body.orderedBy as Order["orderedBy"] | undefined;
 
-  return write((d) => {
+  try {
     // Stock is checked and taken in the same step, so two orders can't both get the last unit.
-    const short = Object.entries(items)
-      .filter(([id, qty]) => (d.stock[Number(id)] ?? 0) < qty)
-      .map(([id, qty]) => ({ productId: Number(id), name: productById(Number(id))!.name, wanted: qty, available: d.stock[Number(id)] ?? 0 }));
-    if (short.length) throw new ApiError(409, "out_of_stock", "Some items sold out. Update your cart to continue.", { items: short });
-    for (const [id, qty] of Object.entries(items)) d.stock[Number(id)] -= qty;
-
-    const lines: OrderLine[] = Object.entries(items).map(([id, qty]) => {
-      const p = productById(Number(id))!;
-      return { productId: p.id, slug: p.slug, name: p.name, icon: p.icon, unit: p.unit, price: p.price, mrp: p.mrp, qty };
-    });
-    const order: OrderRecord = {
-      id: newOrderId(d.orders),
+    const order = await getStore().createOrder(items, (id) => ({
+      id,
       userId: user.id,
       placedAt: now,
-      lines,
+      lines: Object.entries(items).map(([pid, qty]): OrderLine => {
+        const p = productById(Number(pid))!;
+        return { productId: p.id, slug: p.slug, name: p.name, icon: p.icon, unit: p.unit, price: p.price, mrp: p.mrp, qty };
+      }),
       subtotal: bill.subtotal,
       saved: bill.saved,
       delivery: bill.delivery,
@@ -210,39 +195,36 @@ export function placeOrder(user: UserRecord, body: Record<string, unknown>) {
       ...(orderedBy && typeof orderedBy.id === "string" && typeof orderedBy.name === "string"
         ? { orderedBy: { id: orderedBy.id.slice(0, 40), name: orderedBy.name.slice(0, 60) } }
         : {}),
-    };
-    d.orders.unshift(order);
+    }));
     return toApiOrder(order, now);
-  });
+  } catch (e) {
+    if (e instanceof OutOfStock) {
+      const items = e.items.map((x) => ({ ...x, name: productById(x.productId)?.name ?? "" }));
+      throw new ApiError(409, "out_of_stock", "Some items sold out. Update your cart to continue.", { items });
+    }
+    throw e;
+  }
 }
 
-export function listOrders(user: UserRecord, limit = 50) {
+export async function listOrders(user: UserRecord, limit = 50) {
   const now = Date.now();
-  return read((d) => d.orders.filter((o) => o.userId === user.id).slice(0, limit).map((o) => toApiOrder(o, now)));
+  return (await getStore().listOrders(user.id, limit)).map((o) => toApiOrder(o, now));
 }
 
-export function getOrder(user: UserRecord, id: string) {
-  const o = read((d) => d.orders.find((x) => x.id === id && x.userId === user.id));
+export async function getOrder(user: UserRecord, id: string) {
+  const o = await getStore().getOrder(user.id, id);
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
   return toApiOrder(o);
 }
 
-export function cancelOrder(user: UserRecord, id: string, reason: string) {
-  return write((d) => {
-    const now = Date.now();
-    const o = d.orders.find((x) => x.id === id && x.userId === user.id);
-    if (!o) throw new ApiError(404, "not_found", "Order not found.");
+export async function cancelOrder(user: UserRecord, id: string, reason: string) {
+  const now = Date.now();
+  const o = await getStore().cancelOrder(user.id, id, (o) => {
     if (o.cancelledAt) throw new ApiError(409, "already_cancelled", "This order is already cancelled.");
     if (!canCancel(orderProgress(o, now))) throw new ApiError(409, "cannot_cancel", "This order is already being packed, so it can't be cancelled.");
     const refund = o.paid ? o.total : 0;
-    o.cancelledAt = now;
-    o.cancel = { reason, by: "customer", refund, refundTo: refund ? "wallet" : "none" };
-    for (const l of o.lines) d.stock[l.productId] = (d.stock[l.productId] ?? 0) + l.qty;
-    if (refund) {
-      const u = d.users.find((x) => x.id === user.id)!;
-      u.wallet += refund;
-      u.walletTxns.unshift({ id: newId("wt"), at: now, amount: refund, note: `Refund for cancelled order #${o.id}` });
-    }
-    return toApiOrder(o, now);
+    return { order: { ...o, cancelledAt: now, cancel: { reason, by: "customer", refund, refundTo: refund ? "wallet" : "none" } }, refund };
   });
+  if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  return toApiOrder(o, now);
 }

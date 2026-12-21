@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { sign, verify } from "./crypto";
 import { ApiError } from "./http";
-import { newId, read, write, type UserRecord } from "./db";
+import { getStore, type UserRecord } from "./db";
 
 export const SESSION_COOKIE = "kart_session";
 const SESSION_DAYS = 30;
@@ -38,7 +38,7 @@ async function tokenFrom(req: Request) {
 export async function currentUser(req: Request): Promise<UserRecord | null> {
   const s = verify<Session>(await tokenFrom(req));
   if (!s || typeof s.sub !== "string" || s.exp < Date.now()) return null;
-  return read((d) => d.users.find((u) => u.id === s.sub) ?? null);
+  return getStore().findUser(s.sub);
 }
 
 export async function requireUser(req: Request): Promise<UserRecord> {
@@ -48,18 +48,8 @@ export async function requireUser(req: Request): Promise<UserRecord> {
 }
 
 /** Finds the account for this phone, or makes a new one (first login = sign up). */
-export function loginPhone(phone: string): { user: UserRecord; isNew: boolean } {
-  return write((d) => {
-    const now = Date.now();
-    let user = d.users.find((u) => u.phone === phone);
-    const isNew = !user;
-    if (!user) {
-      user = { id: newId("usr"), phone, createdAt: now, addresses: [], wallet: 0, walletTxns: [] };
-      d.users.push(user);
-    }
-    user.lastLoginAt = now;
-    return { user, isNew };
-  });
+export function loginPhone(phone: string) {
+  return getStore().loginPhone(phone);
 }
 
 /** What the API shows about a user (no internal fields). */

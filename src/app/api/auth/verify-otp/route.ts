@@ -7,7 +7,7 @@ import { createSessionToken, loginPhone, publicUser, setSessionCookie } from "@/
 export const POST = route(async (req: Request) => {
   const body = await readJson(req);
   const phone = verifyOtp(body.phone, body.otp ?? body.code, body.otpToken);
-  const { user, isNew } = loginPhone(phone);
+  const { user, isNew } = await loginPhone(phone);
   const { token, maxAge } = createSessionToken(user.id);
   await setSessionCookie(token, maxAge);
   return ok({ user: publicUser(user), isNew, token, expiresIn: maxAge });

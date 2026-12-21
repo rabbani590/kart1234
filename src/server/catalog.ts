@@ -4,7 +4,7 @@ import { allProducts, discountOf, productById, searchProducts, sortProducts, var
 import { categories } from "@/lib/data/categories";
 import { serviceAreas } from "@/lib/data/serviceability";
 import type { Product, SortKey } from "@/lib/types";
-import { read } from "./db";
+import { getStore } from "./db";
 
 export type ApiProduct = Product & { stock: number; inStock: boolean; discount: number };
 
@@ -15,7 +15,7 @@ export function withStock(p: Product, stock: Record<number, number>): ApiProduct
 
 const SORTS: SortKey[] = ["relevance", "price-asc", "price-desc", "discount"];
 
-export function listProducts(q: {
+export async function listProducts(q: {
   category?: string | null;
   subcategory?: string | null;
   search?: string | null;
@@ -33,19 +33,20 @@ export function listProducts(q: {
   if (q.tag) list = list.filter((p) => p.tags?.includes(q.tag!));
   const sort = SORTS.includes(q.sort as SortKey) ? (q.sort as SortKey) : "relevance";
   list = sortProducts(list, sort);
-  return read((d) => {
-    let items = list.map((p) => withStock(p, d.stock));
-    if (q.inStock) items = items.filter((p) => p.inStock);
-    const start = (q.page - 1) * q.limit;
-    return { items: items.slice(start, start + q.limit), total: items.length, page: q.page, limit: q.limit };
-  });
+  const stock = await getStore().stock();
+  let items = list.map((p) => withStock(p, stock));
+  if (q.inStock) items = items.filter((p) => p.inStock);
+  const start = (q.page - 1) * q.limit;
+  return { items: items.slice(start, start + q.limit), total: items.length, page: q.page, limit: q.limit };
 }
 
 /** By numeric id or by slug. */
-export function findProduct(idOrSlug: string) {
+export async function findProduct(idOrSlug: string) {
   const p = /^\d+$/.test(idOrSlug) ? productById(Number(idOrSlug)) : allProducts().find((x) => x.slug === idOrSlug);
   if (!p) return null;
-  return read((d) => ({ ...withStock(p, d.stock), variants: variantsOf(p).map((v) => withStock(v, d.stock)) }));
+  const variants = variantsOf(p);
+  const stock = await getStore().stock([...new Set([p.id, ...variants.map((v) => v.id)])]);
+  return { ...withStock(p, stock), variants: variants.map((v) => withStock(v, stock)) };
 }
 
 export function listCategories() {

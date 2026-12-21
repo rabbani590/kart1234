@@ -8,7 +8,7 @@ export const POST = route(async (req: Request) => {
   await connection();
   const b = await readJson(req);
   return ok(
-    quote({
+    await quote({
       items: parseItems(b.items),
       coupon: str(b.coupon, "coupon", { max: 30, required: false }) || undefined,
       tip: int(b.tip, "tip", 0, 500, 0),

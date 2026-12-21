@@ -7,5 +7,5 @@ import { getOrder } from "@/server/orders";
 export const GET = route(async (req: NextRequest, ctx: RouteContext<"/api/orders/[id]">) => {
   const u = await requireUser(req);
   const { id } = await ctx.params;
-  return ok({ order: getOrder(u, id) });
+  return ok({ order: await getOrder(u, id) });
 });

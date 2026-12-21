@@ -10,11 +10,32 @@ picks it up automatically). Route handlers are in `src/app/api/`, the logic is i
   API response as `demoOtp`, and the login box shows it.
 - **Session:** signed `kart_session` cookie (httpOnly, 30 days). A mobile app can
   send the `token` from verify-otp as `Authorization: Bearer <token>` instead.
-- **Data:** dummy data (2 customers, 3 past orders, stock for every product) in one
-  JSON store (`src/server/db.ts`). Saved to `.data/kart-db.json` locally, `/tmp` on
-  Vercel (Vercel clears it now and then, so it goes back to the dummy data).
+- **Data:** Supabase (Postgres) when `DATABASE_URL` is set. The app creates its
+  tables (`kart_users`, `kart_orders`, `kart_stock`, `kart_wallet_txns`) and the
+  dummy data (2 customers, 3 past orders, stock for every product) by itself on
+  first connect. Without `DATABASE_URL` it falls back to a JSON file
+  (`.data/kart-db.json` locally, `/tmp` on Vercel, which resets).
 - **Server checks every order:** prices, delivery/handling/late-night/zone fees,
   coupon, tip, store hours (6 AM to 1 AM IST), cash-on-delivery limit and stock.
+
+## Connect Supabase
+
+1. On [supabase.com](https://supabase.com) create a project. Pick the **Mumbai
+   (ap-south-1)** region and save the database password it asks for.
+2. In the project, click **Connect** (top bar), choose **Transaction pooler** and copy
+   the connection string. It looks like
+   `postgresql://postgres.abcd1234:[YOUR-PASSWORD]@aws-0-ap-south-1.pooler.supabase.com:6543/postgres`.
+   Put your database password in place of `[YOUR-PASSWORD]`.
+3. In Vercel: project **kart1234** → **Settings** → **Environment Variables**, add
+   - `DATABASE_URL` = the string from step 2
+   - `KART_SECRET` = any long random text (for example from `openssl rand -hex 32`)
+4. Redeploy (Vercel → Deployments → ⋯ → Redeploy). Open `/api/health`: it should say
+   `"database":"postgres"`. The tables appear in Supabase's Table Editor after the first request.
+
+Nothing has to be pasted into Supabase's SQL editor; `supabase/schema.sql` is only a copy
+for reference. The tables have row level security on with no policies, so Supabase's
+public API keys can't read them; only the server (with the password) can.
+If you use Vercel's Supabase integration instead, it sets `POSTGRES_URL`, which also works.
 
 ## Try it
 
@@ -22,6 +43,8 @@ picks it up automatically). Route handlers are in `src/app/api/`, the logic is i
 npm run dev
 npm run test:api           # 26 end-to-end checks against http://localhost:3000
 ```
+
+To run against Postgres locally, start the app with `DATABASE_URL=postgres://...`.
 
 Demo customers: `9876543210` (Ravi, has orders and ₹150 wallet) and `9123456789`.
 Any other valid number signs up a new customer. The OTP is always shown on screen.
@@ -77,14 +100,14 @@ server's bill you get `409 price_changed` with the new quote.
 |---|---|---|
 | `KART_SECRET` | demo secret | Signs OTP tickets and logins. **Set a long random value on Vercel.** |
 | `OTP_MODE` | `demo` | `sms` stops returning the OTP to the browser (needs a real SMS provider in `src/server/sms.ts`) |
-| `KART_DATA_FILE` | see above | Where the JSON data is saved |
+| `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
+| `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |
 | `KART_RESET_KEY` | unset | Turns on `POST /api/dev/reset` |
 
 ## Going live (not done yet)
 
 1. Real SMS: add MSG91 / Twilio / Fast2SMS in `src/server/sms.ts`, set `OTP_MODE=sms`.
-2. Real database: replace `src/server/db.ts` (Postgres/Supabase/Firebase). Nothing else
-   reads the JSON directly. Until then Vercel data resets and each server copy has its own.
+2. Real database: done (Supabase), once `DATABASE_URL` is set on Vercel.
 3. Real payments (Razorpay/Cashfree): payment is still simulated in the browser.
 4. Move the store admin, packer, khata and store settings onto the API. They still
    save in the browser, so admin price changes and admin-added products are not

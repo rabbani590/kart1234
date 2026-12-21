@@ -8,5 +8,5 @@ export const POST = route(async (req: NextRequest, ctx: RouteContext<"/api/order
   const u = await requireUser(req);
   const { id } = await ctx.params;
   const body = await req.json().catch(() => ({}));
-  return ok({ order: cancelOrder(u, id, str(body?.reason, "reason", { max: 120, required: false }) || "Other") });
+  return ok({ order: await cancelOrder(u, id, str(body?.reason, "reason", { max: 120, required: false }) || "Other") });
 });

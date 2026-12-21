@@ -11,5 +11,5 @@ export const GET = route(async (req: Request) => {
 // PATCH /api/me  { name?, email? }
 export const PATCH = route(async (req: Request) => {
   const u = await requireUser(req);
-  return ok({ user: updateProfile(u, await readJson(req)) });
+  return ok({ user: await updateProfile(u, await readJson(req)) });
 });

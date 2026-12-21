@@ -1,21 +1,20 @@
 // Profile, saved addresses and Kart wallet for the logged-in user.
 import type { Address, AddressLabel } from "@/lib/types";
 import { ApiError, str } from "./http";
-import { newId, write, type UserRecord } from "./db";
+import { getStore, newId, type UserRecord } from "./db";
 import { publicUser } from "./auth";
 
 const LABELS: AddressLabel[] = ["Home", "Work", "Parents", "Other"];
 
-export function updateProfile(user: UserRecord, body: Record<string, unknown>) {
+export async function updateProfile(user: UserRecord, body: Record<string, unknown>) {
   const name = body.name === undefined ? undefined : str(body.name, "name", { max: 60, required: false });
   const email = body.email === undefined ? undefined : str(body.email, "email", { max: 120, required: false });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ApiError(400, "bad_email", "Enter a valid email address.");
-  return write((d) => {
-    const u = d.users.find((x) => x.id === user.id)!;
-    if (name !== undefined) u.name = name || undefined;
-    if (email !== undefined) u.email = email || undefined;
-    return publicUser(u);
+  const u = await getStore().updateUser(user.id, {
+    ...(name !== undefined ? { name: name || null } : {}),
+    ...(email !== undefined ? { email: email || null } : {}),
   });
+  return publicUser(u);
 }
 
 function parseAddress(body: Record<string, unknown>, base?: Address): Omit<Address, "id"> {
@@ -41,37 +40,33 @@ function parseAddress(body: Record<string, unknown>, base?: Address): Omit<Addre
   };
 }
 
-export function addAddress(user: UserRecord, body: Record<string, unknown>) {
+export async function addAddress(user: UserRecord, body: Record<string, unknown>) {
   const fields = parseAddress(body);
-  return write((d) => {
-    const u = d.users.find((x) => x.id === user.id)!;
-    if (u.addresses.length >= 10) throw new ApiError(400, "too_many_addresses", "You can save up to 10 addresses.");
-    const a: Address = { id: newId("addr"), ...fields, isDefault: fields.isDefault || u.addresses.length === 0 };
-    if (a.isDefault) u.addresses.forEach((x) => (x.isDefault = false));
-    u.addresses.push(a);
-    return a;
+  return getStore().changeAddresses(user.id, (list) => {
+    if (list.length >= 10) throw new ApiError(400, "too_many_addresses", "You can save up to 10 addresses.");
+    const a: Address = { id: newId("addr"), ...fields, isDefault: fields.isDefault || list.length === 0 };
+    if (a.isDefault) list.forEach((x) => (x.isDefault = false));
+    return { list: [...list, a], result: a };
   });
 }
 
-export function updateAddress(user: UserRecord, id: string, body: Record<string, unknown>) {
-  return write((d) => {
-    const u = d.users.find((x) => x.id === user.id)!;
-    const i = u.addresses.findIndex((x) => x.id === id);
+export async function updateAddress(user: UserRecord, id: string, body: Record<string, unknown>) {
+  return getStore().changeAddresses(user.id, (list) => {
+    const i = list.findIndex((x) => x.id === id);
     if (i < 0) throw new ApiError(404, "not_found", "Address not found.");
-    const a: Address = { id, ...parseAddress(body, u.addresses[i]) };
-    if (a.isDefault) u.addresses.forEach((x) => (x.isDefault = false));
-    u.addresses[i] = a;
-    if (!u.addresses.some((x) => x.isDefault)) u.addresses[0].isDefault = true;
-    return a;
+    const a: Address = { id, ...parseAddress(body, list[i]) };
+    if (a.isDefault) list.forEach((x) => (x.isDefault = false));
+    list[i] = a;
+    if (!list.some((x) => x.isDefault)) list[0].isDefault = true;
+    return { list, result: a };
   });
 }
 
-export function deleteAddress(user: UserRecord, id: string) {
-  write((d) => {
-    const u = d.users.find((x) => x.id === user.id)!;
-    const before = u.addresses.length;
-    u.addresses = u.addresses.filter((x) => x.id !== id);
-    if (u.addresses.length === before) throw new ApiError(404, "not_found", "Address not found.");
-    if (u.addresses.length && !u.addresses.some((x) => x.isDefault)) u.addresses[0].isDefault = true;
+export async function deleteAddress(user: UserRecord, id: string) {
+  return getStore().changeAddresses(user.id, (all) => {
+    const list = all.filter((x) => x.id !== id);
+    if (list.length === all.length) throw new ApiError(404, "not_found", "Address not found.");
+    if (list.length && !list.some((x) => x.isDefault)) list[0].isDefault = true;
+    return { list, result: undefined };
   });
 }
