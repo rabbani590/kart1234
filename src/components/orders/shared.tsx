@@ -61,6 +61,12 @@ export function BillDetails({ order }: { order: Order }) {
         {order.delivery ? rupee(order.delivery) : <span className="font-bold text-kart-green">{t("FREE")}</span>}
       </Row>
       <Row label={t("Handling charge")}>{rupee(order.handling)}</Row>
+      {order.fees?.map((f) => (
+        <Row key={f.key} label={t(f.label)}>
+          {rupee(f.amount)}
+        </Row>
+      ))}
+      {order.tip ? <Row label={t("Delivery partner tip")}>{rupee(order.tip)}</Row> : null}
       <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
         <span>{t(/on delivery/i.test(order.payment) ? "Total (pay on delivery)" : "Total paid")}</span>
         <span>{rupee(order.total)}</span>
@@ -125,8 +131,12 @@ function PackNote({ order, productId }: { order: Order; productId: number }) {
     <span className="block text-xs font-semibold">
       {pl.missing ? <span className="block text-red-700">{t("{n} not available, refunded", { n: pl.missing })}</span> : null}
       {pl.sub ? (
-        <span className="block text-amber-700">
-          {t("{n} replaced with {name}", { n: pl.sub.qty, name: t(pl.sub.name) })} ({unit(pl.sub.unit)})
+        <span className={`block ${pl.sub.status === "rejected" ? "text-red-700" : "text-amber-700"}`}>
+          {pl.sub.status === "rejected"
+            ? t("{n} not available, you chose a refund", { n: pl.sub.qty })
+            : `${t("{n} replaced with {name}", { n: pl.sub.qty, name: t(pl.sub.name) })} (${unit(pl.sub.unit)})${
+                pl.sub.status === "pending" ? ` · ${t("waiting for your answer")}` : ""
+              }`}
         </span>
       ) : null}
     </span>

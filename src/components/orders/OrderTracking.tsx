@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useOrders, useNow } from "@/lib/store/orders";
+import { useNow } from "@/lib/store/orders";
+import { CancelButton, CancelledNote, IssueList, ReportIssueButton, SubstitutionApprovals } from "./OrderActions";
 import { canCancel, formatOrderDate, itemCount, orderProgress, ORDER_STEPS, stepStartedAt, type Order } from "@/lib/orders";
 import { rupee } from "@/lib/format";
 import { BillDetails, LoadingCard, NotFoundCard, OrderLines, ReorderButton, StatusBadge, useOrder } from "./shared";
@@ -16,7 +17,6 @@ export function OrderTracking({ id }: { id: string }) {
 }
 
 function Tracking({ order, now }: { order: Order; now: number }) {
-  const cancel = useOrders((s) => s.cancelOrder);
   const t = useT();
   const p = orderProgress(order, now);
   const mm = Math.floor(p.secondsLeft / 60);
@@ -44,7 +44,9 @@ function Tracking({ order, now }: { order: Order; now: number }) {
         {p.cancelled ? (
           <>
             <b className="block text-xl">{t("Order cancelled")}</b>
-            <span className="text-sm opacity-90">{t("Any amount paid online will be refunded in 3 to 5 days.")}</span>
+            <span className="text-sm opacity-90">
+              <CancelledNote order={order} />
+            </span>
           </>
         ) : p.delivered ? (
           <>
@@ -66,6 +68,8 @@ function Tracking({ order, now }: { order: Order; now: number }) {
           </div>
         )}
       </section>
+
+      <SubstitutionApprovals order={order} />
 
       {/* Mock map: store → home with the rider moving along the route */}
       {live && <RouteMap fraction={p.step >= 2 ? (p.fraction * 10 - 3) / 7 : 0} />}
@@ -138,6 +142,8 @@ function Tracking({ order, now }: { order: Order; now: number }) {
         <span className="text-kart-muted">{t(order.payment)}</span>
       </section>
 
+      <IssueList order={order} />
+
       <h2 className="mt-6 mb-2 text-lg font-bold">{t("Items")}</h2>
       <OrderLines order={order} />
       <div className="mt-4">
@@ -145,15 +151,8 @@ function Tracking({ order, now }: { order: Order; now: number }) {
       </div>
 
       <div className="mt-5 flex flex-wrap gap-3">
-        {canCancel(p) && (
-          <button
-            type="button"
-            onClick={() => cancel(order.id)}
-            className="rounded-xl border border-kart-line px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50"
-          >
-            {t("Cancel order")}
-          </button>
-        )}
+        {canCancel(p) && <CancelButton order={order} />}
+        <ReportIssueButton order={order} />
         {!live && <ReorderButton order={order} />}
         <Link
           href="/help"

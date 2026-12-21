@@ -19,8 +19,8 @@ export function advanceOrder(orderId: string, to: StoreStatus, staff: string) {
 }
 
 export function cancelOrder(orderId: string, staff: string) {
-  const at = Date.now();
-  useOrders.setState((s) => ({ orders: s.orders.map((x) => (x.id === orderId ? { ...x, cancelledAt: at } : x)) }));
+  // Refunds an online payment to the customer's Kart wallet.
+  useOrders.getState().cancelOrder(orderId, "Cancelled by the store", "store");
   useOrderStatus.getState().setStatus(orderId, "cancelled", staff);
 }
 

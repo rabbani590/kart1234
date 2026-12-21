@@ -185,6 +185,8 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
               <Row k="Items" v={rupee(o.subtotal)} />
               <Row k="Delivery" v={o.delivery ? rupee(o.delivery) : "Free"} />
               <Row k="Handling" v={rupee(o.handling)} />
+              {o.fees?.map((f) => <Row key={f.key} k={f.label} v={rupee(f.amount)} />)}
+              {o.tip ? <Row k="Tip" v={rupee(o.tip)} /> : null}
               <Row k="Total" v={rupee(o.total)} bold />
             </dl>
           </div>
@@ -197,6 +199,29 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
                 Rider: {o.rider.name} · {o.rider.vehicle}
               </p>
             </div>
+            {o.cancel && (
+              <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                Cancelled by {o.cancel.by}: {o.cancel.reason}
+                {o.cancel.refund ? ` · ${rupee(o.cancel.refund)} refunded to wallet` : ""}
+              </p>
+            )}
+            {o.issues?.length ? (
+              <div>
+                <h3 className="mb-1 text-xs font-bold text-kart-muted uppercase">Customer reported</h3>
+                <ul className="space-y-0.5 text-xs">
+                  {o.issues.map((i) => (
+                    <li key={i.id}>
+                      <b>{o.lines.find((l) => l.productId === i.productId)?.name ?? "Item"}</b> × {i.qty} · {i.kind}
+                      {i.photo ? " · photo" : ""}
+                      {i.note ? ` · “${i.note}”` : ""} ·{" "}
+                      <span className={i.status === "refunded" ? "text-kart-green-dark" : "font-bold text-amber-700"}>
+                        {i.status === "refunded" ? `${rupee(i.refund)} refunded` : `review ${rupee(i.refund)}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {o.history.length > 0 && (
               <div>
                 <h3 className="mb-1 text-xs font-bold text-kart-muted uppercase">History</h3>
