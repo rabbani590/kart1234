@@ -45,6 +45,8 @@ export async function backupStatus() {
 /** A new key for the Drive script; the old one stops working. Only its hash is kept. */
 export async function newBackupKey() {
   if (getStore().kind !== "postgres") throw new ApiError(409, "no_database", "Connect the database first. This copy keeps its data in a file.");
+  // The demo admin login is public on GitHub. Whoever makes a key can download everything.
+  if ((process.env.VERCEL || process.env.RENDER) && !process.env.ADMIN_PASSWORD) throw new ApiError(409, "own_password_first", "Set your own ADMIN_PASSWORD first. Until then anyone could make a backup key.");
   const key = randomBytes(32).toString("base64url");
   await change((d) => ({ ...d, keyHash: sha256(key), keyAt: Date.now(), sent: [] }));
   return { key, site: SITE_URL };

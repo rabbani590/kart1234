@@ -1776,7 +1776,7 @@ const endpoints: Record<string, Record<string, Op>> = {
   },
   "/api/admin/backup": {
     get: { sum: "Are nightly backups on, and when did the last one arrive safely?", tag: "Store team", auth: "admin", res: BACKUP },
-    post: { sum: "Make a new backup key (older ones stop working)", tag: "Store team", auth: "admin", res: obj({ key: S, site: S }), errors: { 409: "no_database" } },
+    post: { sum: "Make a new backup key (older ones stop working)", tag: "Store team", auth: "admin", res: obj({ key: S, site: S }), errors: { 409: "no_database, own_password_first" } },
     delete: { sum: "Stop backups: the key stops working", tag: "Store team", auth: "admin", res: BACKUP },
   },
   "/api/backup": {
