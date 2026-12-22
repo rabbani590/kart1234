@@ -107,8 +107,22 @@ if (LIVE) {
   const before = await wallet();
   check("can't claim the refunded unit too", code(await c("POST", `/api/orders/${o.id}/issues`, { productId: 11, qty: 2, kind: "missing" })) === "already_reported");
   r = await c("POST", `/api/orders/${o.id}/issues`, { productId: 11, qty: 1, kind: "damaged" });
-  check("the delivered unit can be claimed once", r.status === 201 && (await wallet()) === before + milk, r.data);
+  check("a report pays nothing until the store approves it", r.status === 201 && r.data.issue.status === "review" && (await wallet()) === before, r.data);
+  const answer = `/api/admin/orders/${o.id}/issues/${r.data.issue.id}`;
+  check("a customer can't approve their own refund", (await c("POST", answer, { action: "approve" })).status === 401);
+  await admin("POST", answer, { action: "approve" });
+  check("the delivered unit can be claimed once", (await wallet()) === before + milk && code(await admin("POST", answer, { action: "approve" })) === "already_answered");
   check("and not twice", code(await c("POST", `/api/orders/${o.id}/issues`, { productId: 11, kind: "missing" })) === "already_reported");
+
+  // Each coupon once per customer
+  const e = await customer();
+  const withCoupon = () => place(e, "cod", { coupon: "FREEDEL" });
+  let two = await Promise.all([withCoupon(), withCoupon()]);
+  check("two orders at once can't both use a coupon", two.filter((x) => x.status === 201).length === 1 && two.some((x) => code(x) === "coupon_used"), two.map((x) => x.data));
+  check("a used coupon is refused in the bill too", code(await e("POST", "/api/cart/quote", { items: { 11: 2 }, coupon: "freedel" })) === "coupon_used");
+  check("the coupon list marks it as used", (await e("GET", "/api/coupons")).data.coupons.filter((x) => x.used).map((x) => x.code).join() === "FREEDEL");
+  await e("POST", `/api/orders/${two.find((x) => x.status === 201).data.order.id}/cancel`, {});
+  check("a cancelled order gives the coupon back", (await withCoupon()).status === 201);
 
   // Labels and quantities
   r = await place(c, "cod", { payment: { kind: "cod", label: "UPI · PhonePe (paid)" } });

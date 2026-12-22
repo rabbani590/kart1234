@@ -20,7 +20,7 @@ const mem: Mem = (g.__kartLoginGuard ??= { wrong: [], known: new Map() });
  * An address that has logged in before is spared the daily limit, so a stranger guessing
  * from elsewhere can't lock the real person out.
  */
-export async function guardLogin<T>(req: Request, kind: string, id: string, check: () => Promise<T | null> | T | null, wrongText: string): Promise<T> {
+export async function guardLogin<T>(req: Request, kind: string, id: string, check: () => Promise<T | null> | T | null, wrongText: string, wrongCode = "bad_login"): Promise<T> {
   const now = Date.now();
   const ip = clientIp(req);
   const who = `${kind}|${id}|${ip}`;
@@ -46,7 +46,7 @@ export async function guardLogin<T>(req: Request, kind: string, id: string, chec
     mem.wrong = mem.wrong.filter((t) => t !== attempt); // not a wrong password: the login is off, or the database failed
     throw e;
   }
-  if (result === null) throw new ApiError(401, "bad_login", wrongText);
+  if (result === null) throw new ApiError(401, wrongCode, wrongText);
   mem.wrong = mem.wrong.filter((t) => !(t.kind === kind && t.id === id && t.ip === ip));
   if (mem.known.size > 5000) mem.known.clear();
   mem.known.set(who, now);

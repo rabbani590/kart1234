@@ -50,9 +50,10 @@ export type OrderCharge = {
   /** Rupees to take from that wallet (0 = not paid by Kart wallet). */
   walletAmount: number;
   khata: boolean; // load the khata for `check`
+  coupon?: string; // look up whether this customer used it before (cancelled orders don't count)
   member?: { id: string; since: number }; // load what this family member spent since then
   /** Throws to refuse the order. Runs while the accounts are locked. */
-  check: (s: { balance: number; khata?: KhataState; memberSpent?: number }) => void;
+  check: (s: { balance: number; khata?: KhataState; memberSpent?: number; couponUsed?: boolean }) => void;
 };
 
 export interface AccountsStore {

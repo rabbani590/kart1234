@@ -123,6 +123,7 @@ if (r.data.error?.code === "store_closed") {
   if (r.data.error?.code === "not_delivered") console.log("! couldn't mark the order delivered, skipping problem-report checks");
   else {
     check("missing item reported", r.status === 201 && r.data.issue.refund === pick.price, r);
+    await admin("POST", `/api/admin/orders/${khataIds[1]}/issues/${r.data.issue.id}`, { action: "approve" });
     r = await other("GET", "/api/me/khata");
     check("its price comes off the khata", r.data.khata.due === Math.max(0, one - 10 - pick.price), r);
     check("same item can't be reported twice", (await other("POST", `/api/orders/${khataIds[1]}/issues`, { productId: pick.id, kind: "missing" })).status === 409);

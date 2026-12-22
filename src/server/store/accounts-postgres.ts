@@ -66,6 +66,9 @@ export async function checkCharge(tx: Tx, c: OrderCharge) {
     balance: wallets.get(c.walletUserId) ?? 0,
     khata: c.khata ? await khataOf(tx, c.userId) : undefined,
     memberSpent: c.member ? (await spentBy(tx, [c.member.id], c.member.since))[c.member.id] : undefined,
+    couponUsed: c.coupon
+      ? !!(await tx`select 1 from kart_orders where user_id = ${c.userId} and data->>'coupon' = ${c.coupon} and cancelled_at is null limit 1`).length
+      : false,
   });
 }
 

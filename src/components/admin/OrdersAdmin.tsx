@@ -10,6 +10,7 @@ import { useAdminAuth } from "@/lib/store/admin-auth";
 import { isOpenStatus, NEXT_STATUS, STATUS_LABEL, STORE_STATUSES, type StoreStatus } from "@/lib/store/order-status";
 import { advanceOrder, cancelOrder } from "./actions";
 import { OrderRider } from "./OrderRider";
+import { RefundAnswer } from "./RefundAnswer";
 import { useNow, useOrders } from "@/lib/store/orders";
 import { btnGhost, btnPrimary, Card, inputCls, PageHead, StatusPill, timeAgo, useAdminOrders, type AdminOrder } from "./ui";
 
@@ -222,8 +223,9 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
                       {i.photo ? " · photo" : ""}
                       {i.note ? ` · “${i.note}”` : ""} ·{" "}
                       <span className={i.status === "refunded" ? "text-kart-green-dark" : "font-bold text-amber-700"}>
-                        {i.status === "refunded" ? `${rupee(i.refund)} refunded` : i.status === "declined" ? "declined" : `review ${rupee(i.refund)}`}
+                        {i.status === "refunded" ? `${rupee(i.refund)} refunded` : i.status === "declined" ? "declined" : `asks for ${rupee(i.refund)}`}
                       </span>
+                      {i.status === "review" && <RefundAnswer orderId={o.id} issueId={i.id} />}
                     </li>
                   ))}
                 </ul>

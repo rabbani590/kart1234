@@ -73,9 +73,17 @@ function parseTip(v: unknown) {
 
 // ---------- Bill ----------
 
+/** Coupons this customer has used. Each works once; a cancelled order gives its coupon back. */
+export async function usedCoupons(userId: string) {
+  const orders = await getStore().listOrders(userId, 100_000);
+  return new Set(orders.flatMap((o) => (o.coupon && !o.cancelledAt ? [o.coupon] : [])));
+}
+
+const couponUsed = (code: string) => new ApiError(409, "coupon_used", `You have already used ${code}. Each coupon works once per customer.`);
+
 export type Quote = Awaited<ReturnType<typeof quote>>;
 
-export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string }, now = Date.now()) {
+export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string; userId?: string }, now = Date.now()) {
   const [{ byId }, settings] = await Promise.all([catalog(), getSettings()]);
   const areaId = input.areaId && areaById(input.areaId) ? input.areaId : serviceAreas[0].id;
   const [recent, shop] = await Promise.all([getStore().ordersSince(now - 3600_000), storeForArea(areaId)]);
@@ -88,6 +96,7 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
     if (!c) throw new ApiError(400, "bad_coupon", "That coupon code doesn't exist.");
     const err = couponError(c, t);
     if (err) throw new ApiError(400, "coupon_not_valid", err);
+    if (input.userId && (await usedCoupons(input.userId)).has(c.code)) throw couponUsed(c.code);
     couponCode = c.code;
     discount = couponDiscount(c, t);
   }
@@ -194,7 +203,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
   const labelOk = kind === "cod" ? COD_LABELS.includes(label) : kind !== "khata" && kind !== "kart_wallet" && !/on delivery|cash|khata/i.test(label);
   const payLabel = (labelOk && label) || PAYMENT_LABELS[kind];
 
-  const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id }, now);
+  const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, userId: user.id }, now);
   const shop = await storeForArea(area.id);
   if (shop.closed) throw new ApiError(409, "store_closed", `${shop.name} is closed right now. Please try again later.`);
   if (bill.store.zonePaused) throw new ApiError(409, "zone_paused", `Deliveries to ${area.name} are paused right now. Please try again later.`);
@@ -253,8 +262,10 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       walletUserId: family?.ownerId ?? user.id,
       walletAmount: kind === "kart_wallet" ? bill.total : 0,
       khata: kind === "khata",
+      coupon: bill.coupon ?? undefined,
       member: buyer?.limit ? { id: buyer.id, since: startOfMonthIST(now) } : undefined,
-      check: ({ balance, khata, memberSpent = 0 }) => {
+      check: ({ balance, khata, memberSpent = 0, couponUsed: used }) => {
+        if (used) throw couponUsed(bill.coupon!); // two orders at once can't both use it
         if (buyer?.limit && memberSpent + bill.total > buyer.limit) {
           const left = Math.max(0, buyer.limit - memberSpent);
           throw new ApiError(409, "family_limit", `${buyer.name} can spend ₹${buyer.limit} a month on the family account. ₹${left} is left.`, { limit: buyer.limit, spent: memberSpent, left });

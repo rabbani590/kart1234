@@ -104,7 +104,7 @@ check("owner cancels, customer is refunded", r.data.order?.cancel.refund === o2.
 
 // ---------- Refund requests ----------
 r = await shopper("POST", `/api/orders/${o1.id}/issues`, { productId: id, qty: 2, kind: "damaged" });
-check("a big refund waits for the store", r.data.issue?.status === "review", r);
+check("a refund waits for the store", r.data.issue?.status === "review", r);
 const issue = r.data.issue;
 r = await owner("GET", "/api/owner/refunds");
 check("owner sees the refund request", r.data.requests?.some((x) => x.issue.id === issue.id), r);

@@ -12,7 +12,7 @@ export default async function OffersPage() {
   const [coupons, bank] = await Promise.all([getCoupons(), getBankOffers()]);
   return (
     <div>
-      <PageTitle title="Offers & coupons" sub="Copy a code and apply it at checkout. One coupon per order." />
+      <PageTitle title="Offers & coupons" sub="Copy a code and apply it at checkout. One coupon per order, and each coupon once per customer." />
 
       <div className="grid gap-3 md:grid-cols-2">
         {coupons.map((c) => (

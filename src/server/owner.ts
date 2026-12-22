@@ -115,16 +115,20 @@ export async function currentOwner(req: Request): Promise<OwnerSession | null> {
   return { ...t, name: shop.owner.name, storeId: shop.id, storeName: shop.name, phone: shop.owner.phone, mustChangePassword: shop.owner.mustChange };
 }
 
-export async function requireOwner(req: Request): Promise<OwnerSession> {
+/** A first or reset password (known to the admin too) opens nothing except choosing a new one: `temporaryOk`. */
+export async function requireOwner(req: Request, { temporaryOk = false } = {}): Promise<OwnerSession> {
   const s = await currentOwner(req);
   if (!s) throw new ApiError(401, "unauthorized", "Please log in to the store owner app.");
+  if (s.mustChangePassword && !temporaryOk) throw new ApiError(403, "password_change_needed", "Please choose your own password first.");
   return s;
 }
 
 /** POST /api/owner/password  { current, next } -> a fresh login (older tokens stop working). */
-export async function changePassword(s: OwnerSession, current: unknown, next: unknown) {
+export async function changePassword(req: Request, s: OwnerSession, current: unknown, next: unknown) {
   if (s.storeId === MAIN_STORE) {
     throw new ApiError(409, "password_on_server", "The main store's password is OWNER_PASSWORD on the server. Ask the admin to change it there.");
   }
-  return issueToken(shopSession(await changeOwnerPassword(s.storeId, current, next), Date.now()));
+  // Counted like login tries, so someone holding the owner's phone can't guess the password here.
+  const shop = await guardLogin(req, "owner", s.phone, () => changeOwnerPassword(s.storeId, current, next), "Current password is wrong.", "bad_password");
+  return issueToken(shopSession(shop, Date.now()));
 }

@@ -267,6 +267,14 @@ export const jsonStore: Store = {
   async setDoc(key, value) {
     write((d) => void ((d.docs ??= {})[key] = copy(value)));
   },
+  async updateDoc<T, R>(key: string, change: (current: T | null) => { value: T; result: R }) {
+    return write((d) => {
+      const docs = (d.docs ??= {});
+      const { value, result } = change(docs[key] === undefined ? null : (copy(docs[key]) as T));
+      docs[key] = copy(value);
+      return result;
+    });
+  },
   async saveDevice(dev) {
     write((d) => {
       d.devices = [...(d.devices ?? []).filter((x) => x.token !== dev.token), dev];

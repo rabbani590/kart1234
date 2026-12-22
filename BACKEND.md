@@ -123,7 +123,7 @@ Demo login: `9000000001` / `owner1234`.
 | Orders | see, move forward, cancel with a reason, call the customer | |
 | Products | add, change price, stock and details | remove, move to another category, add categories |
 | Store | open or close, hours, pause an area, surge fee on or off, phone numbers | fee amounts |
-| Money | khata, refund requests over ₹200, sales reports | |
+| Money | khata, refund requests, sales reports | |
 | Customers | list with totals, regulars and quiet ones, notes, order history | offers to everyone |
 | Riders | see who is online, their pay and cash, give them orders, take in cash | add, block, change PIN |
 
@@ -142,6 +142,8 @@ The admin page **Stores** (`/admin/stores`, API `/api/admin/stores`) creates a s
 delivery areas it serves and gives its owner a login (mobile number + password). Leave the
 password blank to get a made-up one; it is shown once, and the owner must pick their own at
 first login (`mustChangePassword: true` in the login answer, then `POST /api/owner/password`).
+Until then every other owner route answers 403 `password_change_needed`. Notes about customers are per store,
+and a store other than the main one doesn't see khata, email or addresses it doesn't deliver to.
 **Reset password** gives a new one and signs every phone out; **Turn off store** blocks the login
 and hands its areas back to the main store.
 
@@ -185,15 +187,15 @@ and hands its areas back to the main store.
 | GET | `/api/products` | | `q, category, subcategory, brand, tag, sort, inStock, page, limit` |
 | GET | `/api/products/:idOrSlug` | | one product with stock and pack sizes |
 | GET | `/api/serviceability` | | `?pincode=521165` or `?lat=&lng=` |
-| GET | `/api/coupons` | | all coupons |
+| GET | `/api/coupons` | | all coupons; logged in: `used: true` on the ones this customer has used |
 | GET | `/api/store` | | `?areaId=` open now?, hours, fees right now, zone paused?, phone numbers |
 | GET | `/api/catalog` | | the admin's catalogue changes and stock (the web shop applies these) |
-| POST | `/api/cart/quote` | | `{items, coupon?, tip?, areaId?}` → the exact bill |
+| POST | `/api/cart/quote` | | `{items, coupon?, tip?, areaId?}` → the exact bill; logged in, a coupon used before answers 409 `coupon_used` (each coupon once per customer, a cancelled order gives it back) |
 | GET / POST | `/api/orders` | ✓ | your orders / place an order |
 | GET | `/api/orders/:id` | ✓ | one order with live status |
 | POST | `/api/orders/:id/cancel` | ✓ | cancel before packing; paid orders refund to wallet |
 | POST | `/api/orders/:id/replacements/:productId` | ✓ | `{approve}`: answer a replacement the packer offered |
-| POST | `/api/orders/:id/issues` | ✓ | `{productId, qty?, kind, note?, photo?}` report a missing, damaged, wrong or expired item within 48 h; up to ₹200 per order is refunded at once |
+| POST | `/api/orders/:id/issues` | ✓ | `{productId, qty?, kind, note?, photo?}` report a missing, damaged, wrong or expired item within 48 h; every refund waits for the store owner or admin to approve it |
 | GET | `/api/admin/khata` | admin | every khata, requests first |
 | PATCH | `/api/admin/khata/:userId` | admin | `{action?: "approve"\|"pause"\|"resume"\|"close", limit?}` |
 | POST | `/api/admin/khata/:userId/payments` | admin | `{amount}` cash received at the store |
@@ -238,6 +240,7 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 | GET | `/api/admin/orders` | staff | `?status=open\|new\|accepted\|picking\|packed\|out\|delivered\|cancelled&since=&limit=&offset=` |
 | GET | `/api/admin/orders/:id` | staff | one order with customer id and status history |
 | POST | `/api/admin/orders/:id/status` | staff | `{status}`: forward only; packers can't mark `delivered` (also `/api/staff/orders/:id/status`) |
+| POST | `/api/admin/orders/:id/issues/:issueId` | admin | `{action: "approve"\|"decline", amount?}` answers a refund request |
 | POST | `/api/admin/orders/:id/cancel` | admin | `{reason?}` until it's out for delivery; paid orders refund to the wallet, stock goes back |
 | GET / POST | `/api/admin/products` | staff / admin | list with stock (`?q=&category=&lowStock=1`) / add a product |
 | PATCH / DELETE | `/api/admin/products/:id` | admin | edit any field (price can't go over MRP) / remove from the shop |

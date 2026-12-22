@@ -17,7 +17,7 @@ export function OrderTracking({ id }: { id: string }) {
   const now = useNow();
   const loggedIn = useUser((s) => !!s.user);
   // Orders the store handles: keep the status in step with what the store sets.
-  useServerOrder(id, loggedIn && !!order?.fulfilment && !order.cancelledAt && !order.fulfilment.deliveredAt);
+  useServerOrder(id, loggedIn && !!order?.fulfilment && !order.cancelledAt && (!order.fulfilment.deliveredAt || !!order.issues?.some((i) => i.status === "review")));
   if (order === undefined || !now) return <LoadingCard />;
   if (order === null) return <NotFoundCard />;
   return <Tracking order={order} now={now} />;

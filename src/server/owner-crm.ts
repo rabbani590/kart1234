@@ -1,5 +1,6 @@
 // Store owner app: customers (CRM). Who buys, how often, who has gone quiet, who owes
 // khata money, and the store's own notes about them.
+import { areaForAddress } from "@/lib/data/serviceability";
 import { publicUser } from "./auth";
 import { customerNotes, saveCustomerNote } from "./customer-notes";
 import { getStore, type OrderRecord, type UserRecord } from "./db";
@@ -7,6 +8,7 @@ import { ApiError, str } from "./http";
 import { listKhatas } from "./khata";
 import { inShop, toApiOrder } from "./orders";
 import { MAIN_STORE } from "./store/types";
+import { storeForArea } from "./stores";
 
 const DAY = 86400_000;
 export const REGULAR_ORDERS = 3; // this many orders in REGULAR_DAYS makes a regular
@@ -53,7 +55,7 @@ export async function ownerCustomers(q: { search?: string | null; group: string;
   if (!CUSTOMER_SORTS.includes(q.sort as Sort)) throw new ApiError(400, "bad_field", `sort must be one of: ${CUSTOMER_SORTS.join(", ")}.`);
   const now = Date.now();
   const store = getStore();
-  const [{ users: all }, allOrders, khatas, notes] = await Promise.all([store.listUsers({ limit: 100_000, offset: 0 }), store.ordersSince(0), listKhatas(), customerNotes()]);
+  const [{ users: all }, allOrders, khatas, notes] = await Promise.all([store.listUsers({ limit: 100_000, offset: 0 }), store.ordersSince(0), khatasFor(q.storeId), customerNotes(q.storeId)]);
   const orders = allOrders.filter((o) => inShop(o, q.storeId));
   const byUser = new Map<string, OrderRecord[]>();
   for (const o of orders) byUser.set(o.userId, [...(byUser.get(o.userId) ?? []), o]);
@@ -92,6 +94,21 @@ export async function ownerCustomers(q: { search?: string | null; group: string;
   return { customers: list.slice(q.offset, q.offset + q.limit), total: list.length, counts };
 }
 
+/** Khata belongs to the main shop: other shops don't see who owes what. */
+const khatasFor = async (storeId = MAIN_STORE) => (storeId === MAIN_STORE ? listKhatas() : []);
+
+/** Other shops see only the addresses they deliver to, not the customer's whole address book. */
+async function addressesFor(u: UserRecord, storeId = MAIN_STORE) {
+  if (storeId === MAIN_STORE) return u.addresses;
+  const shops = await Promise.all(
+    u.addresses.map(async (a) => {
+      const area = areaForAddress(a.pincode, [a.line1, a.area, a.city].join(", "));
+      return area && (await storeForArea(area.id)).id;
+    }),
+  );
+  return u.addresses.filter((_, i) => shops[i] === storeId);
+}
+
 async function findCustomer(id: string) {
   const u = await getStore().findUser(id);
   if (!u || u.phone.startsWith("deleted:")) throw new ApiError(404, "not_found", "Customer not found.");
@@ -101,7 +118,7 @@ async function findCustomer(id: string) {
 export async function ownerCustomer(id: string, storeId?: string) {
   const u = await findCustomer(id);
   const now = Date.now();
-  const [allOrders, khatas, notes] = await Promise.all([getStore().listOrders(id, 500), listKhatas(), customerNotes()]);
+  const [allOrders, khatas, notes] = await Promise.all([getStore().listOrders(id, 500), khatasFor(storeId), customerNotes(storeId)]);
   const orders = allOrders.filter((o) => inShop(o, storeId));
   if (storeId && storeId !== MAIN_STORE && !orders.length) throw new ApiError(404, "not_found", "Customer not found.");
   const khata = khatas.find((k) => k.userId === id) ?? null;
@@ -117,7 +134,7 @@ export async function ownerCustomer(id: string, storeId?: string) {
     }
   }
   return {
-    customer: { ...publicUser(u), name: nameOf(u), addresses: u.addresses, lastLoginAt: u.lastLoginAt ?? null },
+    customer: { ...publicUser(u), ...(storeId && storeId !== MAIN_STORE && { email: null }), name: nameOf(u), addresses: await addressesFor(u, storeId), lastLoginAt: u.lastLoginAt ?? null },
     stats: totals(orders),
     groups: groupsOf(orders, khata?.due ?? 0, now),
     buysMost: [...bought.values()].sort((a, b) => b.orders - a.orders || b.qty - a.qty).slice(0, 8),
@@ -127,7 +144,7 @@ export async function ownerCustomer(id: string, storeId?: string) {
   };
 }
 
-export async function setCustomerNote(id: string, text: unknown) {
+export async function setCustomerNote(id: string, text: unknown, storeId?: string) {
   await findCustomer(id);
-  return saveCustomerNote(id, str(text, "note", { max: 500, required: false }));
+  return saveCustomerNote(id, str(text, "note", { max: 500, required: false }), storeId);
 }

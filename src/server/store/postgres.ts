@@ -370,6 +370,19 @@ export const postgresStore: Store = {
       await db`insert into kart_docs (key, value, updated_at) values (${key}, ${db.json(value as never)}, ${Date.now()})
         on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at`;
     }),
+  updateDoc: <T, R>(key: string, change: (current: T | null) => { value: T; result: R }) =>
+    run(async (db) => {
+      const out = await db.begin(async (tx) => {
+        // One change at a time per document, also before its row exists.
+        await tx`select pg_advisory_xact_lock(735127, hashtext(${key}))`;
+        const [r] = await tx`select value from kart_docs where key = ${key}`;
+        const { value, result } = change(r ? (r.value as T) : null);
+        await tx`insert into kart_docs (key, value, updated_at) values (${key}, ${tx.json(value as never)}, ${Date.now()})
+          on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at`;
+        return { result };
+      });
+      return out.result as R;
+    }),
   saveDevice: (d) =>
     run(async (db) => {
       await db`insert into kart_devices (token, user_id, platform, lang, offers, app_version, updated_at)

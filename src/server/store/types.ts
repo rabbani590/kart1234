@@ -161,6 +161,8 @@ export interface Store extends AccountsStore, RidersStore {
   /** Small shared documents: store settings, catalogue changes. */
   getDoc<T>(key: string): Promise<T | null>;
   setDoc<T>(key: string, value: T): Promise<void>;
+  /** Read-change-save of one document, safe against two requests at once. `change` edits or returns the new value; if it throws, nothing is saved. */
+  updateDoc<T, R>(key: string, change: (current: T | null) => { value: T; result: R }): Promise<R>;
 
   saveDevice(d: Device): Promise<void>;
   removeDevice(userId: string, token: string): Promise<void>;

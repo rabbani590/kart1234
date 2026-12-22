@@ -222,7 +222,7 @@ function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) 
   const [busy, setBusy] = useState(false);
   const needPhoto = kind === "damaged" || kind === "expired";
 
-  // The server checks the report. Small refunds are paid at once; larger ones go to the store team.
+  // The server checks the report. The store approves every refund, so the answer comes later.
   async function submit() {
     if (!line || !max || busy) return;
     const q = Math.min(qty, max);
@@ -240,7 +240,7 @@ function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) 
     setDone(
       auto
         ? t(khata ? "{amount} is taken off your khata. Sorry about that!" : "{amount} is in your Kart wallet. Sorry about that!", { amount: rupee(issue.refund) })
-        : t("Thanks. Our team will check this within 24 hours and refund {amount} to your wallet.", { amount: rupee(issue.refund) }),
+        : t(khata ? "Thanks. The store will check this within 24 hours. If approved, {amount} comes off your khata." : "Thanks. The store will check this within 24 hours. If approved, {amount} goes to your Kart wallet.", { amount: rupee(issue.refund) }),
     );
   }
 
@@ -340,7 +340,7 @@ function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) 
             onClick={submit}
             className="mt-3 h-12 w-full rounded-xl bg-kart-green font-bold text-white hover:bg-kart-green-dark disabled:opacity-50"
           >
-            {t("Get refund of {amount}", { amount: rupee(amount) })}
+            {t("Ask for a refund of {amount}", { amount: rupee(amount) })}
           </button>
           {error && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{error}</p>}
           {needPhoto && !photo && <p className="mt-1 text-center text-xs text-kart-muted">{t("A photo helps us refund you faster.")}</p>}

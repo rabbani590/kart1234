@@ -23,15 +23,16 @@ export async function addOwnerDevice(body: Record<string, unknown>, owner: Owner
   const lang = body.lang ?? "en";
   if (lang !== "en" && lang !== "te") throw new ApiError(400, "bad_field", "lang must be en or te.");
   const d: OwnerDevice = { token, platform, lang, updatedAt: Date.now(), v: owner.v, storeId: owner.storeId };
-  const others = (await load()).filter((x) => x.token !== token);
-  const mine = others.filter((x) => (x.storeId ?? MAIN_STORE) === owner.storeId).slice(0, MAX_PHONES - 1);
-  await getStore().setDoc(KEY, [d, ...mine, ...others.filter((x) => (x.storeId ?? MAIN_STORE) !== owner.storeId)]);
+  await getStore().updateDoc<OwnerDevice[], void>(KEY, (cur) => {
+    const others = (cur ?? []).filter((x) => x.token !== token);
+    const mine = others.filter((x) => (x.storeId ?? MAIN_STORE) === owner.storeId).slice(0, MAX_PHONES - 1);
+    return { value: [d, ...mine, ...others.filter((x) => (x.storeId ?? MAIN_STORE) !== owner.storeId)], result: undefined };
+  });
   return { platform, lang };
 }
 
 export async function removeOwnerDevice(token: string) {
-  const list = await load();
-  if (list.some((d) => d.token === token)) await getStore().setDoc(KEY, list.filter((d) => d.token !== token));
+  await getStore().updateDoc<OwnerDevice[], void>(KEY, (cur) => ({ value: (cur ?? []).filter((d) => d.token !== token), result: undefined }));
 }
 
 function message(o: OrderRecord, event: "new" | "cancelled", te: boolean) {

@@ -147,6 +147,8 @@ export const useOrders = create<OrdersState>()(
             if (riderAssigned !== undefined && (riderAssigned !== next.riderAssigned || o.rider.phone !== next.rider.phone || JSON.stringify(dispatch) !== JSON.stringify(next.dispatch))) {
               next = { ...next, riderAssigned, rider: o.rider, dispatch };
             }
+            // Refund requests and the store's answers to them.
+            if (o.issues && JSON.stringify(o.issues) !== JSON.stringify(next.issues)) next = { ...next, issues: o.issues };
             if (deliveryCode && deliveryCode !== next.deliveryCode) next = { ...next, deliveryCode };
             if (waits) {
               // Take the store's progress stamps; keep this device's picking details.

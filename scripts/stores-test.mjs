@@ -77,6 +77,8 @@ r = await shop("GET", "/api/owner/me");
 check("me names the store", r.data.store?.name === "Kart Pamarru" && r.data.mustChangePassword === true, r);
 r = await main("GET", "/api/owner/me");
 check("main owner's me names the main store", r.data.store?.id === "main" && r.data.mustChangePassword === false, r);
+r = await shop("GET", "/api/owner/home");
+check("first password opens nothing until it is changed", r.status === 403 && r.data.error?.code === "password_change_needed", r);
 r = await shop("POST", "/api/owner/password", { current: "nope", next: "newpass1" });
 check("password change needs the current one", r.data.error?.code === "bad_password", r);
 r = await shop("POST", "/api/owner/password", { current: password, next: "123" });
@@ -145,6 +147,27 @@ r = await shop("GET", "/api/owner/home");
 check("store home counts only its orders", r.data.waiting.newOrders >= 1 && r.data.openOrders.latest.every((o) => o.storeId === store.id), r.data);
 r = await shop("GET", "/api/owner/customers");
 check("store's customers are the ones who ordered there", r.data.customers.length >= 1 && r.data.customers.every((c) => c.orders >= 1), r.data);
+
+// ---------- What a store knows about a shared customer ----------
+const shopperId = (await shopper("GET", "/api/auth/me")).data.user.id;
+const address = (line1, area, pincode) => ({ label: "Home", name: "Lakshmi", phone, line1, area, city: area, state: "Andhra Pradesh", pincode });
+await shopper("POST", "/api/me/addresses", address("1-2, Main Road", "Pamarru", "521157"));
+await shopper("POST", "/api/me/addresses", address("9-9, Secret Lane", "Vuyyuru", "521165"));
+await main("PATCH", `/api/owner/customers/${shopperId}`, { note: "main store note" });
+r = await shop("PATCH", `/api/owner/customers/${shopperId}`, { note: "pamarru note" });
+check("store owner writes their own note", r.data.note?.text === "pamarru note", r);
+r = await main("GET", `/api/owner/customers/${shopperId}`);
+check("it doesn't replace the main store's note", r.data.note?.text === "main store note" && r.data.customer.addresses.length === 2, r.data);
+r = await shop("GET", `/api/owner/customers/${shopperId}`);
+check("a store sees its own note, and only the address it delivers to", r.data.note?.text === "pamarru note" && r.data.customer.addresses.map((a) => a.pincode).join() === "521157", r.data);
+await shopper("POST", "/api/me/khata", { name: "Lakshmi" });
+await admin("PATCH", `/api/admin/khata/${shopperId}`, { action: "approve", limit: 5000 });
+check("main owner sees the khata", (await main("GET", `/api/owner/customers/${shopperId}`)).data.khata?.limit === 5000);
+r = await shop("GET", `/api/owner/customers/${shopperId}`);
+check("a store doesn't see khata or email", r.data.khata === null && r.data.customer.email === null, r.data);
+r = await shop("GET", "/api/owner/customers");
+check("the customer list shows the store's own note", r.data.customers.find((c) => c.id === shopperId)?.note === "pamarru note", r.data);
+
 r = await shop("GET", "/api/owner/sales?days=1");
 check("store's sales count only its orders", r.data.orders >= 1 && r.data.sales >= shopOrder.total, r.data);
 
@@ -190,6 +213,25 @@ password = r.data.password;
 r = await shop("POST", "/api/owner/login", { phone: ownerPhone, password });
 check("owner logs in with the reset password", r.status === 200 && r.data.mustChangePassword === true, r);
 shop.use(r.data.token);
+// Sent from another address, so the owner's own login stays open for the checks below.
+const token = r.data.token;
+const guess = async (current) => (await fetch(`${BASE}/api/owner/password`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "x-forwarded-for": "10.9.9.9" }, body: JSON.stringify({ current, next: "newpass1" }) })).json();
+let g;
+for (let i = 0; i < 5; i++) g = await guess(`guess-${i}`);
+check("wrong current password refused", g.error?.code === "bad_password", g);
+g = await guess(password);
+check("password can't be guessed on the change page", g.error?.code === "login_locked", g);
+
+// Many saves at once: none may undo another.
+r = await Promise.all([
+  ...["A", "B", "C"].map((n) => admin("POST", "/api/admin/stores", { name: `Kart Pamarru ${n}`, owner: { name: n, phone: randomPhone("6") } })),
+  admin("PATCH", `/api/admin/stores/${store.id}`, { address: "New address" }),
+]);
+const made = r.slice(0, 3).map((x) => x.data.store?.id);
+const listed = (await admin("GET", "/api/admin/stores")).data.stores;
+check("stores saved at the same moment are all kept", new Set(made).size === 3 && made.every((id) => listed.some((s) => s.id === id)) && listed.find((s) => s.id === store.id).address === "New address", { made, listed: listed.map((s) => s.id) });
+for (const id of made) await admin("PATCH", `/api/admin/stores/${id}`, { active: false });
+
 r = await admin("PATCH", `/api/admin/stores/${store.id}`, { areaIds: ["pamarru"], name: "Kart Pamarru Main Road" });
 check("admin edits areas and name", r.data.store?.areaIds.length === 1 && r.data.store.name === "Kart Pamarru Main Road", r);
 check("name change keeps the owner logged in", (await shop("GET", "/api/owner/me")).data.store?.name === "Kart Pamarru Main Road");

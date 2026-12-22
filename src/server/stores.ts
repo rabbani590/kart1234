@@ -47,8 +47,21 @@ export function tempPassword() {
 }
 
 export async function allStores(): Promise<StoreRecord[]> {
-  return ((await getStore().getDoc<StoreRecord[]>(DOC)) ?? []).map((s) => ({ ...s, areaIds: s.areaIds ?? [], closed: !!s.closed }));
+  return filled(await getStore().getDoc<StoreRecord[]>(DOC));
 }
+
+const filled = (list: StoreRecord[] | null) => (list ?? []).map((s) => ({ ...s, areaIds: s.areaIds ?? [], closed: !!s.closed }));
+
+/**
+ * Changes the list while no one else can, so two saves at once can't undo each other
+ * (an owner closing the shop must not bring back a password the admin just reset).
+ */
+const changeStores = <R>(change: (list: StoreRecord[]) => R) =>
+  getStore().updateDoc<StoreRecord[], R>(DOC, (cur) => {
+    const list = filled(cur);
+    const result = change(list);
+    return { value: list, result };
+  });
 
 export const MAIN_STORE_NAME = "Kart main store";
 
@@ -62,18 +75,14 @@ export async function storeForArea(areaId: string): Promise<{ id: string; name: 
 }
 
 /** Owner's open/closed switch for a created shop (the main shop uses store settings). */
-export async function setStoreClosed(id: string, closed: boolean) {
-  const list = await allStores();
-  const s = list.find((x) => x.id === id);
-  if (!s) throw new ApiError(404, "not_found", "No such store.");
-  s.closed = closed;
-  s.updatedAt = Date.now();
-  await save(list);
-  return s;
-}
-
-async function save(list: StoreRecord[]) {
-  await getStore().setDoc(DOC, list);
+export function setStoreClosed(id: string, closed: boolean) {
+  return changeStores((list) => {
+    const s = list.find((x) => x.id === id);
+    if (!s) throw new ApiError(404, "not_found", "No such store.");
+    s.closed = closed;
+    s.updatedAt = Date.now();
+    return s;
+  });
 }
 
 export async function storeById(id: string) {
@@ -144,96 +153,95 @@ function phoneTaken(list: StoreRecord[], phone: string, exceptId?: string) {
 }
 
 /** POST /api/admin/stores. Leave password out to get a temporary one back (shown once). */
-export async function createStore(body: Record<string, unknown>) {
-  const list = await allStores();
-  const owner = (body.owner && typeof body.owner === "object" ? body.owner : body) as Record<string, unknown>;
-  const phone = ownerPhone(owner.phone ?? body.ownerPhone);
-  phoneTaken(list, phone);
-  const given = owner.password ?? body.password;
-  const password = given === undefined || given === "" ? tempPassword() : checkPassword(given);
-  const now = Date.now();
-  const n = list.reduce((m, s) => Math.max(m, Number(s.id.slice(2)) || 0), 0) + 1;
-  const rec: StoreRecord = {
-    id: `ST${String(n).padStart(2, "0")}`,
-    name: str(body.name, "name", { max: 80 }),
-    address: str(body.address, "address", { max: 300, required: false }),
-    phone: shopPhone(body.phone),
-    areaIds: areasFor(list, body.areaIds),
-    active: true,
-    closed: false,
-    createdAt: now,
-    updatedAt: now,
-    owner: {
-      name: str(owner.name ?? body.ownerName, "owner name", { max: 80 }),
-      phone,
-      passHash: hashPassword(password),
-      version: 1,
-      mustChange: true,
-    },
-  };
-  await save([...list, rec]);
-  return { store: adminView(rec), password };
+export function createStore(body: Record<string, unknown>) {
+  return changeStores((list) => {
+    const owner = (body.owner && typeof body.owner === "object" ? body.owner : body) as Record<string, unknown>;
+    const phone = ownerPhone(owner.phone ?? body.ownerPhone);
+    phoneTaken(list, phone);
+    const given = owner.password ?? body.password;
+    const password = given === undefined || given === "" ? tempPassword() : checkPassword(given);
+    const now = Date.now();
+    const n = list.reduce((m, s) => Math.max(m, Number(s.id.slice(2)) || 0), 0) + 1;
+    const rec: StoreRecord = {
+      id: `ST${String(n).padStart(2, "0")}`,
+      name: str(body.name, "name", { max: 80 }),
+      address: str(body.address, "address", { max: 300, required: false }),
+      phone: shopPhone(body.phone),
+      areaIds: areasFor(list, body.areaIds),
+      active: true,
+      closed: false,
+      createdAt: now,
+      updatedAt: now,
+      owner: {
+        name: str(owner.name ?? body.ownerName, "owner name", { max: 80 }),
+        phone,
+        passHash: hashPassword(password),
+        version: 1,
+        mustChange: true,
+      },
+    };
+    list.push(rec);
+    return { store: adminView(rec), password };
+  });
 }
 
 /** PATCH /api/admin/stores/:id  { name?, address?, phone?, areaIds?, active?, owner: { name?, phone? } } */
-export async function editStore(id: string, body: Record<string, unknown>) {
-  const list = await allStores();
-  const s = list.find((x) => x.id === id);
-  if (!s) throw new ApiError(404, "not_found", "No such store.");
-  const owner = (body.owner && typeof body.owner === "object" ? body.owner : {}) as Record<string, unknown>;
-  if (body.name !== undefined) s.name = str(body.name, "name", { max: 80 });
-  if (body.address !== undefined) s.address = str(body.address, "address", { max: 300, required: false });
-  if (body.phone !== undefined) s.phone = shopPhone(body.phone);
-  if (body.active !== undefined) {
-    if (typeof body.active !== "boolean") throw new ApiError(400, "bad_field", "active must be true or false.");
-    if (body.active && !s.active) areasFor(list, s.areaIds, s.id); // its areas may have gone to another shop meanwhile
-    if (body.active !== s.active) s.owner.version++; // turning off signs the owner out
-    s.active = body.active;
-  }
-  if (body.areaIds !== undefined) s.areaIds = areasFor(list, body.areaIds, s.id);
-  if (owner.name !== undefined) s.owner.name = str(owner.name, "owner name", { max: 80 });
-  if (owner.phone !== undefined) {
-    const p = ownerPhone(owner.phone);
-    phoneTaken(list, p, s.id);
-    if (p !== s.owner.phone) {
-      s.owner.phone = p;
-      s.owner.version++; // new phone number: sign out the old one
+export function editStore(id: string, body: Record<string, unknown>) {
+  return changeStores((list) => {
+    const s = list.find((x) => x.id === id);
+    if (!s) throw new ApiError(404, "not_found", "No such store.");
+    const owner = (body.owner && typeof body.owner === "object" ? body.owner : {}) as Record<string, unknown>;
+    if (body.name !== undefined) s.name = str(body.name, "name", { max: 80 });
+    if (body.address !== undefined) s.address = str(body.address, "address", { max: 300, required: false });
+    if (body.phone !== undefined) s.phone = shopPhone(body.phone);
+    if (body.active !== undefined) {
+      if (typeof body.active !== "boolean") throw new ApiError(400, "bad_field", "active must be true or false.");
+      if (body.active && !s.active) areasFor(list, s.areaIds, s.id); // its areas may have gone to another shop meanwhile
+      if (body.active !== s.active) s.owner.version++; // turning off signs the owner out
+      s.active = body.active;
     }
-  }
-  s.updatedAt = Date.now();
-  await save(list);
-  return adminView(s);
+    if (body.areaIds !== undefined) s.areaIds = areasFor(list, body.areaIds, s.id);
+    if (owner.name !== undefined) s.owner.name = str(owner.name, "owner name", { max: 80 });
+    if (owner.phone !== undefined) {
+      const p = ownerPhone(owner.phone);
+      phoneTaken(list, p, s.id);
+      if (p !== s.owner.phone) {
+        s.owner.phone = p;
+        s.owner.version++; // new phone number: sign out the old one
+      }
+    }
+    s.updatedAt = Date.now();
+    return adminView(s);
+  });
 }
 
 /** POST /api/admin/stores/:id/reset-login  { password? } -> a new password; every phone is signed out. */
-export async function resetStoreLogin(id: string, body: Record<string, unknown>) {
-  const list = await allStores();
-  const s = list.find((x) => x.id === id);
-  if (!s) throw new ApiError(404, "not_found", "No such store.");
-  const password = body.password === undefined || body.password === "" ? tempPassword() : checkPassword(body.password);
-  s.owner.passHash = hashPassword(password);
-  s.owner.version++;
-  s.owner.mustChange = true;
-  s.updatedAt = Date.now();
-  await save(list);
-  return { store: adminView(s), password };
+export function resetStoreLogin(id: string, body: Record<string, unknown>) {
+  return changeStores((list) => {
+    const s = list.find((x) => x.id === id);
+    if (!s) throw new ApiError(404, "not_found", "No such store.");
+    const password = body.password === undefined || body.password === "" ? tempPassword() : checkPassword(body.password);
+    s.owner.passHash = hashPassword(password);
+    s.owner.version++;
+    s.owner.mustChange = true;
+    s.updatedAt = Date.now();
+    return { store: adminView(s), password };
+  });
 }
 
-/** Owner picks their own password. Returns the updated store so a new token can be signed. */
-export async function changeOwnerPassword(id: string, current: unknown, next: unknown) {
-  const list = await allStores();
-  const s = list.find((x) => x.id === id);
-  if (!s || !s.active) throw new ApiError(401, "unauthorized", "Please log in to the store owner app.");
-  if (typeof current !== "string" || !passwordMatches(current, s.owner.passHash)) {
-    throw new ApiError(401, "bad_password", "Current password is wrong.");
-  }
-  const pw = checkPassword(next, "New password");
-  if (pw === current) throw new ApiError(400, "same_password", "Pick a password different from the old one.");
-  s.owner.passHash = hashPassword(pw);
-  s.owner.version++;
-  s.owner.mustChange = false;
-  s.owner.changedAt = Date.now();
-  s.updatedAt = s.owner.changedAt;
-  await save(list);
-  return s;
+/** Owner picks their own password. Returns the updated store so a new token can be signed, or null when `current` is wrong. */
+export function changeOwnerPassword(id: string, current: unknown, next: unknown) {
+  return changeStores((list) => {
+    const s = list.find((x) => x.id === id);
+    if (!s || !s.active) throw new ApiError(401, "unauthorized", "Please log in to the store owner app.");
+    if (typeof current !== "string" || !passwordMatches(current, s.owner.passHash)) return null;
+    const pw = checkPassword(next, "New password");
+    if (pw === current) throw new ApiError(400, "same_password", "Pick a password different from the old one.");
+    s.owner.passHash = hashPassword(pw);
+    s.owner.version++;
+    s.owner.mustChange = false;
+    s.owner.changedAt = Date.now();
+    s.updatedAt = s.owner.changedAt;
+    return s;
+  });
 }

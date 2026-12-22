@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apiFetch } from "@/lib/backend";
 import { COUPONS, couponDiscount, couponError, findCoupon, type Coupon } from "@/lib/checkout/coupons";
 import type { CartTotals } from "@/lib/store/cart";
 import { rupee } from "@/lib/format";
@@ -20,9 +21,18 @@ export function CouponBox({
   const [error, setError] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
 
+  // Each coupon works once per customer; the server knows which ones are used.
+  const [used, setUsed] = useState<string[]>([]);
+  useEffect(() => {
+    void apiFetch<{ coupons: (Coupon & { used?: boolean })[] }>("/api/coupons").then((r) => {
+      if (r.ok) setUsed(r.data.coupons.filter((c) => c.used).map((c) => c.code));
+    });
+  }, []);
+
   function apply(raw: string) {
     const c = findCoupon(raw);
     if (!c) return setError(t("This coupon code isn't valid"));
+    if (used.includes(c.code)) return setError(t("You have already used {code}. Each coupon works once per customer.", { code: c.code }));
     const err = couponError(c, totals);
     if (err) return setError(t(err));
     setError(null);
@@ -101,7 +111,7 @@ export function CouponBox({
       {showAll && !applied && (
         <ul className="mt-2 flex flex-col gap-2">
           {COUPONS.map((c) => {
-            const err = couponError(c, totals);
+            const err = used.includes(c.code) ? "Already used" : couponError(c, totals);
             return (
               <li key={c.code} className="flex items-center justify-between gap-2 rounded-xl bg-kart-offwhite px-3 py-2.5">
                 <div className="min-w-0 text-sm">

@@ -1,3 +1,4 @@
+import { currentUser } from "@/server/auth";
 import { int, ok, readJson, route, str } from "@/server/http";
 import { parseItems, quote } from "@/server/orders";
 import { connection } from "next/server";
@@ -13,6 +14,7 @@ export const POST = route(async (req: Request) => {
       coupon: str(b.coupon, "coupon", { max: 30, required: false }) || undefined,
       tip: int(b.tip, "tip", 0, 500, 0),
       areaId: typeof b.areaId === "string" ? b.areaId : undefined,
+      userId: (await currentUser(req))?.id, // a coupon works once per customer
     }),
   );
 });

@@ -37,6 +37,7 @@ export function checkCharge(d: Data, c: OrderCharge) {
     balance: d.users.find((u) => u.id === c.walletUserId)?.wallet ?? 0,
     khata: c.khata ? khataOf(d, c.userId) : undefined,
     memberSpent: c.member ? spentBy(d, c.member.id, c.member.since) : undefined,
+    couponUsed: !!c.coupon && d.orders.some((o) => o.userId === c.userId && o.coupon === c.coupon && !o.cancelledAt),
   });
 }
 

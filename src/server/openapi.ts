@@ -204,6 +204,7 @@ const schemas: Record<string, Schema> = {
     kind: oneOf("flat", "percent", "free-delivery"),
     value: d(I, "Rupees for flat, percent for percent"),
     "maxDiscount?": RS,
+    "used?": d(B, "true when the logged-in customer has used it; each coupon works once per customer"),
   }),
   ServiceArea: obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, lat: N, lng: N, villages: list(list(S)), "villagesOnly?": B, "radiusKm?": N }),
   Quote: obj({
@@ -286,7 +287,7 @@ const schemas: Record<string, Schema> = {
     "photo?": B,
     at: MS,
     refund: RS,
-    status: d(oneOf("refunded", "review", "declined"), "Small refunds are paid at once; bigger ones wait for the store owner"),
+    status: d(oneOf("refunded", "review", "declined"), "A new report is always \"review\"; the store owner or admin answers it"),
   }),
   Wallet: obj({
     balance: RS,
@@ -560,7 +561,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
     post: {
       sum: "Store owner login",
       tag: "Store owner",
-      about: "Lasts 30 days. Every /api/owner route then works on this store's orders, stock and riders only. A reset, new phone or password change logs out every phone.",
+      about: "Lasts 30 days. With a first or reset password (mustChangePassword) every other /api/owner route answers 403 password_change_needed until POST /api/owner/password. After that every /api/owner route works on this store's orders, stock and riders only. A reset, new phone or password change logs out every phone.",
       body: obj({ phone: S, password: S }),
       res: ownerLoginRes,
       errors: { 401: "bad_login", 403: "store_off", 429: "login_locked", 503: "owner_login_off" },
@@ -576,7 +577,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
       about: "Signs out every other phone; the answer is a fresh login for this one. Not for the main store, whose password is OWNER_PASSWORD on the server.",
       body: obj({ current: S, next: d(S, "At least 6 characters") }),
       res: ownerLoginRes,
-      errors: { 400: "weak_password, same_password", 401: "bad_password", 409: "password_on_server" },
+      errors: { 400: "weak_password, same_password", 401: "bad_password", 409: "password_on_server", 429: "login_locked" },
     }),
   },
   "/api/owner/devices": {
@@ -642,6 +643,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
   "/api/owner/customers/{id}": {
     get: ownerOp({
       sum: "One customer: addresses, totals, what they buy most, khata, note and orders",
+      about: "Notes are per store. Stores other than the main one get khata and email as null, and only the addresses they deliver to.",
       res: obj({
         customer: { allOf: [ref("Customer"), obj({ addresses: list(ref("Address")) })] },
         stats: obj({ orders: I, cancelled: I, spent: RS, averageOrder: RS, firstOrderAt: orNull(MS), lastOrderAt: orNull(MS) }),
@@ -875,7 +877,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       tag: "Orders",
       body: obj({ items, "coupon?": S, "tip?": RS, "areaId?": S }),
       res: ref("Quote"),
-      errors: { 400: "empty_cart, unknown_product, too_many_items, bad_coupon, coupon_not_valid" },
+      errors: { 400: "empty_cart, unknown_product, too_many_items, bad_coupon, coupon_not_valid", 409: "coupon_used" },
     },
   },
   "/api/orders": {
@@ -887,7 +889,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       body: ref("OrderInput"),
       status: 201,
       res: orderRes,
-      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid", 409: "store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit", 501: "payments_not_ready" },
+      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid", 409: "store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit, coupon_used", 501: "payments_not_ready" },
     },
   },
   "/api/orders/{id}": { get: { sum: "One order with live status", tag: "Orders", auth: "customer", res: orderRes, errors: { 404: "not_found" } } },
@@ -1009,6 +1011,16 @@ const endpoints: Record<string, Record<string, Op>> = {
   "/api/admin/orders/{id}": { get: { sum: "One order", tag: "Store team", auth: "staff", res: orderRes, errors: { 404: "not_found" } } },
   "/api/admin/orders/{id}/status": { post: setStatus },
   "/api/staff/orders/{id}/status": { post: { ...setStatus, about: "Same as /api/admin/orders/{id}/status." } },
+  "/api/admin/orders/{id}/issues/{issueId}": {
+    post: {
+      sum: "Approve or decline a refund request",
+      tag: "Store team",
+      auth: "admin",
+      body: obj({ action: oneOf("approve", "decline"), "amount?": d(RS, "Refund less than was asked") }),
+      res: orderRes,
+      errors: { 400: "bad_field", 404: "not_found", 409: "already_answered" },
+    },
+  },
   "/api/admin/orders/{id}/cancel": {
     post: { sum: "Store cancels an order", tag: "Store team", auth: "admin", body: obj({ "reason?": S }), bodyOptional: true, res: orderRes, errors: { 404: "not_found", 409: "cannot_cancel" } },
   },
