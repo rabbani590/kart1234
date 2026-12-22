@@ -116,6 +116,38 @@ send `address` (text) and `pincode`. `payment.kind` is one of
 `upi, card, netbanking, wallet, cod, khata`. If `expectedTotal` doesn't match the
 server's bill you get `409 price_changed` with the new quote.
 
+## Delivery rider API
+
+For the delivery boy app. The store admin adds riders; each gets an ID (`RD04`) and a PIN.
+Login gives a `kart_rider` cookie and a `token` for `Authorization: Bearer <token>` (7 days).
+Demo riders `RD01` to `RD03` (PIN `1234`) work only while `ADMIN_PASSWORD` is not set.
+
+| Method | Path | What it does |
+|---|---|---|
+| POST | `/api/rider/login` | `{riderId, pin}` → `{token, rider}`; locks for 5 min after 5 wrong PINs |
+| POST | `/api/rider/logout` | `{deviceToken?}`; also goes offline |
+| GET / PATCH | `/api/rider/me` | profile and cash in hand / `{online: true}` to get orders |
+| POST | `/api/rider/devices` | `{token, platform, lang?}` phone for push messages |
+| POST | `/api/rider/location` | `{lat, lng}`, every 10 to 20 s while carrying an order |
+| GET | `/api/rider/orders` | `{online, active, available}` |
+| GET | `/api/rider/orders/:id` | one of the rider's orders |
+| POST | `/api/rider/orders/:id/accept` | first rider gets it, the next gets `409 taken`; 3 at a time |
+| POST | `/api/rider/orders/:id/pass` | refuse, or give back before pickup |
+| POST | `/api/rider/orders/:id/at-store`, `/pickup`, `/arrived` | steps; pickup needs a packed order |
+| POST | `/api/rider/orders/:id/deliver` | `{code, collected?: "cash" or "upi"}`; `noCodeReason` instead of the code is shown to the admin |
+| POST | `/api/rider/orders/:id/fail` | `{reason}`; the admin then reassigns or cancels with refund |
+| GET | `/api/rider/earnings`, `/api/rider/history` | pay, tips, last 7 days / delivered orders |
+| GET / POST | `/api/admin/riders` | admin: list / add `{name, phone, vehicle?, pin}` |
+| PATCH | `/api/admin/riders/:id` | admin: `{name, phone, vehicle, pin, active}` |
+| POST | `/api/admin/riders/:id/deposits` | admin: `{amount}` cash handed in |
+| PUT | `/api/admin/orders/:id/rider` | admin: `{riderId}`, or `null` to put it back on offer |
+| GET | `/api/orders/:id/rider` | customer: the rider and live location |
+
+Riders see an order once the store accepts it, and the customer's name, phone and address only
+between accepting and delivering. The customer gets a 4-digit `deliveryCode` in the order and in
+the "Out for delivery" message. Trip pay is ₹25 plus ₹6 per km (`src/server/rider-orders.ts`).
+Test with `npm run test:rider`.
+
 ## Settings (environment variables)
 
 | Name | Default | Meaning |

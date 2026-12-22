@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { products } from "@/lib/data/products";
 import { accountsPostgres, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge } from "./accounts-postgres";
 import { ACCOUNTS_SQL } from "./accounts-schema";
+import { RIDERS_SQL, ridersPostgres } from "./riders-postgres";
 import { SCHEMA_SQL } from "./schema";
 import { seedData } from "./seed";
 import {
@@ -52,6 +53,7 @@ function ready(): Promise<void> {
       await tx`select pg_advisory_xact_lock(735125)`;
       await tx.unsafe(SCHEMA_SQL);
       await tx.unsafe(ACCOUNTS_SQL);
+      await tx.unsafe(RIDERS_SQL);
       const [{ n }] = await tx`select count(*)::int as n from kart_stock`;
       if (n === 0) await seed(tx);
       else await addNewProducts(tx);
@@ -129,6 +131,7 @@ async function run<T>(fn: (db: Sql) => Promise<T>): Promise<T> {
 export const postgresStore: Store = {
   kind: "postgres",
   ...accountsPostgres(run),
+  ...ridersPostgres(run),
   counts: () =>
     run(async (db) => {
       const [r] = await db`select (select count(*) from kart_users)::int as users, (select count(*) from kart_orders)::int as orders`;
@@ -357,7 +360,7 @@ export const postgresStore: Store = {
     run(async (db) => {
       await db.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(735125)`;
-        await tx`truncate kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_users cascade`;
+        await tx`truncate kart_riders, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_users cascade`;
         await seed(tx);
       });
     }),

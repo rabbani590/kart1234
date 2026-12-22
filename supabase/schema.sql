@@ -135,3 +135,11 @@ alter table kart_khata_payments enable row level security;
 alter table kart_families       enable row level security;
 alter table kart_family_members enable row level security;
 alter table kart_regular_lists  enable row level security;
+
+create table if not exists kart_riders (
+  id   text primary key,
+  data jsonb not null
+);
+create index if not exists kart_orders_rider on kart_orders ((data->'dispatch'->>'riderId'), placed_at desc);
+
+alter table kart_riders enable row level security;

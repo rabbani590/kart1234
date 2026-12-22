@@ -1,0 +1,224 @@
+// Delivery riders: login (rider ID + PIN), online switch, location, phone for push, and
+// what the store admin does with them (add, edit, block, take in cash).
+// Riders use their own token (kind "rider"), so it opens neither customer nor store pages.
+import { randomBytes, scryptSync } from "node:crypto";
+import { cookies } from "next/headers";
+import type { Rider } from "@/lib/orders";
+import { sameText, sign, verify } from "./crypto";
+import { getStore, newId } from "./db";
+import { DEMO_PIN, DEMO_RIDERS, demoRidersAllowed } from "./demo-riders";
+import { ApiError, int, str } from "./http";
+import { parseLang } from "./notify";
+import { isValidPhone } from "./otp";
+import type { RiderRecord } from "./store/rider-types";
+import type { Device } from "./store/types";
+
+type RiderSession = { kind: "rider"; sub: string; v: number; iat: number; exp: number };
+
+const RIDER_COOKIE = "kart_rider";
+const DAYS = 7;
+const MAX_WRONG = 5;
+const LOCK_MS = 5 * 60_000;
+const MAX_PHONES = 3;
+const NEW_RIDER_RATING = 5;
+
+const hashPin = (pin: string, salt = randomBytes(8).toString("hex")) => `${salt}:${scryptSync(pin, salt, 32).toString("hex")}`;
+const pinMatches = (pin: string, hash: string) => sameText(hashPin(pin, hash.split(":")[0]), hash);
+
+const usable = (r: RiderRecord) => r.active && (!r.demo || demoRidersAllowed());
+const cashLeft = (r: RiderRecord, collected: number) => collected - r.deposits.reduce((n, d) => n + d.amount, 0);
+
+const phoneText = (p: string) => `+91 ${p.slice(0, 5)} ${p.slice(5)}`;
+/** What the customer sees. */
+export const riderCard = (r: RiderRecord): Rider => ({ name: r.name, phone: phoneText(r.phone), rating: r.rating, vehicle: r.vehicle });
+
+const profile = (r: RiderRecord) => ({ id: r.id, name: r.name, phone: r.phone, vehicle: r.vehicle, rating: r.rating, online: r.online });
+
+// ---------- Login ----------
+
+// Wrong PINs per rider ID, in memory (each server copy counts for itself).
+const g = globalThis as unknown as { __kartRiderPins?: Map<string, { n: number; until: number }> };
+const wrongPins = (g.__kartRiderPins ??= new Map());
+
+async function demoRider(id: string): Promise<RiderRecord | null> {
+  const d = demoRidersAllowed() && DEMO_RIDERS.find((x) => x.id === id);
+  if (!d) return null;
+  await getStore().addRider({
+    ...d.card,
+    id,
+    phone: d.card.phone.replace(/\D/g, "").slice(-10),
+    pinHash: hashPin(DEMO_PIN),
+    pinVersion: 1,
+    active: true,
+    demo: true,
+    online: false,
+    devices: [],
+    deposits: [],
+    createdAt: Date.now(),
+  });
+  return getStore().rider(id);
+}
+
+export async function riderLogin(riderId: unknown, pin: unknown) {
+  const id = str(riderId, "riderId", { max: 10 }).toUpperCase();
+  const code = str(pin, "pin", { max: 6 });
+  const now = Date.now();
+  const r = (await getStore().rider(id)) ?? (await demoRider(id));
+  const w = wrongPins.get(id);
+  if (w && w.n >= MAX_WRONG && w.until > now) {
+    const retryAfter = Math.ceil((w.until - now) / 1000);
+    throw new ApiError(429, "login_locked", "Too many wrong PINs. Try again in a few minutes.", { retryAfter });
+  }
+  if (!r || !pinMatches(code, r.pinHash)) {
+    if (r) wrongPins.set(id, { n: w && w.until > now ? w.n + 1 : 1, until: now + LOCK_MS });
+    throw new ApiError(401, "bad_login", "Wrong rider ID or PIN.");
+  }
+  wrongPins.delete(id);
+  if (!usable(r)) throw new ApiError(403, "rider_blocked", "This rider login is turned off. Please ask the store.");
+  const token = sign({ kind: "rider", sub: id, v: r.pinVersion, iat: now, exp: now + DAYS * 86400_000 } satisfies RiderSession);
+  (await cookies()).set(RIDER_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: DAYS * 86400 });
+  return { token, expiresIn: DAYS * 86400, rider: profile(r) };
+}
+
+export async function requireRider(req: Request): Promise<RiderRecord> {
+  const h = req.headers.get("authorization");
+  const token = h?.startsWith("Bearer ") ? h.slice(7).trim() : (await cookies()).get(RIDER_COOKIE)?.value;
+  const s = verify<RiderSession>(token);
+  const r = s?.kind === "rider" && s.exp > Date.now() ? await getStore().rider(s.sub) : null;
+  if (!r || !usable(r) || r.pinVersion !== s!.v) throw new ApiError(401, "unauthorized", "Please log in to the rider app.");
+  return r;
+}
+
+async function change(id: string, fn: (r: RiderRecord) => RiderRecord) {
+  const r = await getStore().changeRider(id, fn);
+  if (!r) throw new ApiError(404, "not_found", "Rider not found.");
+  return r;
+}
+
+/** Goes offline and, when the phone's push token is sent, stops messages to it. */
+export async function riderLogout(rider: RiderRecord, deviceToken: unknown) {
+  await change(rider.id, (r) => ({ ...r, online: false, devices: r.devices.filter((d) => d.token !== deviceToken) }));
+  (await cookies()).delete(RIDER_COOKIE);
+}
+
+// ---------- The rider's own settings ----------
+
+export async function riderProfile(r: RiderRecord) {
+  return { ...profile(r), cashInHand: cashLeft(r, await getStore().riderCash(r.id)) };
+}
+
+export async function setOnline(rider: RiderRecord, online: unknown) {
+  if (typeof online !== "boolean") throw new ApiError(400, "bad_field", "online must be true or false.");
+  return profile(await change(rider.id, (r) => ({ ...r, online })));
+}
+
+export async function saveLocation(rider: RiderRecord, body: Record<string, unknown>) {
+  const { lat, lng } = body;
+  if (typeof lat !== "number" || typeof lng !== "number" || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) {
+    throw new ApiError(400, "bad_field", "lat and lng must be numbers from the phone's GPS.");
+  }
+  await change(rider.id, (r) => ({ ...r, location: { lat, lng, at: Date.now() } }));
+}
+
+const PLATFORMS: Device["platform"][] = ["ios", "android", "web"];
+
+export async function saveRiderDevice(rider: RiderRecord, body: Record<string, unknown>) {
+  const token = str(body.token, "token", { max: 4096 });
+  const platform = body.platform as Device["platform"];
+  if (!PLATFORMS.includes(platform)) throw new ApiError(400, "bad_field", `platform must be one of: ${PLATFORMS.join(", ")}.`);
+  const d = { token, platform, lang: parseLang(body.lang), updatedAt: Date.now() };
+  // A phone belongs to whoever logged in on it last.
+  for (const other of await getStore().riders()) {
+    if (other.id !== rider.id && other.devices.some((x) => x.token === token)) {
+      await change(other.id, (r) => ({ ...r, devices: r.devices.filter((x) => x.token !== token) }));
+    }
+  }
+  await change(rider.id, (r) => ({ ...r, devices: [d, ...r.devices.filter((x) => x.token !== token)].slice(0, MAX_PHONES) }));
+  return { platform: d.platform, lang: d.lang, updatedAt: d.updatedAt };
+}
+
+// ---------- Store admin ----------
+
+async function forAdmin(r: RiderRecord) {
+  const [collected, open] = await Promise.all([getStore().riderCash(r.id), getStore().riderOrders(r.id, { state: "open", limit: 50 })]);
+  return {
+    ...profile(r),
+    active: r.active,
+    demo: !!r.demo,
+    location: r.location ?? null,
+    openOrders: open.filter((o) => !o.dispatch?.failed).map((o) => o.id),
+    cashInHand: cashLeft(r, collected),
+    deposits: r.deposits.slice(0, 20),
+    createdAt: r.createdAt,
+  };
+}
+
+export async function listRiders() {
+  const riders = (await getStore().riders()).filter((r) => !r.demo || demoRidersAllowed());
+  return Promise.all(riders.map(forAdmin));
+}
+
+function parsePin(v: unknown) {
+  if (typeof v !== "string" || !/^\d{4,6}$/.test(v)) throw new ApiError(400, "bad_field", "pin must be 4 to 6 digits.");
+  return v;
+}
+function parsePhone(v: unknown) {
+  if (!isValidPhone(v)) throw new ApiError(400, "bad_field", "phone must be a 10-digit mobile number.");
+  return v;
+}
+
+export async function addRider(body: Record<string, unknown>) {
+  const base = {
+    name: str(body.name, "name", { max: 60 }),
+    phone: parsePhone(body.phone),
+    vehicle: str(body.vehicle, "vehicle", { max: 30, required: false }),
+    pinHash: hashPin(parsePin(body.pin)),
+  };
+  const used = [...(await getStore().riders()), ...DEMO_RIDERS].map((r) => Number(r.id.slice(2)) || 0);
+  for (let n = Math.max(...used) + 1; ; n++) {
+    const r: RiderRecord = {
+      ...base,
+      id: `RD${String(n).padStart(2, "0")}`,
+      rating: NEW_RIDER_RATING,
+      pinVersion: 1,
+      active: true,
+      online: false,
+      devices: [],
+      deposits: [],
+      createdAt: Date.now(),
+    };
+    if (await getStore().addRider(r)) return forAdmin(r); // taken by another request: try the next number
+  }
+}
+
+export async function editRider(id: string, body: Record<string, unknown>) {
+  const name = body.name === undefined ? undefined : str(body.name, "name", { max: 60 });
+  const phone = body.phone === undefined ? undefined : parsePhone(body.phone);
+  const vehicle = body.vehicle === undefined ? undefined : str(body.vehicle, "vehicle", { max: 30, required: false });
+  const pinHash = body.pin === undefined ? undefined : hashPin(parsePin(body.pin));
+  const { active } = body;
+  if (active !== undefined && typeof active !== "boolean") throw new ApiError(400, "bad_field", "active must be true or false.");
+  const r = await change(id, (r) => ({
+    ...r,
+    name: name ?? r.name,
+    phone: phone ?? r.phone,
+    vehicle: vehicle ?? r.vehicle,
+    // With its own PIN a demo rider becomes a real one.
+    ...(pinHash ? { pinHash, pinVersion: r.pinVersion + 1, demo: false } : {}),
+    active: active ?? r.active,
+    online: active === false ? false : r.online,
+  }));
+  return forAdmin(r);
+}
+
+/** The rider hands collected cash to the store. */
+export async function takeDeposit(id: string, body: Record<string, unknown>, by: string) {
+  const amount = int(body.amount, "amount", 1, 1_000_000);
+  const collected = await getStore().riderCash(id);
+  const r = await change(id, (r) => {
+    const left = cashLeft(r, collected);
+    if (amount > left) throw new ApiError(409, "too_much", `This rider only has ₹${left} of the store's cash.`, { cashInHand: left });
+    return { ...r, deposits: [{ id: newId("dep"), at: Date.now(), amount, by }, ...r.deposits] };
+  });
+  return forAdmin(r);
+}

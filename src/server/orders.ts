@@ -1,15 +1,18 @@
 // Placing, listing and cancelling orders. Prices, fees, coupons and stock are always
 // worked out here on the server; the app's own numbers are only compared, never trusted.
+import { randomInt } from "node:crypto";
 import { couponDiscount, couponError, findCoupon } from "@/lib/checkout/coupons";
 import { COD_LIMIT } from "@/lib/checkout/payments";
-import { canCancel, ORDER_STEPS, orderProgress, type Order, type OrderLine, type Rider } from "@/lib/orders";
+import { canCancel, ORDER_STEPS, orderProgress, type Order, type OrderLine } from "@/lib/orders";
 import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
 import { computeTotals } from "@/lib/pricing";
 import { feesFor, storeState } from "@/lib/store-rules";
 import type { Address } from "@/lib/types";
 import { ApiError, int, str } from "./http";
 import { areaById, areasForPincode, catalog } from "./catalog";
+import { DEMO_RIDERS } from "./demo-riders";
 import { notifyOrder } from "./notify";
+import { notifyRiders } from "./rider-notify";
 import { summaryOf } from "./khata";
 import { getSettings } from "./settings";
 import { isOpen, STORE_STATUSES, statusOf, type StoreStatus } from "./store/types";
@@ -28,12 +31,6 @@ const PAYMENT_LABELS: Record<PaymentKind, string> = {
   khata: KHATA_PAYMENT,
 };
 const unpaid = (kind: string) => kind === "cod" || kind === "khata";
-
-const RIDERS: Rider[] = [
-  { name: "Ravi Kumar", phone: "+91 98480 12345", rating: 4.8, vehicle: "AP 16 BK 4521" },
-  { name: "Suresh Babu", phone: "+91 99490 67890", rating: 4.9, vehicle: "AP 16 CD 7782" },
-  { name: "Naveen Reddy", phone: "+91 90000 24680", rating: 4.7, vehicle: "AP 16 EF 1093" },
-];
 
 // ---------- Input parsing ----------
 
@@ -123,9 +120,14 @@ export const customerCanCancel = (o: OrderRecord) => {
 };
 
 export function toApiOrder(o: OrderRecord, now = Date.now(), forStore = false) {
-  const rest: Omit<OrderRecord, "userId"> & { userId?: string } = { ...o };
+  const rest: Omit<OrderRecord, "userId"> & { userId?: string; riderAssigned: boolean } = { ...o, riderAssigned: !!o.dispatch };
   delete rest.walletUserId;
-  if (!forStore) delete rest.userId;
+  if (forStore) delete rest.deliveryCode; // only the customer may read it out
+  else {
+    delete rest.userId;
+    delete rest.dispatch;
+    delete rest.passedBy;
+  }
   if (!o.storeStatus) {
     // Sample orders from before the store set statuses: the old demo timer.
     const p = orderProgress(o, now);
@@ -149,11 +151,11 @@ export function toApiOrder(o: OrderRecord, now = Date.now(), forStore = false) {
   };
 }
 
-function resolveAddress(user: UserRecord, body: Record<string, unknown>): { text: string; pincode: string } {
+function resolveAddress(user: UserRecord, body: Record<string, unknown>): { text: string; pincode: string; contact?: { name: string; phone: string } } {
   if (body.addressId) {
     const a = user.addresses.find((x) => x.id === body.addressId);
     if (!a) throw new ApiError(400, "bad_address", "That address was not found. Pick another one.");
-    return { text: `${a.label} · ${formatAddress(a)}`, pincode: a.pincode };
+    return { text: `${a.label} · ${formatAddress(a)}`, pincode: a.pincode, contact: { name: a.name, phone: a.phone } };
   }
   const text = str(body.address, "address", { max: 300 });
   const pincode = str(body.pincode, "pincode", { max: 6, required: false }) || (text.match(/\b(\d{6})\b/)?.[1] ?? "");
@@ -218,8 +220,10 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       payment: payLabel,
       paymentKind: kind,
       paid: !unpaid(kind),
-      rider: RIDERS[Math.floor(Math.random() * RIDERS.length)],
+      rider: DEMO_RIDERS[Math.floor(Math.random() * DEMO_RIDERS.length)].card,
       areaId: area.id,
+      contact: address.contact ?? { name: user.name ?? "", phone: user.phone },
+      deliveryCode: String(randomInt(1000, 10000)),
       ...(bill.tip ? { tip: bill.tip } : {}),
       ...(bill.fees.length ? { fees: bill.fees } : {}),
       ...(bill.coupon ? { coupon: bill.coupon, discount: bill.discount } : {}),
@@ -281,6 +285,7 @@ export async function cancelOrder(user: UserRecord, id: string, reason: string) 
   });
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
   await notifyOrder(o, "cancelled");
+  await notifyRiders(o, "cancelled");
   return toApiOrder(o, now);
 }
 
@@ -300,6 +305,24 @@ function cancelled(o: OrderRecord, reason: string, by: "customer" | "store", now
 export type StaffRole = "admin" | "packer";
 const PACKER_CAN: StoreStatus[] = ["accepted", "picking", "packed", "out"];
 
+export const isCod = (o: OrderRecord) => o.paymentKind === "cod";
+
+/** The order moved on to `next`, with its times filled in. */
+export function advanced(o: OrderRecord, next: StoreStatus, by: string, now: number): OrderRecord {
+  const f = { lines: {}, ...o.fulfilment };
+  if (["picking", "packed", "out", "delivered"].includes(next)) f.startedAt ??= now;
+  if (["packed", "out", "delivered"].includes(next)) f.packedAt ??= now;
+  if (["out", "delivered"].includes(next)) f.handedAt ??= now;
+  if (next === "delivered") f.deliveredAt = now;
+  const order: OrderRecord = { ...o, storeStatus: next, statusHistory: [...(o.statusHistory ?? []), { status: next, at: now, by }], fulfilment: f };
+  if (next === "delivered" && isCod(o) && o.dispatch?.pickedAt && !o.dispatch.failed) {
+    // Marked delivered by the store: the rider still took the cash.
+    order.dispatch = { ...o.dispatch, collected: o.dispatch.collected ?? { method: "cash", amount: o.total, at: now } };
+    order.paid = true;
+  }
+  return order;
+}
+
 /** Moves an order forward (never back). Packers can't mark delivered. */
 export async function setOrderStatus(id: string, to: unknown, staff: { id: string; role: StaffRole }) {
   if (typeof to !== "string" || !STORE_STATUSES.includes(to as StoreStatus) || to === "cancelled" || to === "new") {
@@ -314,28 +337,26 @@ export async function setOrderStatus(id: string, to: unknown, staff: { id: strin
     if (o.storeStatus && STORE_STATUSES.indexOf(next) <= STORE_STATUSES.indexOf(from)) {
       throw new ApiError(409, "status_backwards", `This order is already ${from}; it can only move forward.`);
     }
-    const f = { lines: {}, ...o.fulfilment, packer: o.fulfilment?.packer ?? staff.id };
-    if (["picking", "packed", "out", "delivered"].includes(next)) f.startedAt ??= now;
-    if (["packed", "out", "delivered"].includes(next)) f.packedAt ??= now;
-    if (["out", "delivered"].includes(next)) f.handedAt ??= now;
-    if (next === "delivered") f.deliveredAt = now;
-    return { order: { ...o, storeStatus: next, statusHistory: [...(o.statusHistory ?? []), { status: next, at: now, by: staff.id }], fulfilment: f } };
+    const order = advanced(o, next, staff.id, now);
+    return { order: { ...order, fulfilment: { ...order.fulfilment!, packer: order.fulfilment!.packer ?? staff.id } } };
   });
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
   await notifyOrder(o, next);
+  await notifyRiders(o, next);
   return toApiOrder(o, now, true);
 }
 
-/** Store cancels: allowed until the rider has the bag. Paid orders refund to the wallet. */
+/** Store cancels: allowed until the rider has the bag, or when the rider brings it back. Paid orders refund to the wallet. */
 export async function storeCancelOrder(id: string, reason: string) {
   const now = Date.now();
   const o = await getStore().changeOrder(id, null, (o) => {
     const from = statusOf(o);
-    if (!isOpen(from) || from === "out") throw new ApiError(409, "cannot_cancel", `This order is ${from}, so it can't be cancelled.`);
+    if (!isOpen(from) || (from === "out" && !o.dispatch?.failed)) throw new ApiError(409, "cannot_cancel", `This order is ${from}, so it can't be cancelled.`);
     return cancelled(o, reason, "store", now);
   });
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
   await notifyOrder(o, "cancelled");
+  await notifyRiders(o, "cancelled");
   return toApiOrder(o, now, true);
 }
 

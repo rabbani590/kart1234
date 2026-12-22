@@ -1,0 +1,181 @@
+// End-to-end check of the delivery rider API. Start the app first (demo admin login), then:
+//   node scripts/rider-test.mjs [http://localhost:3000]
+const BASE = process.argv[2] ?? process.env.KART_API ?? "http://localhost:3000";
+let passed = 0;
+
+function session() {
+  let cookie = "";
+  return async (method, path, body) => {
+    const res = await fetch(BASE + path, {
+      method,
+      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    for (const c of res.headers.getSetCookie?.() ?? []) cookie = [cookie, c.split(";")[0]].filter(Boolean).join("; ");
+    return { status: res.status, data: await res.json().catch(() => null) };
+  };
+}
+function check(name, cond, extra) {
+  if (!cond) {
+    console.error(`✗ ${name}`, extra === undefined ? "" : JSON.stringify(extra, null, 2));
+    process.exit(1);
+  }
+  passed++;
+  console.log(`✓ ${name}`);
+}
+const err = (r, status, code) => r.status === status && r.data?.error?.code === code;
+
+const admin = session();
+const shopper = session();
+const anon = session();
+const a = session();
+const b = session();
+
+await admin("POST", "/api/admin/login", { email: "admin@kart.in", password: "kart1234" });
+await admin("PATCH", "/api/admin/settings", { openHour: 0, closeHour: 0, forceClosed: false });
+
+// Riders and login
+let r = await anon("GET", "/api/rider/orders");
+check("rider API needs a rider login", err(r, 401, "unauthorized"), r.data);
+r = await admin("POST", "/api/admin/riders", { name: "Test Rider", phone: "9000011111", vehicle: "AP 16 ZZ 0001", pin: "4821" });
+check("admin adds a rider", r.status === 201 && /^RD\d+$/.test(r.data.rider.id) && !JSON.stringify(r.data).includes("pinHash"), r.data);
+const idA = r.data.rider.id;
+const idB = (await admin("POST", "/api/admin/riders", { name: "Second Rider", phone: "9000022222", pin: "5555" })).data.rider.id;
+r = await a("POST", "/api/rider/login", { riderId: idA, pin: "0000" });
+check("wrong PIN refused", err(r, 401, "bad_login"), r.data);
+r = await a("POST", "/api/rider/login", { riderId: idA.toLowerCase(), pin: "4821" });
+check("rider logs in", r.status === 200 && r.data.token && r.data.rider.id === idA, r.data);
+await b("POST", "/api/rider/login", { riderId: idB, pin: "5555" });
+r = await anon("POST", "/api/rider/login", { riderId: "RD01", pin: "1234" });
+check("demo rider logs in", r.status === 200, r.data);
+const staffWithRider = await a("GET", "/api/admin/orders");
+check("rider login opens no store pages", staffWithRider.status === 401);
+r = await a("POST", "/api/rider/devices", { token: "rider-phone-" + idA, platform: "android", lang: "te" });
+check("rider phone saved for messages", r.data.device?.lang === "te", r.data);
+
+// Customer orders
+const phone = "8" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
+const otp = (await shopper("POST", "/api/auth/send-otp", { phone })).data;
+await shopper("POST", "/api/auth/verify-otp", { phone, otp: otp.demoOtp, otpToken: otp.otpToken });
+await admin("PUT", "/api/admin/products/1/stock", { qty: 100 });
+const order = async (kind) => {
+  const o = await shopper("POST", "/api/orders", { items: { 1: 1 }, address: "Home · 1-2, Main Road, Vuyyuru", pincode: "521165", payment: { kind }, tip: 10 });
+  check(`customer orders (${kind})`, o.status === 201 && /^\d{4}$/.test(o.data.order.deliveryCode) && !o.data.order.riderAssigned, o.data);
+  return o.data.order;
+};
+const status = (id, s) => admin("POST", `/api/admin/orders/${id}/status`, { status: s });
+const act = (who, id, what, body = {}) => who("POST", `/api/rider/orders/${id}/${what}`, body);
+const offered = async (who, id) => (await who("GET", "/api/rider/orders")).data.available.find((o) => o.id === id);
+
+const o1 = await order("cod");
+await a("PATCH", "/api/rider/me", { online: true });
+check("new order is not offered until the store accepts", !(await offered(a, o1.id)));
+r = await status(o1.id, "accepted");
+check("store doesn't see the delivery code", r.status === 200 && !("deliveryCode" in r.data.order), r.data);
+const offer = await offered(a, o1.id);
+check("rider sees the offer without the customer's details", offer?.payout > 0 && offer.collect === o1.total && !offer.customer && !offer.address, offer);
+r = await act(b, o1.id, "accept");
+check("offline rider can't accept", err(r, 409, "offline"), r.data);
+await b("PATCH", "/api/rider/me", { online: true });
+const both = await Promise.all([act(a, o1.id, "accept"), act(b, o1.id, "accept")]);
+check("two riders at once: only one gets it", both.map((x) => x.status).sort().join() === "200,409", both.map((x) => x.data));
+const [me, meId, other] = both[0].status === 200 ? [a, idA, b] : [b, idB, a];
+r = await me("GET", `/api/rider/orders/${o1.id}`);
+check("rider now sees customer, address, items", r.data.order.customer.phone === phone && r.data.order.address && r.data.order.items.length === 1, r.data);
+r = await other("GET", `/api/rider/orders/${o1.id}`);
+check("other rider can't open it", r.status === 404);
+r = await act(me, o1.id, "pickup");
+check("can't pick up before it is packed", err(r, 409, "not_packed"), r.data);
+await status(o1.id, "packed");
+await act(me, o1.id, "at-store");
+r = await act(me, o1.id, "arrived");
+check("can't arrive before pickup", err(r, 409, "not_picked"), r.data);
+r = await act(me, o1.id, "pickup");
+check("rider picks up", r.data.order?.stage === "picked" && r.data.order.storeStatus === "out", r.data);
+await me("POST", "/api/rider/location", { lat: 16.366, lng: 80.843 });
+r = await shopper("GET", `/api/orders/${o1.id}/rider`);
+check("customer sees the real rider and location", r.data.assigned && r.data.location?.lat === 16.366 && r.data.rider.phone.startsWith("+91 90000"), r.data);
+r = await shopper("GET", `/api/orders/${o1.id}`);
+check("customer sees out for delivery, not the rider's pay", r.data.order.status === "out" && r.data.order.riderAssigned && !r.data.order.dispatch, r.data);
+r = await shopper("GET", "/api/me/notifications");
+check("customer's message has the delivery code", r.data.notifications.some((n) => n.orderId === o1.id && n.body.includes(o1.deliveryCode)), r.data);
+r = await admin("POST", `/api/admin/orders/${o1.id}/cancel`, {});
+check("store can't cancel while the rider has it", err(r, 409, "cannot_cancel"), r.data);
+await act(me, o1.id, "arrived");
+r = await act(me, o1.id, "deliver", { code: o1.deliveryCode });
+check("cash order needs the money first", err(r, 409, "collect_payment") && r.data.error.collect === o1.total, r.data);
+const bad = o1.deliveryCode === "1111" ? "2222" : "1111";
+r = await act(me, o1.id, "deliver", { code: bad, collected: "cash" });
+check("wrong code refused", err(r, 400, "wrong_code") && r.data.error.triesLeft === 4, r.data);
+for (let i = 0; i < 4; i++) await act(me, o1.id, "deliver", { code: bad, collected: "cash" });
+r = await act(me, o1.id, "deliver", { code: o1.deliveryCode, collected: "cash" });
+check("code locks after 5 wrong tries", err(r, 429, "code_locked"), r.data);
+r = await act(me, o1.id, "deliver", { noCodeReason: "Customer's phone is off", collected: "cash" });
+check("delivered with a reason instead", r.data.order?.stage === "delivered" && !r.data.order.customer, r.data);
+r = await act(me, o1.id, "deliver", { code: o1.deliveryCode, collected: "cash" });
+check("can't deliver twice", err(r, 409, "order_closed"), r.data);
+r = await shopper("GET", `/api/orders/${o1.id}`);
+check("customer sees delivered and paid", r.data.order.status === "delivered" && r.data.order.paid, r.data);
+r = await admin("GET", `/api/admin/orders/${o1.id}`);
+check("admin sees why there was no code", r.data.order.dispatch.noCodeReason?.includes("phone is off"), r.data);
+
+// Money
+r = await me("GET", "/api/rider/earnings");
+check("earnings: trip pay, tip and cash in hand", r.data.today.deliveries === 1 && r.data.today.tips === 10 && r.data.today.total === offer.payout + 10 && r.data.cashInHand === o1.total, r.data);
+r = await admin("POST", `/api/admin/riders/${meId}/deposits`, { amount: o1.total + 1 });
+check("can't deposit more than collected", err(r, 409, "too_much"), r.data);
+r = await admin("POST", `/api/admin/riders/${meId}/deposits`, { amount: o1.total });
+check("cash handed to the store", r.data.rider?.cashInHand === 0, r.data);
+r = await me("GET", "/api/rider/history");
+check("history lists the delivery", r.data.orders.some((o) => o.id === o1.id), r.data);
+
+// Prepaid order: pass, admin assigns, right code
+const o2 = await order("upi");
+await status(o2.id, "accepted");
+await act(a, o2.id, "accept");
+r = await act(a, o2.id, "pass");
+check("rider gives an order back and it isn't offered again", r.data.ok && !(await offered(a, o2.id)) && !!(await offered(b, o2.id)), r.data);
+r = await admin("PUT", `/api/admin/orders/${o2.id}/rider`, { riderId: idA });
+check("admin assigns a rider", r.data.order?.dispatch.riderId === idA && r.data.order.rider.name === "Test Rider", r.data);
+await status(o2.id, "packed");
+await status(o2.id, "out"); // the packer hands it over first
+await act(a, o2.id, "pickup");
+r = await admin("PUT", `/api/admin/orders/${o2.id}/rider`, { riderId: idB });
+check("admin can't move an order the rider holds", err(r, 409, "already_picked"), r.data);
+r = await act(a, o2.id, "deliver", { code: o2.deliveryCode });
+check("prepaid order delivered with the right code", r.data.order?.stage === "delivered" && r.data.order.collected === null, r.data);
+
+// Failed delivery: reassign, then cancel with refund
+const o3 = await order("upi");
+await status(o3.id, "packed");
+await act(a, o3.id, "accept");
+await act(a, o3.id, "pickup");
+r = await act(a, o3.id, "fail", { reason: "Nobody home" });
+check("delivery fails", r.data.order?.stage === "failed", r.data);
+r = await act(a, o3.id, "deliver", { code: o3.deliveryCode });
+check("failed order is closed for that rider", err(r, 409, "order_closed"), r.data);
+r = await admin("PUT", `/api/admin/orders/${o3.id}/rider`, { riderId: idB });
+check("failed order goes to another rider", r.data.order?.dispatch.riderId === idB, r.data);
+await act(b, o3.id, "pickup");
+await act(b, o3.id, "fail", { reason: "Wrong address" });
+r = await admin("POST", `/api/admin/orders/${o3.id}/cancel`, { reason: "Could not deliver" });
+check("store cancels it with a refund", r.data.order?.cancel.refund === o3.total, r.data);
+
+// Limits and blocking
+const many = [];
+for (let i = 0; i < 4; i++) {
+  const o = await order("upi");
+  await status(o.id, "accepted");
+  many.push((await act(a, o.id, "accept")).status);
+}
+check("a rider carries 3 orders at most", many.join() === "200,200,200,409", many);
+await admin("PATCH", `/api/admin/riders/${idA}`, { active: false });
+r = await a("GET", "/api/rider/me");
+check("blocked rider is logged out at once", r.status === 401, r.data);
+r = await admin("PATCH", `/api/admin/riders/${idB}`, { pin: "7777" });
+check("new PIN ends the old login", r.status === 200 && (await b("GET", "/api/rider/me")).status === 401);
+for (let i = 0; i < 5; i++) await b("POST", "/api/rider/login", { riderId: idB, pin: "0000" });
+r = await b("POST", "/api/rider/login", { riderId: idB, pin: "7777" });
+check("login locks after 5 wrong PINs", err(r, 429, "login_locked"), r.data);
+
+console.log(`\nAll ${passed} checks passed.`);
