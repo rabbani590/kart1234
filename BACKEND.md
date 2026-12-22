@@ -129,7 +129,7 @@ server's bill you get `409 price_changed` with the new quote.
 | `KART_RESET_KEY` | unset | Turns on `POST /api/dev/reset`, which **erases all data**. Leave unset on a live site. |
 | `NEXT_PUBLIC_SITE_URL` | the Render address on Render, else the Vercel one | Public address for the sitemap and share previews. Read at build time, so redeploy after changing it. |
 
-The optional mobile app settings (`FIREBASE_*`, `APP_*`) are explained in `.env.example`.
+The optional mobile app and WhatsApp settings (`FIREBASE_*`, `APP_*`, `WHATSAPP_*`) are explained in `.env.example`.
 
 ## Going live (not done yet)
 
