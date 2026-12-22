@@ -6,7 +6,7 @@ import { openWindows, slotDate, type OrderSlot } from "@/lib/website";
 import { Card, Chip, Field, Radio, Txt } from "./ui";
 
 /** `slot` null means now. Local shops deliver right away, so they get no times (`nowOnly`). */
-export function DeliveryTime({ slot, onSlot, minutes, nowOnly }: { slot: OrderSlot | null; onSlot: (s: OrderSlot | null) => void; minutes: number; nowOnly: boolean }) {
+export function DeliveryTime({ slot, onSlot, minutes, nowOnly, pickup }: { slot: OrderSlot | null; onSlot: (s: OrderSlot | null) => void; minutes: number; nowOnly: boolean; pickup?: boolean }) {
   const t = useT();
   const now = Date.now();
   const days = [slotDate(now), slotDate(now, 1)].filter((d) => openWindows(d, now).length);
@@ -25,9 +25,9 @@ export function DeliveryTime({ slot, onSlot, minutes, nowOnly }: { slot: OrderSl
   );
   return (
     <Card style={{ gap: 12 }}>
-      <Txt size={16} heavy>{t("Delivery time")}</Txt>
-      <Choice on={!slot} title={`⚡ ${t("Instant delivery")}`} text={t("Arrives in about {n} minutes", { n: minutes })} onPress={() => onSlot(null)} />
-      {!nowOnly && <Choice on={!!slot} title={`🗓️ ${t("Schedule for later")}`} text={t("Pick a 2-hour slot today or tomorrow")} onPress={() => !slot && pickDay(days[0])} />}
+      <Txt size={16} heavy>{t(pickup ? "Collection time" : "Delivery time")}</Txt>
+      <Choice on={!slot} title={`⚡ ${t(pickup ? "As soon as it is ready" : "Instant delivery")}`} text={pickup ? t("We send you a message when you can come") : t("Arrives in about {n} minutes", { n: minutes })} onPress={() => onSlot(null)} />
+      {!nowOnly && <Choice on={!!slot} title={`🗓️ ${t(pickup ? "Collect later" : "Schedule for later")}`} text={t("Pick a 2-hour slot today or tomorrow")} onPress={() => !slot && pickDay(days[0])} />}
       {!nowOnly && slot && (
         <View style={{ gap: 10, backgroundColor: C.offwhite, borderRadius: 14, padding: 10 }}>
           <View style={{ flexDirection: "row", gap: 8 }}>
@@ -42,11 +42,11 @@ export function DeliveryTime({ slot, onSlot, minutes, nowOnly }: { slot: OrderSl
   );
 }
 
-export function RiderNote({ note, onNote }: { note: string; onNote: (s: string) => void }) {
+export function RiderNote({ note, onNote, pickup }: { note: string; onNote: (s: string) => void; pickup?: boolean }) {
   const t = useT();
   return (
     <Card>
-      <Field label={t("Delivery instructions (optional)")} value={note} onChangeText={onNote} maxLength={120} placeholder={t("e.g. Don't ring the bell, leave at the gate")} />
+      <Field label={t(pickup ? "Note for the store (optional)" : "Delivery instructions (optional)")} value={note} onChangeText={onNote} maxLength={120} placeholder={t(pickup ? "e.g. My brother will collect it" : "e.g. Don't ring the bell, leave at the gate")} />
     </Card>
   );
 }

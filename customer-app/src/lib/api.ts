@@ -30,6 +30,23 @@ export const whenLoggedOut = (fn: () => void) => {
 
 const TIMEOUT_MS = 20_000;
 
+/** A photo only this customer may see, as an address <Image> can show; null when it can't be loaded. */
+export async function apiPhoto(path: string): Promise<string | null> {
+  try {
+    const res = await fetch(base + path, { headers: token ? { Authorization: `Bearer ${token}` } : {}, credentials: "omit" });
+    if (!res.ok) return null;
+    const data = await res.blob();
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = reject;
+      reader.readAsDataURL(data);
+    });
+  } catch {
+    return null;
+  }
+}
+
 export async function api<T>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<ApiResult<T>> {
   const sent = token;
   const from = base;

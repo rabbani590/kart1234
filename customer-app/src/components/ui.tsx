@@ -142,7 +142,7 @@ export function Field({ label, error, style, ...input }: TextInputProps & { labe
 }
 
 /** A panel that slides up from the bottom. */
-export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ open, title, onClose, children, footer }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const t = useT();
   const bottom = useSafeAreaInsets().bottom;
   return (
@@ -157,6 +157,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          {footer ? <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>

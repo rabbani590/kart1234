@@ -7,7 +7,7 @@ import { Card, Txt } from "./ui";
 
 type BillData = { subtotal: number; delivery: number; handling: number; fees?: Fee[]; discount?: number; coupon?: string | null; tip?: number; total: number; saved: number; packRefund?: number };
 
-export function Bill({ bill: b }: { bill: BillData }) {
+export function Bill({ bill: b, pickup }: { bill: BillData; pickup?: boolean }) {
   const t = useT();
   const Line = ({ label, value, green, free }: { label: string; value: string; green?: boolean; free?: boolean }) => (
     <View style={{ flexDirection: "row", gap: 10 }}>
@@ -19,7 +19,7 @@ export function Bill({ bill: b }: { bill: BillData }) {
     <Card>
       <Txt size={16} heavy>{t("Bill details")}</Txt>
       <Line label={t("Items total")} value={rupee(b.subtotal)} />
-      <Line label={t("Delivery fee")} value={b.delivery ? rupee(b.delivery) : t("FREE")} free={!b.delivery} />
+      {!pickup && <Line label={t("Delivery fee")} value={b.delivery ? rupee(b.delivery) : t("FREE")} free={!b.delivery} />}
       {b.handling > 0 && <Line label={t("Handling charge")} value={rupee(b.handling)} />}
       {b.fees?.map((f) => <Line key={f.key} label={t(f.label)} value={rupee(f.amount)} />)}
       {b.discount ? <Line label={b.coupon ? t("Coupon {code}", { code: b.coupon }) : t("Discount")} value={`−${rupee(b.discount)}`} green /> : null}

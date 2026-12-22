@@ -70,7 +70,11 @@ export type PaymentKind = "upi" | "card" | "netbanking" | "wallet" | "kart_walle
 export type Coupon = { code: string; title: string; description: string; minOrder: number; used?: boolean };
 export type Fee = { key: string; label: string; amount: number };
 
+/** Where an order can be collected. */
+export type PickupPlace = { name: string; address: string; phone: string; lat?: number; lng?: number };
+
 export type Quote = {
+  pickup?: PickupPlace | null; // null: this order can't be collected
   count: number;
   subtotal: number;
   mrpTotal: number;
@@ -90,7 +94,7 @@ export type Quote = {
 export type OrderLine = { productId: number; slug: string; name: string; icon: string; unit: string; price: number; mrp: number; qty: number };
 
 export type IssueKind = "missing" | "damaged" | "wrong" | "expired";
-export type Issue = { id: string; productId: number; qty: number; kind: IssueKind; at: number; refund: number; status: "refunded" | "review" | "declined" };
+export type Issue = { id: string; productId: number; qty: number; kind: IssueKind; at: number; refund: number; status: "refunded" | "review" | "declined"; photos?: string[] };
 
 export type PackLine = {
   picked: number;
@@ -101,7 +105,7 @@ export type PackLine = {
 export type Order = {
   id: string;
   placedAt: number;
-  status: "placed" | "packed" | "out" | "delivered" | "cancelled";
+  status: "placed" | "packed" | "ready" | "out" | "delivered" | "cancelled";
   statusHistory?: { status: string; at: number }[];
   progress: { step: number; delivered: boolean; cancelled: boolean; secondsLeft: number };
   canCancel: boolean;
@@ -116,6 +120,7 @@ export type Order = {
   tip?: number;
   total: number;
   address: string;
+  pickup?: PickupPlace; // the customer collects it: "ready" instead of "out", and no rider
   areaId?: string;
   shop?: { id: string; name: string; kind: string; icon: string; phone: string; address: string } | null; // the local shop it was bought from
   slot?: { date: string; window: string }; // the delivery time picked at checkout; none means now
@@ -154,7 +159,7 @@ export type Khata = {
   trustedAt: number;
 };
 
-export type Notification = { id: string; kind: "order" | "offer" | "wallet"; at: number; title: string; body: string; orderId: string | null; read: boolean };
+export type Notification = { id: string; kind: "order" | "offer" | "help" | "wallet"; at: number; title: string; body: string; orderId: string | null; complaintId?: string | null; read: boolean };
 
 export type Kit = {
   slug: string;

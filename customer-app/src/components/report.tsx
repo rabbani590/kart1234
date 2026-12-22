@@ -6,6 +6,7 @@ import { useT, useUnit } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { C } from "@/lib/theme";
 import type { Issue, IssueKind, Order } from "@/lib/types";
+import { PhotoPicker } from "./photos";
 import { Btn, Chip, Emoji, Empty, Field, Notice, Radio, Sheet, Txt } from "./ui";
 
 export const REPORT_KINDS: { id: IssueKind; label: string; icon: string }[] = [
@@ -25,6 +26,7 @@ export function ReportSheet({ order, onClose, onDone }: { order: Order; onClose:
   const [qty, setQty] = useState(1);
   const [kind, setKind] = useState<IssueKind>("missing");
   const [note, setNote] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<Issue | null>(null);
@@ -63,10 +65,11 @@ export function ReportSheet({ order, onClose, onDone }: { order: Order; onClose:
             </>
           )}
           <Field label={t("Anything else? (optional)")} value={note} onChangeText={setNote} maxLength={200} multiline />
+          <PhotoPicker photos={photos} onChange={setPhotos} />
           {error ? <Notice kind="error">{t(error)}</Notice> : null}
           <Btn title={t("Ask for {amount} back", { amount: rupee(line.price * qty) })} busy={busy} onPress={async () => {
             setBusy(true);
-            const r = await api<{ issue: Issue; order: Order }>(`/api/orders/${order.id}/issues`, { body: { productId: pid, qty, kind, ...(note.trim() ? { note: note.trim() } : {}) } });
+            const r = await api<{ issue: Issue; order: Order }>(`/api/orders/${order.id}/issues`, { body: { productId: pid, qty, kind, ...(note.trim() ? { note: note.trim() } : {}), ...(photos.length ? { photos } : {}) } });
             setBusy(false);
             if (!r.ok) return setError(r.error);
             onDone(r.data.order);

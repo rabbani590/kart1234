@@ -27,15 +27,16 @@ export function NeedLogin({ title }: { title?: string }) {
 export const STATUS: Record<Order["status"], { label: string; bg: string; fg: string }> = {
   placed: { label: "Order placed", bg: C.amberSoft, fg: C.amber },
   packed: { label: "Packing", bg: C.amberSoft, fg: C.amber },
+  ready: { label: "Ready to collect", bg: C.amberSoft, fg: C.amber },
   out: { label: "Out for delivery", bg: C.mint, fg: C.greenDark },
   delivered: { label: "Delivered", bg: C.mint, fg: C.greenDark },
   cancelled: { label: "Cancelled", bg: C.redSoft, fg: C.red },
 };
 
-export function StatusTag({ status }: { status: Order["status"] }) {
+export function StatusTag({ status, pickup }: { status: Order["status"]; pickup?: boolean }) {
   const t = useT();
   const x = STATUS[status];
-  return <View style={{ backgroundColor: x.bg, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 }}><Txt size={12} bold color={x.fg}>{t(x.label)}</Txt></View>;
+  return <View style={{ backgroundColor: x.bg, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 }}><Txt size={12} bold color={x.fg}>{t(pickup && status === "delivered" ? "Collected" : x.label)}</Txt></View>;
 }
 
 /** Puts an old order's items back in the cart and opens it. */
@@ -61,9 +62,9 @@ export function OrderCard({ order }: { order: Order }) {
         <View style={{ flex: 1 }}>
           <Txt bold>#{order.id}</Txt>
           {order.shop && <Txt size={13} bold color={C.greenDark} numberOfLines={1}>{order.shop.icon} {order.shop.name}</Txt>}
-          <Txt size={12} color={C.muted}>{dateTime(order.placedAt)}</Txt>
+          <Txt size={12} color={C.muted}>{dateTime(order.placedAt)}{order.pickup ? ` · 🏪 ${t("Store pickup")}` : ""}</Txt>
         </View>
-        <StatusTag status={order.status} />
+        <StatusTag status={order.status} pickup={!!order.pickup} />
       </View>
       <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
         {order.lines.slice(0, 5).map((l) => (

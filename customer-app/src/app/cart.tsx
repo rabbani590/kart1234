@@ -49,7 +49,7 @@ export default function CartScreen() {
   const inCart = new Set(lines.map((l) => l.product.group));
   const extras = shop ? [] : onePerGroup(list.filter((p) => p.price < 60 && p.inStock && !inCart.has(p.group)));
   const quote = q.quote;
-  const blocked = short.length > 0 || (quote && (!quote.store.open || quote.store.zonePaused || quote.store.delivers === false));
+  const blocked = short.length > 0 || (quote && (!quote.store.open || (!quote.pickup && (quote.store.zonePaused || quote.store.delivers === false))));
 
   return (
     <Page
@@ -85,6 +85,8 @@ export default function CartScreen() {
       {quote && !quote.store.open && (shop ? <ClosedNotice shop={shop} /> : <Notice kind="warn">{t("The store is closed now. We open at {time}.", { time: quote.store.opensAt })}</Notice>)}
       {shop && quote?.store.delivers === false && <Notice kind="warn">{t("{shop} doesn't deliver to {area}.", { shop: shop.name, area: t(area?.name ?? "") })}</Notice>}
       {quote?.store.zonePaused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area?.name ?? "") })}</Notice>}
+
+      {quote?.store.open && quote.pickup && (quote.store.zonePaused || quote.store.delivers === false) && <Notice>🏪 {t("You can collect this order from the store yourself.")}</Notice>}
 
       <Card style={{ gap: 14 }}>
         {lines.map(({ product: p, qty }) => (
