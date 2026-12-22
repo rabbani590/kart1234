@@ -541,8 +541,16 @@ The optional mobile app and WhatsApp settings (`FIREBASE_*`, `APP_*`, `WHATSAPP_
 
 Admin, packer and rider logins lock for 15 minutes after 5 wrong tries from one address, and a
 PIN stops accepting new addresses after 100 wrong tries in a day (`src/server/login-guard.ts`; use
-`guardLogin` for any new login). Changing a password or PIN ends the sessions made with the old one.
+`guardLogin` for any new login). Tries are counted in the `kart_tries` table, so the limits hold on all
+copies of the server together; `npm run test:limits` checks that with two copies on one database. Changing a password or PIN ends the sessions made with the old one.
 `npm run test:security` checks these limits, refunds and the live-site settings.
+
+## Many customers at once
+
+`npm run test:load` plays hundreds of customers who browse, log in, order and follow the order, and then
+60 who want the last 10 of one product. Only for a private copy with a test database. On 2026-12-22, with
+three server copies, a pooler of 15 connections and 40,000 old orders: 400 customers at once ordered in
+0.1 to 0.3 s, 1,000 at once in 2 to 4 s, with no failures.
 
 ## Problems and alerts
 

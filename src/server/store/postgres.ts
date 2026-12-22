@@ -13,6 +13,7 @@ import { deleteReferrals, OPS_SQL, opsPostgres } from "./ops-postgres";
 import { PARTNERS_SQL, partnersPostgres } from "./partners-postgres";
 import { RIDERS_SQL, ridersPostgres } from "./riders-postgres";
 import { SCHEMA_SQL } from "./schema";
+import { TRIES_SQL, triesPostgres } from "./tries-postgres";
 import { SAMPLE_TXN_ID, SAMPLE_USER_IDS, sampleFix } from "./sample";
 import { seedData } from "./seed";
 import {
@@ -34,7 +35,7 @@ import {
 } from "./types";
 
 /** Every table. A backup carries this along, so it can be put back into an empty database. */
-const TABLES_SQL = [SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, REVIEWS_SQL, PARTNERS_SQL, COMPLAINTS_SQL, OPS_SQL];
+const TABLES_SQL = [SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, REVIEWS_SQL, PARTNERS_SQL, COMPLAINTS_SQL, OPS_SQL, TRIES_SQL];
 
 type Sql = postgres.Sql;
 type Tx = postgres.TransactionSql;
@@ -58,7 +59,8 @@ export function databaseInfo() {
 
 const g = globalThis as unknown as { __kartSql?: Sql; __kartReady?: Promise<void>; __kartUsedAt?: number; __kartProblem?: { at: string; code: string } };
 
-const MAX_CONNECTIONS = process.env.VERCEL ? 3 : 5;
+// Per server copy. Supabase's small plans take 200 connections through the pooler, so 30 copies fit.
+const MAX_CONNECTIONS = 6;
 
 function options(url: string) {
   const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
@@ -319,6 +321,23 @@ async function work<T>(fn: (db: Sql) => Promise<T>): Promise<T> {
   return r;
 }
 
+// Many customers at once ask for the same few things (settings, stores, the whole stock). Whoever asks
+// while the same question is still waiting for its answer gets that answer too. Nothing is kept
+// afterwards, so an answer is at most as old as its question. Saving a document makes the next reader ask anew.
+const asking = new Map<string, Promise<unknown>>();
+
+async function together<T>(key: string, ask: () => Promise<T>): Promise<T> {
+  const same = asking.get(key) as Promise<T> | undefined;
+  if (same) return structuredClone(await same); // callers may change what they get
+  const mine = ask();
+  asking.set(key, mine);
+  try {
+    return structuredClone(await mine);
+  } finally {
+    if (asking.get(key) === mine) asking.delete(key);
+  }
+}
+
 export const postgresStore: Store = {
   kind: "postgres",
   ...accountsPostgres(run),
@@ -327,6 +346,7 @@ export const postgresStore: Store = {
   ...partnersPostgres(run),
   ...complaintsPostgres(run),
   ...opsPostgres(run),
+  ...triesPostgres(run),
   counts: () =>
     run(async (db) => {
       const [r] = await db`select (select count(*) from kart_users)::int as users, (select count(*) from kart_orders)::int as orders`;
@@ -376,7 +396,7 @@ export const postgresStore: Store = {
       };
     }),
   stock: (ids, storeId) =>
-    run(async (db) => {
+    together(`stock ${storeId ?? MAIN_STORE} ${ids?.join() ?? "all"}`, () => run(async (db) => {
       const other = storeId && storeId !== MAIN_STORE;
       const rows = other
         ? ids
@@ -389,8 +409,11 @@ export const postgresStore: Store = {
       if (ids) for (const id of ids) out[id] = 0;
       for (const r of rows) out[Number(r.product_id)] = Number(r.qty);
       return out;
-    }),
+    })),
   ordersSince: (ms) => run(async (db) => (await db`select * from kart_orders where placed_at >= ${ms} order by placed_at desc`).map(toOrder)),
+  recentOrderTimes: (since, limit) =>
+    // To the nearest 10 seconds, so that requests at the same time ask the same question.
+    together(`recent ${Math.floor(since / 10_000)} ${limit}`, () => run(async (db) => (await db`select placed_at from kart_orders where placed_at >= ${since} and cancelled_at is null order by placed_at desc limit ${limit}`).map((r) => Number(r.placed_at)))),
   listOrders: (userId, limit) =>
     run(async (db) => (await db`select * from kart_orders where user_id = ${userId} order by placed_at desc limit ${limit}`).map(toOrder)),
   getOrder: (userId, id) =>
@@ -566,15 +589,19 @@ export const postgresStore: Store = {
       }),
     ) as never,
   getDoc: <T>(key: string) =>
-    run(async (db) => {
-      const [r] = await db`select value from kart_docs where key = ${key}`;
-      return r ? (r.value as T) : null;
-    }),
-  setDoc: (key, value) =>
-    run(async (db) => {
+    together(`doc ${key}`, () =>
+      run(async (db) => {
+        const [r] = await db`select value from kart_docs where key = ${key}`;
+        return r ? (r.value as T) : null;
+      }),
+    ),
+  setDoc: async (key, value) => {
+    await run(async (db) => {
       await db`insert into kart_docs (key, value, updated_at) values (${key}, ${db.json(value as never)}, ${Date.now()})
         on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at`;
-    }),
+    });
+    asking.delete(`doc ${key}`);
+  },
   updateDoc: <T, R>(key: string, change: (current: T | null) => { value: T; result: R }) =>
     run(async (db) => {
       const out = await db.begin(async (tx) => {
@@ -586,6 +613,7 @@ export const postgresStore: Store = {
           on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at`;
         return { result };
       });
+      asking.delete(`doc ${key}`);
       return out.result as R;
     }),
   saveDevice: (d) =>
