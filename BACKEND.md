@@ -164,6 +164,7 @@ order; it needs the `FIREBASE_*` values, like customer pushes. All of them are d
 | GET / POST | `/api/orders` | ✓ | your orders / place an order |
 | GET | `/api/orders/:id` | ✓ | one order with live status |
 | POST | `/api/orders/:id/cancel` | ✓ | cancel before packing; paid orders refund to wallet |
+| POST | `/api/orders/:id/replacements/:productId` | ✓ | `{approve}`: answer a replacement the packer offered |
 | POST | `/api/orders/:id/issues` | ✓ | `{productId, qty?, kind, note?, photo?}` report a missing, damaged, wrong or expired item within 48 h; up to ₹200 per order is refunded at once |
 | GET | `/api/admin/khata` | admin | every khata, requests first |
 | PATCH | `/api/admin/khata/:userId` | admin | `{action?: "approve"\|"pause"\|"resume"\|"close", limit?}` |
@@ -217,6 +218,9 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 | POST | `/api/admin/categories/:slug/subcategories` | admin | `{name}` |
 | GET / PATCH | `/api/admin/settings` | admin | hours, late-night and surge fees, zones (fee, paused), store phone numbers |
 | GET / PUT | `/api/admin/catalog` | admin | all catalogue changes at once (the web admin panel uses this) |
+| PUT | `/api/staff/orders/:id/packing` | staff | picked, missing and replacement items; replacements wait for the customer |
+| GET / POST | `/api/admin/counter-bills` | admin | walk-in counter bills (catalogue prices, stock comes off) |
+| GET | `/api/admin/reports/sales` | admin | `?date=YYYY-MM-DD`: online orders and counter bills, by payment, items sold |
 | GET | `/api/admin/customers` | admin | `?q=<phone or name>` |
 | GET | `/api/admin/customers/:id` | admin | profile, addresses and orders |
 
@@ -224,6 +228,9 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 The customer's tracking follows them: `placed` (new, accepted), `packed` (picking, packed),
 `out`, `delivered`. Nothing moves on a timer; an order is only delivered when the store
 marks it. Customers can cancel until picking starts. Every change creates a notification.
+When an order is marked packed, missing items, declined or unanswered replacements and
+cheaper replacements are refunded once (`order.packRefund`): to the Kart wallet for paid
+orders, off the khata for khata orders; cash orders simply pay less.
 
 The web admin panel (`/admin`) and the packer screen (`/packer`) sign in through these
 routes, load every customer's orders every 15 seconds and send their changes here.
@@ -321,5 +328,4 @@ The optional mobile app and WhatsApp settings (`FIREBASE_*`, `APP_*`, `WHATSAPP_
 2. Real database: done (Supabase), once `DATABASE_URL` is set on Vercel.
 3. Real payments (Razorpay/Cashfree): payment is still simulated in the browser.
 4. Store admin, packers, catalogue, stock and store settings: done (on the server).
-   Still only in the browser: packer replacement requests and their answers, and the
-   admin's sales report and counter billing, which read this device's orders.
+   Replacement items, counter billing and the sales report are on the server too.

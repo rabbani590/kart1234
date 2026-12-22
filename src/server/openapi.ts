@@ -785,6 +785,17 @@ const endpoints: Record<string, Record<string, Op>> = {
       errors: { 404: "not_found", 409: "already_cancelled, cannot_cancel" },
     },
   },
+  "/api/orders/{id}/replacements/{productId}": {
+    post: {
+      sum: "Approve or decline a replacement item",
+      tag: "Orders",
+      auth: "customer",
+      about: "Answer while the order is being packed. Declined (or unanswered) replacements are refunded when the order is packed.",
+      body: obj({ approve: B }),
+      res: orderRes,
+      errors: { 400: "bad_field", 404: "not_found", 409: "already_answered, order_closed" },
+    },
+  },
   "/api/orders/{id}/issues": {
     post: {
       sum: "Report a problem with an item",
@@ -918,6 +929,50 @@ const endpoints: Record<string, Record<string, Op>> = {
       auth: "admin",
       res: obj({ customer: { allOf: [ref("Customer"), obj({ addresses: list(ref("Address")) })] }, orders: list(ref("Order")) }),
       errors: { 404: "not_found" },
+    },
+  },
+  "/api/staff/orders/{id}/packing": {
+    put: {
+      sum: "Save picking details and offer replacements",
+      tag: "Store team",
+      auth: "staff",
+      about:
+        "lines: { [productId]: { picked, missing?, sub?: { productId, qty, status? } } }. A new replacement waits for the customer; send status \"rejected\" for an unanswered one after 90 s. Refunds are settled once, when the order is marked packed (order.packRefund).",
+      body: obj({ lines: map(obj({ picked: I, "missing?": I, "sub?": obj({ productId: I, qty: I, "status?": oneOf("rejected") }) })), "bags?": I }),
+      res: obj({ order: ref("Order") }),
+      errors: { 400: "bad_lines", 404: "not_found", 409: "order_closed" },
+    },
+  },
+  "/api/admin/counter-bills": {
+    get: { sum: "Walk-in counter bills, newest first", tag: "Store team", auth: "admin", query: { since: MS, until: MS, limit: { type: "integer", minimum: 1, maximum: 1000, default: 100 } }, res: obj({ bills: list(obj({})) }) },
+    post: {
+      sum: "Bill a walk-in sale",
+      tag: "Store team",
+      auth: "admin",
+      about: "Prices come from the catalogue; the units come off the shelf stock. Bill numbers are B-0001, B-0002…",
+      body: obj({ lines: list(obj({ productId: I, qty: I })), "discount?": RS, payment: oneOf("Cash", "UPI", "Card"), "customer?": S }),
+      status: 201,
+      res: obj({ bill: obj({ id: S, at: MS, lines: list(obj({ productId: I, name: S, unit: S, price: RS, mrp: RS, qty: I })), subtotal: RS, discount: RS, total: RS, saved: RS, payment: S, cashier: S }) }),
+      errors: { 400: "empty_bill, unknown_product, bad_payment" },
+    },
+  },
+  "/api/admin/reports/sales": {
+    get: {
+      sum: "One day's sales (India time)",
+      tag: "Store team",
+      auth: "admin",
+      query: { date: d(S, "YYYY-MM-DD, default today") },
+      res: obj({
+        date: S,
+        online: obj({ orders: I, cancelled: I, total: RS, deliveryAndHandling: RS, refundsAtPacking: RS }),
+        counter: obj({ bills: I, total: RS, discounts: RS }),
+        total: RS,
+        byPayment: map(RS),
+        items: list(obj({ productId: I, name: S, unit: S, qty: I, amount: RS })),
+        orders: list(ref("Order")),
+        counterBills: list(obj({})),
+      }),
+      errors: { 400: "bad_date" },
     },
   },
   "/api/admin/dashboard": {
