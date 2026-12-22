@@ -1,45 +1,5 @@
 // Made by `npm run sync` from the website's code. Don't edit; types are in website.d.ts.
 
-// ../src/lib/sample-data.ts
-var SAMPLE_DATA = false;
-
-// ../src/lib/checkout/coupons.ts
-var COUPONS = !SAMPLE_DATA ? [] : [
-  {
-    code: "WELCOME100",
-    title: "₹100 off your first order",
-    description: "On orders above ₹499",
-    minOrder: 499,
-    kind: "flat",
-    value: 100
-  },
-  {
-    code: "VUYYURU50",
-    title: "₹50 off in Vuyyuru",
-    description: "Launch offer on orders above ₹249",
-    minOrder: 249,
-    kind: "flat",
-    value: 50
-  },
-  {
-    code: "FRESH10",
-    title: "10% off, up to ₹75",
-    description: "On orders above ₹199",
-    minOrder: 199,
-    kind: "percent",
-    value: 10,
-    maxDiscount: 75
-  },
-  {
-    code: "FREEDEL",
-    title: "Free delivery",
-    description: "No delivery charge on any order",
-    minOrder: 0,
-    kind: "free-delivery",
-    value: 0
-  }
-];
-
 // scripts/website-shim.ts
 import kits from "../data/recipes.json";
 import dictionary from "../data/telugu.json";
@@ -950,8 +910,7 @@ function ask(input, ctx, lang = "en") {
     };
   }
   if (/\b(coupon|code|promo)\b/.test(t)) {
-    if (!COUPONS.length) return { text: tr("There are no offers right now."), chips: CHIPS_START };
-    return { text: tr("Coupon codes you can use at checkout: WELCOME100 (₹100 off on ₹499+), VUYYURU50 (₹50 off on ₹249+), FRESH10 (10% off up to ₹75) and FREEDEL (free delivery)."), chips: CHIPS_START };
+    return { text: tr("Coupons that work today are on the Offers page and in the coupon box at checkout."), chips: CHIPS_START };
   }
   if (greeting) return welcome(lang);
   if (/\b(dinner|lunch|cook|idea|ideas|what should i)\b/.test(t) && !findRecipe(t)) {
@@ -1243,6 +1202,9 @@ function istDate(now, offsetDays = 0) {
   return new Date(now + 5.5 * 36e5 + offsetDays * 864e5).toISOString().slice(0, 10);
 }
 
+// ../src/lib/sample-data.ts
+var SAMPLE_DATA = false;
+
 // ../src/lib/data/farms.ts
 var SAMPLE_FARMS = [
   {
@@ -1298,6 +1260,70 @@ var SAMPLE_FARMS = [
 ];
 var FARMS = SAMPLE_DATA ? SAMPLE_FARMS : [];
 var farmByBrand = (brand) => FARMS.find((f) => f.brand === brand);
+
+// ../src/lib/complaints.ts
+var COMPLAINT_TOPICS = [
+  { id: "late", label: "Late or missing delivery", icon: "⏰" },
+  { id: "items", label: "Item quality or wrong items", icon: "🥬" },
+  { id: "payment", label: "Payment or refund", icon: "💳" },
+  { id: "rider", label: "Rider behaviour", icon: "🛵" },
+  { id: "shop", label: "A store or restaurant", icon: "🏪" },
+  { id: "app", label: "App or website problem", icon: "📱" },
+  { id: "other", label: "Something else", icon: "💬" }
+];
+var COMPLAINT_STATUS_LABEL = { open: "Waiting for our reply", answered: "We replied", closed: "Closed" };
+var COMPLAINT_TEXT_MAX = 1e3;
+var COMPLAINT_PHOTOS = 3;
+var REOPEN_DAYS = 30;
+var topicOf = (id) => COMPLAINT_TOPICS.find((t) => t.id === id) ?? COMPLAINT_TOPICS[COMPLAINT_TOPICS.length - 1];
+var canWrite = (c, now) => c.status !== "closed" || now - c.updatedAt < REOPEN_DAYS * 864e5;
+
+// ../src/lib/filters.ts
+var NO_FILTERS = { sort: "relevance", brands: [], price: "", off: 0, rating: 0, inStock: false };
+var FILTER_SORTS = [
+  { id: "relevance", label: "Relevance" },
+  { id: "price-asc", label: "Price: low to high" },
+  { id: "price-desc", label: "Price: high to low" },
+  { id: "discount", label: "Discount" }
+];
+var BANDS = [
+  { id: "0-50", label: "Up to ₹50", from: 0, to: 50 },
+  { id: "50-100", label: "₹51 to ₹100", from: 51, to: 100 },
+  { id: "100-200", label: "₹101 to ₹200", from: 101, to: 200 },
+  { id: "200-500", label: "₹201 to ₹500", from: 201, to: 500 },
+  { id: "500-", label: "Above ₹500", from: 501, to: Infinity }
+];
+var OFFS = [10, 20, 30, 50];
+var RATINGS = [4, 4.5];
+var offOf = (p) => p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 100) : 0;
+var starsOf = (p) => p.ratingCount > 0 ? p.rating : 0;
+var inBand = (p, id) => {
+  const b = BANDS.find((x) => x.id === id);
+  return !b || p.price >= b.from && p.price <= b.to;
+};
+function filterChoices(list, inStock) {
+  const useful = (n) => n > 0 && n < list.length;
+  const count = (keep) => list.filter(keep).length;
+  const brands = /* @__PURE__ */ new Map();
+  for (const p of list) if (p.brand) brands.set(p.brand, (brands.get(p.brand) ?? 0) + 1);
+  return {
+    brands: brands.size > 1 ? [...brands].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)) : [],
+    prices: BANDS.map((b) => ({ id: b.id, label: b.label, n: count((p) => inBand(p, b.id)) })).filter((b) => useful(b.n)),
+    offs: OFFS.map((off) => ({ off, n: count((p) => offOf(p) >= off) })).filter((x) => useful(x.n)),
+    ratings: RATINGS.map((stars) => ({ stars, n: count((p) => starsOf(p) >= stars) })).filter((x) => useful(x.n)),
+    stock: useful(count((p) => inStock(p.id)))
+  };
+}
+var filtersOn = (f) => f.brands.length + (f.price ? 1 : 0) + (f.off ? 1 : 0) + (f.rating ? 1 : 0) + (f.inStock ? 1 : 0);
+function applyFilters(list, f, inStock) {
+  const out = list.filter(
+    (p) => (!f.brands.length || f.brands.includes(p.brand)) && (!f.price || inBand(p, f.price)) && (!f.off || offOf(p) >= f.off) && (!f.rating || starsOf(p) >= f.rating) && (!f.inStock || inStock(p.id))
+  );
+  if (f.sort === "price-asc") out.sort((a, b) => a.price - b.price);
+  if (f.sort === "price-desc") out.sort((a, b) => b.price - a.price);
+  if (f.sort === "discount") out.sort((a, b) => offOf(b) - offOf(a));
+  return out;
+}
 
 // ../src/lib/delivery-slot.ts
 var WINDOWS = [
@@ -1362,14 +1388,24 @@ function pickedItem(p, id) {
   };
 }
 export {
+  COMPLAINT_PHOTOS,
+  COMPLAINT_STATUS_LABEL,
+  COMPLAINT_TEXT_MAX,
+  COMPLAINT_TOPICS,
   FARMS,
+  FILTER_SORTS,
   MANDI_GROUPS,
+  NO_FILTERS,
+  applyFilters,
   ask,
   baseId,
   boughtTogether,
+  canWrite,
   farmByBrand,
   festivalCalendar,
   festivalDateLabel,
+  filterChoices,
+  filtersOn,
   hasOptions,
   istDate,
   lineId,
@@ -1384,6 +1420,7 @@ export {
   setProducts,
   shopIdOf,
   slotDate,
+  topicOf,
   upcomingFestivals,
   usualSize,
   welcome

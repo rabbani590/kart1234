@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { KitRow, LocalFacts } from "@/components/local";
 import { AddButton, CartBar, ProductRow } from "@/components/product";
+import { RecentlyViewed } from "@/components/recently-viewed";
 import { Card, Emoji, Empty, Header, Icon, Page, Txt } from "@/components/ui";
 import { useCartLines } from "@/lib/cart";
 import { rupee } from "@/lib/format";
@@ -93,6 +94,7 @@ export default function ProductScreen() {
         <KitRow title={t("Recipes with this item")} kits={KITS.filter((k) => k.lines.some((l) => l.group === p.group)).slice(0, 10)} />
         <ProductRow title={t("Frequently bought together")} products={together} />
         <ProductRow title={t("You may also like")} products={similar} />
+        <RecentlyViewed current={p.id} />
         {count > 0 && <View style={{ height: 70 }} />}
       </Page>
       <CartBar />

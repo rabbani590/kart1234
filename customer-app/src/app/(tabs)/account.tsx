@@ -74,6 +74,7 @@ export default function Account() {
             <LinkRow icon="language-outline" title={t("Language")} sub={lang === "en" ? "English" : "తెలుగు"} onPress={() => setLang(lang === "en" ? "te" : "en")}
               right={<Txt bold color={C.green}>{lang === "en" ? "తెలుగు" : "English"}</Txt>} />
             <LinkRow icon="call-outline" title={t("Help and contact")} sub={t("Call or WhatsApp the store")} onPress={() => router.push("/help")} />
+            <LinkRow icon="chatbubble-ellipses-outline" title={t("Complaints")} sub={t("Write to us with photos and see our replies")} onPress={() => router.push("/complaints")} />
           </Card>
           <Card style={list}>
             <LinkRow icon="information-circle-outline" title={t("About Pakkinti Basket")} onPress={() => void Linking.openURL(`${API_URL}/about`)} />

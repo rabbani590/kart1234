@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { Linking } from "react-native";
 import { Btn, Card, Page, Txt } from "@/components/ui";
 import { useT } from "@/lib/i18n";
@@ -26,6 +27,7 @@ export default function Help() {
         <Txt color={C.muted}>{t("You can also order by phone. Tell us your list and we'll send it.")}</Txt>
         <Btn icon="call" title={t("Call the store")} disabled={!c?.store.phone} onPress={() => void Linking.openURL(`tel:+${digits(c?.store.phone)}`)} />
         <Btn kind="soft" icon="logo-whatsapp" title={t("WhatsApp the store")} disabled={!c?.store.whatsapp} onPress={() => void Linking.openURL(`https://wa.me/${digits(c?.store.whatsapp)}`)} />
+        <Btn kind="plain" icon="chatbubble-ellipses-outline" title={t("Write a complaint, with photos")} onPress={() => router.push("/complaints")} />
         {c && <Txt size={13} color={C.muted} center>{t("Open from {from} to {to}", { from: c.store.opensAt, to: c.store.closesAt })}</Txt>}
       </Card>
       {FAQS.filter(([, a]) => !a.includes("{platform}") || c?.delivery.platformFee).map(([q, a]) => (

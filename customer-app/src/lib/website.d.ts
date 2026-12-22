@@ -53,3 +53,31 @@ export function usualSize(p: Product): ItemOption | undefined;
 /** The item with a choice's price and name; undefined when the shop no longer offers that choice. */
 export function pickedItem(p: Product, id: number): (Product & { optionOff?: boolean }) | undefined;
 export function shopIdOf(id: number): string | null;
+
+// Filters over a list of products
+export type FilterSort = "relevance" | "price-asc" | "price-desc" | "discount";
+export type Filters = { sort: FilterSort; brands: string[]; price: string; off: number; rating: number; inStock: boolean };
+export type FilterChoices = {
+  brands: { name: string; n: number }[];
+  prices: { id: string; label: string; n: number }[];
+  offs: { off: number; n: number }[];
+  ratings: { stars: number; n: number }[];
+  stock: boolean;
+};
+export const NO_FILTERS: Filters;
+export const FILTER_SORTS: { id: FilterSort; label: string }[];
+/** The choices that split this list; one that would keep everything or nothing is left out. */
+export function filterChoices(list: Product[], inStock: (id: number) => boolean): FilterChoices;
+export function filtersOn(f: Filters): number;
+export function applyFilters<P extends Product>(list: P[], f: Filters, inStock: (id: number) => boolean): P[];
+
+// Complaints, answered by the admin
+export type ComplaintStatus = "open" | "answered" | "closed";
+export type ComplaintMessage = { id: string; at: number; from: "customer" | "store"; text: string; photos: string[] };
+export type Complaint = { id: string; topic: string; orderId: string | null; status: ComplaintStatus; createdAt: number; updatedAt: number; unread: boolean; messages: ComplaintMessage[] };
+export const COMPLAINT_TOPICS: { id: string; label: string; icon: string }[];
+export const COMPLAINT_STATUS_LABEL: Record<ComplaintStatus, string>;
+export const COMPLAINT_TEXT_MAX: number;
+export const COMPLAINT_PHOTOS: number;
+export function topicOf(id: string): { id: string; label: string; icon: string };
+export function canWrite(c: Pick<Complaint, "status" | "updatedAt">, now: number): boolean;
