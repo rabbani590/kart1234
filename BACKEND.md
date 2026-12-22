@@ -176,6 +176,7 @@ and `GET /api/shops/:id`. Tests: `npm run test:shops`.
   drug licence number that the admin has checked (`checked: true`). A changed licence has to be checked again.
 - Medical shops: prescription items (`rx`) are never shown or sold. Other items the owner adds are `pending` until the
   admin approves them (`PATCH /api/admin/stores/:id/items/:itemId { approved: true }`).
+- The admin adds shops at `/admin/shops`; customers find them at `/shops` and on the home page.
 - Riders of the branch serving the area collect from the shop; a shop can also have its own riders.
 - Test: `npm run test:stores` (64 checks; restart the server before running it twice within 15
   minutes, because its wrong-password checks trigger the login lock).
