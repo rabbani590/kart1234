@@ -8,7 +8,7 @@ import { ApiError, str } from "./http";
 import { listKhatas } from "./khata";
 import { inShop, toApiOrder } from "./orders";
 import { MAIN_STORE } from "./store/types";
-import { storeForArea } from "./stores";
+import { isLocalShop, storeById, storeForArea } from "./stores";
 
 const DAY = 86400_000;
 export const REGULAR_ORDERS = 3; // this many orders in REGULAR_DAYS makes a regular
@@ -100,9 +100,11 @@ const khatasFor = async (storeId = MAIN_STORE) => (storeId === MAIN_STORE ? list
 /** Other shops see only the addresses they deliver to, not the customer's whole address book. */
 async function addressesFor(u: UserRecord, storeId = MAIN_STORE) {
   if (storeId === MAIN_STORE) return u.addresses;
+  const own = await storeById(storeId);
   const shops = await Promise.all(
     u.addresses.map(async (a) => {
       const area = areaForAddress(a.pincode, [a.line1, a.area, a.city].join(", "));
+      if (isLocalShop(own)) return area && own.areaIds.includes(area.id) ? own.id : null;
       return area && (await storeForArea(area.id)).id;
     }),
   );

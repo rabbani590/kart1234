@@ -2,6 +2,7 @@
 // deliver with the customer's code (and take the cash), or bring the bag back.
 import { distanceKm } from "@/lib/api";
 import type { ServiceArea } from "@/lib/types";
+import { serviceAreas } from "@/lib/data/serviceability";
 import { areaById } from "./catalog";
 import { sameText } from "./crypto";
 import { getStore, type OrderRecord, type UserRecord } from "./db";
@@ -11,7 +12,7 @@ import { advanced, isCod, toApiOrder } from "./orders";
 import { notifyRider } from "./rider-notify";
 import { riderCard, riderProfile } from "./riders";
 import type { Dispatch, RiderRecord } from "./store/rider-types";
-import { isOpen, statusOf, storeIdOf } from "./store/types";
+import { isOpen, MAIN_STORE, statusOf, storeIdOf } from "./store/types";
 
 // Trips start at the store in Vuyyuru town. Distances are one way.
 // Pay per trip (Basha, 22 Dec 2026): ₹25 covers the first 5 km, then ₹6 for each km after that.
@@ -19,6 +20,10 @@ const STORE = { name: "Pakkinti Basket store", address: "Main Road, near Bus Sta
 export const BASE_PAY = 25;
 export const BASE_KM = 5;
 export const PER_KM_PAY = 6; // for each km beyond BASE_KM
+/** Where to collect: the local shop, or the Pakkinti Basket store. */
+const pickupOf = (o: OrderRecord) => (o.shop ? { name: o.shop.name, address: o.shop.address, lat: o.shop.lat, lng: o.shop.lng, phone: o.shop.phone } : STORE);
+/** Riders deliver their own store's orders, and local shops' orders in the areas that store serves. */
+export const deliversFor = (r: RiderRecord, o: OrderRecord) => storeIdOf(r) === storeIdOf(o) || (!!o.shop && storeIdOf(r) === (o.fleet ?? MAIN_STORE));
 const tripPay = (km: number) => Math.round(BASE_PAY + PER_KM_PAY * Math.max(0, km - BASE_KM));
 const MAX_AT_ONCE = 3; // orders one rider can carry
 const MAX_WRONG_CODES = 5;
@@ -26,12 +31,12 @@ const LOCATION_FRESH_MS = 5 * 60_000;
 
 const WAITING = ["accepted", "picking", "packed"]; // store statuses in which riders see an order
 
-function trip(area: ServiceArea | null) {
+function trip(area: ServiceArea | null, from: { lat: number; lng: number }) {
   // Roads are longer than a straight line; never less than a short town hop.
-  const km = area ? Math.max(1.2, Math.round(distanceKm(STORE.lat, STORE.lng, area.lat, area.lng) * 1.3 * 10) / 10) : 1.2;
+  const km = area ? Math.max(1.2, Math.round(distanceKm(from.lat, from.lng, area.lat, area.lng) * 1.3 * 10) / 10) : 1.2;
   return { km, payout: tripPay(km) };
 }
-const tripOf = (o: OrderRecord) => trip(areaById(o.areaId ?? ""));
+const tripOf = (o: OrderRecord) => trip(areaById(o.areaId ?? ""), pickupOf(o));
 
 export type RiderStage = "offer" | "accepted" | "at_store" | "picked" | "arrived" | "delivered" | "failed" | "cancelled";
 
@@ -49,6 +54,8 @@ function stageOf(o: OrderRecord): RiderStage {
 // Cash orders pay less when items were missing at packing (order.packRefund).
 const toCollect = (o: OrderRecord) => (isCod(o) && !o.paid ? o.total - (o.packRefund ?? 0) : 0);
 
+const nearestArea = (at: { lat: number; lng: number }) => serviceAreas.find((a) => a.lat === at.lat && a.lng === at.lng);
+
 /** Enough to decide on an offer. No name, phone or street address. */
 function summary(o: OrderRecord) {
   const area = areaById(o.areaId ?? "");
@@ -60,6 +67,7 @@ function summary(o: OrderRecord) {
     area: area ? { id: area.id, name: area.name, lat: area.lat, lng: area.lng } : null,
     ...(o.dispatch ? { km: o.dispatch.km, payout: o.dispatch.payout } : tripOf(o)),
     tip: o.tip ?? 0,
+    from: { ...pickupOf(o), area: o.shop ? (nearestArea(o.shop)?.name ?? "") : "Vuyyuru" },
     itemCount: o.lines.reduce((n, l) => n + l.qty, 0),
     collect: toCollect(o),
   };
@@ -86,7 +94,7 @@ async function full(o: OrderRecord) {
     bagReady: ["packed", "out"].includes(statusOf(o)),
     bags: o.fulfilment?.bags ?? null,
     codeNeeded: !!o.deliveryCode,
-    store: STORE,
+    store: pickupOf(o),
     customer: { name: contact?.name || "Customer", phone: contact?.phone ?? "" },
     address: o.address,
     mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.address.replace(/^[^·]*·\s*/, ""))}`,
@@ -99,7 +107,7 @@ const activeOrders = async (riderId: string) => (await getStore().riderOrders(ri
 /** The rider's home screen: orders in hand, and orders waiting for a rider (while online). */
 export async function riderHome(r: RiderRecord) {
   const active = await activeOrders(r.id);
-  const waiting = r.online ? (await getStore().allOrders({ limit: 200, offset: 0, status: "open", storeId: storeIdOf(r) })).orders : [];
+  const waiting = r.online ? (await getStore().allOrders({ limit: 500, offset: 0, status: "open" })).orders.filter((o) => deliversFor(r, o)) : [];
   return {
     online: r.online,
     active: await Promise.all(active.map(full)),
@@ -124,7 +132,7 @@ export async function acceptOrder(r: RiderRecord, id: string) {
   // Checked and taken in one step, so two riders can't both get it.
   const o = await getStore().changeOrder(id, null, (o) => {
     if (o.dispatch?.riderId === r.id && !o.dispatch.failed) return { order: o };
-    if (storeIdOf(o) !== storeIdOf(r)) throw new ApiError(404, "not_found", "Order not found.");
+    if (!deliversFor(r, o)) throw new ApiError(404, "not_found", "Order not found.");
     if (o.dispatch) throw new ApiError(409, "taken", "Another rider already took this order.");
     if (!WAITING.includes(statusOf(o))) throw new ApiError(409, "not_available", "This order is no longer waiting for a rider.");
     return { order: { ...o, rider: riderCard(r), dispatch: newDispatch(o, r.id, "rider") } };
@@ -285,7 +293,7 @@ export async function assignRider(id: string, riderId: unknown, storeId?: string
   let before: string | undefined;
   const o = await getStore().changeOrder(id, null, (o) => {
     if (storeId && storeIdOf(o) !== storeId) throw new ApiError(404, "not_found", "Order not found.");
-    if (rider && storeIdOf(rider) !== storeIdOf(o)) throw new ApiError(400, "other_store", `${rider.name} delivers for another store.`);
+    if (rider && !deliversFor(rider, o)) throw new ApiError(400, "other_store", `${rider.name} delivers for another store.`);
     const s = statusOf(o);
     if (!isOpen(s)) throw new ApiError(409, "order_closed", `This order is already ${s}.`);
     if (o.dispatch?.pickedAt && !o.dispatch.failed) throw new ApiError(409, "already_picked", "The rider already has the bag.");
