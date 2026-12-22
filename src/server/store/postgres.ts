@@ -318,6 +318,9 @@ export const postgresStore: Store = {
         await deleteAccounts(tx, id);
         await tx`delete from kart_devices where user_id = ${id}`;
         await tx`delete from kart_notifications where user_id = ${id}`;
+        // Counter bills may carry the phone number the cashier typed in.
+        await tx`update kart_counter_bills set data = data - 'customer'
+          where regexp_replace(data->>'customer', '[^0-9]', '', 'g') like ${`%${r.phone}`}`;
         // WhatsApp chats hold the cart and address; they are found by phone number.
         const numbers = [String(r.phone), `91${r.phone}`];
         await tx`delete from kart_wa_chats where id = any(${numbers}) or phone = any(${numbers})`;
