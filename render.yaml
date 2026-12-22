@@ -15,8 +15,14 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Render asks for this on the first deploy: the Supabase connection string.
-      - key: DATABASE_URL
+      # Render asks for these four on the first deploy. .env.example explains each one.
+      - key: DATABASE_URL # Supabase connection string
+        sync: false
+      - key: ADMIN_EMAIL # your store admin login
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: STAFF_PINS # packers, such as PK01:4821,PK02:9930
         sync: false
       # Made by Render once and kept.
       - key: KART_SECRET

@@ -43,8 +43,10 @@ If you use Vercel's Supabase integration instead, it sets `POSTGRES_URL`, which 
 Vercel site is not affected and both can use the same Supabase database.
 
 1. On [render.com](https://render.com) sign in with GitHub: **New** → **Blueprint** → pick `kart1234`.
-2. Render asks for `DATABASE_URL`. Paste the Supabase string (step 2 above, with your
-   password in it) and deploy. `KART_SECRET` is generated for you.
+2. Render asks for four values, then deploys. `KART_SECRET` is generated for you.
+   - `DATABASE_URL`: the Supabase string (step 2 above, with your password in it)
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: the store admin login you want
+   - `STAFF_PINS`: packer logins, such as `PK01:4821,PK02:9930`
 3. When the deploy is live, open `https://<your-service>.onrender.com/api/health`. It should
    say `"ok":true` and `"database":"postgres"`.
 
@@ -121,9 +123,13 @@ server's bill you get `409 price_changed` with the new quote.
 | `KART_SECRET` | demo secret | Signs OTP tickets and logins. **Set a long random value on Vercel** (Render generates it). |
 | `OTP_MODE` | `demo` | `sms` stops returning the OTP to the browser (needs a real SMS provider in `src/server/sms.ts`) |
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
+| `STAFF_PINS` | demo PIN | Packer logins as `ID:PIN`, comma separated |
 | `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |
 | `KART_RESET_KEY` | unset | Turns on `POST /api/dev/reset`, which **erases all data**. Leave unset on a live site. |
 | `NEXT_PUBLIC_SITE_URL` | the Render address on Render, else the Vercel one | Public address for the sitemap and share previews. Read at build time, so redeploy after changing it. |
+
+The optional mobile app settings (`FIREBASE_*`, `APP_*`) are explained in `.env.example`.
 
 ## Going live (not done yet)
 
