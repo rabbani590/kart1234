@@ -71,6 +71,14 @@ alter table kart_notifications add column if not exists kind text not null defau
 alter table kart_notifications add column if not exists title_te text;
 alter table kart_notifications add column if not exists body_te text;
 
+create table if not exists kart_wa_chats (
+  id         text primary key,
+  phone      text,
+  data       jsonb,
+  busy_until bigint not null default 0,
+  updated_at bigint not null default 0
+);
+
 -- Only the server (with the database password) may touch these tables. Row level
 -- security with no policies blocks Supabase's public API keys from reading them.
 alter table kart_users       enable row level security;
@@ -80,4 +88,5 @@ alter table kart_stock         enable row level security;
 alter table kart_docs          enable row level security;
 alter table kart_devices       enable row level security;
 alter table kart_notifications enable row level security;
+alter table kart_wa_chats      enable row level security;
 `;

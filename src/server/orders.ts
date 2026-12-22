@@ -163,7 +163,7 @@ function resolveAddress(user: UserRecord, body: Record<string, unknown>): { text
 export const formatAddress = (a: Address) =>
   [a.line1, a.area, a.landmark && `Near ${a.landmark}`, a.city, `${a.state} ${a.pincode}`].filter(Boolean).join(", ");
 
-export async function placeOrder(user: UserRecord, body: Record<string, unknown>) {
+export async function placeOrder(user: UserRecord, body: Record<string, unknown>, via?: OrderRecord["via"]) {
   const now = Date.now();
   const items = await parseItems(body.items);
   const address = resolveAddress(user, body);
@@ -220,6 +220,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       paid: !unpaid(kind),
       rider: RIDERS[Math.floor(Math.random() * RIDERS.length)],
       areaId: area.id,
+      ...(via ? { via } : {}),
       ...(bill.tip ? { tip: bill.tip } : {}),
       ...(bill.fees.length ? { fees: bill.fees } : {}),
       ...(bill.coupon ? { coupon: bill.coupon, discount: bill.discount } : {}),

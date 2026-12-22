@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:api": "node scripts/api-test.mjs",
+    "test:whatsapp": "node scripts/whatsapp-test.mjs",
     "test:app-api": "node scripts/app-api-test.mjs",
     "test:openapi": "node scripts/openapi-check.mjs",
     "test:admin": "node scripts/admin-test.mjs"
