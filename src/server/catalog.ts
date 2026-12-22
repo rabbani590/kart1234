@@ -103,4 +103,4 @@ export async function listCategories() {
 }
 
 export const areaById = (id: string) => serviceAreas.find((a) => a.id === id) ?? null;
-export const areasForPincode = (pin: string) => serviceAreas.filter((a) => a.pincode === pin);
+export { areasForPincode } from "@/lib/data/serviceability";

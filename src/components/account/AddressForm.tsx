@@ -5,7 +5,7 @@ import type { Address, AddressLabel } from "@/lib/types";
 import { DEFAULT_CITY, DEFAULT_PINCODE, DEFAULT_STATE, useAccount, type AddressInput } from "@/lib/store/account";
 import { Field, GhostButton, PrimaryButton } from "@/components/account/ui";
 import { useT } from "@/lib/i18n";
-import { serviceAreas } from "@/lib/data/serviceability";
+import { areaForAddress, notServedText } from "@/lib/data/serviceability";
 
 const LABELS: AddressLabel[] = ["Home", "Work", "Parents", "Other"];
 
@@ -112,9 +112,9 @@ export function AddressForm({
         onChange={(e) => set({ state: e.target.value })} />
       <Field label="Pincode" value={form.pincode} inputMode="numeric" maxLength={6} autoComplete="postal-code"
         error={err("pincode")} onChange={(e) => set({ pincode: e.target.value.replace(/\D/g, "") })} />
-      {/^[1-9]\d{5}$/.test(form.pincode) && !serviceAreas.some((a) => a.pincode === form.pincode) ? (
+      {/^[1-9]\d{5}$/.test(form.pincode) && !areaForAddress(form.pincode, `${form.line1}, ${form.area}, ${form.city}`) ? (
         <p className="self-end text-[13px] font-semibold text-amber-700">
-          {t("We don't deliver to this pincode yet. Kart delivers around Vuyyuru, Kankipadu and Pamarru.")}
+          {t(notServedText(form.pincode))} {t("Kart delivers in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}
         </p>
       ) : (
         <div className="hidden sm:block" />

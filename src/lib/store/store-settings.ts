@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Fee } from "@/lib/orders";
+import type { ServiceArea } from "@/lib/types";
 import { BUSY_FEE, BUSY_ORDERS, BUSY_WINDOW_MIN, DEFAULT_SETTINGS, busy, feesFor, hourLabel, istHour, storeState } from "@/lib/store-rules";
 import type { StoreSettings, StoreState, ZoneRule } from "@/lib/store-rules";
 export { BUSY_FEE, BUSY_ORDERS, BUSY_WINDOW_MIN, DEFAULT_SETTINGS, busy, feesFor, hourLabel, istHour, storeState };
@@ -88,10 +89,12 @@ export function useSettingsHydrated() {
 
 // Everything the shop needs to know right now for the shopper's area.
 // Before settings load (and on the server) the store counts as open with no fees.
-export function useStoreNow() {
+// Checkout passes the area of the chosen address, which can differ from the browsing location.
+export function useStoreNow(addressArea?: ServiceArea | null) {
   const ready = useSettingsHydrated();
   const settings = useStoreSettings();
-  const area = useLocation((s) => s.area);
+  const picked = useLocation((s) => s.area);
+  const area = addressArea ?? picked;
   const orders = useOrders((s) => s.orders);
   const now = useNow();
   if (!ready || !now) {

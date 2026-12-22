@@ -41,6 +41,12 @@ check("products by category, in stock", pick.length > 0 && pick.every((p) => p.i
 
 r = await call("GET", "/api/serviceability?pincode=521165");
 check("pincode 521165 is served", r.data.serviceable === true, r.data);
+for (const [pin, village] of [["521164", "Katuru"], ["521151", "Kankipadu"], ["521157", "Pamarru"], ["521250", "Pamidimukkala"], ["521247", "Meduru"]]) {
+  r = await call("GET", `/api/serviceability?pincode=${pin}`);
+  check(`${village} (${pin}) is served`, r.data.serviceable === true && r.data.areas.some((a) => a.name === village), r.data);
+}
+r = await call("GET", "/api/serviceability?pincode=520001");
+check("Vijayawada 520001 is not served", r.data.serviceable === false, r.data);
 
 r = await call("GET", "/api/orders");
 check("orders need login (401)", r.status === 401, r.data);
@@ -86,6 +92,8 @@ const total = r.data.total;
 r = await call("POST", "/api/orders", { items, addressId, payment: { kind: "upi", label: "UPI · PhonePe" }, coupon: "FRESH10", expectedTotal: total + 1 });
 check("order with wrong expected total refused (409)", r.status === 409 && r.data.error.code === "price_changed", r.data);
 
+r = await call("POST", "/api/orders", { items, address: "1 Road, Hyderabad", pincode: "500001", areaId: "vuyyuru-town", payment: { kind: "cod" } });
+check("order outside the delivery area refused", r.data?.error?.code === "not_serviceable" || r.data?.code === "not_serviceable", r.data);
 r = await call("POST", "/api/orders", { items: { 999999: 1 }, addressId, payment: { kind: "cod" } });
 check("unknown product refused", r.status === 400, r.data);
 

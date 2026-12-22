@@ -20,6 +20,7 @@ import { computeTotals, useCart } from "@/lib/store/cart";
 import { defaultAddress, formatAddress, useAccount } from "@/lib/store/account";
 import { useCheckout, useStoresReady, type DeliverySlot, type PlacedOrder } from "@/lib/store/checkout";
 import { useOrders } from "@/lib/store/orders";
+import { areaForAddress, notServedText } from "@/lib/data/serviceability";
 import { useLocation } from "@/lib/store/location";
 import { useUser } from "@/lib/store/user";
 import { refreshMoney } from "@/lib/account-sync";
@@ -33,7 +34,7 @@ import { useStoreNow } from "@/lib/store/store-settings";
 import { useStockIssues } from "@/lib/store/catalog-admin";
 import { useKhataNow } from "@/components/khata/useKhataNow";
 import { FamilyOrderingAs, useFamilyBuyer } from "@/components/family/FamilyOrderingAs";
-import { areaIdForPincode, isForParents, useForParents } from "@/lib/store/for-parents";
+import { isForParents, useForParents } from "@/lib/store/for-parents";
 
 export function CheckoutView() {
   const ready = useStoresReady();
@@ -65,13 +66,16 @@ function Checkout() {
   const walletBalance = useWallet((s) => s.balance);
   const byKartWallet = payment.kind === "wallet" && payment.wallet === KART_WALLET;
 
-  const { fees } = useStoreNow();
-  const blocker = useOrderBlocker();
+  const address = addresses.find((a) => a.id === selectedId) ?? defaultAddress({ addresses });
+  // Fees, pauses and the order itself go by where the address is.
+  const pickedAreaId = useLocation((s) => s.area.id);
+  const area = address ? areaForAddress(address.pincode, formatAddress(address), pickedAreaId) : null;
+  const { fees } = useStoreNow(area);
+  const blocker = useOrderBlocker(area);
   const stockIssues = useStockIssues(items);
   const t = computeTotals(items, fees);
   const discount = couponDiscount(coupon, t);
   const grand = Math.max(0, t.grand - discount + tip);
-  const address = addresses.find((a) => a.id === selectedId) ?? defaultAddress({ addresses });
 
   if (placing) return <Processing payment={payment} grand={grand} />;
   if (!t.count) return <EmptyCart />;
@@ -79,6 +83,7 @@ function Checkout() {
   async function placeOrder() {
     setError(null);
     if (!address) return setError(tr("Add a delivery address first"));
+    if (!area) return setError(tr(notServedText(address.pincode)));
     if (blocker) return setError(blocker);
     if (stockIssues.length) return setError(tr("Some items sold out. Update your cart to continue."));
     if (payment.kind === "khata" && khata.status !== "approved") return setError(tr("Your khata is not active yet. Choose another payment method."));
@@ -96,7 +101,7 @@ function Checkout() {
     }
     // Place it on the server: it re-checks prices, coupon, stock and store hours,
     // and gives the order its number.
-    const areaId = (isForParents(address) && areaIdForPincode(address.pincode)) || useLocation.getState().area.id;
+    const areaId = area.id;
     const forOther = isForParents(address)
       ? { name: address.name, phone: address.phone, hidePrices: useForParents.getState().hidePrices }
       : undefined;

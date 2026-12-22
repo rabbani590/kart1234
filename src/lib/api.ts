@@ -2,8 +2,8 @@
 // backend later means changing only this file (see the frontend plan's API contracts).
 import { categories } from "@/lib/data/categories";
 import { products } from "@/lib/data/products";
-import { serviceAreas, SERVICE_RADIUS_KM } from "@/lib/data/serviceability";
-import type { Product, Serviceability, SortKey } from "@/lib/types";
+import { areasForPincode, serviceAreas, SERVICE_RADIUS_KM } from "@/lib/data/serviceability";
+import type { Product, Serviceability, ServiceArea, SortKey } from "@/lib/types";
 import { te } from "@/lib/i18n/te";
 import { matchesLocalName } from "@/lib/search/local-names";
 
@@ -93,19 +93,19 @@ export function productById(id: number) {
   return allProducts().find((p) => p.id === id);
 }
 
-// --- Serviceability (mock: Vuyyuru launch zone) ---
+// --- Serviceability ---
 
 export function searchServiceAreas(q: string) {
   const s = q.trim().toLowerCase();
   if (!s) return serviceAreas;
   return serviceAreas.filter((a) =>
-    [a.name, a.city, a.pincode].some((f) => f.toLowerCase().includes(s)),
+    [a.name, a.city, a.pincode, ...a.villages.flat()].some((f) => f.toLowerCase().includes(s)),
   );
 }
 
 export async function checkPincode(pincode: string): Promise<Serviceability> {
   const pin = pincode.trim();
-  const areas = serviceAreas.filter((a) => a.pincode === pin);
+  const areas = areasForPincode(pin);
   return areas.length ? { serviceable: true, area: areas[0], areas } : { serviceable: false, pincode: pin };
 }
 
@@ -118,15 +118,15 @@ export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: numbe
   return 6371 * 2 * Math.asin(Math.sqrt(a));
 }
 
-// Picks the nearest service area; serviceable when within SERVICE_RADIUS_KM of it.
+// Picks the nearest service area; serviceable when within that area's radius.
 export async function checkCoordinates(lat: number, lng: number): Promise<Serviceability> {
-  let best = serviceAreas[0];
+  let best: ServiceArea | null = null;
   let bestKm = Infinity;
   for (const a of serviceAreas) {
     const km = distanceKm(lat, lng, a.lat, a.lng);
-    if (km < bestKm) [best, bestKm] = [a, km];
+    if (km <= (a.radiusKm ?? SERVICE_RADIUS_KM) && km < bestKm) [best, bestKm] = [a, km];
   }
-  return bestKm <= SERVICE_RADIUS_KM
+  return best
     ? { serviceable: true, area: best, areas: [best] }
     : { serviceable: false, lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)) };
 }

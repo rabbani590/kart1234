@@ -3,11 +3,11 @@
 // and orders land in the same account (matched by phone number).
 import { checkCoordinates } from "@/lib/api";
 import { COD_LIMIT } from "@/lib/checkout/payments";
-import { serviceAreas } from "@/lib/data/serviceability";
+import { areaForAddress, areaNamedIn, areasForPincode, mandalNamedIn, serviceAreas, serviceMandals } from "@/lib/data/serviceability";
 import { translate, translateUnit } from "@/lib/i18n/translate";
 import { SITE_URL } from "@/lib/site";
 import type { Product, ServiceArea } from "@/lib/types";
-import { areaById, areasForPincode, catalog } from "../catalog";
+import { areaById, catalog } from "../catalog";
 import { getStore, newId, type UserRecord, type WaChat } from "../db";
 import { ApiError } from "../http";
 import { cancelOrder, customerCanCancel, formatAddress, placeOrder, quote } from "../orders";
@@ -80,6 +80,8 @@ class Bot {
         const area = areaById(arg);
         return area ? this.addressPart("", area) : this.askAddress();
       }
+      case "mandal":
+        return [{ text: this.t("askArea"), list: this.areaList(serviceAreas.filter((a) => a.city === arg)) }];
       case "rm":
         return this.setQty(Number(arg), 0);
       case "clear":
@@ -317,7 +319,7 @@ class Bot {
   private async savedAddress(): Promise<WaChat["address"]> {
     const list = [...((await this.user())?.addresses ?? [])].sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault));
     for (const a of list) {
-      const area = pickArea(areasForPincode(a.pincode), `${a.line1} ${a.area}`);
+      const area = areaForAddress(a.pincode, `${a.line1}, ${a.area}, ${a.city}`);
       if (area) return { text: formatAddress(a), pincode: a.pincode, areaId: area.id };
     }
     return undefined;
@@ -338,7 +340,16 @@ class Bot {
     return [{ text: this.t("askHouse", { area: r.area.name }) }];
   }
 
-  private notServed = () => this.t("notServed", { areas: [...new Set(serviceAreas.map((a) => a.city))].join(", ") });
+  private notServed = () => this.t("notServed", { areas: serviceMandals.join(", ") });
+
+  /** WhatsApp lists hold 10 rows, so the mandal is asked first and its areas next. */
+  private areaList(areas: ServiceArea[] | null): Out["list"] {
+    const te = (en: string) => translate(this.chat.lang, en);
+    const rows: Choice[] = areas
+      ? areas.slice(0, 10).map((a) => ({ id: `area:${a.id}`, title: te(a.name), description: `${a.villages.map(([v]) => te(v)).join(", ") || te(a.city)} ${a.pincode}`.slice(0, 72) }))
+      : serviceMandals.map((m) => ({ id: `mandal:${m}`, title: te(m), description: serviceAreas.filter((a) => a.city === m).map((a) => te(a.name)).join(", ").slice(0, 72) }));
+    return { button: this.t("chooseArea"), title: this.t("chooseArea"), rows };
+  }
 
   /** Collects an address over one or more messages until it has a street line and an area. */
   private async addressPart(text: string, picked?: ServiceArea): Promise<Out[]> {
@@ -351,9 +362,12 @@ class Bot {
     if (pincode) {
       const areas = areasForPincode(pincode);
       if (!areas.length) return [{ text: this.notServed() }];
-      area = pickArea(areas, text);
+      // A pincode shared with another mandal: the village decides, so ask when it isn't named.
+      area = areaForAddress(pincode, text, d.areaId);
+      d.pincode = area ? undefined : pincode;
     }
-    area ??= pickNamed(serviceAreas, text) ?? (d.areaId ? areaById(d.areaId) : null);
+    if (d.pincode) area ??= areaForAddress(d.pincode, text);
+    else area ??= pickNamed(text) ?? (d.areaId ? areaById(d.areaId) : null);
     if (area) d.areaId = area.id;
 
     const line = (pin ? text.replace(pin[0], " ") : text)
@@ -370,7 +384,7 @@ class Bot {
       return [
         {
           text: this.t("askArea"),
-          list: { button: this.t("chooseArea"), title: this.t("chooseArea"), rows: serviceAreas.map((a) => ({ id: `area:${a.id}`, title: a.name, description: `${a.city} ${a.pincode}` })) },
+          list: this.areaList(d.pincode ? areasForPincode(d.pincode) : null),
         },
       ];
     }
@@ -514,13 +528,8 @@ function packSize(unit: string) {
 
 // ---------- Areas ----------
 
-const TELUGU_TOWNS: [RegExp, string][] = [[/[వఉ]ు?య్యూరు/, "Vuyyuru"], [/కంకిపాడు/, "Kankipadu"], [/పామర్రు/, "Pamarru"]];
-
-/** The area named in the text: its own name first ("KCP Colony"), then the town. */
-function pickNamed(areas: ServiceArea[], text: string): ServiceArea | null {
-  const s = text.toLowerCase();
-  const town = TELUGU_TOWNS.find(([re]) => re.test(text))?.[1];
-  return areas.find((a) => s.includes(a.name.toLowerCase().replace(/ (colony|area)$/, ""))) ?? areas.find((a) => s.includes(a.city.toLowerCase()) || a.city === town) ?? null;
+/** The area named in the text: a village or locality first ("KCP Colony"), then the mandal's main town. */
+function pickNamed(text: string): ServiceArea | null {
+  const mandal = mandalNamedIn(text);
+  return areaNamedIn(text) ?? serviceAreas.find((a) => a.city === mandal) ?? null;
 }
-
-const pickArea = (areas: ServiceArea[], text: string) => pickNamed(areas, text) ?? areas[0] ?? null;

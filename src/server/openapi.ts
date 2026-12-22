@@ -203,7 +203,7 @@ const schemas: Record<string, Schema> = {
     value: d(I, "Rupees for flat, percent for percent"),
     "maxDiscount?": RS,
   }),
-  ServiceArea: obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, lat: N, lng: N }),
+  ServiceArea: obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, lat: N, lng: N, villages: list(list(S)), "villagesOnly?": B, "radiusKm?": N }),
   Quote: obj({
     items: list(obj({ productId: I, name: S, unit: S, price: RS, mrp: RS, qty: I, lineTotal: RS })),
     count: I,
@@ -345,7 +345,7 @@ const schemas: Record<string, Schema> = {
     delivery: obj({ fee: RS, freeAbove: RS, handlingFee: RS }),
     payments: obj({ methods: list(obj({ kind: S, label: S, hint: S })), codLimit: RS }),
     login: obj({ otpLength: I, otpExpiresIn: d(I, "Seconds"), resendIn: d(I, "Seconds") }),
-    serviceAreas: list(obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, paused: B })),
+    serviceAreas: list(obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, villages: list(S), paused: B })),
     currency: S,
     languages: list(S),
     links: obj({ privacy: S, terms: S, refunds: S, help: S }),

@@ -56,12 +56,13 @@ export async function appConfig(platform: string | null, version: string | null)
       codLimit: COD_LIMIT,
     },
     login: { otpLength: OTP_LENGTH, otpExpiresIn: OTP_TTL_SECONDS, resendIn: RESEND_SECONDS },
-    serviceAreas: serviceAreas.map(({ id, name, city, pincode, etaMinutes }) => ({
+    serviceAreas: serviceAreas.map(({ id, name, city, pincode, etaMinutes, villages }) => ({
       id,
       name,
       city,
       pincode,
       etaMinutes,
+      villages: villages.map(([en]) => en),
       paused: !!settings.zones[id]?.paused,
     })),
     currency: "INR",

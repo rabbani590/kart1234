@@ -28,9 +28,12 @@ export type SortKey = "relevance" | "price-asc" | "price-desc" | "discount";
 export type ServiceArea = {
   id: string;
   name: string; // locality
-  city: string;
+  city: string; // mandal
   pincode: string;
   etaMinutes: number;
+  villages: [english: string, telugu: string][];
+  villagesOnly?: boolean; // the pincode is mostly outside our mandals: only these villages of it
+  radiusKm?: number; // GPS match distance when smaller than usual
   lat: number; // approximate centre, used for GPS matching
   lng: number;
 };

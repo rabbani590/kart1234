@@ -77,7 +77,7 @@ export type WaChat = {
   cart: Record<number, number>;
   cartAt: number;
   step?: "address"; // the next message is (part of) a delivery address
-  draft?: { line?: string; areaId?: string; map?: string }; // address being collected
+  draft?: { line?: string; areaId?: string; pincode?: string; map?: string }; // address being collected
   address?: { text: string; pincode: string; areaId: string; line?: string }; // line is set when it isn't saved to the account yet
   bill?: { key: string; total: number }; // the bill last shown; its buttons carry the key
   placed?: { key: string; orderId: string }; // so a second tap on the same bill doesn't order twice

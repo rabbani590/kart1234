@@ -2,7 +2,6 @@
 
 // Checkout choices when the order goes to parents or family at another address.
 import { create } from "zustand";
-import { serviceAreas } from "@/lib/data/serviceability";
 import type { Address } from "@/lib/types";
 
 export const useForParents = create<{ hidePrices: boolean; setHidePrices: (v: boolean) => void }>((set) => ({
@@ -11,9 +10,6 @@ export const useForParents = create<{ hidePrices: boolean; setHidePrices: (v: bo
 }));
 
 export const isForParents = (a?: Address | null) => a?.label === "Parents";
-
-/** Delivery zone for an address, from its pincode (several localities share 521165, so the first wins). */
-export const areaIdForPincode = (pincode: string) => serviceAreas.find((a) => a.pincode === pincode)?.id;
 
 /**
  * WhatsApp message the buyer sends to the parents after ordering. No tracking link yet:

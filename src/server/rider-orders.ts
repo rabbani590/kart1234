@@ -46,7 +46,8 @@ function stageOf(o: OrderRecord): RiderStage {
   return d.reachedStoreAt ? "at_store" : "accepted";
 }
 
-const toCollect = (o: OrderRecord) => (isCod(o) && !o.paid ? o.total : 0);
+// Cash orders pay less when items were missing at packing (order.packRefund).
+const toCollect = (o: OrderRecord) => (isCod(o) && !o.paid ? o.total - (o.packRefund ?? 0) : 0);
 
 /** Enough to decide on an offer. No name, phone or street address. */
 function summary(o: OrderRecord) {

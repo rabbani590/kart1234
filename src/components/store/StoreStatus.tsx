@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { Fee } from "@/lib/orders";
+import type { ServiceArea } from "@/lib/types";
 import { rupee } from "@/lib/format";
 import { useStoreNow } from "@/lib/store/store-settings";
 import { useT } from "@/lib/i18n";
@@ -54,8 +55,8 @@ export function FeeRows({ fees }: { fees: Fee[] }) {
 }
 
 // Why the shopper cannot order right now, or null.
-export function useOrderBlocker(): string | null {
-  const { state, zonePaused, area } = useStoreNow();
+export function useOrderBlocker(addressArea?: ServiceArea | null): string | null {
+  const { state, zonePaused, area } = useStoreNow(addressArea);
   const t = useT();
   if (!state) return null;
   if (!state.open)
