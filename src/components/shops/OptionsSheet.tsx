@@ -45,7 +45,7 @@ export function OptionsSheet({ item: p, onClose }: { item: ShopItemView; onClose
         <div className="overflow-y-auto px-4">
           {!!p.sizes?.length && (
             <fieldset className="py-3">
-              <legend className="float-left mb-1 w-full font-bold">{t("Choose a size")}</legend>
+              <legend className="mb-1 font-bold">{t("Choose a size")}</legend>
               {p.sizes.map((s) => (
                 <label key={s.id} className={row}>
                   <input type="radio" name="size" className="size-5 accent-kart-green" checked={size === s.id} disabled={s.off} onChange={() => setSize(s.id)} />
@@ -57,7 +57,7 @@ export function OptionsSheet({ item: p, onClose }: { item: ShopItemView; onClose
           )}
           {!!p.addons?.length && (
             <fieldset className="py-3">
-              <legend className="float-left mb-1 w-full font-bold">{t("Add extras")} <span className="text-sm font-medium text-kart-muted">{t("If you like")}</span></legend>
+              <legend className="mb-1 font-bold">{t("Add extras")} <span className="text-sm font-medium text-kart-muted">{t("If you like")}</span></legend>
               {p.addons.map((a) => (
                 <label key={a.id} className={row}>
                   <input
