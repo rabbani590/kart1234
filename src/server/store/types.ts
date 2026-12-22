@@ -4,6 +4,7 @@ import type { Order } from "@/lib/orders";
 import type { Address, GeoPoint } from "@/lib/types";
 import type { AccountsStore, KhataState, OrderCharge } from "./accounts-types";
 import type { PaymentsStore } from "./payments";
+import type { ComplaintsStore } from "./complaints-types";
 import type { OpsStore } from "./ops-types";
 import type { PartnersStore } from "./partners-types";
 import type { RidersStore } from "./rider-types";
@@ -70,12 +71,13 @@ export type AppNotification = {
   id: string;
   userId: string;
   at: number;
-  kind: "order" | "offer";
+  kind: "order" | "offer" | "help"; // help: an answer to a complaint
   title: string;
   body: string;
   titleTe?: string; // Telugu
   bodyTe?: string;
   orderId?: string;
+  complaintId?: string;
   read: boolean;
 };
 
@@ -115,7 +117,7 @@ export type CounterBill = {
   cashier: string;
 };
 
-export interface Store extends AccountsStore, RidersStore, PaymentsStore, PartnersStore, OpsStore {
+export interface Store extends AccountsStore, RidersStore, PaymentsStore, PartnersStore, OpsStore, ComplaintsStore {
   readonly kind: "json" | "postgres";
   counts(): Promise<{ users: number; orders: number }>;
 
@@ -222,6 +224,6 @@ export function scrubOrder(o: OrderRecord): OrderRecord {
   delete x.contact;
   delete x.note;
   delete x.spot;
-  if (x.issues) x.issues = x.issues.map((i) => ({ ...i, note: undefined }));
+  if (x.issues) x.issues = x.issues.map((i) => ({ ...i, note: undefined, photos: undefined }));
   return x;
 }

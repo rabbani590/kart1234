@@ -17,6 +17,7 @@
     "test:rider": "node scripts/rider-test.mjs",
     "test:security": "node scripts/security-test.mjs",
     "test:stores": "node scripts/stores-test.mjs",
+    "test:complaints": "node scripts/complaints-test.mjs",
     "test:shops": "node scripts/shops-test.mjs",
     "test:payments": "node scripts/payments-test.mjs",
     "test:voice": "node scripts/voice-test.mjs",

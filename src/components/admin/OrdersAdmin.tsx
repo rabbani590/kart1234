@@ -228,7 +228,11 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
                   {o.issues.map((i) => (
                     <li key={i.id}>
                       <b>{o.lines.find((l) => l.productId === i.productId)?.name ?? "Item"}</b> × {i.qty} · {i.kind}
-                      {i.photo ? " · photo" : ""}
+                      {i.photos?.map((p, n) => (
+                        <a key={p} href={`/api/admin/photos/${p}`} target="_blank" rel="noreferrer" className="font-bold text-kart-green-dark underline">
+                          {" "}· photo {n + 1}
+                        </a>
+                      )) ?? (i.photo ? " · photo (not sent)" : "")}
                       {i.note ? ` · “${i.note}”` : ""} ·{" "}
                       <span className={i.status === "refunded" ? "text-kart-green-dark" : "font-bold text-amber-700"}>
                         {i.status === "refunded" ? `${rupee(i.refund)} refunded` : i.status === "declined" ? "declined" : `asks for ${rupee(i.refund)}`}

@@ -797,7 +797,7 @@ export const te: Record<string, string> = {
   "Where do you deliver?": "మీరు ఎక్కడ డెలివరీ చేస్తారు?",
   "We currently deliver across Vuyyuru, Andhra Pradesh. Enter your address at checkout to confirm it's in range. More towns in Krishna district are coming soon.": "ప్రస్తుతం ఆంధ్రప్రదేశ్‌లోని ఉయ్యూరు అంతటా డెలివరీ చేస్తున్నాం. మీ చిరునామా పరిధిలో ఉందో లేదో చెక్అవుట్‌లో తెలుస్తుంది. కృష్ణా జిల్లాలో మరిన్ని పట్టణాలు త్వరలో.",
   "Is there a delivery fee?": "డెలివరీ ఛార్జీ ఉందా?",
-  "Delivery is free on orders above ₹199. Below that we charge ₹25. A platform fee of ₹3 applies to every order.": "₹199 పైన ఆర్డర్లకు డెలివరీ ఉచితం. అంతకంటే తక్కువైతే ₹25. ప్రతి ఆర్డర్‌కు ₹3 ప్లాట్‌ఫామ్ ఫీజు ఉంటుంది.",
+  "Delivery is free on orders above ₹199. Below that we charge ₹25. A platform fee of ₹4 applies to every order.": "₹199 పైన ఆర్డర్లకు డెలివరీ ఉచితం. అంతకంటే తక్కువైతే ₹25. ప్రతి ఆర్డర్‌కు ₹4 ప్లాట్‌ఫామ్ ఫీజు ఉంటుంది.",
   "Can I schedule an order for later?": "ఆర్డర్‌ను తర్వాతకు షెడ్యూల్ చేయవచ్చా?",
   "Not yet. Every order is dispatched right away. Scheduled slots are on our roadmap.": "ఇంకా లేదు. ప్రతి ఆర్డర్ వెంటనే పంపబడుతుంది. షెడ్యూల్ సమయాలు త్వరలో రానున్నాయి.",
   "Which payment methods do you accept?": "ఏ చెల్లింపు పద్ధతులు అంగీకరిస్తారు?",

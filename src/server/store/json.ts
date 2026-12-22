@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { accountsJson, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge, type AccountsData } from "./accounts-json";
 import { paymentsJson, type PaymentsData } from "./payments";
+import { complaintsJson, type ComplaintsData } from "./complaints-json";
 import { deleteReferrals, opsJson, type OpsData } from "./ops-json";
 import { partnersJson, type PartnersData } from "./partners-json";
 import { ridersJson, type RidersData } from "./riders-json";
@@ -30,7 +31,7 @@ import {
   scrubOrder,
 } from "./types";
 
-type Data = AccountsData & RidersData & PartnersData & PaymentsData & OpsData & {
+type Data = AccountsData & RidersData & PartnersData & PaymentsData & OpsData & ComplaintsData & {
   version: 2;
   docs?: Record<string, unknown>;
   devices?: Device[];
@@ -113,6 +114,7 @@ export const jsonStore: Store = {
   ...ridersJson(load, write),
   ...paymentsJson(load, write),
   ...partnersJson(load, write),
+  ...complaintsJson(load, write),
   ...opsJson(load, write),
   async counts() {
     const d = load();
@@ -261,6 +263,8 @@ export const jsonStore: Store = {
       d.txns = d.txns.filter((t) => t.userId !== id);
       d.devices = (d.devices ?? []).filter((x) => x.userId !== id);
       d.notifications = (d.notifications ?? []).filter((x) => x.userId !== id);
+      d.complaints = (d.complaints ?? []).filter((x) => x.userId !== id);
+      d.files = (d.files ?? []).filter((f) => f.owner !== `user:${id}`);
       // Counter bills may carry the phone number the cashier typed in.
       for (const b of d.counterBills ?? []) if (b.customer?.replace(/\D/g, "").endsWith(u.phone)) delete b.customer;
       // WhatsApp chats hold the cart and address; they are found by phone number.

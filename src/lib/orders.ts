@@ -62,6 +62,7 @@ export type Issue = {
   kind: IssueKind;
   note?: string;
   photo?: boolean;
+  photos?: string[]; // private: opened through the API by this customer and the store
   at: number;
   refund: number;
   status: "refunded" | "review" | "declined";
