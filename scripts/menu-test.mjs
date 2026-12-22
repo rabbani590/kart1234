@@ -186,6 +186,8 @@ function xlsx(rows) {
 }
 r = await cook("POST", "/api/owner/products/bulk", { file: xlsx([["Item name", "Rate (₹)", "Veg/Non-veg", "Section"], ["Curd & rice", 60, "Veg", "Meals"], ["Fish fry", "₹ 1,150", "Non veg", "Starters"], ["Bad row", "abc", "Veg", ""]]) });
 check("an Excel file is read", r.data?.added === 2 && r.data.errors === 1 && r.data.rows[1].price === 1150 && r.data.rows[2].row === 4, r);
+r = await cook("POST", "/api/owner/products/bulk", { dryRun: true, text: "Biryani:\nPrawns biryani 260\n\nOur specials:\nMutton fry 240" });
+check("a title like Biryani goes to the section Biryani & rice, a new title makes a new one", r.data.rows?.[0].section === "Biryani & rice" && r.data.rows[1].section === "Our specials", r);
 check("a photo is refused", (await cook("POST", "/api/owner/products/bulk", { file: Buffer.from([0xff, 0xd8, 0xff, 0, 1, 2]).toString("base64") })).code === "bad_file");
 check("a broken Excel file too", (await cook("POST", "/api/owner/products/bulk", { file: Buffer.from("PK\u0003\u0004nothing here").toString("base64") })).code === "bad_file");
 check("too many rows refused", (await cook("POST", "/api/owner/products/bulk", { items: Array(501).fill({ name: "x" }) })).code === "too_many");
@@ -248,4 +250,8 @@ r = await main("POST", "/api/owner/products/bulk", { text: `Name\tCategory\tPack
 check("cells pasted from a sheet add a shared product", r.data.added === 1, r);
 
 for (const s of [food, kankipadu]) await admin("PATCH", `/api/admin/stores/${s.id}`, { active: false });
+// ---------- Typed lists find the right shelf ----------
+r = await main("POST", "/api/owner/products/bulk", { dryRun: true, text: "Country tomato 1 kg 45\nZzyzx 1 pc 99" });
+check("a typed vegetable gets its shelf from a common product, an unknown word is asked about", r.data.rows[0].action === "add" && r.data.rows[0].section === "Fresh Vegetables" && r.data.rows[1].action === "error", r);
+
 console.log(`\nAll ${passed} checks passed.`);

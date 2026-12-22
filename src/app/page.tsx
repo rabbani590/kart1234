@@ -17,6 +17,7 @@ import { FestivalBanner } from "@/components/festivals/FestivalBanner";
 import { MandiTeaser } from "@/components/mandi/MandiBoard";
 import { HomeQuick } from "@/components/easy/HomeQuick";
 import { HomeShops } from "@/components/shops/HomeShops";
+import { FeaturedRow } from "@/components/promotions/FeaturedRow";
 import { EasyTiles } from "@/components/easy/EasyTiles";
 
 const FEATURED = ["andhra-chicken-curry", "chicken-biryani", "gongura-mutton", "tomato-pappu", "gutti-vankaya", "paneer-butter-masala", "fish-pulusu", "sambar", "egg-curry", "pulihora"];
@@ -54,6 +55,8 @@ export default async function HomePage() {
       <HomeShops />
 
       <SoonNote />
+
+      <FeaturedRow />
 
       <EasyTiles />
 

@@ -3,6 +3,7 @@
 // A row that matches a product changes it, any other row adds one. The same code answers the
 // preview (dryRun) and the real save, and a row with a mistake never stops the others.
 import { discountOf, readyList } from "@/lib/api";
+import { findItems } from "@/lib/owner-voice";
 import { suggestEmojis } from "@/lib/search/emoji-library";
 import { isCounted, kindInfo, usualSize, type ShopItem } from "@/lib/shops";
 import type { Product } from "@/lib/types";
@@ -282,7 +283,7 @@ async function shopRows(shop: LocalShop, rows: Row[], defaults: Body, by: By, dr
       }
       const name = String(body.name ?? "");
       body.unit ??= shop.kind === "restaurant" ? "1 plate" : "1 pc";
-      body.section ??= b.title ?? defaults.section ?? kind.sections[0];
+      body.section ??= titled(b.title, [...kind.sections, ...doc.items.map((p) => p.subcategory)]) ?? defaults.section ?? kind.sections[0];
       body.icon ??= suggestEmojis(name, 1)[0] ?? kind.icon;
       if (shop.kind === "restaurant") {
         body.veg ??= defaults.veg ?? vegFromName(name);
@@ -299,17 +300,28 @@ async function shopRows(shop: LocalShop, rows: Row[], defaults: Body, by: By, dr
   if (!dry) return changeItems(shop.id, work);
   return work({ next: 900_000, items: structuredClone(await shopItems(shop.id)) });
 }
+/** A typed title "Biryani" means the section "Biryani & rice" when only one section fits. */
+function titled(title: unknown, sections: string[]) {
+  const words = (s: unknown) => norm(s).split(/[^\p{L}\p{M}\d]+/u).filter(Boolean).map((w) => w.replace(/s$/, ""));
+  const want = words(title);
+  const all = [...new Set(sections)];
+  if (!want.length || all.some((s) => norm(s) === norm(title))) return title;
+  const fit = all.filter((s) => want.every((w) => words(s).includes(w)));
+  return fit.length === 1 ? fit[0] : title;
+}
 const marks = (o: { off?: boolean; veg?: boolean }) => ({ ...(o.off ? { off: true } : {}), ...(o.veg !== undefined ? { veg: o.veg } : {}) });
 const addonMark = (k: "sizes" | "addons", o: { name: string }) => (k === "addons" && vegFromName(o.name) !== undefined ? { veg: vegFromName(o.name) } : {});
 
 /** What a new product on the shared kind of list still needs, taken from a common product of that name. */
 function filledIn(b: Body, categories: { slug: string; name: string; subcategories: string[] }[]): Body {
-  const like = readyList().find((p) => norm(p.name) === norm(b.name));
-  const c = b.category === undefined ? undefined : categories.find((x) => norm(x.slug) === norm(b.category) || norm(x.name) === norm(b.category));
+  // "Tomato" is close enough to "Tomato Local" to know its shelf; its name stays as typed.
+  const like = readyList().find((p) => norm(p.name) === norm(b.name)) ?? findItems(String(b.name ?? ""), readyList()).find((f) => f.score >= 0.75)?.p;
+  const called = (v: unknown) => categories.find((x) => norm(x.slug) === norm(v) || norm(x.name) === norm(v));
+  const c = b.category === undefined ? called(b.title) : called(b.category);
   if (b.category !== undefined && !c) throw new ApiError(400, "bad_field", `There is no category "${String(b.category).slice(0, 40)}". Use one of: ${categories.map((x) => x.name).join(", ")}.`);
-  if (!c && !like) throw new ApiError(400, "missing_field", "Add a category for this product.");
+  if (!c && !like) throw new ApiError(400, "missing_field", "Which category is it? Add it with + Product, or use a sheet with a Category column.");
   const cat = c ?? categories.find((x) => x.slug === like!.category);
-  const said = b.subcategory ?? b.section ?? b.title;
+  const said = b.subcategory ?? b.section ?? cat?.subcategories.find((s) => norm(s) === norm(b.title));
   const sub = said === undefined ? (like && like.category === cat?.slug ? like.subcategory : cat?.subcategories[0]) : cat?.subcategories.find((s) => norm(s) === norm(said));
   if (!cat || !sub) throw new ApiError(400, "bad_field", said === undefined ? "Add a category for this product." : `"${String(said).slice(0, 40)}" is not in ${cat?.name}. Use one of: ${cat?.subcategories.join(", ")}.`);
   return { unit: "1 pc", brand: like?.brand ?? "Local", icon: suggestEmojis(String(b.name ?? ""), 1)[0] ?? "🛒", ...b, category: cat.slug, subcategory: sub };

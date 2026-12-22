@@ -174,7 +174,7 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
             <T size={22}>{l.icon}</T>
             <View style={{ flex: 1 }}>
               <T bold>{l.name}</T>
-              <T small muted>{l.unit}</T>
+              {l.size || l.extras?.length ? <T bold color={c.greenDark}>{l.unit}</T> : <T small muted>{l.unit}</T>}
             </View>
             <T bold>× {l.qty}</T>
             <T style={{ minWidth: 56, textAlign: "right" }}>{rupee(l.price * l.qty)}</T>
