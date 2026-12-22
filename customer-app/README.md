@@ -25,7 +25,7 @@ npm run sync            # copies recipes, Telugu texts, Pakkinti AI and the list
 npm run build:web       # updates ../public/app; run it after a change and commit the result
 ```
 
-The phone app uses `https://kart1234.vercel.app`. For another server set `EXPO_PUBLIC_API_URL`
+The phone app uses `https://www.pakkintibasket.in` (and `https://kart1234.vercel.app` when a phone cannot reach it). For another server set `EXPO_PUBLIC_API_URL`
 before building; in GitHub it is the repository variable `KART_API_URL`.
 
 Screens are in `src/app` (the file name is the page's address), shared parts in `src/components`,
