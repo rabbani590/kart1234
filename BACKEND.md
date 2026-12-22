@@ -425,6 +425,9 @@ The phone apps show the page `/live-map?lang=en|te` in a web view (or a frame in
 - The page posts `{"listening":true}`, then `{"ready":true}` or `{"failed":true}` once it has points to draw.
 - After `listening`, and whenever something moves, the app posts JSON
   `{location, pickup, drop, view?}`, the same fields as `/api/orders/:id/rider`. `view: "rider"` is for the rider's own screen.
+- To mark a house, the app posts `{view: "pick", center, spot, mark?}`: the middle of the delivery area, the place marked
+  so far (or null) and, for "I'm here now", the phone's own place. The page answers `{"pick":{lat,lng}}` or
+  `{"tooFar":true}`; the app then posts the new `spot`.
 - A frame must be on the same site; other senders are ignored.
 
 ## Settings (environment variables)

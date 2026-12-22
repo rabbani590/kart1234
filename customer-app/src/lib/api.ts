@@ -8,6 +8,8 @@ export const API_URL = Platform.OS === "web" ? "" : (process.env.EXPO_PUBLIC_API
 // a parking page there, so the app then uses this one until it is closed.
 const BACKUP_URL = Platform.OS === "web" || process.env.EXPO_PUBLIC_API_URL ? null : "https://kart1234.vercel.app";
 let base = API_URL;
+/** The website address that works on this network, for the pages shown inside the app. */
+export const siteUrl = () => base;
 export const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 export const PLATFORM = Platform.OS === "ios" ? "ios" : "android";
 

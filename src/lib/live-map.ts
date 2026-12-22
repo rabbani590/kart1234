@@ -1,7 +1,7 @@
 // The live delivery map: which points it shows and rough distances. The map pictures are
 // free, from OpenFreeMap (no account or key); src/components/map/LiveMap.tsx draws them.
 import { distanceKm } from "@/lib/api";
-import type { GeoPoint, ServiceArea } from "@/lib/types";
+import type { GeoPoint } from "@/lib/types";
 
 export type MapPoint = GeoPoint & {
   id: string;
@@ -25,7 +25,7 @@ export const minutesAway = (from: GeoPoint, to: GeoPoint) =>
   Math.max(1, Math.round(((distanceKm(from.lat, from.lng, to.lat, to.lng) * ROAD) / KM_PER_HOUR) * 60) + 1);
 
 /** Whether a marked house can belong to this delivery area. */
-export const nearArea = (p: GeoPoint, area: ServiceArea) => distanceKm(p.lat, p.lng, area.lat, area.lng) <= MAX_KM_FROM_AREA;
+export const nearArea = (p: GeoPoint, area: GeoPoint) => distanceKm(p.lat, p.lng, area.lat, area.lng) <= MAX_KM_FROM_AREA;
 
 /** The markers of one delivery. `t` translates; for the rider's own app the words change sides. */
 export function deliveryPoints(d: DeliveryPlaces, t: (en: string) => string, forRider = false): MapPoint[] {
