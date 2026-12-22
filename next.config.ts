@@ -23,6 +23,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  // One address for people and Google. Without this the name without www is a second copy of the site, with its own cart and login.
+  // Never make pakkintibasket.in the main name in Vercel while this is here: the two would send visitors round in circles.
+  redirects: async () => [
+    { source: "/:path((?!api/).*)", has: [{ type: "host", value: "pakkintibasket.in" }], destination: "https://www.pakkintibasket.in/:path", permanent: true },
+  ],
   // Browser version of the rider and store app (partner-app/), a static page in public/partner.
   // Browser version of the customer app (customer-app/) in public/app; it has its own pages below /app.
   rewrites: async () => [
