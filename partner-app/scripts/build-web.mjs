@@ -3,6 +3,7 @@
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import "./sync-emoji.mjs";
 
 const app = path.join(import.meta.dirname, "..");
 const out = path.join(app, "..", "public", "partner");

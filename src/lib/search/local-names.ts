@@ -4,6 +4,7 @@
 // automatically, and a list of common spoken names per item (LOCAL_NAMES).
 import { te } from "@/lib/i18n/te";
 import type { Product } from "@/lib/types";
+import { looseSpelling } from "./loose-spelling";
 
 // Spoken names (Telugu and Hindi, in English letters) -> product group.
 // Also used by Pakkinti AI to pick the item someone asked for.
@@ -375,21 +376,6 @@ export function teluguToLatin(text: string): string {
     else out += c;
   }
   return out;
-}
-
-// Spelling-tolerant form: "Kandi Pappu", "kandipapu" and "kamdippappu" all match.
-export function looseSpelling(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[^a-z]/g, "")
-    .replace(/m(?=[^aeioumpby])/g, "n") // anusvara before a consonant sounds like n
-    .replace(/(ph|f)/g, "p")
-    .replace(/([kgcjtdpbs])h/g, "$1")
-    .replace(/ee|ii/g, "i")
-    .replace(/oo|uu/g, "u")
-    .replace(/w/g, "v")
-    .replace(/z/g, "j")
-    .replace(/(.)\1+/g, "$1");
 }
 
 const keyCache = new Map<string, string[]>();

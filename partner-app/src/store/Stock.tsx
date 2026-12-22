@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { suggestEmojis } from "../emoji/emoji-library";
 import { rupee } from "../format";
 import { useNav } from "../nav";
 import { useSession } from "../session";
 import { c } from "../theme";
 import { Button, Card, Chips, Empty, ErrorText, Field, Loading, Note, Page, Pill, Row, Sheet, T, useAction } from "../ui";
 import { useLoad } from "../usePoll";
+import { EmojiPicker } from "./EmojiPicker";
 import type { Category, Product } from "./types";
 
 const LOW = 5; // same as the server's low-stock line
@@ -144,6 +146,17 @@ function EditProduct({ p, done }: { p: Product; done: (message: string) => Promi
               })
             }
       />
+      <View style={{ height: 1, backgroundColor: c.line }} />
+      <EmojiPicker
+        value={p.icon}
+        productName={p.name}
+        onPick={(icon) =>
+          void save(async () => {
+            await call("PATCH", `/api/owner/products/${p.id}`, { icon });
+            return `Saved. ${p.name} (${p.unit}) now shows ${icon}.`;
+          })
+        }
+      />
         </>
       )}
     </>
@@ -155,11 +168,13 @@ function AddProduct({ categories, onAdded }: { categories: Category[]; onAdded: 
   const nav = useNav();
   const { error, run } = useAction();
   const [f, setF] = useState({ name: "", brand: "", unit: "", price: "", mrp: "", stock: "", category: "", subcategory: "" });
+  const [picked, setPicked] = useState(""); // the emoji follows the name until one is chosen
+  const icon = picked || (suggestEmojis(f.name, 1)[0] ?? "🛒");
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const subs = categories.find((x) => x.slug === f.category)?.subcategories ?? [];
   const ready = f.name.trim() && f.brand.trim() && f.unit.trim() && Number(f.price) && f.category && f.subcategory;
   const save = async () => {
-    const body = { ...f, price: Number(f.price), mrp: Number(f.mrp || f.price), stock: Number(f.stock || 0) };
+    const body = { ...f, icon, price: Number(f.price), mrp: Number(f.mrp || f.price), stock: Number(f.stock || 0) };
     if (await run(() => call("POST", "/api/owner/products", body))) {
       await onAdded();
       nav.back();
@@ -169,6 +184,7 @@ function AddProduct({ categories, onAdded }: { categories: Category[]; onAdded: 
     <Page title="Add a product" back footer={<Button big label="Add product" disabled={!ready} onPress={save} />}>
       <ErrorText text={error} />
       <Field label="Name" placeholder="Sona Masoori Rice" value={f.name} onChangeText={set("name")} maxLength={80} />
+      <EmojiPicker value={icon} productName={f.name} onPick={setPicked} />
       <Field label="Brand" placeholder="Pakkinti Fresh" value={f.brand} onChangeText={set("brand")} maxLength={60} />
       <Field label="Pack size" placeholder="1 kg" value={f.unit} onChangeText={set("unit")} maxLength={30} />
       <Row>

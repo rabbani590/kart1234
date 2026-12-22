@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { LOW_STOCK, useCatalogAdmin } from "@/lib/store/catalog-admin";
-import { btnPrimary, Card, inputCls, inputFit, PageHead, useAdminCatalog } from "./ui";
+import { EmojiPicker } from "./EmojiPicker";
+import { btnPrimary, Card, inputCls, PageHead, useAdminCatalog } from "./ui";
 
 export function CategoriesAdmin() {
   const { products, categories } = useAdminCatalog();
@@ -24,7 +25,7 @@ export function CategoriesAdmin() {
       <PageHead title="Categories" sub={`${categories.length} categories in the shop`} />
       <Card title="Add a category" className="mb-4">
         <form onSubmit={submit} className="flex flex-wrap gap-2">
-          <input aria-label="Icon" value={icon} maxLength={4} onChange={(e) => setIcon(e.target.value)} className={`${inputFit} w-16 text-center`} />
+          <EmojiPicker value={icon} productName={name} onPick={setIcon} />
           <input
             aria-label="Category name"
             placeholder="e.g. Pooja Needs"

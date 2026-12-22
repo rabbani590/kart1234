@@ -7,6 +7,8 @@ import { rupee } from "@/lib/format";
 import { LOW_STOCK, useCatalogAdmin, type ProductDraft } from "@/lib/store/catalog-admin";
 import type { Category, Product } from "@/lib/types";
 import { describeProduct, guessFromName, suggestMrp } from "@/lib/admin/helpers";
+import { suggestEmojis } from "@/lib/search/emoji-library";
+import { EmojiPicker } from "./EmojiPicker";
 import { BulkBar, CsvTools } from "./ProductTools";
 import { btnGhost, btnPrimary, Card, inputCls, PageHead, StockPill, useAdminCatalog } from "./ui";
 
@@ -289,6 +291,8 @@ function ProductEditor({
   }));
   const [stock, setStock] = useState(product?.stock ?? 20);
   const [error, setError] = useState("");
+  // Until the manager picks an emoji, a new product's picture follows its name.
+  const [picked, setPicked] = useState(!!product && product.icon !== "🛒");
   const cat = categories.find((c) => c.slug === d.category);
   const set = <K extends keyof ProductDraft>(k: K, v: ProductDraft[K]) => setD((x) => ({ ...x, [k]: v }));
 
@@ -307,7 +311,7 @@ function ProductEditor({
       next.category = like.category;
       next.subcategory = like.subcategory;
       if (!product) next.brand = like.brand;
-      if (!product || d.icon === "🛒") next.icon = like.icon;
+      if (!picked) next.icon = suggestEmojis(d.name, 1)[0] ?? like.icon;
       if (!next.unit) next.unit = like.unit;
     }
     if (!next.mrp || next.mrp < next.price) next.mrp = suggestMrp(next.price);
@@ -343,7 +347,15 @@ function ProductEditor({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Name" className="col-span-2">
-            <input required value={d.name} onChange={(e) => set("name", e.target.value)} className={inputCls} />
+            <input
+              required
+              value={d.name}
+              onChange={(e) => {
+                const name = e.target.value;
+                setD((x) => ({ ...x, name, icon: product || picked ? x.icon : (suggestEmojis(name, 1)[0] ?? "🛒") }));
+              }}
+              className={inputCls}
+            />
           </Field>
           <Field label="Brand">
             <input value={d.brand} onChange={(e) => set("brand", e.target.value)} className={inputCls} />
@@ -383,9 +395,17 @@ function ProductEditor({
           <Field label="Units in stock">
             <input type="number" min={0} required value={stock} onChange={(e) => setStock(Math.max(0, Number(e.target.value)))} className={inputCls} />
           </Field>
-          <Field label="Picture (emoji for now)">
-            <input value={d.icon} maxLength={4} onChange={(e) => set("icon", e.target.value)} className={inputCls} />
-          </Field>
+          <div className="text-sm font-semibold">
+            Emoji
+            <EmojiPicker
+              value={d.icon}
+              productName={d.name}
+              onPick={(icon) => {
+                set("icon", icon);
+                setPicked(true);
+              }}
+            />
+          </div>
           <div className="col-span-2 -mb-1">
             <button
               type="button"
