@@ -225,13 +225,14 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
 }
 
 function PickRider({ pick, canOffer }: { pick: (id: string | null) => Promise<void>; canOffer: boolean }) {
+  const { session } = useSession();
   const { data, error } = useLoad<{ riders: Rider[] }>("/api/owner/riders");
   const riders = data?.riders.filter((r) => r.active).sort((a, b) => Number(b.online) - Number(a.online) || a.openOrders.length - b.openOrders.length);
   return (
     <>
       <ErrorText text={error} />
       {!data && !error && <Loading />}
-      {riders?.length === 0 && <T muted>No riders yet. The Pakkinti Basket admin adds them on the admin page.</T>}
+      {riders?.length === 0 && <T muted>{session!.kind ? "You have no riders of your own. Pakkinti Basket riders near you get this order by themselves." : "No riders yet. The Pakkinti Basket admin adds them on the admin page."}</T>}
       {riders?.map((r) => (
         <Row key={r.id} style={{ justifyContent: "space-between" }}>
           <View style={{ flex: 1 }}>

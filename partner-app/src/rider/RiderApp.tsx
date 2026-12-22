@@ -116,6 +116,7 @@ function ActiveCard({ o, reload }: { o: RiderOrder; reload: () => Promise<void> 
         <T bold>#{o.id}</T>
         <Pill tone="strong" text={t(NEXT[o.stage] ?? "")} />
       </Row>
+      {o.store && (o.stage === "accepted" || o.stage === "at_store") && <T bold lines={1}>🏪 {o.store.name}</T>}
       <T lines={2}>{o.customer?.name} · {o.address}</T>
       <Row style={{ justifyContent: "space-between" }}>
         <T small muted>{o.km} km · {t("{n} items", { n: o.itemCount })}</T>
@@ -139,7 +140,8 @@ function OfferCard({ o, reload }: { o: Offer; reload: () => Promise<void> }) {
     <Card>
       <Row style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
         <View style={{ flex: 1 }}>
-          <T bold size={17}>{o.area?.name ?? t("Nearby")}</T>
+          {o.from && <T bold lines={2}>🏪 {o.from.name}{o.from.area ? `, ${o.from.area}` : ""}</T>}
+          <T bold size={17}>{o.from ? "→ " : ""}{o.area?.name ?? t("Nearby")}</T>
           <T small muted>{o.km} km · {t("{n} items", { n: o.itemCount })} · {ago(o.placedAt)}</T>
         </View>
         <View style={{ alignItems: "flex-end" }}>

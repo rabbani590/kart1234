@@ -8,11 +8,13 @@ export type Session = {
   role: "rider" | "store";
   token: string;
   name: string;
-  /** Set for stores other than the main one: the Pakkinti Basket admin runs prices, products, khata and hours for them. */
+  /** Set for the other Pakkinti Basket stores: the Pakkinti Basket admin runs prices, products, khata and hours for them. */
   branch?: boolean;
+  /** Set for a local shop (restaurant, medical...): it has its own items, prices and hours. */
+  kind?: string;
   mustChangePassword?: boolean; // the admin gave a temporary password
 };
-type StoreLogin = { token: string; owner: { name: string; phone: string }; store?: { id: string; name: string }; mustChangePassword?: boolean };
+type StoreLogin = { token: string; owner: { name: string; phone: string }; store?: { id: string; name: string; kind?: string | null }; mustChangePassword?: boolean };
 
 type Ctx = {
   session: Session | null | undefined; // undefined while loading
@@ -27,7 +29,10 @@ type Ctx = {
 const SessionContext = createContext<Ctx | null>(null);
 export const useSession = () => useContext(SessionContext)!;
 
-const fromStore = (r: StoreLogin): Session => ({ role: "store", token: r.token, name: r.store?.name || r.owner.name, branch: !!r.store && r.store.id !== "main", mustChangePassword: r.mustChangePassword });
+const storeOf = (s: StoreLogin["store"]) => ({ kind: s?.kind || undefined, branch: !!s && s.id !== "main" && !s.kind });
+/** Khata, and closing every store at once, belong to the main store only. */
+export const isMainStore = (s: Session) => !s.branch && !s.kind;
+const fromStore = (r: StoreLogin): Session => ({ role: "store", token: r.token, name: r.store?.name || r.owner.name, ...storeOf(r.store), mustChangePassword: r.mustChangePassword });
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -62,6 +67,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     [token, save],
   );
+
+  // Logins saved by an older version of the app don't know the shop's kind, and the admin can rename the shop.
+  useEffect(() => {
+    if (role !== "store" || !token) return;
+    let stale = false;
+    request<Omit<StoreLogin, "token" | "owner"> & { owner: StoreLogin["owner"] | null }>("GET", "/api/owner/me", undefined, token)
+      .then(async (r) => {
+        if (stale || !r.owner || !r.store) return;
+        const next = fromStore({ ...r, owner: r.owner, token });
+        await secret.set(SESSION_KEY, JSON.stringify(next));
+        if (!stale) setSession(next);
+      })
+      .catch(() => {}); // no internet: carry on with what is saved
+    return () => void (stale = true);
+  }, [role, token]);
 
   const value = useMemo<Ctx>(
     () => ({
