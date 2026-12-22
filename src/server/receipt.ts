@@ -47,7 +47,7 @@ export async function receiptOrderByLink(token: string, id: string) {
 export function receiptRows(o: OrderRecord) {
   const rows: { label: string; vars?: Vars; amount: number; free?: boolean }[] = [
     { label: "Items total", amount: o.subtotal },
-    { label: "Delivery charge", amount: o.delivery, free: !o.delivery },
+    ...(o.pickup ? [] : [{ label: "Delivery charge", amount: o.delivery, free: !o.delivery }]),
     ...(o.handling ? [{ label: "Handling charge", amount: o.handling }] : []),
     ...(o.fees ?? []).map((f) => ({ label: f.label, amount: f.amount })),
     ...(o.discount ? [{ label: "Coupon {code}", vars: { code: o.coupon ?? "" }, amount: -o.discount }] : []),
@@ -134,7 +134,7 @@ export async function receiptPdf(o: OrderRecord, lang: Lang): Promise<Buffer> {
   say(when(o.placedAt), { align: "right" });
   doc.y += 2;
   const delivered = o.fulfilment?.deliveredAt;
-  const status = o.cancelledAt ? t("Cancelled on {date}", { date: when(o.cancelledAt) }) : delivered ? t("Delivered on {date}", { date: when(delivered) }) : t("Delivered");
+  const status = o.cancelledAt ? t("Cancelled on {date}", { date: when(o.cancelledAt) }) : delivered ? t(o.pickup ? "Collected on {date}" : "Delivered on {date}", { date: when(delivered) }) : t(o.pickup ? "Collected" : "Delivered");
   say(status, { color: o.cancelledAt ? "#B42318" : GREEN, bold: true });
   if (o.shop) {
     doc.y += 4;
@@ -144,10 +144,10 @@ export async function receiptPdf(o: OrderRecord, lang: Lang): Promise<Buffer> {
     if (licence) say(licence, { color: MUTED });
   }
   doc.y += 4;
-  say(t(o.cancelledAt ? "Delivery address" : "Delivered to"), { color: MUTED });
+  say(t(o.pickup ? "Store pickup" : o.cancelledAt ? "Delivery address" : "Delivered to"), { color: MUTED });
   const who = o.forOther ?? o.contact;
   if (who?.name || who?.phone) say([who.name, who.phone].filter(Boolean).join(" · "), { bold: true });
-  say(o.address);
+  say(o.pickup ? [o.pickup.name, o.pickup.address].filter(Boolean).join(", ") : o.address);
   rule();
 
   for (const l of o.lines) {

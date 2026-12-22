@@ -22,6 +22,7 @@ import {
 } from "@/lib/packer";
 import { useNow, useOrders } from "@/lib/store/orders";
 import { useOrderStatus, type StoreStatus } from "@/lib/store/order-status";
+import { HandOver } from "@/components/admin/HandOver";
 import type { Product } from "@/lib/types";
 
 export function PickOrder({ id, staff, onBack }: { id: string; staff: Staff; onBack: () => void }) {
@@ -111,7 +112,8 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
             {new Date(order.placedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
           </span>
         </div>
-        {order.slot && <p className="mt-2 rounded-xl bg-sky-50 px-3 py-2 text-sm font-bold text-sky-900">🗓 Deliver {orderSlotLabel(order.slot, now)}</p>}
+        {order.pickup && <p className="mt-2 rounded-xl bg-kart-mint px-3 py-2 text-sm font-bold text-kart-green-dark">🏪 The customer collects this order. No rider.</p>}
+        {order.slot && <p className="mt-2 rounded-xl bg-sky-50 px-3 py-2 text-sm font-bold text-sky-900">🗓 {order.pickup ? "Collects" : "Deliver"} {orderSlotLabel(order.slot, now)}</p>}
         {order.note && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">📝 {order.note}</p>}
         {order.forOther && (
           <p className="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">
@@ -227,7 +229,8 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
                 </button>
               </div>
             )}
-            {stage === "packed" && (
+            {stage === "packed" && order.pickup && <HandOver order={order} by={staff.name} onDone={onBack} />}
+            {stage === "packed" && !order.pickup && (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-kart-mint text-2xl">🛵</span>
@@ -252,7 +255,7 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
             )}
             {stage === "handed" && (
               <p className="py-2 text-center font-semibold text-kart-green-dark">
-                Out for delivery{order.rider.name && ` with ${order.rider.name}`} since{" "}
+                {order.pickup ? "Collected by the customer at" : `Out for delivery${order.rider.name ? ` with ${order.rider.name}` : ""} since`}{" "}
                 {new Date(f.handedAt!).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
               </p>
             )}

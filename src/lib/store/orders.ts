@@ -9,7 +9,7 @@ import { SAMPLE_DATA } from "@/lib/sample-data";
 import { refreshMoney } from "@/lib/account-sync";
 import { apiFetch } from "@/lib/backend";
 import { pushPacking, pushStatus, pushStoreCancel, stampedStatuses } from "@/lib/store-sync";
-import { canCancel, isSampleOrder, NO_RIDER, orderProgress, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine, type PackLine } from "@/lib/orders";
+import { canCancel, isSampleOrder, NO_RIDER, orderProgress, paysLater, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine, type PackLine } from "@/lib/orders";
 
 export type PlaceOrderInput = {
   id?: string; // order number from the server, when it was placed through the API
@@ -26,6 +26,7 @@ export type PlaceOrderInput = {
   forOther?: Order["forOther"];
   slot?: Order["slot"];
   note?: string;
+  pickup?: Order["pickup"];
   shop?: Order["shop"]; // the local shop it is from, as the server saved it
 };
 
@@ -95,7 +96,7 @@ export const useOrders = create<OrdersState>()(
   persist(
     (set, get) => ({
       orders: seedOrders,
-      placeOrder: ({ id, waitForStore, items, address, payment, totals, areaId, tip, coupon, discount, orderedBy, forOther, slot, note, shop }) => {
+      placeOrder: ({ id, waitForStore, items, address, payment, totals, areaId, tip, coupon, discount, orderedBy, forOther, slot, note, shop, pickup }) => {
         ensureLoaded();
         const lines: OrderLine[] = [];
         for (const [id, qty] of Object.entries(items)) {
@@ -119,8 +120,8 @@ export const useOrders = create<OrdersState>()(
           total: t.grand,
           address: address ?? "Home · Main Road, Vuyyuru, Andhra Pradesh 521165",
           payment: payment ?? "Cash on delivery",
-          rider: SAMPLE_DATA ? RIDERS[Math.floor(Math.random() * RIDERS.length)] : NO_RIDER,
-          ...(SAMPLE_DATA ? {} : { riderAssigned: false }),
+          rider: SAMPLE_DATA && !pickup ? RIDERS[Math.floor(Math.random() * RIDERS.length)] : NO_RIDER,
+          ...(SAMPLE_DATA && !pickup ? {} : { riderAssigned: false }),
           ...(areaId ? { areaId } : {}),
           ...(tip ? { tip } : {}),
           ...(discount ? { coupon, discount } : {}),
@@ -129,6 +130,7 @@ export const useOrders = create<OrdersState>()(
           ...(slot ? { slot } : {}),
           ...(note ? { note } : {}),
           ...(shop ? { shop } : {}),
+          ...(pickup ? { pickup } : {}),
           ...(fees ? { fees } : {}),
           ...(waitForStore || packerOnShift() ? { fulfilment: { lines: {} } } : {}),
         };
@@ -194,7 +196,7 @@ export const useOrders = create<OrdersState>()(
         const p = orderProgress(o, now);
         if (by === "customer" ? !canCancel(p) : p.delivered) return;
         // Cash on delivery and khata were never paid, so there is nothing to refund.
-        const paid = !/on delivery|khata/i.test(o.payment);
+        const paid = !paysLater(o) && !/khata/i.test(o.payment);
         const refund = paid ? o.total : 0;
         set((s) => ({
           orders: s.orders.map((x) =>
@@ -221,7 +223,8 @@ export const useOrders = create<OrdersState>()(
         const after = get().orders.find((o) => o.id === id)?.fulfilment;
         if (!after) return;
         if (JSON.stringify(before?.lines ?? {}) !== JSON.stringify(after.lines) || before?.bags !== after.bags) pushPacking(id, after);
-        for (const st of stampedStatuses(before, after)) pushStatus(id, st);
+        const pickup = get().orders.find((o) => o.id === id)?.pickup; // no "out" for an order the customer collects
+        for (const st of stampedStatuses(before, after)) if (!pickup || st !== "out") pushStatus(id, st);
       },
     }),
     {

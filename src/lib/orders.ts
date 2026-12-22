@@ -23,6 +23,13 @@ export type Rider = { name: string; phone: string; rating: number; vehicle: stri
 
 export type OrderShop = { id: string; name: string; kind: string; icon: string; phone: string; address: string; lat: number; lng: number; etaMinutes?: number; rideMinutes?: number };
 
+/** Where the customer collects an order themselves. */
+export type PickupPlace = { name: string; address: string; phone: string; lat?: number; lng?: number };
+
+/** Google Maps directions: to the shop's own spot when it is marked, else by its address. */
+export const pickupMapUrl = (p: PickupPlace) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.lat !== undefined && p.lng !== undefined ? `${p.lat},${p.lng}` : `${p.name}, ${p.address}`)}`;
+
 export type Order = {
   id: string;
   placedAt: number; // epoch ms
@@ -39,6 +46,7 @@ export type Order = {
   rider: Rider;
   fulfilment?: Fulfilment; // set when a store packer handles the order (see /packer)
   shop?: OrderShop; // the local shop it was ordered from (left out: Pakkinti Basket itself)
+  pickup?: PickupPlace; // the customer collects it: no rider and no delivery charge
   areaId?: string; // delivery zone (src/lib/data/serviceability.ts)
   tip?: number;
   coupon?: string;
@@ -109,6 +117,20 @@ export const ORDER_STEPS = [
   { key: "delivered", label: "Delivered", note: "Enjoy your groceries!", at: 10 },
 ] as const;
 
+// An order the customer collects: ready at the store instead of on the way.
+const PICKUP_STEPS = [
+  ORDER_STEPS[0],
+  { ...ORDER_STEPS[1], note: "The store is packing your order" },
+  { key: "ready", label: "Ready to collect", note: "Come to the store and show your code", at: ORDER_STEPS[2].at },
+  { key: "delivered", label: "Collected", note: "Thank you for shopping with us!", at: ORDER_STEPS[3].at },
+] as const;
+export const stepsOf = (o: Pick<Order, "pickup">) => (o.pickup ? PICKUP_STEPS : ORDER_STEPS);
+
+/** The payment line of an order that is paid when it is collected. */
+export const PAY_AT_STORE = "Pay at the store";
+/** Nothing paid yet: cash (or UPI) at the door or at the store. */
+export const paysLater = (o: Pick<Order, "payment">) => /on delivery|at the store/i.test(o.payment);
+
 export const DELIVERY_MINUTES = ORDER_STEPS[ORDER_STEPS.length - 1].at;
 
 export type OrderProgress = {
@@ -130,6 +152,11 @@ export function shopSecondsLeft(shop: OrderShop, placedAt: number, now: number, 
 
 export function orderProgress(order: Order, now: number): OrderProgress {
   const f = order.fulfilment;
+  if (order.pickup && f && !order.cancelledAt) {
+    // No clock: it is ready when the store has packed it, and done when they hand it over.
+    const step = f.deliveredAt ? 3 : f.packedAt ? 2 : f.startedAt ? 1 : 0;
+    return { step, delivered: step === 3, cancelled: false, secondsLeft: 0, fraction: step / 3 };
+  }
   if (f && !f.handedAt) {
     // Waiting for the store: no clock until the rider has the bag.
     const step = f.startedAt && !order.cancelledAt ? 1 : 0;
@@ -176,7 +203,7 @@ export function stepStartedAt(order: Order, step: number): number {
   if (!f) return order.placedAt + ORDER_STEPS[step].at * 60000;
   if (step === 0) return order.placedAt;
   if (step === 1) return f.startedAt ?? order.placedAt;
-  const out = f.handedAt ?? order.placedAt;
+  const out = (order.pickup ? f.packedAt : f.handedAt) ?? order.placedAt;
   return step === 2 ? out : (f.deliveredAt ?? out + (DELIVERY_MINUTES - OUT_AT) * 60000);
 }
 

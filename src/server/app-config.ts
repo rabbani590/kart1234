@@ -58,12 +58,14 @@ export async function appConfig(platform: string | null, version: string | null)
       codLimit: COD_LIMIT,
     },
     login: { otpLength: OTP_LENGTH, otpExpiresIn: OTP_TTL_SECONDS, resendIn: RESEND_SECONDS },
-    serviceAreas: serviceAreas.map(({ id, name, city, pincode, etaMinutes, villages }) => ({
+    serviceAreas: serviceAreas.map(({ id, name, city, pincode, etaMinutes, lat, lng, villages }) => ({
       id,
       name,
       city,
       pincode,
       etaMinutes,
+      lat, // the middle of the area, where the map opens to mark a house
+      lng,
       villages: villages.map(([en]) => en),
       paused: !!settings.zones[id]?.paused,
     })),
