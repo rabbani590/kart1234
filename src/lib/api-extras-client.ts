@@ -1,11 +1,6 @@
 // Client-safe part of the offers/wallet mock API (usable from "use client" code, e.g. checkout).
 import { coupons } from "@/lib/data/offers";
-import { walletSeed } from "@/lib/data/wallet";
 import type { Coupon } from "@/lib/types-extras";
-
-export function getWalletSeed() {
-  return walletSeed;
-}
 
 /** True until the end of the coupon's expiry day, India time. */
 export const isLive = (c: Coupon, now = new Date()) => new Date(`${c.expires}T23:59:59+05:30`) >= now;

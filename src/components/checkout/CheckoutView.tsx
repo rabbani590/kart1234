@@ -10,6 +10,7 @@ import { PaymentSection } from "@/components/checkout/PaymentSection";
 import { couponDiscount, couponError, type Coupon } from "@/lib/checkout/coupons";
 import {
   describePayment,
+  KART_WALLET,
   processPayment,
   validatePayment,
   type PaymentChoice,
@@ -21,7 +22,10 @@ import { useCheckout, useStoresReady, type DeliverySlot, type PlacedOrder } from
 import { useOrders } from "@/lib/store/orders";
 import { useLocation } from "@/lib/store/location";
 import { useUser } from "@/lib/store/user";
+import { refreshMoney } from "@/lib/account-sync";
 import { apiFetch } from "@/lib/backend";
+import { useWallet } from "@/lib/store/wallet";
+import { useRehydrate } from "@/lib/store/wishlist";
 import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { FeeRows, useOrderBlocker } from "@/components/store/StoreStatus";
@@ -57,6 +61,9 @@ function Checkout() {
   const tr = useT();
   const khata = useKhataNow();
   const buyer = useFamilyBuyer();
+  useRehydrate(useWallet);
+  const walletBalance = useWallet((s) => s.balance);
+  const byKartWallet = payment.kind === "wallet" && payment.wallet === KART_WALLET;
 
   const { fees } = useStoreNow();
   const blocker = useOrderBlocker();
@@ -75,6 +82,7 @@ function Checkout() {
     if (blocker) return setError(blocker);
     if (stockIssues.length) return setError(tr("Some items sold out. Update your cart to continue."));
     if (payment.kind === "khata" && khata.status !== "approved") return setError(tr("Your khata is not active yet. Choose another payment method."));
+    if (byKartWallet && walletBalance < grand) return setError(tr("Your Kart wallet has {amount}. Add money or choose another payment method.", { amount: rupee(walletBalance) }));
     if (buyer.overLimit(grand)) return setError(buyer.overLimit(grand));
     const pay: PaymentChoice = payment.kind === "khata" ? { ...payment, available: khata.available } : payment;
     const payErr = validatePayment(pay, grand, new Date());
@@ -99,7 +107,7 @@ function Checkout() {
         address: `${address.label} · ${formatAddress(address)}`,
         pincode: address.pincode,
         areaId,
-        payment: { kind: payment.kind, label: describePayment(payment) },
+        payment: { kind: byKartWallet ? "kart_wallet" : payment.kind, label: describePayment(payment) },
         coupon: discount ? coupon?.code : undefined,
         tip,
         fees: t.fees,
@@ -108,8 +116,11 @@ function Checkout() {
       },
     });
     // Items the store admin added in this browser only aren't on the server yet; keep those orders on this device.
-    if (!server.ok && server.code !== "unknown_product") {
+    // Khata and Kart Wallet orders need the server, which keeps those books.
+    const needsServer = payment.kind === "khata" || byKartWallet;
+    if (!server.ok && (needsServer || server.code !== "unknown_product")) {
       setPlacing(false);
+      void refreshMoney(); // the balance or limit shown here may be old
       if (server.status === 401) {
         useUser.getState().forget();
         useUser.getState().setLoginOpen(true);
@@ -153,6 +164,7 @@ function Checkout() {
       },
     };
     recordOrder(order);
+    void refreshMoney();
     router.replace(`/order/${order.id}/placed`);
     clearCart();
   }

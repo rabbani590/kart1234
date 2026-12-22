@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { defaultAddress, formatAddress, useAccount, type Profile } from "@/lib/store/account";
 import { useUser } from "@/lib/store/user";
-import { useWallet, walletBalance } from "@/lib/store/wallet";
+import { useWallet } from "@/lib/store/wallet";
 import { useRehydrate } from "@/lib/store/wishlist";
 import { useLang, useT } from "@/lib/i18n";
 import { rupee } from "@/lib/format";
@@ -146,7 +146,7 @@ export function AccountHome() {
   const user = useUser((s) => s.user);
   const setLoginOpen = useUser((s) => s.setLoginOpen);
   const logout = useUser((s) => s.logout);
-  const txns = useWallet((s) => s.txns);
+  const balance = useWallet((s) => s.balance);
   const [editing, setEditing] = useState(false);
   const t = useT();
   if (!hydrated) return <Loading />;
@@ -201,7 +201,7 @@ export function AccountHome() {
       {/* Quick tiles */}
       <div className="mt-4 grid grid-cols-3 gap-3">
         <QuickTile href="/account/orders" icon="📦" label="Your orders" />
-        <QuickTile href="/wallet" icon="👛" label="Kart Wallet" value={rupee(walletBalance(txns))} />
+        <QuickTile href="/wallet" icon="👛" label="Kart Wallet" value={rupee(balance)} />
         <QuickTile href="/help" icon="💬" label="Need help?" />
       </div>
 
