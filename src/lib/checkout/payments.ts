@@ -2,6 +2,7 @@
 // Cashfree's page (src/server/payments.ts); the UPI, card, bank and wallet forms here are
 // pretend ones for test copies of the site, where no money moves.
 
+import { PAY_AT_STORE } from "@/lib/orders";
 import { KHATA_PAYMENT } from "@/lib/khata";
 
 /** gateway: real online payment. demo: pretend payments, test copies only. off: cash, khata and Pakkinti Wallet only. */
@@ -164,7 +165,7 @@ export function validatePayment(p: PaymentChoice | null, grand: number, now: Dat
   }
 }
 
-export function describePayment(p: PaymentChoice): string {
+export function describePayment(p: PaymentChoice, pickup = false): string {
   switch (p.kind) {
     case "online":
       return "Online payment";
@@ -183,6 +184,7 @@ export function describePayment(p: PaymentChoice): string {
     case "wallet":
       return WALLETS.find((w) => w.id === p.wallet)?.name ?? "Wallet";
     case "cod":
+      if (pickup) return PAY_AT_STORE;
       return p.mode === "cash" ? "Cash on delivery" : "Pay by UPI on delivery";
     case "khata":
       return KHATA_PAYMENT;

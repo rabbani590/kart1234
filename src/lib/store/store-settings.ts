@@ -55,6 +55,8 @@ export const useStoreSettings = create<SettingsState>()(
         zones: s.zones,
         storePhone: s.storePhone,
         whatsapp: s.whatsapp,
+        pickup: s.pickup,
+        pickupAddress: s.pickupAddress,
       }),
       skipHydration: true,
     },

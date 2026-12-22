@@ -7,6 +7,7 @@ import { useState } from "react";
 import { AddressSection } from "@/components/checkout/AddressSection";
 import { CouponBox } from "@/components/checkout/CouponBox";
 import { DeliverySection, slotLabel } from "@/components/checkout/DeliverySection";
+import { PickupChoice, usePickupPlace } from "@/components/checkout/PickupChoice";
 import { PaymentSection } from "@/components/checkout/PaymentSection";
 import { couponDiscount, couponError, type Coupon } from "@/lib/checkout/coupons";
 import {
@@ -19,6 +20,7 @@ import {
   type PaymentChoice,
 } from "@/lib/checkout/payments";
 import { productById } from "@/lib/api";
+import { pickupTotals } from "@/lib/pricing";
 import { computeTotals, useCart } from "@/lib/store/cart";
 import { defaultAddress, formatAddress, useAccount } from "@/lib/store/account";
 import { useCheckout, useStoresReady, type DeliverySlot, type PlacedOrder } from "@/lib/store/checkout";
@@ -60,7 +62,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
   const recordOrder = useCheckout((s) => s.recordOrder);
 
   const [slot, setSlot] = useState<DeliverySlot>({ kind: "instant" });
-  const [tip, setTip] = useState(0);
+  const [pickedTip, setTip] = useState(0);
   const [note, setNote] = useState("");
   const [chosenPayment, setPayment] = useState<PaymentChoice>(payMode === "gateway" ? { kind: "online" } : payMode === "demo" ? { kind: "upi", app: "gpay" } : { kind: "cod", mode: "cash" });
   const [coupon, setCoupon] = useState<Coupon | null>(null);
@@ -74,19 +76,26 @@ function Checkout({ payMode }: { payMode: PayMode }) {
 
   const address = addresses.find((a) => a.id === selectedId) ?? defaultAddress({ addresses });
   // Fees, pauses and the order itself go by where the address is.
-  const pickedAreaId = useLocation((s) => s.area.id);
+  const pickedArea = useLocation((s) => s.area);
+  const pickedAreaId = pickedArea.id;
   useAreas((s) => s.added); // towns the admin added count too
-  const area = address ? areaForAddress(address.pincode, formatAddress(address), pickedAreaId) : null;
+  const place = usePickupPlace(items, pickedAreaId);
+  const [wantsPickup, setWantsPickup] = useState(false);
+  const pickup = wantsPickup && !!place;
+  // The area picks the store, so an order to collect goes by where the shopper is, not by an address.
+  const area = pickup ? pickedArea : address ? areaForAddress(address.pincode, formatAddress(address), pickedAreaId) : null;
   const { fees } = useStoreNow(area);
-  const blocker = useOrderBlocker(area);
+  const blocker = useOrderBlocker(area, pickup);
   const local = useCartShop(area?.id);
   // The option picked, unless this order can't be paid that way (a local shop's items came into the cart).
   const payment: PaymentChoice = paymentTabs(payMode, !!local).some((x) => x.kind === chosenPayment.kind) ? chosenPayment : { kind: "cod", mode: "cash" };
   const byKartWallet = payment.kind === "wallet" && payment.wallet === KART_WALLET;
   const eta = local ? (local.reach?.etaMinutes ?? local.shop?.etaMinutes ?? 30) : undefined;
   const stockIssues = useStockIssues(items);
-  const t = computeTotals(items, fees);
+  const full = computeTotals(items, fees);
+  const t = pickup ? pickupTotals(full) : full;
   const discount = local ? 0 : couponDiscount(coupon, t); // coupons are for our own products
+  const tip = pickup ? 0 : pickedTip;
   const grand = Math.max(0, t.grand - discount + tip);
 
   if (!t.count && local && !local.page && !local.gone) return <CheckoutSkeleton />;
@@ -96,8 +105,8 @@ function Checkout({ payMode }: { payMode: PayMode }) {
 
   async function placeOrder() {
     setError(null);
-    if (!address) return setError(tr("Add a delivery address first"));
-    if (!area) return setError(tr(notServedText(address.pincode)));
+    if (!pickup && !address) return setError(tr("Add a delivery address first"));
+    if (!area) return setError(tr(notServedText(address?.pincode ?? "")));
     if (blocker) return setError(blocker);
     if (stockIssues.length) return setError(tr("Some items sold out. Update your cart to continue."));
     if (payment.kind === "khata" && khata.status !== "approved") return setError(tr("Your khata is not active yet. Choose another payment method."));
@@ -116,16 +125,16 @@ function Checkout({ payMode }: { payMode: PayMode }) {
     // Place it on the server: it re-checks prices, coupon, stock and store hours,
     // and gives the order its number.
     const areaId = area.id;
-    const forOther = isForParents(address)
+    const forOther = !pickup && address && isForParents(address)
       ? { name: address.name, phone: address.phone, hidePrices: useForParents.getState().hidePrices }
       : undefined;
     const orderSlot = slot.kind === "scheduled" && !local ? { date: slot.date, window: slot.window } : undefined;
     const orderedBy = buyer.member ? { id: buyer.member.id, name: buyer.member.name } : undefined;
+    const payLine = describePayment(payment, pickup);
+    const addressText = pickup ? `Store pickup · ${place!.name}, ${place!.address}` : `${address!.label} · ${formatAddress(address!)}`;
     const wanted = {
       items,
-      address: `${address.label} · ${formatAddress(address)}`,
-      pincode: address.pincode,
-      spot: address.spot,
+      ...(pickup ? { pickup: true } : { address: addressText, pincode: address!.pincode, spot: address!.spot }),
       areaId,
       coupon: discount ? coupon?.code : undefined,
       tip,
@@ -141,10 +150,10 @@ function Checkout({ payMode }: { payMode: PayMode }) {
         const p = productById(Number(id));
         return p ? [{ id: p.id, name: p.name, unit: p.unit, icon: p.icon, price: p.price, qty }] : [];
       }),
-      address,
+      ...(pickup ? { pickup: place! } : { address: address! }),
       ...(local?.shop ? { shop: { name: local.shop.name, etaMinutes: eta! } } : {}),
       slot,
-      payment: describePayment(payment),
+      payment: payLine,
       paymentKind: payment.kind,
       paid: payment.kind !== "cod" && payment.kind !== "khata",
       coupon: discount ? coupon?.code : undefined,
@@ -178,12 +187,12 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       return;
     }
     const server = await apiFetch<{ order: { id: string; shop?: OrderShop } }>("/api/orders", {
-      body: { ...wanted, payment: { kind: byKartWallet ? "kart_wallet" : payment.kind, label: describePayment(payment) } },
+      body: { ...wanted, payment: { kind: byKartWallet ? "kart_wallet" : payment.kind, label: payLine } },
     });
     // Items the store admin added in this browser only aren't on the server yet; keep those orders on this device.
     // Khata and Pakkinti Wallet orders need the server, which keeps those books.
     // On the live site every order does: one saved only on this phone would never reach the store.
-    const needsServer = !SAMPLE_DATA || !!local || payment.kind === "khata" || byKartWallet;
+    const needsServer = !SAMPLE_DATA || !!local || pickup || payment.kind === "khata" || byKartWallet;
     if (!server.ok && (needsServer || server.code !== "unknown_product")) {
       return refused(server);
     }
@@ -193,8 +202,9 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       shop: server.ok ? server.data.order.shop : undefined,
       waitForStore: server.ok, // tracking follows the status the store sets
       items,
-      address: `${address.label} · ${formatAddress(address)}`,
-      payment: describePayment(payment),
+      address: addressText,
+      pickup: pickup ? place! : undefined,
+      payment: payLine,
       totals: { ...t, grand },
       areaId,
       tip,
@@ -225,10 +235,11 @@ function Checkout({ payMode }: { payMode: PayMode }) {
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_380px]">
         <div className="flex min-w-0 flex-col gap-4">
-          <AddressSection />
-          <DeliverySection slot={slot} onSlot={setSlot} tip={tip} onTip={setTip} note={note} onNote={setNote} eta={eta} />
+          {place && <PickupChoice place={place} pickup={pickup} onChange={(v) => { setWantsPickup(v); setError(null); }} />}
+          {!pickup && <AddressSection />}
+          <DeliverySection slot={slot} onSlot={setSlot} tip={tip} onTip={setTip} note={note} onNote={setNote} eta={eta} pickup={pickup} />
           <FamilyOrderingAs grand={grand} />
-          <PaymentSection value={payment} onChange={(p) => { setPayment(p); setError(null); }} grand={grand} mode={payMode} local={!!local} />
+          <PaymentSection value={payment} onChange={(p) => { setPayment(p); setError(null); }} grand={grand} mode={payMode} local={!!local} pickup={pickup} />
         </div>
 
         <aside className="flex min-w-0 flex-col gap-3 rounded-3xl bg-kart-offwhite p-3.5 lg:sticky lg:top-24">
@@ -236,7 +247,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
             {local?.shop && <p className="mb-1 truncate font-bold text-kart-green-dark">{local.shop.icon} {local.shop.name}</p>}
             <h3 className="mb-2 text-base font-bold">
               {tr(t.count > 1 ? "{n} items" : "{n} item", { n: t.count })} ·{" "}
-              {slot.kind === "instant" ? `⚡ ${eta ? tr("{n} min", { n: eta }) : tr("10 min")}` : slotLabel(slot, tr)}
+              {pickup && slot.kind === "instant" ? `🏪 ${tr("Store pickup")}` : slot.kind === "instant" ? `⚡ ${eta ? tr("{n} min", { n: eta }) : tr("10 min")}` : slotLabel(slot, tr)}
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(items).map(([id, q]) => {
@@ -262,13 +273,13 @@ function Checkout({ payMode }: { payMode: PayMode }) {
               {t.saved > 0 && <s className="mr-1 text-kart-muted">{rupee(t.mrpTotal)}</s>}
               {rupee(t.subtotal)}
             </Row>
-            <Row label={tr("Delivery charge")}>
+            {!pickup && <Row label={tr("Delivery charge")}>
               {t.delivery ? (
                 rupee(t.delivery)
               ) : (
                 <span className="font-bold text-kart-green">{tr("FREE")}</span>
               )}
-            </Row>
+            </Row>}
             {discount > 0 && (
               <Row label={`${tr("Coupon")} (${coupon?.code})`}>
                 <span className="font-bold text-kart-green">−{rupee(discount)}</span>
@@ -316,8 +327,8 @@ function Checkout({ payMode }: { payMode: PayMode }) {
               className="disabled:bg-[#A9C9B6] flex w-full items-center justify-between rounded-xl bg-kart-green px-4 py-3.5 text-base font-bold text-white shadow-kart-lg hover:bg-kart-green-dark lg:shadow-none"
             >
               <span className="text-left text-xs font-semibold opacity-90">
-                {address ? tr("Deliver to {label}", { label: tr(address.label) }) : tr("Add address to continue")}
-                <span className="block text-[11px] opacity-80">{tr(describePayment(payment))}</span>
+                {pickup ? tr("Collect from the store") : address ? tr("Deliver to {label}", { label: tr(address.label) }) : tr("Add address to continue")}
+                <span className="block text-[11px] opacity-80">{tr(describePayment(payment, pickup))}</span>
               </span>
               <span>{payLabel} ›</span>
             </button>

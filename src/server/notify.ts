@@ -9,6 +9,22 @@ import type { AppNotification, Device, Lang, StoreStatus } from "./store/types";
 
 type Text = Pick<AppNotification, "title" | "body" | "titleTe" | "bodyTe">;
 
+// An order the customer collects is ready at the store, not waiting for a rider.
+const PICKUP: Partial<typeof MESSAGES> = {
+  packed: (o) => ({
+    title: "Ready to collect",
+    body: `Order #${o.id} is ready at ${o.pickup!.name}, ${o.pickup!.address}. Show this code: ${o.deliveryCode}.`,
+    titleTe: "తీసుకెళ్ళడానికి సిద్ధం",
+    bodyTe: `ఆర్డర్ #${o.id} సిద్ధంగా ఉంది: ${o.pickup!.name}, ${o.pickup!.address}. ఈ కోడ్ చూపించండి: ${o.deliveryCode}.`,
+  }),
+  delivered: (o) => ({
+    title: "Order collected",
+    body: `You collected order #${o.id}. Thank you!`,
+    titleTe: "ఆర్డర్ తీసుకున్నారు",
+    bodyTe: `మీరు ఆర్డర్ #${o.id} తీసుకున్నారు. ధన్యవాదాలు!`,
+  }),
+};
+
 const MESSAGES: Record<StoreStatus, (o: OrderRecord) => Text> = {
   new: (o) => ({
     title: "Order placed",
@@ -81,7 +97,7 @@ async function pushAll(devices: Device[], n: Text, data: Record<string, string>,
 /** Tells the customer about their order. Never throws: an order must not fail because of it. */
 export async function notifyOrder(o: OrderRecord, status: StoreStatus) {
   try {
-    const n: AppNotification = { id: newId("ntf"), userId: o.userId, at: Date.now(), kind: "order", ...MESSAGES[status](o), orderId: o.id, read: false };
+    const n: AppNotification = { id: newId("ntf"), userId: o.userId, at: Date.now(), kind: "order", ...((o.pickup && PICKUP[status]) || MESSAGES[status])(o), orderId: o.id, read: false };
     await getStore().addNotification(n);
     // Phones are messaged once the response is sent, so the customer doesn't wait for Firebase.
     after(async () => pushAll(await getStore().devicesOf(o.userId), n, { kind: "order", orderId: o.id, status, notificationId: n.id }, "orders"));

@@ -49,7 +49,9 @@ export function OrderPlaced({ id }: { id: string }) {
         </div>
         <h1 className="mt-4 text-2xl font-extrabold">{t("Order placed!")}</h1>
         <p className="mt-1 opacity-90">
-          {order.shop
+          {order.pickup
+            ? t("We send you a message when your order is ready to collect.")
+            : order.shop
             ? t("{shop} is getting your order ready. It will arrive in about {n} minutes.", { shop: order.shop.name, n: order.shop.etaMinutes })
             : order.slot.kind === "instant"
             ? t("Your groceries are being packed and will arrive in about 10 minutes.")
@@ -61,13 +63,20 @@ export function OrderPlaced({ id }: { id: string }) {
       </div>
 
       <div className="mt-4 flex flex-col gap-3 rounded-3xl bg-kart-offwhite p-3.5">
-        <div className="rounded-2xl bg-white p-3.5 text-sm">
+        {order.pickup && (
+          <div className="rounded-2xl bg-white p-3.5 text-sm">
+            <b className="block text-base">🏪 {t("Collect from")} {order.pickup.name}</b>
+            <p className="mt-1 text-kart-muted">{order.pickup.address}</p>
+            {order.slot.kind === "scheduled" && <p className="mt-1">🗓 {slotLabel(order.slot, t)}</p>}
+          </div>
+        )}
+        {order.address && <div className="rounded-2xl bg-white p-3.5 text-sm">
           <b className="block text-base">📍 {t("Delivering to {label}", { label: t(order.address.label) })}</b>
           <p className="mt-1">
             {order.address.name} · +91 {order.address.phone}
           </p>
           <p className="text-kart-muted">{formatAddress(order.address)}</p>
-        </div>
+        </div>}
 
         {forOther && <ShareWithParents name={forOther.name} phone={forOther.phone} orderId={order.id} hidePrices={forOther.hidePrices} />}
 
@@ -91,9 +100,9 @@ export function OrderPlaced({ id }: { id: string }) {
 
         <div className="rounded-2xl bg-white p-3.5 text-sm">
           <Row label="Items total">{rupee(order.bill.subtotal)}</Row>
-          <Row label="Delivery charge">
+          {!order.pickup && <Row label="Delivery charge">
             {order.bill.delivery ? rupee(order.bill.delivery) : t("FREE")}
-          </Row>
+          </Row>}
           {order.bill.handling > 0 && <Row label="Handling charge">{rupee(order.bill.handling)}</Row>}
           <FeeRows fees={order.bill.fees ?? []} />
           {order.bill.discount > 0 && (
@@ -101,7 +110,7 @@ export function OrderPlaced({ id }: { id: string }) {
           )}
           {order.bill.tip > 0 && <Row label="Tip">{rupee(order.bill.tip)}</Row>}
           <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
-            <span>{t(order.paid ? "Paid" : "To pay on delivery")}</span>
+            <span>{t(order.paid ? "Paid" : order.pickup ? "To pay at the store" : "To pay on delivery")}</span>
             <span>{rupee(order.bill.grand)}</span>
           </div>
           <p className="mt-1 text-kart-muted">{t(order.payment)}</p>

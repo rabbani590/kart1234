@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { NeedLogin, StatusTag, useReorder } from "@/components/account";
 import { Bill } from "@/components/bill";
+import { RiderMap, type RiderNow } from "@/components/map";
 import { ShareWithParents } from "@/components/others";
 import { ReportSheet, REPORT_KINDS } from "@/components/report";
 import { Btn, Card, Emoji, Empty, Icon, Loading, Notice, Page, Radio, Sheet, Txt } from "@/components/ui";
@@ -24,8 +25,6 @@ const STEPS = [
 ];
 const REPORT_MS = 48 * 3600_000;
 const REFRESH_MS = 8000;
-
-type RiderNow = { assigned: boolean; rider: { name: string; phone: string; rating: number; vehicle: string } | null; location: { lat: number; lng: number; at: number } | null };
 
 export default function OrderScreen() {
   const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
@@ -54,6 +53,7 @@ export default function OrderScreen() {
     if (r.data.order.status === "out") {
       const who = await api<RiderNow>(`/api/orders/${id}/rider`);
       if (who.ok) setRider(who.data);
+      else if (who.status === 401 || who.status === 404) setRider(null); // offline for a moment: keep the last picture
     }
   }, [id, accept]);
 
@@ -75,7 +75,7 @@ export default function OrderScreen() {
   const deliveredAt = o.fulfilment?.deliveredAt ?? o.statusHistory?.find((h) => h.status === "delivered")?.at;
   const canReport = p.delivered && !!deliveredAt && Date.now() - deliveredAt < REPORT_MS;
   const man = rider?.rider ?? (o.riderAssigned ? o.rider : null);
-  const spot = rider?.location;
+  const onMap = o.status === "out" && rider?.assigned ? rider : null;
   const pending = o.lines.filter((l) => o.fulfilment?.lines[l.productId]?.sub?.status === "pending");
 
   return (
@@ -107,12 +107,14 @@ export default function OrderScreen() {
           ) : (
             <>
               <Txt size={13} color={C.white}>{o.shop && p.step === 1 ? t("{shop} is getting your order ready", { shop: o.shop.name }) : t(STEPS[p.step].note)}</Txt>
-              <Txt size={27} heavy color={C.white}>{t("About {n} minutes", { n: Math.max(1, Math.ceil(p.secondsLeft / 60)) + further })}</Txt>
+              <Txt size={27} heavy color={C.white}>{t("About {n} minutes", { n: onMap?.etaMinutes ?? Math.max(1, Math.ceil(p.secondsLeft / 60)) + further })}</Txt>
             </>
           )}
         </View>
         <Emoji size={46}>{p.cancelled ? "🚫" : p.delivered ? "🏠" : p.step >= 2 ? "🛵" : "🛍️"}</Emoji>
       </View>
+
+      {onMap && <RiderMap data={onMap} />}
 
       {o.forOther && !p.cancelled && <ShareWithParents to={o.forOther} orderId={o.id} />}
 
@@ -159,11 +161,6 @@ export default function OrderScreen() {
               <View style={{ flex: 1 }}>
                 <Txt bold size={15}>{man.name}</Txt>
                 <Txt size={12} color={C.muted}>{[man.rating && `★ ${man.rating}`, man.vehicle].filter(Boolean).join(" · ")}</Txt>
-                {spot && (
-                  <Pressable onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}`)} hitSlop={6} accessibilityRole="link">
-                    <Txt size={13} bold color={C.green}>{t("See the rider on the map")}</Txt>
-                  </Pressable>
-                )}
               </View>
               <Btn small kind="soft" icon="call" title={t("Call")} onPress={() => void Linking.openURL(`tel:${man.phone.replace(/\s/g, "")}`)} />
             </>

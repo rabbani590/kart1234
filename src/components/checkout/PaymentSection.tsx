@@ -19,6 +19,7 @@ import {
   type PaymentKind,
   type PayMode,
 } from "@/lib/checkout/payments";
+import { PAY_AT_STORE } from "@/lib/orders";
 import Link from "next/link";
 import { rupee } from "@/lib/format";
 import { useKhataNow } from "@/components/khata/useKhataNow";
@@ -41,12 +42,14 @@ export function PaymentSection({
   grand,
   mode,
   local = false,
+  pickup = false,
 }: {
   value: PaymentChoice;
   onChange: (p: PaymentChoice) => void;
   grand: number;
   mode: PayMode;
   local?: boolean; // a local shop's order
+  pickup?: boolean; // collected from the store: "cash on delivery" becomes "pay at the store"
 }) {
   // Remember what was typed in each tab while switching between them.
   const t = useT();
@@ -59,7 +62,7 @@ export function PaymentSection({
   };
 
   return (
-    <Section step={3} title="Payment" summary={t(describePayment(value))}>
+    <Section step={3} title="Payment" summary={t(describePayment(value, pickup))}>
       <div className="grid gap-3 md:grid-cols-[220px_1fr]">
         <div role="tablist" aria-label={t("Payment methods")} className="grid grid-cols-2 gap-2 md:flex md:flex-col">
           {tabs.map((tab) => {
@@ -76,20 +79,20 @@ export function PaymentSection({
                 }`}
               >
                 <span className="text-xl">{tab.icon}</span>
-                <span>{t(tab.label)}</span>
+                <span>{t(pickup && tab.kind === "cod" ? PAY_AT_STORE : tab.label)}</span>
               </button>
             );
           })}
         </div>
 
         <div role="tabpanel" className="rounded-2xl bg-kart-offwhite p-3.5">
-          <p className="mb-3 text-[13px] text-kart-muted">{t(tabs.find((tab) => tab.kind === value.kind)?.hint ?? "")}</p>
+          <p className="mb-3 text-[13px] text-kart-muted">{t(pickup && value.kind === "cod" ? "Pay cash or UPI when you collect your order" : (tabs.find((tab) => tab.kind === value.kind)?.hint ?? ""))}</p>
           {value.kind === "online" && <p className="text-sm">{t("You pay on the secure page of Cashfree Payments. Your order is placed as soon as you have paid.")}</p>}
           {value.kind === "upi" && <UpiPanel value={value} onChange={update} />}
           {value.kind === "card" && <CardPanel value={value} onChange={update} />}
           {value.kind === "netbanking" && <BankPanel value={value} onChange={update} />}
           {value.kind === "wallet" && <WalletPanel value={value} onChange={update} grand={grand} mode={mode} />}
-          {value.kind === "cod" && <CodPanel value={value} onChange={update} grand={grand} />}
+          {value.kind === "cod" && !(pickup && grand <= COD_LIMIT) && <CodPanel value={value} onChange={update} grand={grand} />}
           {value.kind === "khata" && <KhataPanel grand={grand} />}
           {mode === "demo" && (
             <p className="mt-3 flex items-center gap-1.5 text-xs text-kart-muted">

@@ -1,45 +1,5 @@
 // Made by `npm run sync` from the website's code. Don't edit; types are in website.d.ts.
 
-// ../src/lib/sample-data.ts
-var SAMPLE_DATA = false;
-
-// ../src/lib/checkout/coupons.ts
-var COUPONS = !SAMPLE_DATA ? [] : [
-  {
-    code: "WELCOME100",
-    title: "₹100 off your first order",
-    description: "On orders above ₹499",
-    minOrder: 499,
-    kind: "flat",
-    value: 100
-  },
-  {
-    code: "VUYYURU50",
-    title: "₹50 off in Vuyyuru",
-    description: "Launch offer on orders above ₹249",
-    minOrder: 249,
-    kind: "flat",
-    value: 50
-  },
-  {
-    code: "FRESH10",
-    title: "10% off, up to ₹75",
-    description: "On orders above ₹199",
-    minOrder: 199,
-    kind: "percent",
-    value: 10,
-    maxDiscount: 75
-  },
-  {
-    code: "FREEDEL",
-    title: "Free delivery",
-    description: "No delivery charge on any order",
-    minOrder: 0,
-    kind: "free-delivery",
-    value: 0
-  }
-];
-
 // scripts/website-shim.ts
 import kits from "../data/recipes.json";
 import dictionary from "../data/telugu.json";
@@ -950,8 +910,7 @@ function ask(input, ctx, lang = "en") {
     };
   }
   if (/\b(coupon|code|promo)\b/.test(t)) {
-    if (!COUPONS.length) return { text: tr("There are no offers right now."), chips: CHIPS_START };
-    return { text: tr("Coupon codes you can use at checkout: WELCOME100 (₹100 off on ₹499+), VUYYURU50 (₹50 off on ₹249+), FRESH10 (10% off up to ₹75) and FREEDEL (free delivery)."), chips: CHIPS_START };
+    return { text: tr("Coupons that work today are on the Offers page and in the coupon box at checkout."), chips: CHIPS_START };
   }
   if (greeting) return welcome(lang);
   if (/\b(dinner|lunch|cook|idea|ideas|what should i)\b/.test(t) && !findRecipe(t)) {
@@ -1242,6 +1201,9 @@ var perKg = (p) => {
 function istDate(now, offsetDays = 0) {
   return new Date(now + 5.5 * 36e5 + offsetDays * 864e5).toISOString().slice(0, 10);
 }
+
+// ../src/lib/sample-data.ts
+var SAMPLE_DATA = false;
 
 // ../src/lib/data/farms.ts
 var SAMPLE_FARMS = [

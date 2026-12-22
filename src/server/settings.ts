@@ -37,7 +37,7 @@ const bool = (v: unknown, f: string) => {
   return v;
 };
 
-const SHOWN = ["openHour", "closeHour", "forceClosed", "surgeOn", "surgeFee", "surgeReason", "autoSurge", "lateFrom", "lateFee", "storePhone", "whatsapp"] as const;
+const SHOWN = ["openHour", "closeHour", "forceClosed", "surgeOn", "surgeFee", "surgeReason", "autoSurge", "lateFrom", "lateFee", "storePhone", "whatsapp", "pickup", "pickupAddress"] as const;
 
 /** Applies the fields given (others stay) and saves. */
 export async function updateSettings(body: Record<string, unknown>): Promise<StoreSettings> {
@@ -55,6 +55,8 @@ export async function updateSettings(body: Record<string, unknown>): Promise<Sto
   if (has("surgeReason")) s.surgeReason = text(body.surgeReason, "surgeReason", 40);
   if (has("storePhone")) s.storePhone = text(body.storePhone, "storePhone", 20);
   if (has("whatsapp")) s.whatsapp = text(body.whatsapp, "whatsapp", 20);
+  if (has("pickup")) s.pickup = bool(body.pickup, "pickup");
+  if (has("pickupAddress")) s.pickupAddress = text(body.pickupAddress, "pickupAddress", 200);
   if (has("zones")) {
     if (!body.zones || typeof body.zones !== "object") throw new ApiError(400, "bad_field", "zones must be an object.");
     const zones: Record<string, ZoneRule> = { ...s.zones };
