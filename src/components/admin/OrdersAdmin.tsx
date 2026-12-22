@@ -193,10 +193,11 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
             <dl className="mt-2 space-y-1 border-t border-kart-line pt-2 text-sm">
               <Row k="Items" v={rupee(o.subtotal)} />
               <Row k="Delivery" v={o.delivery ? rupee(o.delivery) : "Free"} />
-              <Row k="Handling" v={rupee(o.handling)} />
+              {o.handling > 0 && <Row k="Handling" v={rupee(o.handling)} />}
               {o.fees?.map((f) => <Row key={f.key} k={f.label} v={rupee(f.amount)} />)}
               {o.tip ? <Row k="Tip" v={rupee(o.tip)} /> : null}
               <Row k="Total" v={rupee(o.total)} bold />
+              {o.platformFee?.paidBy === "shop" && <Row k="Platform fee, from the shop" v={rupee(o.platformFee.amount)} />}
             </dl>
           </div>
           <div className="space-y-4">

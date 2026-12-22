@@ -9,6 +9,7 @@ import { useCart } from "@/lib/store/cart";
 import { hydrateAccount, useAccount } from "@/lib/store/account";
 import { useUser } from "@/lib/store/user";
 import type { OrderSlot } from "@/lib/delivery-slot";
+import type { Fee } from "@/lib/orders";
 import type { Address } from "@/lib/types";
 
 export type DeliveryAddress = Address;
@@ -30,6 +31,7 @@ export type PlacedOrder = {
     subtotal: number;
     delivery: number;
     handling: number;
+    fees?: Fee[]; // left out on orders from before it was kept
     discount: number;
     tip: number;
     grand: number;

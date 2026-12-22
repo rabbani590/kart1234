@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-export { DELIVERY_FEE, FREE_DELIVERY_ABOVE, HANDLING_FEE, computeTotals } from "@/lib/pricing";
+export { DELIVERY_FEE, FREE_DELIVERY_ABOVE, computeTotals } from "@/lib/pricing";
 export type { CartTotals } from "@/lib/pricing";
 import { shopOfItems } from "@/lib/shops";
 

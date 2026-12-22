@@ -37,7 +37,8 @@ export type Order = {
   shop?: OrderShop; // the local shop it was ordered from (left out: Pakkinti Basket itself)
   areaId?: string; // delivery zone (src/lib/data/serviceability.ts)
   tip?: number;
-  fees?: Fee[]; // extra charges: surge, late night, far zone
+  platformFee?: { amount: number; paidBy: "customer" | "shop" }; // what Pakkinti Basket earns; in the total only when the customer pays
+  fees?: Fee[]; // extra charges: platform fee, surge, late night, far zone
   cancel?: { reason: string; by: "customer" | "store"; refund: number; refundTo?: "wallet" | "source" | "none" };
   issues?: Issue[]; // missing, damaged or wrong items reported after delivery
   orderedBy?: { id: string; name: string }; // family member who placed it (src/lib/store/family.ts)

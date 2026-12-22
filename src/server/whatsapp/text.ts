@@ -16,6 +16,7 @@ const TEXT = {
   delivery: ["Delivery", "డెలివరీ"],
   free: ["FREE", "ఉచితం"],
   handling: ["Handling", "హ్యాండ్లింగ్"],
+  fee_platform: ["Platform fee", "ప్లాట్‌ఫామ్ ఫీజు"],
   fee_zone: ["Long-distance fee", "దూర ప్రాంత ఛార్జీ"],
   fee_late: ["Late-night fee", "అర్ధరాత్రి ఛార్జీ"],
   fee_busy: ["Busy-hour fee", "రద్దీ సమయ ఛార్జీ"],

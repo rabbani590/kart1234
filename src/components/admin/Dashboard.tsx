@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { rupee } from "@/lib/format";
+import { platformFeeOf } from "@/lib/pricing";
 import { itemCount } from "@/lib/orders";
 import { restockSuggestions, topSellers } from "@/lib/admin/helpers";
 import { LOW_STOCK, useCatalogAdmin } from "@/lib/store/catalog-admin";
@@ -33,6 +34,7 @@ export function Dashboard() {
   const stats = [
     { label: "Orders today", value: String(today.length), href: "/admin/orders" },
     { label: "Sales today", value: rupee(revenue), href: "/admin/orders" },
+    { label: "Platform fees today", value: rupee(today.reduce((n, o) => n + platformFeeOf(o), 0)), href: "/admin/report" },
     { label: "Open orders", value: String(open.length), href: "/admin/orders" },
     { label: "Low or out of stock", value: String(low.length), href: "/admin/products?stock=low" },
   ];
@@ -66,7 +68,7 @@ export function Dashboard() {
         {today.length > 0 && <> (average bill {rupee(avgBasket)})</>}. {open.length} still open
         {cancelledToday > 0 && <>, {cancelledToday} cancelled</>}. {tips.length > 0 ? `${tips.length} items need restocking soon.` : "Stock looks healthy."}
       </p>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {stats.map((s) => (
           <Link key={s.label} href={s.href} className="rounded-2xl border border-kart-line bg-white p-4 shadow-kart hover:border-kart-green">
             <p className="text-xs font-bold text-kart-muted uppercase">{s.label}</p>

@@ -4,6 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { rupee } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/backend";
+import { platformFeesByShop } from "@/lib/admin/platform-fees";
+import { platformFeeOf } from "@/lib/pricing";
 import type { Order } from "@/lib/orders";
 import { useCounterBills, type CounterBill } from "@/lib/store/counter-bills";
 import { useNow } from "@/lib/store/orders";
@@ -57,6 +59,8 @@ export function SalesReport() {
   const onlineTotal = done.reduce((t, o) => t + o.total, 0);
   const counterTotal = counter.reduce((t, b) => t + b.total, 0);
   const delivery = done.reduce((t, o) => t + o.delivery + o.handling, 0);
+  const platformFees = done.reduce((t, o) => t + platformFeeOf(o), 0);
+  const shopFees = platformFeesByShop(done);
   const discounts = counter.reduce((t, b) => t + b.discount, 0);
 
   const byPay = new Map<string, number>();
@@ -103,11 +107,12 @@ export function SalesReport() {
           <p className="font-bold">{new Date(start).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-5">
           {[
             ["Total sales", rupee(onlineTotal + counterTotal)],
             ["Online orders", `${done.length} · ${rupee(onlineTotal)}`],
             ["Counter bills", `${counter.length} · ${rupee(counterTotal)}`],
+            ["Platform fees", rupee(platformFees)],
             ["Cancelled", String(cancelled)],
           ].map(([k, v]) => (
             <div key={k} className="rounded-xl border border-kart-line p-3">
@@ -138,6 +143,22 @@ export function SalesReport() {
             <p className="mt-2 text-xs text-kart-muted">
               Includes {rupee(delivery)} delivery and handling fees. Counter discounts given: {rupee(discounts)}.
             </p>
+            {shopFees.length > 0 && (
+              <>
+                <h2 className="mt-4 mb-1 font-extrabold">Platform fees from local shop orders</h2>
+                <table className="w-full">
+                  <tbody>
+                    {shopFees.map((s) => (
+                      <tr key={s.id} className="border-b border-kart-line">
+                        <td className="py-1">{s.name}</td>
+                        <td className="py-1 text-kart-muted">{s.orders} {s.orders === 1 ? "order" : "orders"}</td>
+                        <td className="py-1 text-right tabular-nums">{rupee(s.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
           </div>
           <div>
             <h2 className="mb-1 font-extrabold">Bills</h2>

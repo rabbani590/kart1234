@@ -178,6 +178,7 @@ function Checkout() {
         subtotal: t.subtotal,
         delivery: t.delivery,
         handling: t.handling,
+        fees: t.fees,
         discount,
         tip,
         grand,
@@ -249,7 +250,6 @@ function Checkout() {
                 <span className="font-bold text-kart-green">{tr("FREE")}</span>
               )}
             </Row>
-            <Row label={tr("Handling charge")}>{rupee(t.handling)}</Row>
             {discount > 0 && coupon?.kind !== "free-delivery" && (
               <Row label={`${tr("Coupon")} (${coupon?.code})`}>
                 <span className="font-bold text-kart-green">−{rupee(discount)}</span>
