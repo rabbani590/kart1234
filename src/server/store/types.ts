@@ -39,8 +39,28 @@ export class OutOfStock extends Error {
   }
 }
 
-export type Device = { token: string; userId: string; platform: "ios" | "android" | "web"; updatedAt: number };
-export type AppNotification = { id: string; userId: string; at: number; title: string; body: string; orderId?: string; read: boolean };
+export type Lang = "en" | "te";
+export type Device = {
+  token: string; // Firebase registration token or installation ID (FID)
+  userId: string;
+  platform: "ios" | "android" | "web";
+  lang: Lang; // language for push messages
+  offers: boolean; // customer agreed to offer pushes (order updates are always sent)
+  appVersion?: string;
+  updatedAt: number;
+};
+export type AppNotification = {
+  id: string;
+  userId: string;
+  at: number;
+  kind: "order" | "offer";
+  title: string;
+  body: string;
+  titleTe?: string; // Telugu
+  bodyTe?: string;
+  orderId?: string;
+  read: boolean;
+};
 
 /** What a change to one order decided: the new order, money back to the wallet, stock back on the shelf. */
 export type OrderChange = { order: OrderRecord; refund?: number; restock?: boolean };
@@ -78,8 +98,14 @@ export interface Store {
 
   listUsers(q: { search?: string; limit: number; offset: number }): Promise<{ users: UserRecord[]; total: number }>;
   findUserByPhone(phone: string): Promise<UserRecord | null>;
-  /** Deletes the account, its orders, wallet history, devices and notifications. */
-  deleteUser(id: string): Promise<void>;
+  /**
+   * Deletes a customer's personal data in one step: profile, addresses, wallet, devices and
+   * notifications. The store's sales records stay, with the customer's details removed, so an
+   * empty row is kept for them to point to ("on delete cascade" does not run: remove new kinds
+   * of customer data here too). `check` gets the customer's orders and throws to refuse.
+   * The same phone number can sign up again as a new customer.
+   */
+  deleteUser(id: string, check?: (u: UserRecord, orders: OrderRecord[]) => void): Promise<void>;
 
   /** Small shared documents: store settings, catalogue changes. */
   getDoc<T>(key: string): Promise<T | null>;
@@ -89,7 +115,9 @@ export interface Store {
   removeDevice(userId: string, token: string): Promise<void>;
   devicesOf(userId: string): Promise<Device[]>;
   addNotification(n: AppNotification): Promise<void>;
-  notifications(userId: string, limit: number): Promise<AppNotification[]>;
+  /** Newest first; `before` (a time) gets the next page. */
+  notifications(userId: string, limit: number, before?: number): Promise<AppNotification[]>;
+  unreadCount(userId: string): Promise<number>;
   markRead(userId: string, ids: string[] | "all"): Promise<void>;
 
   /** Everything back to the dummy data. */
@@ -111,3 +139,16 @@ export function statusOf(o: OrderRecord): StoreStatus {
 }
 
 export const isOpen = (s: StoreStatus) => s !== "delivered" && s !== "cancelled";
+
+// Deleted accounts: the row stays (sales records point to it) but holds no personal data.
+export const deletedPhone = (id: string) => `deleted:${id}`;
+export const isDeleted = (u: { phone: string }) => u.phone.startsWith("deleted:");
+
+/** An order with everything that identifies the customer taken out. */
+export function scrubOrder(o: OrderRecord): OrderRecord {
+  const x: OrderRecord = { ...o, address: "Deleted customer" };
+  delete x.forOther;
+  delete x.orderedBy;
+  if (x.issues) x.issues = x.issues.map((i) => ({ ...i, note: undefined }));
+  return x;
+}

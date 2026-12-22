@@ -14,6 +14,8 @@ import {
   type Store,
   type UserRecord,
   type WalletTxn,
+  deletedPhone,
+  scrubOrder,
 } from "./types";
 
 type Sql = postgres.Sql;
@@ -120,7 +122,7 @@ export const postgresStore: Store = {
     }),
   findUser: (id) =>
     run(async (db) => {
-      const [r] = await db`select * from kart_users where id = ${id}`;
+      const [r] = await db`select * from kart_users where id = ${id} and phone not like 'deleted:%'`;
       return r ? toUser(r) : null;
     }),
   loginPhone: (phone) =>
@@ -241,7 +243,7 @@ export const postgresStore: Store = {
   listUsers: ({ search, limit, offset }) =>
     run(async (db) => {
       const q = search?.trim() ? `%${search.trim().toLowerCase()}%` : null;
-      const where = q ? db`where phone like ${q} or lower(coalesce(name, '')) like ${q}` : db``;
+      const where = q ? db`where phone not like 'deleted:%' and (phone like ${q} or lower(coalesce(name, '')) like ${q})` : db`where phone not like 'deleted:%'`;
       const rows = await db`select * from kart_users ${where} order by created_at desc limit ${limit} offset ${offset}`;
       const [{ n }] = await db`select count(*)::int as n from kart_users ${where}`;
       return { users: rows.map(toUser), total: n };
@@ -251,11 +253,25 @@ export const postgresStore: Store = {
       const [r] = await db`select * from kart_users where phone = ${phone}`;
       return r ? toUser(r) : null;
     }),
-  deleteUser: (id) =>
-    run(async (db) => {
-      // Orders, wallet history, devices and notifications go with it (on delete cascade).
-      await db`delete from kart_users where id = ${id}`;
-    }),
+  deleteUser: (id, check) =>
+    run((db) =>
+      db.begin(async (tx) => {
+        const [r] = await tx`select * from kart_users where id = ${id} for update`;
+        if (!r) throw new Error("user not found");
+        const orders = (await tx`select * from kart_orders where user_id = ${id} for update`).map(toOrder);
+        check?.(toUser(r), orders);
+        for (const o of orders) {
+          const { userId: _u, ...data } = scrubOrder(o);
+          void _u;
+          await tx`update kart_orders set data = ${tx.json(data as never)} where id = ${o.id}`;
+        }
+        await tx`delete from kart_wallet_txns where user_id = ${id}`;
+        await tx`delete from kart_devices where user_id = ${id}`;
+        await tx`delete from kart_notifications where user_id = ${id}`;
+        await tx`update kart_users set phone = ${deletedPhone(id)}, name = null, email = null, last_login_at = null,
+          addresses = '[]'::jsonb, wallet = 0 where id = ${id}`;
+      }),
+    ) as never,
   getDoc: <T>(key: string) =>
     run(async (db) => {
       const [r] = await db`select value from kart_docs where key = ${key}`;
@@ -268,8 +284,10 @@ export const postgresStore: Store = {
     }),
   saveDevice: (d) =>
     run(async (db) => {
-      await db`insert into kart_devices (token, user_id, platform, updated_at) values (${d.token}, ${d.userId}, ${d.platform}, ${d.updatedAt})
-        on conflict (token) do update set user_id = excluded.user_id, platform = excluded.platform, updated_at = excluded.updated_at`;
+      await db`insert into kart_devices (token, user_id, platform, lang, offers, app_version, updated_at)
+        values (${d.token}, ${d.userId}, ${d.platform}, ${d.lang}, ${d.offers}, ${d.appVersion ?? null}, ${d.updatedAt})
+        on conflict (token) do update set user_id = excluded.user_id, platform = excluded.platform, lang = excluded.lang,
+          offers = excluded.offers, app_version = excluded.app_version, updated_at = excluded.updated_at`;
     }),
   removeDevice: (userId, token) =>
     run(async (db) => {
@@ -278,28 +296,41 @@ export const postgresStore: Store = {
   devicesOf: (userId) =>
     run(async (db) =>
       (await db`select * from kart_devices where user_id = ${userId}`).map(
-        (r): Device => ({ token: r.token, userId: r.user_id, platform: r.platform, updatedAt: Number(r.updated_at) }),
+        (r): Device => ({
+          token: r.token,
+          userId: r.user_id,
+          platform: r.platform,
+          lang: r.lang,
+          offers: r.offers,
+          ...(r.app_version ? { appVersion: r.app_version } : {}),
+          updatedAt: Number(r.updated_at),
+        }),
       ),
     ),
   addNotification: (n) =>
     run(async (db) => {
-      await db`insert into kart_notifications (id, user_id, at, title, body, order_id, read)
-        values (${n.id}, ${n.userId}, ${n.at}, ${n.title}, ${n.body}, ${n.orderId ?? null}, ${n.read})`;
+      await db`insert into kart_notifications (id, user_id, at, kind, title, body, title_te, body_te, order_id, read)
+        values (${n.id}, ${n.userId}, ${n.at}, ${n.kind}, ${n.title}, ${n.body}, ${n.titleTe ?? null}, ${n.bodyTe ?? null}, ${n.orderId ?? null}, ${n.read})`;
     }),
-  notifications: (userId, limit) =>
+  notifications: (userId, limit, before = Number.MAX_SAFE_INTEGER) =>
     run(async (db) =>
-      (await db`select * from kart_notifications where user_id = ${userId} order by at desc limit ${limit}`).map(
+      (await db`select * from kart_notifications where user_id = ${userId} and at < ${before} order by at desc limit ${limit}`).map(
         (r): AppNotification => ({
           id: r.id,
           userId: r.user_id,
           at: Number(r.at),
+          kind: r.kind,
           title: r.title,
           body: r.body,
+          ...(r.title_te ? { titleTe: r.title_te } : {}),
+          ...(r.body_te ? { bodyTe: r.body_te } : {}),
           ...(r.order_id ? { orderId: r.order_id } : {}),
           read: r.read,
         }),
       ),
     ),
+  unreadCount: (userId) =>
+    run(async (db) => (await db`select count(*)::int as n from kart_notifications where user_id = ${userId} and not read`)[0].n),
   markRead: (userId, ids) =>
     run(async (db) => {
       if (ids === "all") await db`update kart_notifications set read = true where user_id = ${userId}`;
@@ -309,7 +340,7 @@ export const postgresStore: Store = {
     run(async (db) => {
       await db.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(735125)`;
-        await tx`truncate kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_users`;
+        await tx`truncate kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_users cascade`;
         await seed(tx);
       });
     }),

@@ -63,6 +63,14 @@ create table if not exists kart_notifications (
 );
 create index if not exists kart_notifications_user on kart_notifications (user_id, at desc);
 
+-- Columns added after the first version.
+alter table kart_devices add column if not exists lang text not null default 'en';
+alter table kart_devices add column if not exists offers boolean not null default false;
+alter table kart_devices add column if not exists app_version text;
+alter table kart_notifications add column if not exists kind text not null default 'order';
+alter table kart_notifications add column if not exists title_te text;
+alter table kart_notifications add column if not exists body_te text;
+
 -- Only the server (with the database password) may touch these tables. Row level
 -- security with no policies blocks Supabase's public API keys from reading them.
 alter table kart_users       enable row level security;

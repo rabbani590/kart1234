@@ -16,6 +16,9 @@ import {
   type Store,
   type UserRecord,
   type WalletTxn,
+  deletedPhone,
+  isDeleted,
+  scrubOrder,
 } from "./types";
 
 type Data = {
@@ -93,7 +96,7 @@ export const jsonStore: Store = {
   },
   async findUser(id) {
     const u = load().users.find((x) => x.id === id);
-    return u ? copy(u) : null;
+    return u && !isDeleted(u) ? copy(u) : null;
   },
   async loginPhone(phone) {
     return write((d) => {
@@ -189,17 +192,19 @@ export const jsonStore: Store = {
   },
   async listUsers({ search, limit, offset }) {
     const q = search?.trim().toLowerCase();
-    const list = load().users.filter((u) => !q || u.phone.includes(q) || (u.name ?? "").toLowerCase().includes(q));
+    const list = load().users.filter((u) => !isDeleted(u)).filter((u) => !q || u.phone.includes(q) || (u.name ?? "").toLowerCase().includes(q));
     return { users: copy(list.slice(offset, offset + limit)), total: list.length };
   },
   async findUserByPhone(phone) {
     const u = load().users.find((x) => x.phone === phone);
     return u ? copy(u) : null;
   },
-  async deleteUser(id) {
+  async deleteUser(id, check) {
     write((d) => {
-      d.users = d.users.filter((u) => u.id !== id);
-      d.orders = d.orders.filter((o) => o.userId !== id);
+      const u = user(d, id);
+      check?.(copy(u), copy(d.orders.filter((o) => o.userId === id)));
+      d.users[d.users.indexOf(u)] = { id, phone: deletedPhone(id), createdAt: u.createdAt, addresses: [], wallet: 0 };
+      d.orders = d.orders.map((o) => (o.userId === id ? scrubOrder(o) : o));
       d.txns = d.txns.filter((t) => t.userId !== id);
       d.devices = (d.devices ?? []).filter((x) => x.userId !== id);
       d.notifications = (d.notifications ?? []).filter((x) => x.userId !== id);
@@ -228,8 +233,11 @@ export const jsonStore: Store = {
       d.notifications = [n, ...(d.notifications ?? [])].slice(0, 5000);
     });
   },
-  async notifications(userId, limit) {
-    return copy((load().notifications ?? []).filter((x) => x.userId === userId).slice(0, limit));
+  async notifications(userId, limit, before = Infinity) {
+    return copy((load().notifications ?? []).filter((x) => x.userId === userId && x.at < before).slice(0, limit));
+  },
+  async unreadCount(userId) {
+    return (load().notifications ?? []).filter((x) => x.userId === userId && !x.read).length;
   },
   async markRead(userId, ids) {
     write((d) => {
