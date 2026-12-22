@@ -276,6 +276,8 @@ Test without Meta: the top of `scripts/whatsapp-test.mjs` shows how (`npm run te
 
 ## Delivery rider API
 
+The phone app for riders and stores is in `partner-app/` (its browser version is at `/partner`).
+
 For the delivery boy app. The store admin adds riders; each gets an ID (`RD04`) and a PIN.
 Login gives a `kart_rider` cookie and a `token` for `Authorization: Bearer <token>` (7 days).
 Demo riders `RD01` to `RD03` (PIN `1234`) work only while `ADMIN_PASSWORD` is not set.
