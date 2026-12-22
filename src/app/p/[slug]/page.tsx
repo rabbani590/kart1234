@@ -72,9 +72,14 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
             <Link href={`/brand/${brandSlug(p.brand)}`} className="font-semibold text-kart-green hover:underline">
               <T>{p.brand}</T>
             </Link>{" "}
-            · <T unit>{p.unit}</T> ·{" "}
-            <span className="font-bold text-kart-green-dark">★ {p.rating.toFixed(1)}</span> (
-            <T vars={{ n: p.ratingCount.toLocaleString("en-IN") }}>{"{n} ratings"}</T>)
+            · <T unit>{p.unit}</T>
+            {p.ratingCount > 0 && (
+              <>
+                {" · "}
+                <span className="font-bold text-kart-green-dark">★ {p.rating.toFixed(1)}</span> (
+                <T vars={{ n: p.ratingCount.toLocaleString("en-IN") }}>{"{n} ratings"}</T>)
+              </>
+            )}
           </p>
 
           {variantsOf(p).length > 1 && (
@@ -173,7 +178,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
             brand: { "@type": "Brand", name: p.brand },
             description: p.description,
             category: p.subcategory,
-            aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating.toFixed(1), reviewCount: p.ratingCount },
+            ...(p.ratingCount ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating.toFixed(1), reviewCount: p.ratingCount } } : {}),
             offers: { "@type": "Offer", priceCurrency: "INR", price: p.price, availability: "https://schema.org/InStock" },
           }).replace(/</g, "\\u003c"),
         }}

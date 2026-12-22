@@ -1,14 +1,14 @@
-// Today's wholesale vegetable rates next to our prices. Where the store hasn't typed a rate yet, a sample one shows.
+// Today's wholesale vegetable rates next to our prices. Only vegetables the store has typed a rate for show.
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { create } from "zustand";
 import { api } from "./api";
 import { productForGroup, useProducts } from "./shop";
 import type { Product } from "./types";
-import { istDate, MANDI_GROUPS, perKg, sampleMandiRate } from "./website";
+import { istDate, MANDI_GROUPS, perKg } from "./website";
 
 type Days = Record<string, Record<string, number>>;
-export type MandiRow = { group: string; product: Product; kartKg: number; today: number; yesterday: number; fromStore: boolean };
+export type MandiRow = { group: string; product: Product; kartKg: number; today: number; yesterday: number };
 
 const useRates = create<{ days: Days | null; at: number }>()(() => ({ days: null, at: 0 }));
 
@@ -29,13 +29,13 @@ export function useMandi() {
       const kartKg = product ? perKg(product) : null;
       if (!product || !kartKg) return [];
       const typed = days[day]?.[group];
+      if (typed === undefined) return [];
       return [{
         group, product, kartKg,
-        today: typed ?? sampleMandiRate(group, kartKg, day),
-        yesterday: days[before]?.[group] ?? sampleMandiRate(group, kartKg, before),
-        fromStore: typed !== undefined,
+        today: typed,
+        yesterday: days[before]?.[group] ?? typed,
       }];
     });
   }, [days, groups, day, before]);
-  return { rows, day };
+  return { rows, day, loading: !days };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useState } from "react";
 import { products } from "@/lib/data/products";
 import { itemCount, type Order } from "@/lib/orders";
@@ -42,13 +43,13 @@ export function PackerQueue({ staff, onOpen }: { staff: Staff; onOpen: (id: stri
           <h1 className="text-2xl font-extrabold">Hi {staff.name} 👋</h1>
           <p className="text-sm text-kart-muted">Oldest orders first. Aim to pack each one in {PACK_TARGET_SECONDS / 60} minutes.</p>
         </div>
-        <button
+        {SAMPLE_DATA && <button
           type="button"
           onClick={addTestOrder}
           className="rounded-xl border border-kart-line bg-white px-3 py-2 text-sm font-bold hover:bg-kart-mint"
         >
           + Test order
-        </button>
+        </button>}
       </div>
 
       <div role="tablist" className="mt-4 grid grid-cols-4 gap-1.5 rounded-2xl bg-white p-1.5">
@@ -84,8 +85,7 @@ export function PackerQueue({ staff, onOpen }: { staff: Staff; onOpen: (id: stri
           <b className="mt-2 block text-lg">{tab === "new" ? "No new orders" : "Nothing here"}</b>
           {tab === "new" && (
             <p className="mx-auto mt-1 max-w-sm text-sm text-kart-muted">
-              Orders customers place in the shop on this device appear here while you are signed in. Use “+ Test order” to
-              try it out.
+              Orders customers place in the shop on this device appear here while you are signed in.{SAMPLE_DATA && " Use “+ Test order” to try it out."}
             </p>
           )}
         </div>

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { istDate, MANDI_GROUPS, perKg, sampleMandiRate } from "@/lib/data/mandi";
 import { productForGroup } from "@/lib/recipes";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useCatalogVersion } from "@/lib/store/catalog-admin";
 import { useMandi, useMandiHydrated } from "@/lib/store/mandi";
 import { useNow } from "@/lib/store/orders";
@@ -18,8 +19,12 @@ export type MandiRow = {
   fromStore: boolean; // typed by the store owner (else a sample)
 };
 
-/** Today's board: the owner's rates where typed, sample rates elsewhere. */
-export function useMandiBoard() {
+/**
+ * Today's board: the rates the owner typed. Vegetables without one get a sample rate on test
+ * copies; on the live site shoppers don't see them. `all` keeps them for the admin, who types
+ * the rates: there `fromStore` false means "not typed yet".
+ */
+export function useMandiBoard({ all = SAMPLE_DATA } = {}) {
   const ready = useMandiHydrated();
   const days = useMandi((s) => s.days);
   const now = useNow();
@@ -36,12 +41,14 @@ export function useMandiBoard() {
     const kartKg = product ? perKg(product) : null;
     if (!product || !kartKg) continue;
     const owner = days[day]?.[group];
+    if (owner === undefined && !all) continue;
+    const today = owner ?? sampleMandiRate(group, kartKg, day);
     rows.push({
       group,
       product,
       kartKg,
-      today: owner ?? sampleMandiRate(group, kartKg, day),
-      yesterday: days[prev]?.[group] ?? sampleMandiRate(group, kartKg, prev),
+      today,
+      yesterday: days[prev]?.[group] ?? (SAMPLE_DATA ? sampleMandiRate(group, kartKg, prev) : today),
       fromStore: owner !== undefined,
     });
   }

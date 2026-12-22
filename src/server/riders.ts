@@ -1,6 +1,7 @@
 // Delivery riders: login (rider ID + PIN), online switch, location, phone for push, and
 // what the store admin does with them (add, edit, block, take in cash).
 // Riders use their own token (kind "rider"), so it opens neither customer nor store pages.
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { randomBytes, scryptSync } from "node:crypto";
 import { cookies } from "next/headers";
 import type { Rider } from "@/lib/orders";
@@ -30,9 +31,11 @@ const cashLeft = (r: RiderRecord, collected: number) => collected - r.deposits.r
 
 const phoneText = (p: string) => `+91 ${p.slice(0, 5)} ${p.slice(5)}`;
 /** What the customer sees. */
-export const riderCard = (r: RiderRecord): Rider => ({ name: r.name, phone: phoneText(r.phone), rating: r.rating, vehicle: r.vehicle });
+// Customers can't rate riders yet, so the live site shows no stars (0) instead of an invented number.
+const ratingOf = (r: RiderRecord) => (SAMPLE_DATA ? r.rating : 0);
+export const riderCard = (r: RiderRecord): Rider => ({ name: r.name, phone: phoneText(r.phone), rating: ratingOf(r), vehicle: r.vehicle });
 
-const profile = (r: RiderRecord) => ({ id: r.id, name: r.name, phone: r.phone, vehicle: r.vehicle, rating: r.rating, online: r.online });
+const profile = (r: RiderRecord) => ({ id: r.id, name: r.name, phone: r.phone, vehicle: r.vehicle, rating: ratingOf(r), online: r.online });
 
 // ---------- Login ----------
 

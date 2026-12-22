@@ -185,7 +185,7 @@ export interface Store extends AccountsStore, RidersStore {
   /** Saves the chat if this lease still holds it, and lets go of it when `release` is set. */
   saveChat(id: string, lease: number, chat: WaChat, release: boolean): Promise<void>;
 
-  /** Everything back to the dummy data. */
+  /** Everything back to the dummy data (on the live site: to an empty shop). */
   reset(): Promise<void>;
 }
 

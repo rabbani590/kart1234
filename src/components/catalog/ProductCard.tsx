@@ -54,10 +54,10 @@ function Card({ p }: { p: Product }) {
             </>
           )}
         </p>
-        <p className="mt-1.5 text-xs whitespace-nowrap text-kart-muted">
+        {p.ratingCount > 0 && <p className="mt-1.5 text-xs whitespace-nowrap text-kart-muted">
           <span className="font-bold text-kart-green-dark">★ {p.rating.toFixed(1)}</span>{" "}
           ({p.ratingCount >= 1000 ? `${(p.ratingCount / 1000).toFixed(1)}k` : p.ratingCount})
-        </p>
+        </p>}
       </Link>
     </article>
   );

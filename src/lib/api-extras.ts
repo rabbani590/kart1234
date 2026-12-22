@@ -22,6 +22,7 @@ export async function getFaqSections() {
   return faqSections;
 }
 
+/** Samples on a test copy; on the live site the page asks the server for the customer's own. */
 export async function getNotifications() {
   return notifications;
 }

@@ -1,6 +1,8 @@
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { AppNotification } from "@/lib/types-extras";
 
-export const notifications: AppNotification[] = [
+// Invented; the live site shows the customer's own (GET /api/me/notifications).
+export const notifications: AppNotification[] = !SAMPLE_DATA ? [] : [
   { id: "n1", kind: "order", title: "Order delivered", body: "Your order #PB10482 was delivered in 11 minutes. Enjoy!", at: "2026-12-20T09:12:00+05:30", href: "/account/orders" },
   { id: "n2", kind: "offer", title: "Sankranti sale is live 🎉", body: "Use SANKRANTI100 for ₹100 off on orders above ₹799.", at: "2026-12-19T18:00:00+05:30", href: "/offers" },
   { id: "n3", kind: "wallet", title: "₹25 cashback credited", body: "UPI cashback from order #PB10471 was added to your Pakkinti Wallet.", at: "2026-12-18T20:45:00+05:30", href: "/wallet" },

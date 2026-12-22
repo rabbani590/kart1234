@@ -1,3 +1,4 @@
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { Product } from "@/lib/types";
 
 // Sample catalogue. Replace with GET /products when the backend exists.
@@ -150,16 +151,16 @@ const rows: Row[] = [
   ["Cola", "Fizzup", "drinks", "Soft Drinks", "2.25 L", 95, 110, "🥤", "Chilled fizzy cola."],
   ["Packaged Drinking Water", "Aqua Pure", "drinks", "Water & Soda", "5 L", 70, 80, "💧", "Purified mineral water."],
   // Local farm-fresh: picked or milked this morning by farmers around Vuyyuru (see src/lib/data/farms.ts)
-  ["Country Tomato (Natu)", "Ramana Rao Farm", "fruits-vegetables", "Fresh Vegetables", "500 g", 22, 30, "🍅", "Sour natu tomatoes picked this morning in Katur. Best for pappu, charu and pachadi.", ["farm"]],
-  ["Farm Brinjal (Gutti)", "Ramana Rao Farm", "fruits-vegetables", "Fresh Vegetables", "500 g", 28, 38, "🍆", "Small round brinjals from Katur, tender and seedless. Made for gutti vankaya.", ["farm"]],
+  ["Country Tomato (Natu)", "Ramana Rao Farm", "fruits-vegetables", "Fresh Vegetables", "500 g", 22, 30, "🍅", "Sour natu tomatoes picked this morning. Best for pappu, charu and pachadi.", ["farm"]],
+  ["Farm Brinjal (Gutti)", "Ramana Rao Farm", "fruits-vegetables", "Fresh Vegetables", "500 g", 28, 38, "🍆", "Small round brinjals, tender and seedless. Made for gutti vankaya.", ["farm"]],
   ["Ridge Gourd (Beerakaya)", "Ramana Rao Farm", "fruits-vegetables", "Fresh Vegetables", "500 g", 30, 40, "🥒", "Tender beerakaya for curry, pappu and chutney.", ["farm"]],
-  ["Thotakura (Amaranth)", "Satyavathi Greens", "fruits-vegetables", "Herbs & Leafy", "1 bunch", 12, 15, "🥬", "Fresh amaranth leaves cut at sunrise in Gandigunta.", ["farm"]],
+  ["Thotakura (Amaranth)", "Satyavathi Greens", "fruits-vegetables", "Herbs & Leafy", "1 bunch", 12, 15, "🥬", "Fresh amaranth leaves cut at sunrise.", ["farm"]],
   ["Menthi Kura (Methi)", "Satyavathi Greens", "fruits-vegetables", "Herbs & Leafy", "1 bunch", 12, 15, "🌿", "Fresh fenugreek leaves for pappu and parotta.", ["farm"]],
   ["Raw Banana (Aratikaya)", "Akunuru Banana Garden", "fruits-vegetables", "Fresh Vegetables", "2 pcs (approx. 500 g)", 25, 32, "🍌", "Green cooking bananas for fry and curry.", ["farm"]],
   ["Karpura Banana", "Akunuru Banana Garden", "fruits-vegetables", "Fresh Fruits", "12 pcs", 60, 72, "🍌", "Small, sweet Karpura bananas, ripened naturally without carbide.", ["farm"]],
-  ["Buffalo Milk (Farm)", "Venkateswara Dairy", "dairy-breakfast", "Milk", "1 L", 70, 76, "🥛", "Thick buffalo milk from our partner dairy in Kalavapamula, delivered within hours of milking.", ["farm"]],
+  ["Buffalo Milk (Farm)", "Venkateswara Dairy", "dairy-breakfast", "Milk", "1 L", 70, 76, "🥛", "Thick buffalo milk delivered within hours of milking.", ["farm"]],
   ["Clay Pot Curd", "Venkateswara Dairy", "dairy-breakfast", "Paneer & Curd", "500 g", 45, 50, "🏺", "Thick curd set in a clay pot from farm buffalo milk.", ["farm"]],
-  ["Country Eggs (Natu Kodi)", "Nagamani Poultry", "dairy-breakfast", "Eggs", "6 pcs", 72, 84, "🥚", "Free-range natu kodi eggs from backyard hens in Vallurupalem.", ["farm"]],
+  ["Country Eggs (Natu Kodi)", "Nagamani Poultry", "dairy-breakfast", "Eggs", "6 pcs", 72, 84, "🥚", "Free-range natu kodi eggs from backyard hens.", ["farm"]],
   // Pooja and temple items
   ["Marigold Garland (Banti)", "Pakkinti Fresh", "pooja", "Flowers & Leaves", "2 m", 40, 50, "🌼", "Fresh orange marigold garland for doors, photos and the pooja room."],
   ["Jasmine Flowers (Malle Poolu)", "Pakkinti Fresh", "pooja", "Flowers & Leaves", "100 g", 50, 60, "💮", "Fragrant jasmine buds for the deity and for your hair."],
@@ -204,7 +205,8 @@ export const products: Product[] = rows.map(
     id: i + 1,
     slug: `${slugify(name)}-${slugify(unit)}`,
     name,
-    brand,
+    // The farm names are invented (see farms.ts).
+    brand: tags?.includes("farm") && !SAMPLE_DATA ? "Pakkinti Fresh" : brand,
     category,
     subcategory,
     unit,
@@ -214,8 +216,8 @@ export const products: Product[] = rows.map(
     description,
     tags,
     group: slugify(name),
-    // Stable sample rating from the name, so it never changes between builds.
-    rating: 3.9 + (hash(name) % 10) / 10,
-    ratingCount: 120 + (hash(name + unit) % 4800),
+    // Invented, but the same in every build. The live site has no ratings yet: 0 means "show none".
+    rating: SAMPLE_DATA ? 3.9 + (hash(name) % 10) / 10 : 0,
+    ratingCount: SAMPLE_DATA ? 120 + (hash(name + unit) % 4800) : 0,
   }),
 );

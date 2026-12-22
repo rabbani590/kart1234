@@ -1,6 +1,7 @@
 // Store running rules (hours, fees, zones, phone numbers) on the server, set by the
 // admin and used for every bill. Saved as the "settings" document.
 import { serviceAreas } from "@/lib/data/serviceability";
+import { realPhone } from "@/lib/data/help";
 import { DEFAULT_SETTINGS, type StoreSettings, type ZoneRule } from "@/lib/store-rules";
 import { getStore } from "./db";
 import { ApiError } from "./http";
@@ -12,6 +13,8 @@ export async function getSettings(): Promise<StoreSettings> {
   if (c && Date.now() - c.at < 5000) return c.s;
   const saved = await getStore().getDoc<Partial<StoreSettings>>("settings");
   const s: StoreSettings = { ...DEFAULT_SETTINGS, ...(saved ?? {}), zones: { ...DEFAULT_SETTINGS.zones, ...(saved?.zones ?? {}) } };
+  s.storePhone = realPhone(s.storePhone);
+  s.whatsapp = realPhone(s.whatsapp);
   g.__kartSettings = { at: Date.now(), s };
   return s;
 }

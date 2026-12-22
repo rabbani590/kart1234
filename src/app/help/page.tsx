@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTitle } from "@/components/content/PageTitle";
 import { getFaqSections } from "@/lib/api-extras";
-import { SUPPORT_EMAIL, SUPPORT_PHONE } from "@/lib/data/help";
+import { ContactButtons } from "@/components/content/ContactButtons";
 import { T } from "@/components/i18n/T";
 
 export const metadata: Metadata = { title: "Help & FAQs" };
@@ -55,10 +55,7 @@ export default async function HelpPage() {
             <T>My orders</T>
           </Link>
         </p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <a href={`tel:${SUPPORT_PHONE.replace(/\s/g, "")}`} className="rounded-xl bg-white px-4 py-2.5 font-bold text-kart-green-deep hover:bg-kart-mint">📞 {SUPPORT_PHONE}</a>
-          <a href={`mailto:${SUPPORT_EMAIL}`} className="rounded-xl border border-white/40 px-4 py-2.5 font-bold hover:bg-white/10">✉️ {SUPPORT_EMAIL}</a>
-        </div>
+        <ContactButtons />
       </section>
     </div>
   );

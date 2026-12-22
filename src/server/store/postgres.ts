@@ -2,10 +2,12 @@
 // Vercel's Supabase integration sets) is present.
 import postgres from "postgres";
 import { products } from "@/lib/data/products";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { accountsPostgres, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge } from "./accounts-postgres";
 import { ACCOUNTS_SQL } from "./accounts-schema";
 import { RIDERS_SQL, ridersPostgres } from "./riders-postgres";
 import { SCHEMA_SQL } from "./schema";
+import { SAMPLE_TXN_ID, SAMPLE_USER_IDS, sampleFix } from "./sample";
 import { seedData } from "./seed";
 import {
   newId,
@@ -61,6 +63,7 @@ function ready(): Promise<void> {
       const [{ n }] = await tx`select count(*)::int as n from kart_stock`;
       if (n === 0) await seed(tx);
       else await addNewProducts(tx);
+      if (!SAMPLE_DATA) await removeSamples(tx);
     })
     .then(() => undefined)
     .catch((e) => {
@@ -83,6 +86,36 @@ async function seed(tx: Tx) {
   for (const o of s.orders) await insertOrder(tx, o);
   const rows = Object.entries(s.stock).map(([id, qty]) => ({ product_id: Number(id), qty }));
   await tx`insert into kart_stock ${tx(rows, "product_id", "qty")} on conflict do nothing`;
+}
+
+/**
+ * The live database was filled with invented customers and orders when it was new (Basha asked
+ * to remove them, 2026-12-22). A sample login someone really used keeps what they added.
+ */
+async function removeSamples(tx: Tx) {
+  for (const r of await tx`select * from kart_users where id = any(${SAMPLE_USER_IDS}) for update`) {
+    const id = String(r.id);
+    const all = (await tx`select * from kart_orders where user_id = ${id}`).map(toOrder);
+    const [x] = await tx`select
+      exists (select 1 from kart_wallet_txns where id = ${SAMPLE_TXN_ID} and user_id = ${id}) as welcome,
+      exists (select 1 from kart_wallet_txns where id <> ${SAMPLE_TXN_ID} and user_id = ${id})
+        or exists (select 1 from kart_khata where user_id = ${id})
+        or exists (select 1 from kart_khata_payments where user_id = ${id})
+        or exists (select 1 from kart_families where owner_id = ${id})
+        or exists (select 1 from kart_family_members where user_id = ${id})
+        or exists (select 1 from kart_regular_lists where user_id = ${id})
+        or exists (select 1 from kart_devices where user_id = ${id}) as used`;
+    const fix = sampleFix({ user: toUser(r), orders: all, hasWelcomeMoney: x.welcome, used: x.used });
+    if (!fix) continue;
+    const { after, orders } = fix;
+    await tx`delete from kart_orders where user_id = ${id} and id = any(${orders.map((o) => o.id)})`;
+    await tx`delete from kart_wallet_txns where user_id = ${id} and id = ${SAMPLE_TXN_ID}`;
+    if (after) {
+      await tx`update kart_users set name = ${after.name ?? null}, email = ${after.email ?? null},
+        addresses = ${tx.json(after.addresses as never)}, wallet = ${after.wallet} where id = ${id}`;
+    } else await tx`delete from kart_users where id = ${id}`;
+    console.info(`[pakkinti-basket] removed sample data of ${id}: ${orders.length} orders, login ${after ? "kept" : "removed"}`);
+  }
 }
 
 // Products added to the catalogue later get stock too.

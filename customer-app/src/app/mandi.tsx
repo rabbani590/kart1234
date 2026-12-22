@@ -19,16 +19,16 @@ export default function Mandi() {
   const t = useT();
   const unit = useUnit();
   const lang = useLang((s) => s.lang);
-  const { rows, day } = useMandi();
+  const { rows, day, loading } = useMandi();
   const date = new Date(`${day}T00:00:00Z`).toLocaleDateString(lang === "te" ? "te-IN" : "en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   return (
     <View style={{ flex: 1 }}>
       <Page title={t("Mandi prices")} sub={t("Market rate vs our price, per kg")}>
-        {!rows.length ? <Loading /> : (
+        {loading ? <Loading /> : !rows.length ? <Card><Txt color={C.muted} center>{t("The store hasn't posted today's market rates yet. Please check again later.")}</Txt></Card> : (
           <>
             <Card style={{ gap: 2 }}>
               <Txt bold>📅 {date}</Txt>
-              <Txt size={12} color={C.muted}>{t(rows.some((r) => r.fromStore) ? "Rates from today's Vuyyuru market" : "Sample rates until the store posts today's market rates")}</Txt>
+              <Txt size={12} color={C.muted}>{t("Rates from today's Vuyyuru market")}</Txt>
             </Card>
             <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: C.ink, paddingHorizontal: 12, paddingVertical: 9 }}>

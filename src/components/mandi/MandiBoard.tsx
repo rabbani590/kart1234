@@ -24,6 +24,13 @@ export function MandiBoard() {
   const lang = useLang((s) => s.lang);
   const { ready, rows, day } = useMandiBoard();
   if (!ready) return <div className="mt-5 h-96 rounded-3xl bg-kart-offwhite" aria-hidden />;
+  if (!rows.length) {
+    return (
+      <p className="rounded-2xl bg-kart-offwhite px-4 py-6 text-center text-kart-muted">
+        {t("The store hasn't posted today's market rates yet. Please check again later.")}
+      </p>
+    );
+  }
   const owner = rows.some((r) => r.fromStore);
   const dateLabel = new Date(`${day}T00:00:00Z`).toLocaleDateString(lang === "te" ? "te-IN" : "en-IN", {
     weekday: "long",
@@ -92,6 +99,7 @@ export function MandiTeaser() {
   const t = useT();
   const { ready, rows } = useMandiBoard();
   if (!ready) return <div className="mt-9 h-28 rounded-3xl bg-kart-offwhite" aria-hidden />;
+  if (!rows.length) return null;
   const top = rows.slice(0, 4);
   return (
     <Link href="/mandi" className="mt-9 block rounded-3xl border border-kart-line bg-white p-4 hover:shadow-kart sm:p-5">

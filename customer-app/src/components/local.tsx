@@ -152,7 +152,7 @@ export function FarmerCard({ farm: f, link }: { farm: Farm; link?: boolean }) {
 export function LocalFacts({ product }: { product: Product }) {
   const t = useT();
   const farm = farmByBrand(product.brand);
-  const rate = useMandi().rows.find((r) => r.fromStore && r.group === product.group);
+  const rate = useMandi().rows.find((r) => r.group === product.group);
   return (
     <>
       {farm && <FarmerCard farm={farm} link />}
@@ -180,7 +180,7 @@ export function MandiTeaser() {
         <Txt size={18} heavy style={{ flex: 1 }}>📊 {t("Today's mandi prices")}</Txt>
         <Txt bold color={C.green}>{t("See all")}</Txt>
       </View>
-      <Txt size={12} color={C.muted}>{t(rows.some((r) => r.fromStore) ? "Market rate vs our price, per kg. Updated every morning." : "Sample rates until the store posts today's market rates")}</Txt>
+      <Txt size={12} color={C.muted}>{t("Market rate vs our price, per kg. Updated every morning.")}</Txt>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {rows.slice(0, 4).map((r) => (
           <View key={r.group} style={{ width: "48%", flexGrow: 1, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: C.offwhite, borderRadius: 12, padding: 8 }}>

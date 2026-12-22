@@ -92,5 +92,8 @@ const TEXT = {
 export type TextKey = keyof typeof TEXT;
 
 export function say(lang: WaChat["lang"], key: TextKey, vars: Vars = {}): string {
-  return TEXT[key][lang === "te" ? 1 : 0].replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+  let text: string = TEXT[key][lang === "te" ? 1 : 0];
+  // No store number set yet: leave out the sentence that says to call it.
+  if (vars.phone === "") text = text.replace(/[^.?!\n]*\{phone\}[^.\n]*\./g, "").trim();
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }

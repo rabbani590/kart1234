@@ -46,22 +46,26 @@ export default async function OffersPage() {
         ))}
       </div>
 
-      <h2 className="mt-9 mb-3 text-xl font-extrabold">
-        <T>Bank & payment offers</T>
-      </h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {bank.map((b) => (
-          <div key={b.id} className="rounded-2xl bg-kart-offwhite p-4">
-            <div className="text-3xl" aria-hidden>{b.icon}</div>
-            <h3 className="mt-2 font-bold">
-              <T>{b.title}</T>
-            </h3>
-            <p className="mt-1 text-sm text-kart-muted">
-              <T>{b.detail}</T>
-            </p>
+      {bank.length > 0 && (
+        <>
+          <h2 className="mt-9 mb-3 text-xl font-extrabold">
+            <T>Bank & payment offers</T>
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {bank.map((b) => (
+              <div key={b.id} className="rounded-2xl bg-kart-offwhite p-4">
+                <div className="text-3xl" aria-hidden>{b.icon}</div>
+                <h3 className="mt-2 font-bold">
+                  <T>{b.title}</T>
+                </h3>
+                <p className="mt-1 text-sm text-kart-muted">
+                  <T>{b.detail}</T>
+                </p>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
       <p className="mt-4 text-xs text-kart-muted">
         <T>Offers are subject to change. Pakkinti Basket may cancel discounts on orders that look like misuse.</T>
       </p>

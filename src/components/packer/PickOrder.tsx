@@ -229,9 +229,9 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-kart-mint text-2xl">🛵</span>
                   <div className="min-w-0 text-sm leading-tight">
-                    <b className="block truncate">{order.rider.name}</b>
+                    <b className="block truncate">{order.rider.name || "No rider yet"}</b>
                     <span className="text-kart-muted">
-                      {order.rider.vehicle} · {f.bags ?? 1} bag{(f.bags ?? 1) > 1 ? "s" : ""}
+                      {order.rider.vehicle && `${order.rider.vehicle} · `}{f.bags ?? 1} bag{(f.bags ?? 1) > 1 ? "s" : ""}
                     </span>
                   </div>
                 </div>
@@ -249,7 +249,7 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
             )}
             {stage === "handed" && (
               <p className="py-2 text-center font-semibold text-kart-green-dark">
-                Out for delivery with {order.rider.name} since{" "}
+                Out for delivery{order.rider.name && ` with ${order.rider.name}`} since{" "}
                 {new Date(f.handedAt!).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
               </p>
             )}

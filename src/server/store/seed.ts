@@ -1,6 +1,8 @@
-// Dummy data every store starts with (and goes back to on reset).
+// What every store starts with (and goes back to on reset): the shelf stock and, on test
+// copies only, two dummy customers with their orders.
 import { products } from "@/lib/data/products";
 import { seedOrders } from "@/lib/orders";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { Address } from "@/lib/types";
 import type { OrderRecord, UserRecord, WalletTxn } from "./types";
 
@@ -25,7 +27,8 @@ export function seedStock() {
   return stock;
 }
 
-export function seedData(): { users: UserRecord[]; orders: OrderRecord[]; txns: (WalletTxn & { userId: string })[]; stock: Record<number, number> } {
+/** The invented customers and their welcome money. Also used to find them again on the live site (sample.ts). */
+export function sampleCustomers(): { users: UserRecord[]; txn: WalletTxn & { userId: string } } {
   const t = Date.parse("2026-11-01T10:00:00+05:30");
   const ravi: UserRecord = {
     id: "usr_demo_ravi",
@@ -46,10 +49,16 @@ export function seedData(): { users: UserRecord[]; orders: OrderRecord[]; txns: 
     ],
     wallet: 0,
   };
+  return { users: [ravi, lakshmi], txn: { id: "wt_demo_1", userId: ravi.id, at: t, amount: 150, note: "Welcome cashback" } };
+}
+
+export function seedData(): { users: UserRecord[]; orders: OrderRecord[]; txns: (WalletTxn & { userId: string })[]; stock: Record<number, number> } {
+  if (!SAMPLE_DATA) return { users: [], orders: [], txns: [], stock: seedStock() };
+  const { users, txn } = sampleCustomers();
   return {
-    users: [ravi, lakshmi],
-    orders: seedOrders.map((o) => ({ ...o, userId: ravi.id, paymentKind: /cash/i.test(o.payment) ? "cod" : "upi", paid: !/cash/i.test(o.payment) })),
-    txns: [{ id: "wt_demo_1", userId: ravi.id, at: t, amount: 150, note: "Welcome cashback" }],
+    users,
+    orders: seedOrders.map((o) => ({ ...o, userId: users[0].id, paymentKind: /cash/i.test(o.payment) ? "cod" : "upi", paid: !/cash/i.test(o.payment) })),
+    txns: [txn],
     stock: seedStock(),
   };
 }

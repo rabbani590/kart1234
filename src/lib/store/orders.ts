@@ -5,10 +5,11 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { productById } from "@/lib/api";
 import { computeTotals, type CartTotals } from "@/lib/store/cart";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { refreshMoney } from "@/lib/account-sync";
 import { apiFetch } from "@/lib/backend";
 import { pushPacking, pushStatus, pushStoreCancel, stampedStatuses } from "@/lib/store-sync";
-import { canCancel, orderProgress, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine, type PackLine } from "@/lib/orders";
+import { canCancel, isSampleOrder, NO_RIDER, orderProgress, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine, type PackLine } from "@/lib/orders";
 
 export type PlaceOrderInput = {
   id?: string; // order number from the server, when it was placed through the API
@@ -113,7 +114,8 @@ export const useOrders = create<OrdersState>()(
           total: t.grand,
           address: address ?? "Home · Main Road, Vuyyuru, Andhra Pradesh 521165",
           payment: payment ?? "Cash on delivery",
-          rider: RIDERS[Math.floor(Math.random() * RIDERS.length)],
+          rider: SAMPLE_DATA ? RIDERS[Math.floor(Math.random() * RIDERS.length)] : NO_RIDER,
+          ...(SAMPLE_DATA ? {} : { riderAssigned: false }),
           ...(areaId ? { areaId } : {}),
           ...(tip ? { tip } : {}),
           ...(orderedBy ? { orderedBy } : {}),
@@ -217,7 +219,9 @@ export const useOrders = create<OrdersState>()(
       partialize: (s) => ({ orders: s.orders }),
       // Keep any order placed before saved orders finished loading.
       merge: (saved, current) => {
-        const savedOrders = (saved as Partial<OrdersState> | undefined)?.orders ?? current.orders;
+        const all = (saved as Partial<OrdersState> | undefined)?.orders ?? current.orders;
+        // Browsers that opened the live site earlier still have the sample history saved.
+        const savedOrders = SAMPLE_DATA ? all : all.filter((o) => !isSampleOrder(o));
         const known = new Set(savedOrders.map((o) => o.id));
         const fresh = current.orders.filter((o) => !known.has(o.id) && !seedOrders.includes(o));
         return { ...current, orders: [...fresh, ...savedOrders] };

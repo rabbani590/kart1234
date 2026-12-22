@@ -6,6 +6,7 @@ import { useState } from "react";
 import { products as baseProducts } from "@/lib/data/products";
 import { rupee } from "@/lib/format";
 import { formatOrderDate, itemCount } from "@/lib/orders";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useAdminAuth } from "@/lib/store/admin-auth";
 import { isOpenStatus, NEXT_STATUS, STATUS_LABEL, STORE_STATUSES, type StoreStatus } from "@/lib/store/order-status";
 import { advanceOrder, cancelOrder } from "./actions";
@@ -75,9 +76,11 @@ export function OrdersAdmin() {
                 Accept all new ({newOnes.length})
               </button>
             )}
-            <button type="button" onClick={simulate} className={btnGhost}>
-              + Test order
-            </button>
+            {SAMPLE_DATA && (
+              <button type="button" onClick={simulate} className={btnGhost}>
+                + Test order
+              </button>
+            )}
           </div>
         }
       />

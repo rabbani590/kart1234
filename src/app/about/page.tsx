@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { products } from "@/lib/data/products";
 import { PageTitle } from "@/components/content/PageTitle";
 import { T } from "@/components/i18n/T";
 
 export const metadata: Metadata = { title: "About us" };
 
 const stats = [
-  ["10 min", "average delivery"],
-  ["2,000+", "products"],
-  ["6 AM – 12 AM", "every day"],
+  ["10 min", "delivery goal"],
+  [String(products.length), "products"],
+  ["4", "mandals we deliver to"],
 ];
 
 const ABOUT_1 =

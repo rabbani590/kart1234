@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
+// Invented data (src/lib/sample-data.ts) is for test copies only, never for the live site.
+const live = process.env.VERCEL ? !["preview", "development"].includes(process.env.VERCEL_ENV ?? "") : !!process.env.RENDER;
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_SAMPLE_DATA: process.env.SAMPLE_DATA || (live ? "off" : "on") },
   // Other sites can't show Pakkinti Basket inside a frame (tricked taps), and personal API answers are never cached.
   async headers() {
     return [

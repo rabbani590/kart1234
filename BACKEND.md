@@ -355,6 +355,7 @@ Test with `npm run test:rider`.
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | unset | Ordering on WhatsApp (see above) |
 | `WHATSAPP_API_VERSION` | `v26.0` | Meta API version |
 | `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |
+| `SAMPLE_DATA` | off on Vercel production and Render, on elsewhere | `on` fills an empty database with two invented customers and shows invented farmers, ratings, market rates and riders. `off` shows only what real people entered. Read at build time. With `off`, the invented customers and orders an older database still holds are **deleted** at startup; real ones stay. |
 | `KART_RESET_KEY` | unset | Turns on `POST /api/dev/reset`, which **erases all data**. Leave unset on a live site. |
 | `NEXT_PUBLIC_SITE_URL` | the Render address on Render, else the Vercel one | Public address for the sitemap and share previews. Read at build time, so redeploy after changing it. |
 

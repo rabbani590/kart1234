@@ -1,3 +1,4 @@
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { BankOffer, Coupon } from "@/lib/types-extras";
 
 // Same codes as checkout (src/lib/checkout/coupons.ts), so every code shown here works in the cart.
@@ -41,7 +42,8 @@ export const coupons: Coupon[] = [
   },
 ];
 
-export const bankOffers: BankOffer[] = [
+// Checkout doesn't give these, so the live site doesn't promise them.
+export const bankOffers: BankOffer[] = !SAMPLE_DATA ? [] : [
   { id: "upi", icon: "📱", title: "10% cashback with any UPI app", detail: "Up to ₹50 Pakkinti Wallet cashback on orders above ₹299." },
   { id: "hdfc", icon: "💳", title: "10% instant discount on HDFC Bank cards", detail: "Up to ₹75 on credit and debit cards, min order ₹499." },
   { id: "sbi", icon: "🏦", title: "₹40 off with SBI netbanking", detail: "On orders above ₹399. Once per user per month." },

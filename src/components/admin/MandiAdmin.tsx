@@ -3,6 +3,7 @@
 import { useMandiBoard } from "@/components/mandi/useMandiBoard";
 import { rupee } from "@/lib/format";
 import { istDate } from "@/lib/data/mandi";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useMandi } from "@/lib/store/mandi";
 import { useNow } from "@/lib/store/orders";
 import { pushMandi } from "@/lib/store-sync";
@@ -10,7 +11,7 @@ import { btnGhost, Card, inputCls, PageHead } from "./ui";
 
 // Store owner types this morning's market rates; the shop's price board shows them.
 export function MandiAdmin() {
-  const { ready, rows, day } = useMandiBoard();
+  const { ready, rows, day } = useMandiBoard({ all: true });
   const saveRate = useMandi((s) => s.setRate);
   const setRate = (day: string, group: string, rate: number | null) => {
     const whole = rate && rate > 0 ? Math.min(10_000, Math.max(1, Math.round(rate))) : null;
@@ -47,6 +48,7 @@ export function MandiAdmin() {
         <ul>
           {rows.map((r) => {
             const margin = Math.round(((r.kartKg - r.today) / r.kartKg) * 100);
+            const known = SAMPLE_DATA || r.fromStore;
             return (
               <li key={r.group} className="grid grid-cols-[minmax(0,1fr)_110px_90px_70px] items-center gap-2 border-b border-kart-line py-2 last:border-b-0">
                 <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
@@ -58,21 +60,21 @@ export function MandiAdmin() {
                   inputMode="numeric"
                   min={1}
                   aria-label={`Mandi rate for ${r.product.name}`}
-                  placeholder={`${r.today} (sample)`}
+                  placeholder={SAMPLE_DATA ? `${r.today} (sample)` : "Not typed"}
                   value={r.fromStore ? r.today : ""}
                   onChange={(e) => setRate(day, r.group, e.target.value ? Number(e.target.value) : null)}
                   className={inputCls}
                 />
                 <span className="text-right text-sm font-bold tabular-nums">{rupee(r.kartKg)}</span>
-                <span className={`text-right text-sm font-bold tabular-nums ${margin > 45 ? "text-red-600" : margin < 10 ? "text-amber-600" : "text-kart-green-dark"}`}>
-                  {margin}%
+                <span className={`text-right text-sm font-bold tabular-nums ${!known ? "text-kart-muted" : margin > 45 ? "text-red-600" : margin < 10 ? "text-amber-600" : "text-kart-green-dark"}`}>
+                  {known ? `${margin}%` : "–"}
                 </span>
               </li>
             );
           })}
         </ul>
         <p className="mt-3 text-xs text-kart-muted">
-          Margin above 45% shows red: shoppers may find the price unfair. Empty boxes show a sample rate in the shop. Change your selling price in Products.
+          Margin above 45% shows red: shoppers may find the price unfair. {SAMPLE_DATA ? "Empty boxes show a sample rate in the shop." : "Shoppers see only the vegetables you type a rate for."} Change your selling price in Products.
         </p>
       </Card>
     </div>

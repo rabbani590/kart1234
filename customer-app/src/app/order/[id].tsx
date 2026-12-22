@@ -151,7 +151,7 @@ export default function OrderScreen() {
             <>
               <View style={{ flex: 1 }}>
                 <Txt bold size={15}>{man.name}</Txt>
-                <Txt size={12} color={C.muted}>★ {man.rating} · {man.vehicle}</Txt>
+                <Txt size={12} color={C.muted}>{[man.rating && `★ ${man.rating}`, man.vehicle].filter(Boolean).join(" · ")}</Txt>
                 {spot && (
                   <Pressable onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}`)} hitSlop={6} accessibilityRole="link">
                     <Txt size={13} bold color={C.green}>{t("See the rider on the map")}</Txt>

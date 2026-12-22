@@ -1182,21 +1182,15 @@ var perKg = (p) => {
   const kg = packKg(p.unit);
   return kg ? Math.round(p.price / kg) : null;
 };
-var hash = (s) => {
-  let h = 2166136261;
-  for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
-  return h;
-};
-function sampleMandiRate(group, kartPerKg, day) {
-  const wobble = (hash(group + day) % 17 - 8) / 100;
-  return Math.max(1, Math.round(kartPerKg * (0.7 + wobble)));
-}
 function istDate(now, offsetDays = 0) {
   return new Date(now + 5.5 * 36e5 + offsetDays * 864e5).toISOString().slice(0, 10);
 }
 
+// ../src/lib/sample-data.ts
+var SAMPLE_DATA = false;
+
 // ../src/lib/data/farms.ts
-var FARMS = [
+var SAMPLE_FARMS = [
   {
     brand: "Ramana Rao Farm",
     farmer: "Ramana Rao",
@@ -1248,6 +1242,7 @@ var FARMS = [
     picked: "Collected every morning"
   }
 ];
+var FARMS = SAMPLE_DATA ? SAMPLE_FARMS : [];
 var farmByBrand = (brand) => FARMS.find((f) => f.brand === brand);
 export {
   FARMS,
@@ -1263,7 +1258,6 @@ export {
   readList,
   readListLine,
   readSpoken,
-  sampleMandiRate,
   setProducts,
   upcomingFestivals,
   welcome

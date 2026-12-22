@@ -31,7 +31,6 @@ export function festivalDateLabel(f: Festival, lang?: Lang): string;
 // Mandi (wholesale market) rates
 export const MANDI_GROUPS: string[];
 export function perKg(p: Product): number | null;
-export function sampleMandiRate(group: string, kartPerKg: number, day: string): number;
 export function istDate(now: number, offsetDays?: number): string;
 
 // Farmers

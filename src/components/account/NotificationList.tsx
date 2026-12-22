@@ -9,12 +9,19 @@ import { useT } from "@/lib/i18n";
 
 const ICON: Record<AppNotification["kind"], string> = { order: "🛵", offer: "🏷️", wallet: "👛", system: "💚" };
 
-export function NotificationList({ items }: { items: AppNotification[] }) {
+export function NotificationList({ items, onRead }: { items: AppNotification[]; onRead?: (ids: string[]) => void }) {
   useRehydrate(useNotificationState);
   const t = useT();
   const read = useNotificationState((s) => s.read);
-  const markRead = useNotificationState((s) => s.markRead);
-  const markAll = useNotificationState((s) => s.markAll);
+  const store = useNotificationState();
+  const markRead = (id: string) => {
+    store.markRead(id);
+    onRead?.([id]);
+  };
+  const markAll = (ids: string[]) => {
+    store.markAll(ids);
+    onRead?.(ids);
+  };
   const unread = items.filter((n) => !read.includes(n.id)).length;
 
   return (

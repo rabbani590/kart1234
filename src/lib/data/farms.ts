@@ -2,6 +2,8 @@
 // their brand (products.ts rows tagged "farm"). Sample partners: replace the
 // names, villages and photos with the real farmers once agreements are signed.
 
+import { SAMPLE_DATA } from "@/lib/sample-data";
+
 export type Farm = {
   brand: string; // must match the product brand in products.ts
   farmer: string;
@@ -13,7 +15,7 @@ export type Farm = {
   picked: string; // when the produce is picked or milked
 };
 
-export const FARMS: Farm[] = [
+const SAMPLE_FARMS: Farm[] = [
   {
     brand: "Ramana Rao Farm",
     farmer: "Ramana Rao",
@@ -65,5 +67,8 @@ export const FARMS: Farm[] = [
     picked: "Collected every morning",
   },
 ];
+
+// Add real farmers here; the invented ones are only for test copies.
+export const FARMS: Farm[] = SAMPLE_DATA ? SAMPLE_FARMS : [];
 
 export const farmByBrand = (brand: string) => FARMS.find((f) => f.brand === brand);

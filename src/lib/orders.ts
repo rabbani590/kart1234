@@ -1,6 +1,7 @@
 // Order types, sample order history and the mock delivery timeline.
 // Kept free of "use client" so server pages (generateStaticParams) can import it.
 import { productById } from "@/lib/api";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { Dispatch } from "@/server/store/rider-types";
 
 export type OrderLine = {
@@ -168,7 +169,7 @@ export function formatOrderDate(ms: number) {
   });
 }
 
-// ---- Sample history so the orders screens are not empty on first visit ----
+// ---- Sample history for test copies, so the orders screens are not empty on first visit ----
 
 function seed(id: string, placedAt: string, items: [number, number][], rider: Rider, payment: string): Order {
   const lines: OrderLine[] = items.flatMap(([pid, qty]) => {
@@ -194,8 +195,21 @@ function seed(id: string, placedAt: string, items: [number, number][], rider: Ri
   };
 }
 
-export const seedOrders: Order[] = [
+export const SAMPLE_ORDERS: Order[] = [
   seed("PB204518", "2026-12-18T19:12:00+05:30", [[1, 2], [5, 1], [9, 1], [14, 3]], { name: "Ravi Kumar", phone: "+91 98480 12345", rating: 4.8, vehicle: "AP 16 BK 4521" }, "UPI · PhonePe"),
   seed("PB198734", "2026-12-14T08:40:00+05:30", [[2, 1], [7, 2], [11, 1]], { name: "Suresh Babu", phone: "+91 99490 67890", rating: 4.9, vehicle: "AP 16 CD 7782" }, "Cash on delivery"),
   seed("PB187260", "2026-12-07T21:05:00+05:30", [[3, 1], [20, 2], [25, 1], [30, 1]], { name: "Naveen Reddy", phone: "+91 90000 24680", rating: 4.7, vehicle: "AP 16 EF 1093" }, "Card · HDFC ••4421"),
 ];
+
+export const seedOrders: Order[] = SAMPLE_DATA ? SAMPLE_ORDERS : [];
+
+/** Sample order numbers, with the KRT ones from before the shop was renamed. */
+export const SAMPLE_ORDER_IDS = SAMPLE_ORDERS.flatMap((o) => [o.id, o.id.replace("PB", "KRT")]);
+/** One of the invented orders above. The time is checked too: a real order can get the same number. */
+export const isSampleOrder = (o: { id: string; placedAt: number }) => {
+  const i = SAMPLE_ORDER_IDS.indexOf(o.id);
+  return i >= 0 && SAMPLE_ORDERS[Math.floor(i / 2)].placedAt === o.placedAt;
+};
+
+/** Until a real rider takes the order. */
+export const NO_RIDER: Rider = { name: "", phone: "", rating: 0, vehicle: "" };

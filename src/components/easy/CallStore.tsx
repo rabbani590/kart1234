@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { create } from "zustand";
 import { useCartBarShown } from "@/components/cart/MobileCartBar";
-import { SUPPORT_PHONE } from "@/lib/data/help";
+import { realPhone, SUPPORT_PHONE } from "@/lib/data/help";
 import { hourLabel, useSettingsHydrated, useStoreNow, useStoreSettings } from "@/lib/store/store-settings";
 import { useT } from "@/lib/i18n";
 
@@ -18,11 +18,12 @@ const waNumber = (n: string) => {
   return d.length === 10 ? `91${d}` : d;
 };
 
+/** Blank until the admin has typed the store's number: hide the call and WhatsApp buttons then. */
 export function useStorePhones() {
   const ready = useSettingsHydrated();
   const s = useStoreSettings();
-  const phone = (ready && s.storePhone.trim()) || SUPPORT_PHONE;
-  const whatsapp = (ready && s.whatsapp.trim()) || phone;
+  const phone = (ready && realPhone(s.storePhone)) || SUPPORT_PHONE;
+  const whatsapp = (ready && realPhone(s.whatsapp)) || phone;
   return { phone, whatsapp, tel: `tel:${digits(phone)}`, wa: (text = "") => `https://wa.me/${waNumber(whatsapp)}${text ? `?text=${encodeURIComponent(text)}` : ""}` };
 }
 
@@ -37,7 +38,9 @@ export function CallStoreButton() {
   const t = useT();
   const path = usePathname();
   const setOpen = useCallSheet((s) => s.setOpen);
+  const { phone, whatsapp } = useStorePhones();
   const float = !NO_FLOAT.some((p) => path.startsWith(p));
+  if (!phone && !whatsapp) return null;
   return (
     <button
       type="button"
@@ -61,7 +64,7 @@ export function CallStore() {
   const path = usePathname();
   const { open, setOpen } = useCallSheet();
   const cartBar = useCartBarShown();
-  const { phone, tel, wa } = useStorePhones();
+  const { phone, whatsapp, tel, wa } = useStorePhones();
   const { state } = useStoreNow();
   const settings = useStoreSettings();
 
@@ -74,6 +77,7 @@ export function CallStore() {
 
   const float = !NO_FLOAT.some((p) => path.startsWith(p));
   const isOpen = state ? state.open : true;
+  if (!phone && !whatsapp) return null;
 
   return (
     <>
@@ -116,7 +120,7 @@ export function CallStore() {
               </button>
             </div>
 
-            <a
+            {phone && <a
               href={tel}
               className="mt-4 flex items-center gap-3 rounded-2xl bg-kart-green px-4 py-4 text-white hover:bg-kart-green-dark"
             >
@@ -125,7 +129,7 @@ export function CallStore() {
                 <b className="block text-lg">{t("Call the store")}</b>
                 <span className="text-[15px] opacity-90">{phone}</span>
               </span>
-            </a>
+            </a>}
             <a
               href={wa(t("Hello Pakkinti Basket, I need help with my order."))}
               target="_blank"

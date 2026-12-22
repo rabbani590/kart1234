@@ -67,7 +67,7 @@ export function OrderDetail({ id }: { id: string }) {
             <dd>{order.address}</dd>
             <dt className="text-kart-muted">{t("Delivery partner")}</dt>
             <dd>
-              {order.riderAssigned === false ? "–" : `${order.rider.name} · ★ ${order.rider.rating}`}
+              {order.riderAssigned === false ? "–" : [order.rider.name, order.rider.rating && `★ ${order.rider.rating}`].filter(Boolean).join(" · ")}
             </dd>
           </dl>
         </div>

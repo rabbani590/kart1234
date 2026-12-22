@@ -34,7 +34,7 @@ export function EasyHub() {
             </span>
           </Link>
         ))}
-        <a href={tel} className="flex items-center gap-4 rounded-2xl border-2 border-kart-green bg-kart-mint p-4">
+        {phone && <a href={tel} className="flex items-center gap-4 rounded-2xl border-2 border-kart-green bg-kart-mint p-4">
           <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-kart-green text-4xl text-white" aria-hidden>📞</span>
           <span>
             <b className="block text-lg">{t("Call the store")}</b>
@@ -42,7 +42,7 @@ export function EasyHub() {
               {t("Talk to a real person at our Vuyyuru shop.")} {phone}
             </span>
           </span>
-        </a>
+        </a>}
       </div>
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-kart-line bg-white">

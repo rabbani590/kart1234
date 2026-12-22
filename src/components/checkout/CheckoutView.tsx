@@ -1,5 +1,6 @@
 "use client";
 
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -122,7 +123,8 @@ function Checkout() {
     });
     // Items the store admin added in this browser only aren't on the server yet; keep those orders on this device.
     // Khata and Pakkinti Wallet orders need the server, which keeps those books.
-    const needsServer = payment.kind === "khata" || byKartWallet;
+    // On the live site every order does: one saved only on this phone would never reach the store.
+    const needsServer = !SAMPLE_DATA || payment.kind === "khata" || byKartWallet;
     if (!server.ok && (needsServer || server.code !== "unknown_product")) {
       setPlacing(false);
       void refreshMoney(); // the balance or limit shown here may be old

@@ -10,7 +10,8 @@ import { FARMS } from "@/lib/website";
 export default function FarmFresh() {
   const t = useT();
   const { list } = useProducts();
-  const good = [t("Picked this morning"), t("No cold storage"), t("Fair price to the farmer"), t("Know who grew it")];
+  const rest = onePerGroup(list.filter((p) => p.tags?.includes("farm") && !FARMS.some((f) => f.brand === p.brand)));
+  const good = [t("Picked this morning"), t("No cold storage"), t("Fair price to the farmer"), ...(FARMS.length ? [t("Know who grew it")] : [])];
   return (
     <View style={{ flex: 1 }}>
       <Page title={t("Farm fresh")}>
@@ -29,6 +30,7 @@ export default function FarmFresh() {
             </View>
           ) : null;
         })}
+        {rest.length > 0 && <Grid products={rest} />}
         <View style={{ height: 70 }} />
       </Page>
       <CartBar />

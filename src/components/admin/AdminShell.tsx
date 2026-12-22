@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Logo } from "@/components/layout/Logo";
 import { useAdminAuth, DEMO_ADMIN } from "@/lib/store/admin-auth";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useStoreOrdersSync } from "@/lib/store-sync";
 import { useCatalogHydrated } from "@/lib/store/catalog-admin";
 import { useOrdersHydrated } from "@/lib/store/orders";
@@ -119,7 +120,7 @@ function Frame({ name, children }: { name: string; children: ReactNode }) {
         </div>
         <div className="mt-4 hidden border-t border-kart-line px-4 pt-4 text-sm md:block">
           <p className="font-semibold">{name}</p>
-          <p className="text-xs text-kart-muted">{DEMO_ADMIN.email}</p>
+          {SAMPLE_DATA && <p className="text-xs text-kart-muted">{DEMO_ADMIN.email}</p>}
           <div className="mt-3 flex flex-col gap-2">
             <Link href="/" className="font-semibold text-kart-green hover:underline">
               ← View shop
@@ -178,9 +179,9 @@ function AdminLogin() {
         <button type="submit" className={`${btnPrimary} mt-5 w-full`}>
           Log in
         </button>
-        <p className="mt-4 rounded-xl bg-kart-mint p-3 text-xs text-kart-green-deep">
+        {SAMPLE_DATA && <p className="mt-4 rounded-xl bg-kart-mint p-3 text-xs text-kart-green-deep">
           Demo login: <b>{DEMO_ADMIN.email}</b> / <b>{DEMO_ADMIN.password}</b>
-        </p>
+        </p>}
         <Link href="/" className="mt-4 block text-center text-sm font-semibold text-kart-green hover:underline">
           ← Back to shop
         </Link>

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { OrderDetail } from "@/components/orders/OrderDetail";
-import { seedOrders } from "@/lib/orders";
+import { SAMPLE_ORDERS } from "@/lib/orders";
 
 export const metadata: Metadata = { title: "Order details" };
 
 export async function generateStaticParams() {
-  return seedOrders.map((o) => ({ id: o.id }));
+  return SAMPLE_ORDERS.map((o) => ({ id: o.id }));
 }
 
 export default function OrderDetailPage({ params }: PageProps<"/account/orders/[id]">) {

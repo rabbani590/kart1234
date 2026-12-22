@@ -13,6 +13,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const app = join(here, "..");
 const site = join(app, "..");
 const alias = { "@": join(site, "src") };
+// The app always talks to the live site, so it gets no invented farmers or market rates.
+const define = { "process.env.NEXT_PUBLIC_SAMPLE_DATA": '"off"' };
 const tmp = join(mkdtempSync(join(tmpdir(), "kart-sync-")), "bundle.mjs");
 
 // 1. Data
@@ -25,7 +27,7 @@ await build({
     resolveDir: site,
     loader: "ts",
   },
-  alias, bundle: true, format: "esm", platform: "node", outfile: tmp, logLevel: "error",
+  alias, define, bundle: true, format: "esm", platform: "node", outfile: tmp, logLevel: "error",
 });
 const { te, KITS, COLLECTIONS, RECIPE_VIDEOS } = await import(pathToFileURL(tmp).href);
 const save = (name, data) => writeFileSync(join(app, "src/data", name), JSON.stringify(data, null, 1) + "\n");
@@ -39,7 +41,7 @@ await build({
     contents: `
       export { ask, welcome, picksTotal, boughtTogether, readSpoken, readList, readListLine } from "@/lib/ai/assistant";
       export { festivalCalendar, festivalDateLabel, upcomingFestivals } from "@/lib/data/festivals";
-      export { istDate, MANDI_GROUPS, perKg, sampleMandiRate } from "@/lib/data/mandi";
+      export { istDate, MANDI_GROUPS, perKg } from "@/lib/data/mandi";
       export { FARMS, farmByBrand } from "@/lib/data/farms";
       export { setProducts } from "@/lib/data/products";`,
     resolveDir: site,
@@ -52,7 +54,7 @@ await build({
       b.onResolve({ filter: /src\/data\/.*\.json$/ }, (a) => ({ path: "../data/" + a.path.split("/").pop(), external: true }));
     },
   }],
-  alias, bundle: true, format: "esm", target: ["es2022", "safari15"], charset: "utf8", outfile: join(app, "src/lib/website.js"), logLevel: "error",
+  alias, define, bundle: true, format: "esm", target: ["es2022", "safari15"], charset: "utf8", outfile: join(app, "src/lib/website.js"), logLevel: "error",
   banner: { js: "// Made by `npm run sync` from the website's code. Don't edit; types are in website.d.ts." },
 });
 
@@ -74,7 +76,7 @@ const page = await build({
     resolveDir: site,
     loader: "js",
   },
-  alias, bundle: true, minify: true, format: "iife", platform: "browser", write: false, logLevel: "error",
+  alias, define, bundle: true, minify: true, format: "iife", platform: "browser", write: false, logLevel: "error",
 });
 const html = `<!doctype html><meta charset="utf-8"><script>${page.outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script>`;
 writeFileSync(join(app, "src/lib/list-reader.js"), "// Made by `npm run sync` from src/lib/ai/list-photo.ts of the website. Don't edit.\nexport const LIST_READER = " + JSON.stringify(html) + ";\n");

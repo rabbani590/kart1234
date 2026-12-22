@@ -49,7 +49,7 @@ export default function ProductScreen() {
           <Txt size={22} heavy>{t(p.name)}</Txt>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
             <Pressable onPress={() => router.push(`/brand/${encodeURIComponent(p.brand)}`)} hitSlop={8} accessibilityRole="link"><Txt bold color={C.green}>{t(p.brand)}</Txt></Pressable>
-            <Txt color={C.muted}>· {unit(p.unit)} · ★ {p.rating.toFixed(1)} ({t("{n} ratings", { n: p.ratingCount.toLocaleString("en-IN") })})</Txt>
+            <Txt color={C.muted}>· {unit(p.unit)}{p.ratingCount > 0 && ` · ★ ${p.rating.toFixed(1)} (${t("{n} ratings", { n: p.ratingCount.toLocaleString("en-IN") })})`}</Txt>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <View style={{ flex: 1, flexDirection: "row", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>

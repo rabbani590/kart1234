@@ -152,7 +152,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
           <div className="min-w-0 flex-1">
             <b className="block">{order.rider.name}</b>
             <span className="text-sm text-kart-muted">
-              ★ {[order.rider.rating, order.rider.vehicle].filter(Boolean).join(" · ")}
+              {[order.rider.rating && `★ ${order.rider.rating}`, order.rider.vehicle].filter(Boolean).join(" · ")}
             </span>
             <p className="text-xs text-kart-muted">
               {t(p.step >= 2 ? "Your delivery partner" : "Will pick up your order once packed")}

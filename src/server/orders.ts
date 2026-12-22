@@ -3,7 +3,7 @@
 import { randomInt } from "node:crypto";
 import { couponDiscount, couponError, findCoupon } from "@/lib/checkout/coupons";
 import { COD_LIMIT } from "@/lib/checkout/payments";
-import { canCancel, ORDER_STEPS, orderProgress, type Order, type OrderLine } from "@/lib/orders";
+import { canCancel, NO_RIDER, ORDER_STEPS, orderProgress, type Order, type OrderLine } from "@/lib/orders";
 import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
 import { computeTotals } from "@/lib/pricing";
 import { feesFor, storeState } from "@/lib/store-rules";
@@ -11,6 +11,7 @@ import type { Address } from "@/lib/types";
 import { ApiError, int, str } from "./http";
 import { areaForAddress, notServedText, serviceAreas } from "@/lib/data/serviceability";
 import { areaById, catalog } from "./catalog";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { DEMO_RIDERS } from "./demo-riders";
 import { notifyOrder } from "./notify";
 import { notifyRiders } from "./rider-notify";
@@ -243,7 +244,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       payment: payLabel,
       paymentKind: kind,
       paid: !unpaid(kind),
-      rider: DEMO_RIDERS[Math.floor(Math.random() * DEMO_RIDERS.length)].card,
+      rider: SAMPLE_DATA ? DEMO_RIDERS[Math.floor(Math.random() * DEMO_RIDERS.length)].card : NO_RIDER,
       areaId: area.id,
       ...(shop.id !== MAIN_STORE ? { storeId: shop.id } : {}),
       contact: address.contact ?? { name: user.name ?? "", phone: user.phone },

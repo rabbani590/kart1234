@@ -1,7 +1,13 @@
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { FaqSection } from "@/lib/types-extras";
 
-export const SUPPORT_PHONE = "+91 80000 12345";
-export const SUPPORT_EMAIL = "support@pakkintibasket.example";
+// Not real: on the live site both stay blank, and every place that shows them hides them.
+// The admin types the store's own numbers in Store settings.
+export const SAMPLE_PHONE = "+91 80000 12345";
+export const SUPPORT_PHONE = SAMPLE_DATA ? SAMPLE_PHONE : "";
+export const SUPPORT_EMAIL = SAMPLE_DATA ? "support@pakkintibasket.example" : "";
+/** The number to show: blank instead of the invented one, which older saved settings may still hold. */
+export const realPhone = (n: string) => (!SAMPLE_DATA && n.replace(/\D/g, "").endsWith("8000012345") ? "" : n.trim());
 
 export const faqSections: FaqSection[] = [
   {
