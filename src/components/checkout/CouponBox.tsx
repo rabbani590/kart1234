@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/backend";
-import { COUPONS, couponDiscount, couponError, findCoupon, type Coupon } from "@/lib/checkout/coupons";
+import { couponDiscount, couponError, type Coupon } from "@/lib/checkout/coupons";
 import type { CartTotals } from "@/lib/store/cart";
 import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -21,16 +21,17 @@ export function CouponBox({
   const [error, setError] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
 
-  // Each coupon works once per customer; the server knows which ones are used.
-  const [used, setUsed] = useState<string[]>([]);
+  // The store's coupons, and which ones this customer has used (each works once).
+  const [coupons, setCoupons] = useState<(Coupon & { used?: boolean })[]>([]);
+  const used = coupons.filter((c) => c.used).map((c) => c.code);
   useEffect(() => {
     void apiFetch<{ coupons: (Coupon & { used?: boolean })[] }>("/api/coupons").then((r) => {
-      if (r.ok) setUsed(r.data.coupons.filter((c) => c.used).map((c) => c.code));
+      if (r.ok) setCoupons(r.data.coupons);
     });
   }, []);
 
   function apply(raw: string) {
-    const c = findCoupon(raw);
+    const c = coupons.find((x) => x.code === raw.trim().toUpperCase());
     if (!c) return setError(t("This coupon code isn't valid"));
     if (used.includes(c.code)) return setError(t("You have already used {code}. Each coupon works once per customer.", { code: c.code }));
     const err = couponError(c, totals);
@@ -44,7 +45,7 @@ export function CouponBox({
   // A coupon that stopped qualifying (cart changed) is dropped visibly, not silently.
   const appliedErr = applied ? couponError(applied, totals) : null;
 
-  if (!COUPONS.length) return null; // the store has no offers
+  if (!coupons.length) return null; // the store has no offers
   return (
     <div className="rounded-2xl bg-white p-3.5">
       <h3 className="mb-2 flex items-center gap-2 text-base font-bold">🏷️ {t("Coupons and offers")}</h3>
@@ -106,12 +107,12 @@ export function CouponBox({
           onClick={() => setShowAll((s) => !s)}
           className="mt-2 text-[13px] font-bold text-kart-green hover:underline"
         >
-          {showAll ? t("Hide offers") : t("View all {n} offers", { n: COUPONS.length })}
+          {showAll ? t("Hide offers") : t("View all {n} offers", { n: coupons.length })}
         </button>
       )}
       {showAll && !applied && (
         <ul className="mt-2 flex flex-col gap-2">
-          {COUPONS.map((c) => {
+          {coupons.map((c) => {
             const err = used.includes(c.code) ? "Already used" : couponError(c, totals);
             return (
               <li key={c.code} className="flex items-center justify-between gap-2 rounded-xl bg-kart-offwhite px-3 py-2.5">

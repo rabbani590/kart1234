@@ -142,10 +142,11 @@ export async function pullCatalog() {
   // Shoppers see the stock of the shop serving their area; the store team sees the main shop's.
   const { useLocation } = await import("@/lib/store/location");
   const area = storeTeamSignedIn() ? null : useLocation.getState().area?.id;
-  const r = await apiFetch<{ catalog: CatalogDoc; stock: Record<string, number>; at: number }>(area ? `/api/catalog?areaId=${encodeURIComponent(area)}` : "/api/catalog");
+  const r = await apiFetch<{ catalog: CatalogDoc; stock: Record<string, number>; ratings?: Record<string, [number, number]>; at: number }>(area ? `/api/catalog?areaId=${encodeURIComponent(area)}` : "/api/catalog");
   if (!r.ok) return false;
   const { useCatalogAdmin } = await import("@/lib/store/catalog-admin");
-  const { catalog: c, stock, at } = r.data;
+  const { catalog: c, stock, ratings, at } = r.data;
+  (await import("@/lib/store/ratings")).useRatings.setState({ products: ratings ?? {} });
   if (!SAMPLE_DATA) await forgetSamples();
   useCatalogAdmin.setState({
     edits: c.edits as never,
