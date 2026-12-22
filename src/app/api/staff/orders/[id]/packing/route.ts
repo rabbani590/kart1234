@@ -9,5 +9,5 @@ import { requireStaff } from "@/server/staff";
 export const PUT = route(async (req: NextRequest, ctx: RouteContext<"/api/staff/orders/[id]/packing">) => {
   const staff = await requireStaff(req);
   const { id } = await ctx.params;
-  return ok({ order: await savePacking(id, await readJson(req), staff.sub) });
+  return ok({ order: await savePacking(id, await readJson(req), staff.sub, staff.storeId) });
 });

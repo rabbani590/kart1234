@@ -5,7 +5,7 @@ import { SUB_REPLY_SECONDS } from "@/lib/packer";
 import { catalog } from "./catalog";
 import { getStore, type UserRecord } from "./db";
 import { ApiError } from "./http";
-import { toApiOrder } from "./orders";
+import { inShop, toApiOrder } from "./orders";
 import { isOpen, statusOf } from "./store/types";
 
 const n = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) >= 0 ? Math.min(v as number, max) : 0);
@@ -15,12 +15,13 @@ const n = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) >= 
  * sub = { productId, qty } offers a replacement; name and price come from the catalogue.
  * A replacement keeps the customer's answer; a new or changed one waits for an answer.
  */
-export async function savePacking(id: string, body: Record<string, unknown>, staffId: string) {
+export async function savePacking(id: string, body: Record<string, unknown>, staffId: string, storeId?: string) {
   const { byId } = await catalog();
   const lines = body.lines && typeof body.lines === "object" ? (body.lines as Record<string, Record<string, unknown>>) : null;
   if (!lines) throw new ApiError(400, "bad_lines", "Send lines: { [productId]: { picked, missing?, sub? } }.");
   const now = Date.now();
   const o = await getStore().changeOrder(id, null, (o) => {
+    if (!inShop(o, storeId)) throw new ApiError(404, "not_found", "Order not found.");
     const st = statusOf(o);
     if (!isOpen(st) || st === "out") throw new ApiError(409, "order_closed", `This order is ${st}; packing can't change now.`);
     const f: Fulfilment = { lines: {}, ...o.fulfilment, packer: o.fulfilment?.packer ?? staffId };

@@ -5,7 +5,7 @@ import { requireAdmin, requireStaff } from "@/server/staff";
 
 // GET /api/admin/products?q=&category=&lowStock=1&page=1&limit=50 (admin and packers)
 export const GET = route(async (req: NextRequest) => {
-  await requireStaff(req);
+  const staff = await requireStaff(req);
   const s = req.nextUrl.searchParams;
   return ok(
     await adminProducts({
@@ -14,6 +14,7 @@ export const GET = route(async (req: NextRequest) => {
       lowStock: s.get("lowStock") === "1" || s.get("lowStock") === "true",
       page: int(s.get("page"), "page", 1, 1000, 1),
       limit: int(s.get("limit"), "limit", 1, 200, 50),
+      storeId: staff.storeId,
     }),
   );
 });

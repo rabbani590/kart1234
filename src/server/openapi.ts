@@ -355,7 +355,7 @@ const schemas: Record<string, Schema> = {
     links: obj({ privacy: S, terms: S, refunds: S, help: S }),
   }),
   StaffLogin: obj({ token: S, expiresIn: d(I, "Seconds"), staff: ref("Staff") }),
-  Staff: obj({ id: S, name: S, role: oneOf("admin", "packer") }),
+  Staff: obj({ id: S, name: S, role: oneOf("admin", "packer"), "storeId?": d(S, "The packer's store; left out for the admin") }),
   ProductInput: obj({
     name: S,
     brand: S,

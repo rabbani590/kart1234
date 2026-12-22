@@ -11,7 +11,7 @@ export function Refunds({ onChange }: { onChange?: () => Promise<void> }) {
   const changed = async () => void (await Promise.all([reload(), onChange?.()]));
   return (
     <Page title="Refund requests" back onRefresh={reload}>
-      <T small muted>Problems up to ₹200 an order are refunded by themselves. Bigger ones wait for you here.</T>
+      <T small muted>Customers get no refund until you approve it here.</T>
       <ErrorText text={error} />
       {!data && !error && <Loading />}
       {data?.requests.length === 0 && <Empty icon="✅" text="Nothing to answer." />}
