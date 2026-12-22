@@ -114,12 +114,12 @@ check("order in the store's area needs that store's stock", r.data.error?.code =
 r = await shop("POST", "/api/owner/stock", { items: [{ productId: p.id, qty: 10 }] });
 check("store owner counts their own stock", r.data.stock?.[0]?.stock === 10, r);
 check("main store's stock untouched", (await admin("GET", `/api/admin/products?q=${p.id}`)).data.items.find((x) => x.id === p.id).stock === 50);
-r = await shop("PATCH", `/api/owner/products/${p.id}`, { price: 1 });
-check("store owner can't change shared prices", r.data.error?.code === "admin_only", r);
+r = await shop("PATCH", `/api/owner/products/${p.id}`, { name: "X" });
+check("store owner can't change shared details", r.data.error?.code === "admin_only", r);
 r = await shop("PATCH", `/api/owner/products/${p.id}`, { stock: 12 });
 check("store owner sets stock on a product", r.data.product?.stock === 12, r);
 r = await shop("POST", "/api/owner/products", { name: "X" });
-check("store owner can't add products", r.data.error?.code === "admin_only", r);
+check("a product needs its details", r.data.error?.code === "missing_field", r);
 check("store owner can't open khata (shared by every store)", (await shop("GET", "/api/owner/khata")).data.error?.code === "admin_only");
 check("store home counts no khata requests", (await shop("GET", "/api/owner/home")).data.waiting.khataRequests === 0);
 

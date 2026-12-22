@@ -1,16 +1,18 @@
 // "My regular list": the groceries someone buys every month.
 import { ApiError, int } from "./http";
-import { catalog, withStock } from "./catalog";
+import { withStock } from "./catalog";
+import { productLookup } from "./shop-items";
+import { isShopItem } from "@/lib/shops";
 import { getStore, type UserRecord } from "./db";
 import type { RegularListRecord } from "./store/accounts-types";
 
 const MAX_ITEMS = 200;
 
 async function view(l: RegularListRecord) {
-  const { byId } = await catalog();
-  const ids = Object.keys(l.items).map(Number).filter((id) => byId.has(id));
+  const find = await productLookup(Object.keys(l.items).map(Number));
+  const ids = Object.keys(l.items).map(Number).filter((id) => !isShopItem(id) && find(id));
   const stock = ids.length ? await getStore().stock(ids) : {};
-  const lines = ids.map((id) => ({ product: withStock(byId.get(id)!, stock), qty: l.items[id] }));
+  const lines = ids.map((id) => ({ product: withStock(find(id)!, stock), qty: l.items[id] }));
   return { ...l, lines, total: lines.reduce((n, x) => n + x.product.price * x.qty, 0) };
 }
 
