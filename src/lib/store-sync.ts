@@ -17,12 +17,45 @@ export function storeTeamSignedIn() {
   }
 }
 
+function storeAdminSignedIn() {
+  try {
+    return !!JSON.parse(localStorage.getItem("kart-admin-session") ?? "null")?.state?.name;
+  } catch {
+    return false;
+  }
+}
+
 // ---------- Order statuses ----------
+
+// Calls about one order go out one after another, so "packed" never overtakes the picking details.
+const queues = new Map<string, Promise<unknown>>();
+function inOrder(orderId: string, call: () => Promise<unknown>) {
+  const next = (queues.get(orderId) ?? Promise.resolve()).then(call, call);
+  queues.set(orderId, next);
+  void next.finally(() => queues.get(orderId) === next && queues.delete(orderId));
+}
 
 /** Tell the server an order moved on. A 409 (already further along) is fine. */
 export function pushStatus(orderId: string, status: "accepted" | "picking" | "packed" | "out" | "delivered") {
   if (!storeTeamSignedIn()) return;
-  void apiFetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, { body: { status } });
+  inOrder(orderId, () => apiFetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, { body: { status } }));
+}
+
+/** Packer's picking details (picked, missing, replacements offered) for the customer's phone. */
+export function pushPacking(orderId: string, f: Fulfilment) {
+  if (!storeTeamSignedIn()) return;
+  const lines = Object.fromEntries(
+    Object.entries(f.lines).map(([id, pl]) => [
+      id,
+      { picked: pl.picked, missing: pl.missing ?? 0, ...(pl.sub ? { sub: { productId: pl.sub.productId, qty: pl.sub.qty, status: pl.sub.status } } : {}) },
+    ]),
+  );
+  inOrder(orderId, () => apiFetch(`/api/staff/orders/${encodeURIComponent(orderId)}/packing`, { method: "PUT", body: { lines, bags: f.bags } }));
+}
+
+/** Customer's answer to a replacement. */
+export function pushReplacementAnswer(orderId: string, productId: number, approve: boolean) {
+  void apiFetch(`/api/orders/${encodeURIComponent(orderId)}/replacements/${productId}`, { body: { approve } });
 }
 
 export function pushStoreCancel(orderId: string, reason: string) {
@@ -61,6 +94,7 @@ export function useStoreOrdersSync(enabled: boolean) {
         if (o.statusHistory?.length) entries[o.id] = o.statusHistory.filter((e) => e.status !== "new") as never;
       }
       useOrderStatus.setState({ entries });
+      if (storeAdminSignedIn()) void (await import("@/lib/store/counter-bills")).pullCounterBills();
     };
     void pull();
     const timer = setInterval(pull, 15_000);
@@ -119,29 +153,24 @@ export async function pullCatalog() {
   return true;
 }
 
-let catalogTimer: ReturnType<typeof setTimeout> | null = null;
-const stockChanged = new Set<number>();
-
-/** Admin changed the catalogue: send it (batched) to the server. */
-export function pushCatalog(stockIds: number[] = []) {
+// Each admin change is sent on its own (not the whole catalogue), so a page with old data
+// can't undo a change the store owner made from the app in the meantime.
+function adminCall(method: string, path: string, body?: unknown) {
   if (!storeTeamSignedIn()) return;
-  stockIds.forEach((id) => stockChanged.add(id));
-  if (catalogTimer) clearTimeout(catalogTimer);
-  catalogTimer = setTimeout(async () => {
-    catalogTimer = null;
-    const { useCatalogAdmin, availableStock } = await import("@/lib/store/catalog-admin");
-    const { useOrders } = await import("@/lib/store/orders");
-    const s = useCatalogAdmin.getState();
-    const ids = [...stockChanged];
-    stockChanged.clear();
-    const orders = useOrders.getState().orders;
-    const stock = Object.fromEntries(ids.map((id) => [id, availableStock(id, s.stock, orders)]));
-    await apiFetch("/api/admin/catalog", {
-      method: "PUT",
-      body: { edits: s.edits, added: s.added, deleted: s.deleted, extraCategories: s.extraCategories, extraSubcategories: s.extraSubcategories, stock },
-    });
-  }, 400);
+  void apiFetch(path, { method, body: body ?? {} });
 }
+
+export const pushProduct = {
+  add: (p: object & { id: number }, stock: number) => adminCall("POST", "/api/admin/products", { ...p, stock }),
+  edit: (id: number, fields: object) => adminCall("PATCH", `/api/admin/products/${id}`, fields),
+  remove: (id: number) => adminCall("DELETE", `/api/admin/products/${id}`),
+  stock: (id: number, qty: number) => adminCall("PUT", `/api/admin/products/${id}/stock`, { qty }),
+  category: (name: string, icon: string) => adminCall("POST", "/api/admin/categories", { name, icon }),
+  subcategory: (slug: string, name: string) => adminCall("POST", `/api/admin/categories/${encodeURIComponent(slug)}/subcategories`, { name }),
+  /** "Reset" in the admin panel: clears every catalogue change on the server. */
+  resetAll: () =>
+    adminCall("PUT", "/api/admin/catalog", { edits: {}, added: [], deleted: [], extraCategories: [], extraSubcategories: {} }),
+};
 
 // ---------- Store settings ----------
 
@@ -154,31 +183,17 @@ export async function pullSettings() {
 }
 
 let settingsTimer: ReturnType<typeof setTimeout> | null = null;
+let changed: Record<string, unknown> = {};
 
-/** Admin changed the settings: send them (batched) to the server. */
-export function pushSettings() {
+/** Admin changed some settings: send just those fields (batched) to the server. */
+export function pushSettings(fields: Record<string, unknown>) {
   if (!storeTeamSignedIn()) return;
+  changed = { ...changed, ...fields, ...(fields.zones && changed.zones ? { zones: { ...(changed.zones as object), ...(fields.zones as object) } } : {}) };
   if (settingsTimer) clearTimeout(settingsTimer);
-  settingsTimer = setTimeout(async () => {
+  settingsTimer = setTimeout(() => {
     settingsTimer = null;
-    const { useStoreSettings } = await import("@/lib/store/store-settings");
-    const s = useStoreSettings.getState();
-    await apiFetch("/api/admin/settings", {
-      method: "PATCH",
-      body: {
-        openHour: s.openHour,
-        closeHour: s.closeHour,
-        forceClosed: s.forceClosed,
-        surgeOn: s.surgeOn,
-        surgeFee: s.surgeFee,
-        surgeReason: s.surgeReason,
-        autoSurge: s.autoSurge,
-        lateFrom: s.lateFrom,
-        lateFee: s.lateFee,
-        zones: s.zones,
-        storePhone: s.storePhone,
-        whatsapp: s.whatsapp,
-      },
-    });
+    const body = changed;
+    changed = {};
+    void apiFetch("/api/admin/settings", { method: "PATCH", body });
   }, 400);
 }

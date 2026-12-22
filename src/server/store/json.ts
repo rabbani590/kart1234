@@ -13,6 +13,7 @@ import {
   randomOrderId,
   statusOf,
   type AppNotification,
+  type CounterBill,
   type Device,
   type OrderRecord,
   type Store,
@@ -34,6 +35,7 @@ type Data = AccountsData & RidersData & {
   orders: OrderRecord[]; // newest first
   txns: (WalletTxn & { userId: string })[]; // newest first
   stock: Record<number, number>;
+  counterBills?: CounterBill[]; // newest first
 };
 
 function fresh(): Data {
@@ -196,6 +198,17 @@ export const jsonStore: Store = {
     if (status === "open") list = list.filter((o) => isOpen(statusOf(o)));
     else if (status) list = list.filter((o) => statusOf(o) === status);
     return { orders: copy(list.slice(offset, offset + limit)), total: list.length };
+  },
+  async createCounterBill(make) {
+    return write((d) => {
+      const bill = make(`B-${String((d.counterBills?.length ?? 0) + 1).padStart(4, "0")}`);
+      for (const l of bill.lines) d.stock[l.productId] = Math.max(0, (d.stock[l.productId] ?? 0) - l.qty);
+      d.counterBills = [bill, ...(d.counterBills ?? [])];
+      return copy(bill);
+    });
+  },
+  async counterBills({ since = 0, until = Infinity, limit }) {
+    return copy((load().counterBills ?? []).filter((b) => b.at >= since && b.at < until).slice(0, limit));
   },
   async setStock(productId, qty) {
     write((d) => void (d.stock[productId] = Math.max(0, qty)));

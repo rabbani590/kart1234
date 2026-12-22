@@ -88,6 +88,14 @@ alter table kart_notifications enable row level security;
 alter table kart_wa_chats      enable row level security;
 
 -- Khata, family accounts and regular lists
+create table if not exists kart_counter_bills (
+  id    text primary key,
+  at    bigint not null,
+  total integer not null,
+  data  jsonb not null
+);
+create index if not exists kart_counter_bills_at on kart_counter_bills (at desc);
+
 create table if not exists kart_khata (
   user_id     text primary key references kart_users(id) on delete cascade,
   status      text not null check (status in ('none', 'pending', 'approved', 'paused')),
@@ -152,3 +160,4 @@ create table if not exists kart_riders (
 create index if not exists kart_orders_rider on kart_orders ((data->'dispatch'->>'riderId'), placed_at desc);
 
 alter table kart_riders enable row level security;
+alter table kart_counter_bills enable row level security;

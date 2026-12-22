@@ -28,15 +28,15 @@ export const useStoreSettings = create<SettingsState>()(
       // Admin changes are saved on the server too (every bill is worked out there).
       update: (change) => {
         set(change);
-        pushSettings();
+        pushSettings(change);
       },
       setZone: (id, change) => {
         set((s) => ({ zones: { ...s.zones, [id]: { ...(s.zones[id] ?? { paused: false, fee: 0 }), ...change } } }));
-        pushSettings();
+        pushSettings({ zones: { [id]: change } });
       },
       reset: () => {
         set(DEFAULT_SETTINGS);
-        pushSettings();
+        pushSettings({ ...DEFAULT_SETTINGS });
       },
     }),
     {

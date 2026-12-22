@@ -2,6 +2,7 @@
 
 // Customer actions on an order: approve the packer's replacements, cancel with a
 // reason (refund to the Kart wallet), and report missing or damaged items after delivery.
+import { pushReplacementAnswer } from "@/lib/store-sync";
 import { useState } from "react";
 import { rupee } from "@/lib/format";
 import { orderProgress, stepStartedAt, type Issue, type IssueKind, type Order } from "@/lib/orders";
@@ -22,12 +23,14 @@ export function SubstitutionApprovals({ order }: { order: Order }) {
   const pending = order.lines.filter((l) => f?.lines[l.productId]?.sub?.status === "pending");
   if (!pending.length || order.cancelledAt) return null;
 
-  const answer = (productId: number, status: "approved" | "rejected") =>
+  const answer = (productId: number, status: "approved" | "rejected") => {
+    pushReplacementAnswer(order.id, productId, status === "approved"); // the packer may be on another phone
     update(order.id, (cur) => {
       const pl = cur.lines[productId];
       if (!pl?.sub || pl.sub.status !== "pending") return cur;
       return { ...cur, lines: { ...cur.lines, [productId]: { ...pl, sub: { ...pl.sub, status } } } };
     });
+  };
 
   return (
     <section className="mt-4 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4" aria-live="polite">

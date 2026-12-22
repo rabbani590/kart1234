@@ -26,6 +26,7 @@ export type StatusEntry = { status: StoreStatus; at: number; by?: string };
 export type OrderRecord = Order & {
   userId: string;
   storeStatus?: StoreStatus; // missing on old/sample orders: they follow the demo timer
+  packRefund?: number; // refunded at packing for missing or declined items (set once)
   statusHistory?: StatusEntry[];
   coupon?: string;
   discount?: number;
@@ -91,6 +92,21 @@ export type WaChat = {
  */
 export type OrderChange = { order: OrderRecord; refund?: number; refundTo?: "wallet" | "khata"; refundNote?: string; restock?: boolean };
 
+// Walk-in sale billed at the store counter.
+export type CounterBillLine = { productId: number; name: string; icon: string; unit: string; price: number; mrp: number; qty: number };
+export type CounterBill = {
+  id: string; // B-0001
+  at: number;
+  lines: CounterBillLine[];
+  subtotal: number;
+  discount: number;
+  total: number;
+  saved: number;
+  payment: "Cash" | "UPI" | "Card";
+  customer?: string;
+  cashier: string;
+};
+
 export interface Store extends AccountsStore, RidersStore {
   readonly kind: "json" | "postgres";
   counts(): Promise<{ users: number; orders: number }>;
@@ -124,6 +140,9 @@ export interface Store extends AccountsStore, RidersStore {
   setStock(productId: number, qty: number): Promise<void>;
   /** Adds units (or removes, when negative) in one step; never goes below 0. */
   addStock(productId: number, units: number): Promise<void>;
+  /** Saves a counter bill and takes its units off the shelf (never below 0). `make` gets the next bill number. */
+  createCounterBill(make: (id: string) => CounterBill): Promise<CounterBill>;
+  counterBills(q: { since?: number; until?: number; limit: number }): Promise<CounterBill[]>;
 
   listUsers(q: { search?: string; limit: number; offset: number }): Promise<{ users: UserRecord[]; total: number }>;
   findUserByPhone(phone: string): Promise<UserRecord | null>;

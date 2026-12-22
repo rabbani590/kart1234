@@ -12,6 +12,7 @@ import {
   OutOfStock,
   randomOrderId,
   type AppNotification,
+  type CounterBill,
   type Device,
   type OrderRecord,
   type Store,
@@ -258,6 +259,26 @@ export const postgresStore: Store = {
       const [{ n }] = await db`select count(*)::int as n from kart_orders ${where}`;
       return { orders: rows.map(toOrder), total: n };
     }),
+  createCounterBill: (make) =>
+    run((db) =>
+      db.begin(async (tx) => {
+        await tx`select pg_advisory_xact_lock(735126)`; // one bill number at a time
+        const [{ n }] = await tx`select count(*)::int as n from kart_counter_bills`;
+        const bill = make(`B-${String(n + 1).padStart(4, "0")}`);
+        for (const l of bill.lines) {
+          await tx`update kart_stock set qty = greatest(0, qty - ${l.qty}) where product_id = ${l.productId}`;
+        }
+        await tx`insert into kart_counter_bills (id, at, total, data) values (${bill.id}, ${bill.at}, ${bill.total}, ${tx.json(bill as never)})`;
+        return bill;
+      }),
+    ) as never,
+  counterBills: ({ since, until, limit }) =>
+    run(async (db) =>
+      (
+        await db`select data from kart_counter_bills where at >= ${since ?? 0} and at < ${until ?? Number.MAX_SAFE_INTEGER}
+          order by at desc limit ${limit}`
+      ).map((r) => r.data as CounterBill),
+    ),
   setStock: (productId, qty) =>
     run(async (db) => {
       await db`insert into kart_stock (product_id, qty) values (${productId}, ${Math.max(0, qty)})
@@ -381,7 +402,7 @@ export const postgresStore: Store = {
     run(async (db) => {
       await db.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(735125)`;
-        await tx`truncate kart_riders, kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_users cascade`;
+        await tx`truncate kart_counter_bills, kart_riders, kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_users cascade`;
         await seed(tx);
       });
     }),
