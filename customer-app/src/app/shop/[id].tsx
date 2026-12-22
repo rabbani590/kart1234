@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Linking, RefreshControl, ScrollView, SectionList, View } from "react-native";
 import { CartBar } from "@/components/product";
+import { RatingText, ReviewList } from "@/components/reviews";
 import { ClosedNotice, OpenTag, ShopItemRow } from "@/components/shops";
 import { Btn, Card, Chip, Emoji, Empty, Field, Header, Loading, Notice, Txt } from "@/components/ui";
 import { translate, useT } from "@/lib/i18n";
@@ -70,6 +71,7 @@ export default function ShopScreen() {
                 <View style={{ flex: 1, gap: 2 }}>
                   <Txt size={19} heavy>{s.name}</Txt>
                   <OpenTag shop={s} />
+                  <RatingText of={s} />
                   <Txt size={12} color={C.muted}>{s.allDay ? t("Open all day") : t("Open from {from} to {to}", { from: s.opensAt, to: s.closesAt })}</Txt>
                 </View>
                 {s.phone ? <Btn small kind="soft" icon="call" title={t("Call")} onPress={() => void Linking.openURL(`tel:${s.phone.replace(/[^\d+]/g, "")}`)} /> : null}
@@ -94,6 +96,7 @@ export default function ShopScreen() {
         }
         renderSectionHeader={({ section: x }) => (x.title ? <Txt size={17} heavy style={{ marginTop: 8 }} accessibilityRole="header">{t(x.title)}</Txt> : null)}
         renderItem={({ item }) => <ShopItemRow item={item} closed={!delivers} />}
+        ListFooterComponent={<ReviewList kind="shop" id={s.id} />}
         ListEmptyComponent={<Empty icon="🧺" title={q.trim() ? t("Nothing found for “{q}”", { q: q.trim() }) : t("Nothing here yet")} />}
       />
       <CartBar />
