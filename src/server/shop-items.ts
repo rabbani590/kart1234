@@ -10,31 +10,37 @@ import { getStore } from "./db";
 import { ApiError, int, str } from "./http";
 import { storeById, isLocalShop, type LocalShop } from "./stores";
 
-export type ItemsDoc = { next: number; items: ShopItem[] }; // next: numbers are never used twice, so old orders keep their meaning
+export type ItemsDoc = { next: number; items: ShopItem[]; sections?: string[] }; // next: numbers are never used twice, so old orders keep their meaning. sections: made before they have an item
 
 const KEY = (shopId: string) => `shop_items:${shopId}`;
 const MAX_ITEMS = 1000;
 export const LOW = 5;
 
-const g = globalThis as unknown as { __kartShopItems?: Map<string, { at: number; items: ShopItem[] }> };
+const g = globalThis as unknown as { __kartShopItems?: Map<string, { at: number; items: ShopItem[]; sections: string[] }> };
 const cache = (g.__kartShopItems ??= new Map());
 const CACHE_MS = 5000; // other server copies pick up a shop's changes within 5 s
 
 export async function shopItems(shopId: string): Promise<ShopItem[]> {
   const c = cache.get(shopId);
   if (c && Date.now() - c.at < CACHE_MS) return c.items;
-  const items = (await getStore().getDoc<ItemsDoc>(KEY(shopId)))?.items ?? [];
-  cache.set(shopId, { at: Date.now(), items });
+  const doc = await getStore().getDoc<ItemsDoc>(KEY(shopId));
+  const items = doc?.items ?? [];
+  cache.set(shopId, { at: Date.now(), items, sections: doc?.sections ?? [] });
   return items;
+}
+/** Sections the owner made that may have no item yet. */
+async function madeSections(shopId: string) {
+  await shopItems(shopId);
+  return cache.get(shopId)!.sections;
 }
 
 export async function changeItems<R>(shopId: string, change: (doc: ItemsDoc) => R) {
-  const { items, result } = await getStore().updateDoc<ItemsDoc, { items: ShopItem[]; result: R }>(KEY(shopId), (cur) => {
-    const doc: ItemsDoc = { next: cur?.next ?? 1, items: [...(cur?.items ?? [])] };
+  const { items, sections, result } = await getStore().updateDoc<ItemsDoc, { items: ShopItem[]; sections: string[]; result: R }>(KEY(shopId), (cur) => {
+    const doc: ItemsDoc = { next: cur?.next ?? 1, items: [...(cur?.items ?? [])], ...(cur?.sections ? { sections: [...cur.sections] } : {}) };
     const result = change(doc);
-    return { value: doc, result: { items: doc.items, result } };
+    return { value: doc, result: { items: doc.items, sections: doc.sections ?? [], result } };
   });
-  cache.set(shopId, { at: Date.now(), items });
+  cache.set(shopId, { at: Date.now(), items, sections });
   return result;
 }
 
@@ -87,7 +93,7 @@ export async function localShop(id: string): Promise<LocalShop> {
 }
 
 export async function listShopItems(shop: LocalShop, q: { search?: string | null; section?: string | null; lowStock?: boolean; page: number; limit: number }) {
-  const [all, stock] = await Promise.all([shopItems(shop.id), getStore().stock(undefined, shop.id)]);
+  const [all, stock, made] = await Promise.all([shopItems(shop.id), getStore().stock(undefined, shop.id), madeSections(shop.id)]);
   const s = q.search?.trim().toLowerCase();
   let list = all.map((p) => ownerItem(p, stock));
   if (s) list = list.filter((p) => p.name.toLowerCase().includes(s) || p.subcategory.toLowerCase().includes(s) || String(p.id) === s);
@@ -100,7 +106,7 @@ export async function listShopItems(shop: LocalShop, q: { search?: string | null
     total: list.length,
     page: q.page,
     limit: q.limit,
-    sections: sectionsOf(shop.kind, all),
+    sections: [...new Set([...sectionsOf(shop.kind, all), ...made])],
     kind: { id: k.id, name: k.name, icon: k.icon, licence: k.licence, sections: k.sections },
   };
 }
@@ -260,6 +266,18 @@ export async function addShopItem(shop: LocalShop, body: Record<string, unknown>
   await getStore().setStock(item.id, qty, shop.id);
   await logChange(productChange(null, item, shop.id));
   return ownerItem(item, { [item.id]: qty });
+}
+
+/** A new section to list items under. Customers see it once it has an item. */
+export async function addShopSection(shop: LocalShop, value: unknown) {
+  const name = str(value, "name", { max: 40 });
+  await changeItems(shop.id, (doc) => {
+    const used = [...sectionsOf(shop.kind, doc.items), ...(doc.sections ?? [])];
+    if (used.some((s) => s.toLowerCase() === name.toLowerCase())) throw new ApiError(409, "exists", `You already have the category ${name}.`);
+    if (used.length >= 60) throw new ApiError(409, "too_many", "A shop can have 60 categories.");
+    doc.sections = [...(doc.sections ?? []), name];
+  });
+  return name;
 }
 
 export async function editShopItem(shop: LocalShop, id: number, body: Record<string, unknown>, by: By = "owner") {

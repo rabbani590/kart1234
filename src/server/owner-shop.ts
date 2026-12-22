@@ -19,7 +19,7 @@ const IST = 5.5 * 3600_000;
 const REVIEW_DAYS = 60; // refund requests are looked for in orders this recent
 
 /** Midnight in India at the start of the day `now` is in. */
-const istDay = (now: number) => Math.floor((now + IST) / DAY) * DAY - IST;
+export const istDay = (now: number) => Math.floor((now + IST) / DAY) * DAY - IST;
 const istDate = (ms: number) => new Date(ms + IST).toISOString().slice(0, 10);
 
 /** Whether customers can order right now, and until when. */
