@@ -13,9 +13,9 @@ fs.copyFileSync(path.join(app, "assets", "icon.png"), path.join(out, "icon.png")
 fs.writeFileSync(
   path.join(out, "manifest.webmanifest"),
   JSON.stringify({
-    name: "Kart Partner",
-    short_name: "Kart Partner",
-    description: "For Kart delivery riders and stores.",
+    name: "Pakkinti Basket Partner",
+    short_name: "Basket Partner",
+    description: "For Pakkinti Basket delivery riders and stores.",
     start_url: "/partner",
     scope: "/partner",
     display: "standalone",

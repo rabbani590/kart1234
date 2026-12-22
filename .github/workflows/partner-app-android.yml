@@ -47,7 +47,7 @@ jobs:
         working-directory: partner-app/android
         # Real phones are arm; x86_64 is for the emulator check below.
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
-      - run: cp android/app/build/outputs/apk/release/app-release.apk kart-partner.apk
+      - run: cp android/app/build/outputs/apk/release/app-release.apk pakkinti-basket-partner.apk
 
       - name: Let the emulator use hardware speed
         run: |
@@ -71,5 +71,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view partner-app >/dev/null 2>&1 || gh release create partner-app --title "Kart Partner app (Android)" --notes "Install file for riders and stores. Open kart-partner.apk on an Android phone to install it."
-          gh release upload partner-app kart-partner.apk --clobber
+          title="Pakkinti Basket Partner app (Android)"
+          notes="Install file for riders and stores. Open pakkinti-basket-partner.apk on an Android phone to install it. Remove the older Kart Partner app first."
+          gh release view partner-app >/dev/null 2>&1 && gh release edit partner-app --title "$title" --notes "$notes" || gh release create partner-app --title "$title" --notes "$notes"
+          # The old file name keeps working for links that were already shared.
+          cp pakkinti-basket-partner.apk kart-partner.apk
+          gh release upload partner-app pakkinti-basket-partner.apk kart-partner.apk --clobber

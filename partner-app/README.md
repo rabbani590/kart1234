@@ -1,18 +1,18 @@
-# Kart Partner
+# Pakkinti Basket Partner
 
 One phone app (Android and iPhone) with two logins:
 
 - **Rider:** go online, accept orders, pick up, deliver with the customer's code, take cash, see pay. English and Telugu.
 - **Store:** orders, stock and prices, customers (CRM), riders, khata, refunds, sales, hours. English.
 
-Built with Expo (React Native). It talks to the Kart server in this repository (`/api/rider/*` and
+Built with Expo (React Native). It talks to the Pakkinti Basket server in this repository (`/api/rider/*` and
 `/api/owner/*`, see `../BACKEND.md`).
 
 ## Where to get it
 
-- **Android:** the newest `kart-partner.apk` is on the repository's
+- **Android:** the newest `pakkinti-basket-partner.apk` is on the repository's
   [Releases](https://github.com/rabbani590/kart1234/releases/tag/partner-app) page. GitHub builds it after every change here.
-- **iPhone and any browser:** open `/partner` on the Kart website. On an iPhone, Share > Add to Home Screen.
+- **iPhone and any browser:** open `/partner` on the Pakkinti Basket website. On an iPhone, Share > Add to Home Screen.
   An App Store version needs an Apple Developer account.
 
 ## Work on it

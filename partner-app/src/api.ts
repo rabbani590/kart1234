@@ -1,4 +1,4 @@
-// Calls to the Kart server. On the web version the server is the same site; the phone app
+// Calls to the Pakkinti Basket server. On the web version the server is the same site; the phone app
 // uses EXPO_PUBLIC_API_URL, or the live site when that is blank.
 import { Platform } from "react-native";
 
@@ -37,7 +37,7 @@ export async function request<T>(method: string, path: string, body?: unknown, t
     });
     data = await res.json().catch(() => null);
   } catch {
-    throw new ApiFail(0, "offline", "Couldn't reach Kart. Check your internet and try again.");
+    throw new ApiFail(0, "offline", "Couldn't reach Pakkinti Basket. Check your internet and try again.");
   } finally {
     clearTimeout(timer);
   }

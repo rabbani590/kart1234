@@ -14,7 +14,7 @@ import type { Customer, CustomerPage, Group } from "./types";
 
 type Filter = Group | "all";
 const GROUPS: { key: Filter; label: string; about: string }[] = [
-  { key: "all", label: "All", about: "Everyone who has logged in to Kart." },
+  { key: "all", label: "All", about: "Everyone who has logged in to Pakkinti Basket." },
   { key: "regular", label: "Regular", about: "3 or more orders in the last 60 days." },
   { key: "quiet", label: "Gone quiet", about: "No order for 30 days. A call can bring them back." },
   { key: "new", label: "New", about: "One order or none so far." },
@@ -122,7 +122,7 @@ function CustomerDetail({ id, onChange }: { id: string; onChange: () => Promise<
           <Stat k="Average order" v={rupee(stats.averageOrder)} />
           <Stat k="Last order" v={stats.lastOrderAt ? ago(stats.lastOrderAt) : "–"} />
           <Stat k="Cancelled" v={String(stats.cancelled)} />
-          <Stat k="Kart wallet" v={rupee(x.wallet)} />
+          <Stat k="Pakkinti wallet" v={rupee(x.wallet)} />
         </Stats>
       </Card>
 

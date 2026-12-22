@@ -1,4 +1,4 @@
-// Same colours as the Kart website (src/app/globals.css there).
+// Same colours as the Pakkinti Basket website (src/app/globals.css there).
 export const c = {
   green: "#0E9F4F",
   greenDark: "#0A7A3C",

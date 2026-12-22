@@ -126,7 +126,7 @@ function EditProduct({ p, done }: { p: Product; done: (message: string) => Promi
         <Button kind="plain" label="Set" disabled={count === ""} onPress={() => stock({ qty: Number(count) })} />
       </Row>
       {session!.branch ? (
-        <T small muted>The Kart admin sets the prices.</T>
+        <T small muted>The Pakkinti Basket admin sets the prices.</T>
       ) : (
         <>
       <View style={{ height: 1, backgroundColor: c.line }} />
@@ -169,7 +169,7 @@ function AddProduct({ categories, onAdded }: { categories: Category[]; onAdded: 
     <Page title="Add a product" back footer={<Button big label="Add product" disabled={!ready} onPress={save} />}>
       <ErrorText text={error} />
       <Field label="Name" placeholder="Sona Masoori Rice" value={f.name} onChangeText={set("name")} maxLength={80} />
-      <Field label="Brand" placeholder="Kart Fresh" value={f.brand} onChangeText={set("brand")} maxLength={60} />
+      <Field label="Brand" placeholder="Pakkinti Fresh" value={f.brand} onChangeText={set("brand")} maxLength={60} />
       <Field label="Pack size" placeholder="1 kg" value={f.unit} onChangeText={set("unit")} maxLength={30} />
       <Row>
         <View style={{ flex: 1 }}><Field label="Price ₹" inputMode="numeric" value={f.price} onChangeText={(v) => set("price")(digits(v))} /></View>

@@ -32,8 +32,8 @@ export function Login() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.green }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end" }}>
         <View style={{ padding: 24, paddingTop: inset.top + 24, alignItems: "center", flexGrow: 1, justifyContent: "center" }}>
-          <Text style={{ color: c.white, fontSize: 48, fontWeight: "900", letterSpacing: -1 }}>
-            Kart<Text style={{ color: c.lime }}>.</Text>
+          <Text style={{ color: c.white, fontSize: 36, fontWeight: "900", letterSpacing: -1, textAlign: "center" }}>
+            {t("Pakkinti Basket")}<Text style={{ color: c.lime }}>.</Text>
           </Text>
           <Text style={{ color: c.white, fontSize: 16, fontWeight: "600" }}>{t("Partner app for riders and stores")}</Text>
         </View>
@@ -56,7 +56,7 @@ export function Login() {
           )}
           <ErrorText text={error || notice} />
           <Button big label={t("Log in")} disabled={!id.trim() || !secret} onPress={submit} />
-          <T small muted center>{t(rider ? "The store gives you your rider ID and PIN." : "The Kart admin gives you your store login.")}</T>
+          <T small muted center>{t(rider ? "The store gives you your rider ID and PIN." : "The Pakkinti Basket admin gives you your store login.")}</T>
           <Pressable accessibilityRole="button" onPress={() => setLang(lang === "te" ? "en" : "te")} hitSlop={10}>
             <T bold center color={c.greenDark}>{lang === "te" ? "English" : "తెలుగు"}</T>
           </Pressable>
