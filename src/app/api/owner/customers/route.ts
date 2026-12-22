@@ -5,7 +5,7 @@ import { ownerCustomers } from "@/server/owner-crm";
 
 // GET /api/owner/customers?q=<phone, name or note>&group=all|new|regular|quiet|khata&sort=recent|spent|orders&limit=50&offset=0
 export const GET = route(async (req: NextRequest) => {
-  await requireOwner(req);
+  const o = await requireOwner(req);
   const s = req.nextUrl.searchParams;
   return ok(
     await ownerCustomers({
@@ -14,6 +14,7 @@ export const GET = route(async (req: NextRequest) => {
       sort: s.get("sort") || "recent",
       limit: int(s.get("limit"), "limit", 1, 200, 50),
       offset: int(s.get("offset"), "offset", 0, 1_000_000, 0),
+      storeId: o.storeId,
     }),
   );
 });

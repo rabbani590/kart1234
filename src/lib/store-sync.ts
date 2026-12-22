@@ -137,7 +137,10 @@ type CatalogDoc = { edits: object; added: object[]; deleted: number[]; extraCate
 
 /** The shop and the admin panel load the store's catalogue changes and stock from the server. */
 export async function pullCatalog() {
-  const r = await apiFetch<{ catalog: CatalogDoc; stock: Record<string, number>; at: number }>("/api/catalog");
+  // Shoppers see the stock of the shop serving their area; the store team sees the main shop's.
+  const { useLocation } = await import("@/lib/store/location");
+  const area = storeTeamSignedIn() ? null : useLocation.getState().area?.id;
+  const r = await apiFetch<{ catalog: CatalogDoc; stock: Record<string, number>; at: number }>(area ? `/api/catalog?areaId=${encodeURIComponent(area)}` : "/api/catalog");
   if (!r.ok) return false;
   const { useCatalogAdmin } = await import("@/lib/store/catalog-admin");
   const { catalog: c, stock, at } = r.data;

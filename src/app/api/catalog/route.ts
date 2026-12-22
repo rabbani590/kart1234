@@ -9,6 +9,9 @@ import { getStore } from "@/server/db";
 export const GET = route(async (req: Request) => {
   await connection();
   const areaId = new URL(req.url).searchParams.get("areaId");
-  const [{ doc }, stock] = await Promise.all([catalog(), getStore().stock(undefined, await shopFor(areaId))]);
+  const shop = await shopFor(areaId);
+  const [{ doc, products }, shelf] = await Promise.all([catalog(), getStore().stock(undefined, shop)]);
+  // Another shop lists only what it has counted; everything else is 0 there.
+  const stock = shop ? Object.fromEntries(products.map((p) => [p.id, shelf[p.id] ?? 0])) : shelf;
   return ok({ catalog: doc, stock, at: Date.now() });
 });

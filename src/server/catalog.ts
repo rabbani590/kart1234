@@ -6,6 +6,7 @@ import { categories as baseCategories } from "@/lib/data/categories";
 import { serviceAreas } from "@/lib/data/serviceability";
 import type { Category, Product, SortKey } from "@/lib/types";
 import { getStore } from "./db";
+import { MAIN_STORE } from "./store/types";
 
 export type ProductEdit = Partial<Pick<Product, "name" | "brand" | "category" | "subcategory" | "unit" | "price" | "mrp" | "icon" | "description" | "tags">>;
 
@@ -91,7 +92,8 @@ export async function listProducts(q: {
 export async function shopFor(areaId?: string | null) {
   if (!areaId || !areaById(areaId)) return undefined;
   const { storeForArea } = await import("./stores");
-  return (await storeForArea(areaId)).id;
+  const { id } = await storeForArea(areaId);
+  return id === MAIN_STORE ? undefined : id;
 }
 
 export async function findProduct(idOrSlug: string, areaId?: string | null) {

@@ -13,6 +13,7 @@ export type StoreRider = {
   online: boolean;
   active: boolean;
   demo: boolean;
+  storeId: string; // "main" or a store the admin created
   openOrders: string[];
   cashInHand: number;
   today: Pay;

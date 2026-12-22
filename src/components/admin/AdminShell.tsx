@@ -24,6 +24,7 @@ const NAV = [
   { href: "/admin/report", label: "Sales report", icon: "🖨️" },
   { href: "/admin/khata", label: "Khata", icon: "📒" },
   { href: "/admin/riders", label: "Riders", icon: "🛵" },
+  { href: "/admin/stores", label: "Stores", icon: "🏪" },
   { href: "/admin/mandi", label: "Mandi prices", icon: "📊" },
 ];
 
@@ -73,7 +74,7 @@ function Frame({ name, children }: { name: string; children: ReactNode }) {
   const orders = useAdminOrders();
   const openOrders = orders.filter((o) => isOpenStatus(o.status)).length;
   const newOrders = orders.filter((o) => o.status === "new").length;
-  const active = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
+  const active = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(`${href}/`));
 
   return (
     <div className="min-h-full md:grid md:grid-cols-[220px_1fr]">

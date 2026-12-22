@@ -157,6 +157,7 @@ const schemas: Record<string, Schema> = {
     ...riderProfile,
     active: B,
     demo: B,
+    storeId: d(S, "main, or the store the rider delivers for"),
     location: orNull(obj({ lat: N, lng: N, at: MS })),
     openOrders: list(S),
     cashInHand: d(RS, "Store cash the rider still holds"),
@@ -220,7 +221,7 @@ const schemas: Record<string, Schema> = {
     total: d(RS, "What the customer pays. Send it as expectedTotal when placing the order."),
     toFreeDelivery: RS,
     areaId: S,
-    store: obj({ open: B, opensAt: S, closesAt: S, "zonePaused?": B }),
+    store: obj({ id: d(S, "Store serving this area (main or ST01...)"), name: S, open: B, opensAt: S, closesAt: S, "zonePaused?": B }),
   }),
   OrderInput: obj({
     items,
@@ -240,6 +241,7 @@ const schemas: Record<string, Schema> = {
     placedAt: MS,
     status: d(oneOf("placed", "packed", "out", "delivered", "cancelled"), "Step to show the customer"),
     storeStatus: d(storeStatus, "Exact status set by the store"),
+    "storeId?": d(S, "The store serving the order's area; left out for the main store"),
     "statusHistory?": list(obj({ status: storeStatus, at: MS, "by?": S })),
     progress: obj({
       step: d(I, "0 placed, 1 packing, 2 out for delivery, 3 delivered"),
@@ -415,6 +417,18 @@ const riderStep = (sum: string, errors = ""): Op => ({
   errors: { 404: "not_found", 409: ["order_closed", errors].filter(Boolean).join(", ") },
 });
 const riderForStoreRes = obj({ rider: ref("RiderForStore") });
+const storeRes = obj({
+  id: S,
+  name: S,
+  address: S,
+  phone: S,
+  areaIds: list(S),
+  active: d(B, "false: turned off by the admin, no login"),
+  closed: d(B, "The owner's open/closed switch"),
+  createdAt: MS,
+  updatedAt: MS,
+  owner: obj({ name: S, phone: S, mustChangePassword: B, passwordChangedAt: orNull(MS) }),
+});
 const ridersRes = obj({ riders: list({ allOf: [ref("RiderForStore"), obj({ today: obj({ date: S, ...riderDay }), week: obj(riderDay) })] }) });
 
 const riderEndpoints: Record<string, Record<string, Op>> = {
@@ -464,13 +478,56 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
   },
   "/api/admin/riders": {
     get: { sum: "Every rider", tag: "Store team", auth: "admin", res: ridersRes },
-    post: { sum: "Add a rider", tag: "Store team", auth: "admin", about: "The answer has the ID the rider logs in with.", body: obj({ name: S, phone: S, "vehicle?": S, pin: d(S, "4 to 6 digits") }), status: 201, res: riderForStoreRes, errors: { 400: "missing_field, bad_field" } },
+    post: { sum: "Add a rider", tag: "Store team", auth: "admin", about: "The answer has the ID the rider logs in with.", body: obj({ name: S, phone: S, "vehicle?": S, pin: d(S, "4 to 6 digits"), "storeId?": d(S, "Store the rider delivers for; main when left out") }), status: 201, res: riderForStoreRes, errors: { 400: "missing_field, bad_field" } },
   },
   "/api/admin/riders/{id}": {
-    patch: { sum: "Change or block a rider", tag: "Store team", auth: "admin", about: "A new PIN or active=false logs the rider out.", body: obj({ "name?": S, "phone?": S, "vehicle?": S, "pin?": S, "active?": B }), res: riderForStoreRes, errors: { 400: "bad_field", 404: "not_found" } },
+    patch: { sum: "Change or block a rider", tag: "Store team", auth: "admin", about: "A new PIN or active=false logs the rider out.", body: obj({ "name?": S, "phone?": S, "vehicle?": S, "pin?": S, "active?": B, "storeId?": S }), res: riderForStoreRes, errors: { 400: "bad_field", 404: "not_found" } },
   },
   "/api/admin/riders/{id}/deposits": {
     post: { sum: "Record cash the rider handed in", tag: "Store team", auth: "admin", body: obj({ amount: RS }), status: 201, res: riderForStoreRes, errors: { 400: "bad_field", 404: "not_found", 409: "too_much" } },
+  },
+  "/api/admin/stores": {
+    get: {
+      sum: "Every store, and which store serves each delivery area",
+      tag: "Stores",
+      auth: "admin",
+      about: "Areas no store has ticked belong to the main store (id main), whose owner logs in with OWNER_PHONE and OWNER_PASSWORD.",
+      res: obj({ stores: list(storeRes), mainStore: obj({ id: S, name: S }), areas: list(obj({ id: S, name: S, mandal: S, storeId: S })) }),
+    },
+    post: {
+      sum: "Create a store and its owner login",
+      tag: "Stores",
+      auth: "admin",
+      about: "Leave owner.password out to get a made-up one. The password is shown once; the owner must change it at first login.",
+      body: obj({ name: S, "address?": S, "phone?": d(S, "The shop's number for customers"), "areaIds?": list(S), owner: obj({ name: S, phone: d(S, "10-digit mobile, the owner's login"), "password?": d(S, "At least 6 characters") }) }),
+      status: 201,
+      res: obj({ store: storeRes, password: S }),
+      errors: { 400: "missing_field, bad_phone, weak_password, unknown_area", 409: "phone_taken, area_taken" },
+    },
+  },
+  "/api/admin/stores/{id}": {
+    get: { sum: "One store", tag: "Stores", auth: "admin", res: obj({ store: storeRes }), errors: { 404: "not_found" } },
+    patch: {
+      sum: "Change a store, its areas or owner phone, or turn it off",
+      tag: "Stores",
+      auth: "admin",
+      about: "active=false or a new owner phone signs the owner out. A turned-off store's areas go back to the main store.",
+      body: obj({ "name?": S, "address?": S, "phone?": S, "areaIds?": list(S), "active?": B, "owner?": obj({ "name?": S, "phone?": S }) }),
+      res: obj({ store: storeRes }),
+      errors: { 400: "bad_field, bad_phone, unknown_area", 404: "not_found", 409: "phone_taken, area_taken" },
+    },
+  },
+  "/api/admin/stores/{id}/reset-login": {
+    post: {
+      sum: "Reset the owner's password",
+      tag: "Stores",
+      auth: "admin",
+      about: "Signs every phone out. Leave password out to get a made-up one; the owner must change it at next login.",
+      body: obj({ "password?": S }),
+      bodyOptional: true,
+      res: obj({ store: storeRes, password: S }),
+      errors: { 400: "weak_password", 404: "not_found" },
+    },
   },
   "/api/admin/orders/{id}/rider": {
     put: { sum: "Give an order to a rider", tag: "Store team", auth: "admin", about: "riderId null puts the order back on offer.", body: obj({ riderId: orNull(S) }), res: orderRes, errors: { 400: "bad_rider", 404: "not_found", 409: "order_closed, already_picked, already_out" } },
@@ -490,19 +547,38 @@ const ownerKhataRes = obj({ khata: ref("KhataForStore") });
 const customerGroups = list(oneOf(...CUSTOMER_GROUPS.slice(1)));
 const customerNote = orNull(obj({ text: S, at: MS }));
 
+const ownerLoginRes = obj({
+  token: S,
+  expiresIn: d(I, "Seconds"),
+  owner: obj({ name: S, phone: S }),
+  store: obj({ id: d(S, "main, or a store the admin created (ST01...)"), name: S }),
+  mustChangePassword: d(B, "Show the change-password screen (POST /api/owner/password)"),
+});
+
 const ownerEndpoints: Record<string, Record<string, Op>> = {
   "/api/owner/login": {
     post: {
       sum: "Store owner login",
       tag: "Store owner",
-      about: "Lasts 30 days. Changing the owner's phone or password on the server logs out every phone.",
+      about: "Lasts 30 days. Every /api/owner route then works on this store's orders, stock and riders only. A reset, new phone or password change logs out every phone.",
       body: obj({ phone: S, password: S }),
-      res: obj({ token: S, expiresIn: d(I, "Seconds"), owner: obj({ name: S, phone: S }) }),
-      errors: { 401: "bad_login", 429: "too_many_tries", 503: "owner_login_off" },
+      res: ownerLoginRes,
+      errors: { 401: "bad_login", 403: "store_off", 429: "too_many_tries", 503: "owner_login_off" },
     },
   },
   "/api/owner/logout": { post: { sum: "Log out", tag: "Store owner", body: obj({ "deviceToken?": d(S, "Also stops order alerts on this phone") }), bodyOptional: true, res: okBody } },
-  "/api/owner/me": { get: { sum: "Is the owner logged in", tag: "Store owner", res: obj({ owner: orNull(obj({ name: S })) }) } },
+  "/api/owner/me": {
+    get: { sum: "Is the owner logged in", tag: "Store owner", res: obj({ owner: orNull(obj({ name: S, phone: S })), "store?": obj({ id: S, name: S }), "mustChangePassword?": B }) },
+  },
+  "/api/owner/password": {
+    post: ownerOp({
+      sum: "Change the owner's password",
+      about: "Signs out every other phone; the answer is a fresh login for this one. Not for the main store, whose password is OWNER_PASSWORD on the server.",
+      body: obj({ current: S, next: d(S, "At least 6 characters") }),
+      res: ownerLoginRes,
+      errors: { 400: "weak_password, same_password", 401: "bad_password", 409: "password_on_server" },
+    }),
+  },
   "/api/owner/devices": {
     post: ownerOp({
       sum: "Get a push for each new order on this phone",
@@ -764,13 +840,14 @@ const endpoints: Record<string, Record<string, Op>> = {
         tag: S,
         sort: oneOf("relevance", "price-asc", "price-desc", "discount"),
         inStock: oneOf("1"),
+        areaId: d(S, "The customer's delivery area: stock is that area's store's"),
         page: I,
         limit: { type: "integer", minimum: 1, maximum: 100, default: 24 },
       },
       res: obj({ items: list(ref("Product")), total: I, ...page }),
     },
   },
-  "/api/products/{id}": { get: { sum: "One product, by id or slug, with its pack sizes", tag: "Shop", res: obj({ product: ref("ProductWithSizes") }), errors: { 404: "not_found" } } },
+  "/api/products/{id}": { get: { sum: "One product, by id or slug, with its pack sizes", tag: "Shop", query: { areaId: d(S, "Stock of the store serving this area") }, res: obj({ product: ref("ProductWithSizes") }), errors: { 404: "not_found" } } },
   "/api/coupons": { get: { sum: "Coupons", tag: "Shop", res: obj({ coupons: list(ref("Coupon")) }) } },
   "/api/serviceability": {
     get: {
@@ -790,7 +867,7 @@ const endpoints: Record<string, Record<string, Op>> = {
     },
   },
   "/api/catalog": {
-    get: { sum: "The store's catalogue changes and all stock", tag: "Shop", about: "Used by the website. Apps should use /api/products.", res: obj({ catalog: ref("CatalogChanges"), stock: map(I), at: MS }) },
+    get: { sum: "The store's catalogue changes and all stock", tag: "Shop", about: "Used by the website. Apps should use /api/products.", query: { areaId: d(S, "Stock of the store serving this area") }, res: obj({ catalog: ref("CatalogChanges"), stock: map(I), at: MS }) },
   },
   "/api/cart/quote": {
     post: {
@@ -924,7 +1001,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       sum: "Every customer's orders",
       tag: "Store team",
       auth: "staff",
-      query: { status: oneOf("open", ...STORE_STATUSES), since: MS, ...paged },
+      query: { status: oneOf("open", ...STORE_STATUSES), since: MS, storeId: d(S, "One store's orders: main or ST01..."), ...paged },
       res: obj({ orders: list(ref("Order")), total: I }),
       errors: { 400: "bad_status" },
     },
@@ -1053,7 +1130,7 @@ export function openApiSpec() {
         'Grocery delivery API for the Kart website and the iOS and Android apps.\n\nErrors always look like {"error": {"code": "otp_wrong", "message": "..."}}: check code in the app, show message to the user. Prices are whole rupees and times are milliseconds since 1970.',
     },
     servers: [{ url: SITE_URL }],
-    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Wallet and khata", "Family", "Rider app", "Store team", "Store owner"].map((name) => ({ name })),
+    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Wallet and khata", "Family", "Rider app", "Store team", "Stores", "Store owner"].map((name) => ({ name })),
     paths: Object.fromEntries(
       Object.entries(endpoints).map(([path, ops]) => [path, Object.fromEntries(Object.entries(ops).map(([m, o]) => [m, operation(m, path, o)]))]),
     ),

@@ -134,6 +134,29 @@ and `GET /api/owner/sales?days=7`. For customers: `GET /api/owner/customers?grou
 order; it needs the `FIREBASE_*` values, like customer pushes. All of them are described in
 `/api/openapi.json` under "Store owner".
 
+### More stores (admin creates them)
+
+The admin page **Stores** (`/admin/stores`, API `/api/admin/stores`) creates a store, ticks the
+delivery areas it serves and gives its owner a login (mobile number + password). Leave the
+password blank to get a made-up one; it is shown once, and the owner must pick their own at
+first login (`mustChangePassword: true` in the login answer, then `POST /api/owner/password`).
+**Reset password** gives a new one and signs every phone out; **Turn off store** blocks the login
+and hands its areas back to the main store.
+
+- Orders go to the store whose areas include the customer's area. Areas no store has ticked stay
+  with the **main store** (id `main`), whose owner logs in with `OWNER_PHONE` / `OWNER_PASSWORD`.
+- Each store has its own stock (a new store starts at 0, the owner counts it in), its own orders,
+  customers, sales, refund requests, riders, open/closed switch and new-order pushes. The admin
+  sees every store; `GET /api/admin/orders?storeId=ST01` filters to one.
+- Products and prices are shared, so owners of the other stores can change only their stock and
+  their open/closed switch. Hours, fees and khata approval stay the admin's and the main owner's.
+- Riders belong to one store (the store picker on the admin Riders page, or `storeId` on
+  `/api/admin/riders`) and are offered only that store's orders.
+- Shoppers' product stock follows their area: send `areaId` to `/api/products`, `/api/products/:id`
+  and `/api/catalog`. `/api/cart/quote` answers with `store: { id, name, open }`.
+- Test: `npm run test:stores` (64 checks; restart the server before running it twice within 15
+  minutes, because its wrong-password checks trigger the login lock).
+
 ## Endpoints
 
 | Method | Path | Login | What it does |
@@ -319,7 +342,7 @@ Test with `npm run test:rider`.
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
 | `STAFF_PINS` | demo PIN | Packer logins as `ID:PIN`, comma separated. The demo PINs turn themselves off once `ADMIN_PASSWORD` is set, so fill this in too. |
 | `PAYMENTS_MODE` | demo | `live` turns off pretend wallet top-ups, khata UPI payments and online payment of orders (cash on delivery, khata and the Kart wallet still work). **Set it before real customers use the site**, until a payment gateway is connected. |
-| `OWNER_PHONE`, `OWNER_PASSWORD` | demo login | Store owner app login. The demo login turns itself off once `ADMIN_PASSWORD` is set. |
+| `OWNER_PHONE`, `OWNER_PASSWORD` | demo login | Main store's owner login (other stores' owners are created on the admin Stores page). The demo login turns itself off once `ADMIN_PASSWORD` is set. |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | unset | Ordering on WhatsApp (see above) |
 | `WHATSAPP_API_VERSION` | `v26.0` | Meta API version |
 | `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |
