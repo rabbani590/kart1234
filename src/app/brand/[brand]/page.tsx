@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BrandStore } from "@/components/catalog/LiveShop";
 import { brandSlug, getBrands } from "@/lib/api";
+import { seoBrand } from "@/server/seo";
 
 // Next.js wants at least one page to make in advance; the live site has no built-in brands.
 export async function generateStaticParams() {
@@ -9,8 +10,12 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/brand/[brand]">): Promise<Metadata> {
   const { brand } = await params;
-  const b = getBrands().find((x) => brandSlug(x.brand) === brand);
-  return { title: b ? `${b.brand} products` : "Brand" };
+  const r = await seoBrand(brand);
+  if (r.state !== "found") return { title: "Brand", ...(r.state === "missing" ? { robots: { index: false } } : {}) };
+  return {
+    title: `${r.value.name} products`,
+    description: `${r.value.name} products delivered to your home in Vuyyuru by Pakkinti Basket.`,
+  };
 }
 
 export default async function BrandPage({ params }: PageProps<"/brand/[brand]">) {

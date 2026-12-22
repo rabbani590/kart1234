@@ -9,9 +9,13 @@ import { useT } from "@/lib/i18n";
 
 // Pick a town, see the shops that deliver there, open one.
 export function ShopsView() {
+  return <ShopsList kind={useSearchParams().get("kind") ?? ""} />;
+}
+
+/** Also what the page shows before the address is read, so it is never blank. */
+export function ShopsList({ kind = "" }: { kind?: string }) {
   const t = useT();
   const router = useRouter();
-  const kind = useSearchParams().get("kind") ?? "";
   const area = useLocation((s) => s.area);
   const pickArea = useLocation((s) => s.setOpen);
   const [q, setQ] = useState("");

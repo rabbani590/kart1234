@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/content/LegalPage";
 
-export const metadata: Metadata = { title: "Privacy policy" };
+export const metadata: Metadata = {
+  title: "Privacy policy",
+  description: "What Pakkinti Basket collects to deliver your groceries, how it is used, and how to have it deleted.",
+};
 
 export default function PrivacyPage() {
   return (

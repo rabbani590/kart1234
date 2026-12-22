@@ -5,7 +5,10 @@ import { SAMPLE_DATA } from "@/lib/sample-data";
 import { PageTitle } from "@/components/content/PageTitle";
 import { T } from "@/components/i18n/T";
 
-export const metadata: Metadata = { title: "About us" };
+export const metadata: Metadata = {
+  title: "About us",
+  description: "Pakkinti Basket is a grocery delivery service made for smaller towns, starting with Vuyyuru in Andhra Pradesh. See how it works and what we promise.",
+};
 
 const stats = [
   ["10 min", "delivery goal"],

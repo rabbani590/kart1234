@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/content/LegalPage";
 
-export const metadata: Metadata = { title: "Terms of use" };
+export const metadata: Metadata = {
+  title: "Terms of use",
+  description: "The terms for browsing and ordering on the Pakkinti Basket website and app.",
+};
 
 export default function TermsPage() {
   return (

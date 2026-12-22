@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/content/LegalPage";
 
-export const metadata: Metadata = { title: "Refund & cancellation policy" };
+export const metadata: Metadata = {
+  title: "Refund & cancellation policy",
+  description: "How to cancel a Pakkinti Basket order, report a damaged or missing item, and get your money back.",
+};
 
 export default function RefundsPage() {
   return (

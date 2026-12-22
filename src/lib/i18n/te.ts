@@ -826,7 +826,7 @@ export const te: Record<string, string> = {
   // zz_other
   "Out of stock": "స్టాక్ లేదు",
   "{n} min delivery": "{n} నిమి డెలివరీ",
-  "Pakkinti Basket: groceries delivered in minutes": "పక్కింటి బాస్కెట్: నిమిషాల్లో కిరాణా డెలివరీ",
+  "Pakkinti Basket: online grocery delivery in Vuyyuru": "పక్కింటి బాస్కెట్: ఉయ్యూరులో ఆన్‌లైన్ కిరాణా డెలివరీ",
   // account home (redesign)
   "Language": "భాష",
   "Your orders": "మీ ఆర్డర్లు",

@@ -11,8 +11,12 @@ type Diet = "all" | "veg" | "nonveg";
 
 // /recipes: search, veg / non-veg filter and collection chips over all recipe kits.
 export function RecipesBrowser() {
+  return <RecipesList param={useSearchParams().get("c")} />;
+}
+
+/** All recipes. Also what the page shows before the address is read, so search engines find every recipe link. */
+export function RecipesList({ param = null }: { param?: string | null }) {
   const t = useT();
-  const param = useSearchParams().get("c");
   const initial = COLLECTIONS.find((c) => c.id === param)?.id;
   const [col, setCol] = useState<KitCollection | "all">(initial ?? "all");
   const [diet, setDiet] = useState<Diet>("all");

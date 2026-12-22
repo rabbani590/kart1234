@@ -6,6 +6,8 @@ import { OfferCarousel } from "@/components/home/OfferCarousel";
 import { AskKartAI } from "@/components/home/AskKartAI";
 import { OrderAgain } from "@/components/home/OrderAgain";
 import { getCategories } from "@/lib/api";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { SITE_URL } from "@/lib/site";
 import { T } from "@/components/i18n/T";
 import { RecipeRow } from "@/components/recipes/RecipeCard";
 import { COLLECTIONS, KITS, kitsIn } from "@/lib/data/recipes";
@@ -26,7 +28,24 @@ export default async function HomePage() {
 
   return (
     <>
-      <h1 className="sr-only"><T>Pakkinti Basket: groceries delivered in minutes</T></h1>
+      {/* Tells Google the site's name and logo. Add a phone number and address here once the store has them. */}
+      <JsonLd
+        data={{
+          "@graph": [
+            { "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: "Pakkinti Basket", alternateName: ["పక్కింటి బాస్కెట్", "PakkintiBasket"], url: `${SITE_URL}/`, publisher: { "@id": `${SITE_URL}/#store` } },
+            {
+              "@type": "OnlineStore",
+              "@id": `${SITE_URL}/#store`,
+              name: "Pakkinti Basket",
+              url: `${SITE_URL}/`,
+              logo: `${SITE_URL}/icons/icon-512.png`,
+              image: `${SITE_URL}/share.png`,
+              areaServed: ["Vuyyuru", "Kankipadu", "Pamarru", "Pamidimukkala"].map((name) => ({ "@type": "Place", name: `${name}, Andhra Pradesh, India` })),
+            },
+          ],
+        }}
+      />
+      <h1 className="sr-only"><T>Pakkinti Basket: online grocery delivery in Vuyyuru</T></h1>
       <HomeQuick />
 
       <OfferCarousel />

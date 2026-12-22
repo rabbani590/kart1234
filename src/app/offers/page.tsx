@@ -6,7 +6,10 @@ import { rupee } from "@/lib/format";
 import { shortDate } from "@/lib/format-date";
 import { T } from "@/components/i18n/T";
 
-export const metadata: Metadata = { title: "Offers & coupons" };
+export const metadata: Metadata = {
+  title: "Offers & coupons",
+  description: "Current Pakkinti Basket offers and coupon codes for grocery delivery in Vuyyuru.",
+};
 
 export default async function OffersPage() {
   const [coupons, bank] = await Promise.all([getCoupons(), getBankOffers()]);

@@ -19,8 +19,9 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const telugu = Noto_Sans_Telugu({ variable: "--font-telugu", subsets: ["telugu"] });
 
 export const metadata: Metadata = {
-  title: { default: "Pakkinti Basket · Groceries delivered in 10 minutes", template: "%s · Pakkinti Basket" },
-  description: "Fresh fruits, vegetables, dairy and daily essentials delivered to your door in minutes.",
+  title: { default: "Pakkinti Basket · Online grocery delivery in Vuyyuru", template: "%s · Pakkinti Basket" },
+  description:
+    "Pakkinti Basket (పక్కింటి బాస్కెట్) delivers groceries, vegetables, milk and daily needs to your door in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala, Andhra Pradesh.",
   applicationName: "Pakkinti Basket",
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: "./" }, // the site also answers on its Vercel address: search engines should list this one
@@ -28,10 +29,12 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Pakkinti Basket",
-    title: "Pakkinti Basket · Groceries delivered in 10 minutes",
-    description: "Fresh fruits, vegetables, dairy and daily essentials delivered in minutes in Vuyyuru.",
+    // No title or description here: every page then shares its own.
+    url: "./",
+    images: [{ url: "/share.png", width: 1200, height: 630, alt: "Pakkinti Basket, groceries delivered in Vuyyuru" }],
     locale: "en_IN",
   },
+  twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: "Pakkinti Basket", statusBarStyle: "default" },
 };
 

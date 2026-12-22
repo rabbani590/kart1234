@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { RecipesBrowser } from "@/components/recipes/RecipesBrowser";
+import { RecipesBrowser, RecipesList } from "@/components/recipes/RecipesBrowser";
 import { T } from "@/components/i18n/T";
 
 export const metadata: Metadata = {
-  title: "Recipes & ready kits",
+  title: "Andhra recipes & ready ingredient kits",
   description: "Andhra curries, biryani, pappu, tiffin, sweets, cool drinks and party packs. Add every ingredient in one tap.",
 };
 
@@ -17,7 +17,7 @@ export default function RecipesPage() {
           <T>Pick a dish, choose how many people, and add every ingredient to your cart in one tap.</T>
         </p>
       </div>
-      <Suspense fallback={<div className="h-96" />}>
+      <Suspense fallback={<RecipesList />}>
         <RecipesBrowser />
       </Suspense>
     </div>
