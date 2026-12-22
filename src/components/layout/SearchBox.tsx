@@ -133,7 +133,7 @@ export function SearchBox() {
       </Link>
       {!q && (
         <span className="pointer-events-none absolute top-1/2 left-12 -translate-y-1/2 whitespace-nowrap text-base text-kart-muted" aria-hidden>
-          <span className="lg:hidden">{t("Search for")} </span>
+          <span className="lg:hidden xl:inline">{t("Search for")} </span>
           <span key={hint} className="inline-block animate-[kart-hint_0.4s_ease-out] font-medium">
             &ldquo;{t(HINTS[hint])}&rdquo;
           </span>

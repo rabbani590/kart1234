@@ -35,8 +35,8 @@ export function CartDrawer() {
         aria-label={t("My Cart")}
         aria-hidden={!open}
         inert={!open}
-        className={`fixed top-0 right-0 z-[60] flex h-full w-[400px] max-w-full flex-col bg-kart-offwhite shadow-kart-lg transition-transform duration-200 ${
-          open ? "translate-x-0" : "translate-x-full"
+        className={`fixed top-0 right-0 z-[60] flex h-full w-[400px] max-w-full flex-col bg-kart-offwhite transition-transform duration-200 ${
+          open ? "translate-x-0 shadow-kart-lg" : "translate-x-full"
         }`}
       >
         <div className="flex items-center justify-between border-b border-kart-line bg-white px-5 py-4">
