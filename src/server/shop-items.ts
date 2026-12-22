@@ -7,6 +7,7 @@ import type { Product } from "@/lib/types";
 import { catalog } from "./catalog";
 import { getStore } from "./db";
 import { ApiError, int, str } from "./http";
+import { dropPhoto, shopPhoto } from "./photos";
 import { storeById, isLocalShop, type LocalShop } from "./stores";
 
 type ItemsDoc = { next: number; items: ShopItem[] }; // next: numbers are never used twice, so old orders keep their meaning
@@ -96,14 +97,14 @@ export async function listShopItems(shop: LocalShop, q: { search?: string | null
 
 // ---------- Changes ----------
 
-const FIELDS = ["name", "section", "subcategory", "unit", "price", "mrp", "icon", "description", "veg", "rx", "stock", "available"];
+const FIELDS = ["name", "section", "subcategory", "unit", "price", "mrp", "icon", "description", "veg", "rx", "photo", "stock", "available"];
 
 function flag(v: unknown, field: string) {
   if (typeof v !== "boolean") throw new ApiError(400, "bad_field", `${field} must be true or false.`);
   return v;
 }
 
-/** The fields that were sent, checked; `full` asks for everything a new item needs. */
+/** The fields that were sent, checked, except `photo`; `full` asks for everything a new item needs. */
 function itemFields(shop: LocalShop, body: Record<string, unknown>, full: boolean) {
   const extra = Object.keys(body).filter((k) => !FIELDS.includes(k));
   if (extra.length) throw new ApiError(400, "bad_field", `Unknown fields: ${extra.join(", ")}.`);
@@ -146,6 +147,7 @@ const needsApproval = (shop: LocalShop, by: "owner" | "admin") => shop.kind === 
 export async function addShopItem(shop: LocalShop, body: Record<string, unknown>, by: "owner" | "admin" = "owner") {
   const f = itemFields(shop, body, true) as ShopItem;
   checkPrice(f);
+  if (body.photo) f.photo = await shopPhoto(shop.id, body.photo);
   const qty = stockField(body) ?? (shop.kind === "restaurant" ? NOT_COUNTED : 0);
   const item = await changeItems(shop.id, (doc) => {
     if (doc.items.length >= MAX_ITEMS) throw new ApiError(409, "too_many", `A shop can list ${MAX_ITEMS} items.`);
@@ -165,6 +167,8 @@ export async function editShopItem(shop: LocalShop, id: number, body: Record<str
   if (approved !== undefined && (by !== "admin" || typeof approved !== "boolean")) throw new ApiError(403, "admin_only", "Only the Pakkinti Basket admin approves items.");
   const f: Partial<ShopItem> = itemFields(shop, rest, false);
   if (approved !== undefined) f.pending = !approved;
+  if (rest.photo !== undefined) f.photo = (await shopPhoto(shop.id, rest.photo)) || undefined;
+  let oldPhoto: string | undefined;
   const qty = stockField(rest);
   Object.assign(f, countingField(qty));
   const find = (items: ShopItem[]) => {
@@ -176,24 +180,28 @@ export async function editShopItem(shop: LocalShop, id: number, body: Record<str
     ? await changeItems(shop.id, (doc) => {
         const i = find(doc.items);
         const old = doc.items[i];
+        oldPhoto = old.photo;
         // Without its own MRP the old one follows the price, as when the item was added.
         const next = { ...old, ...f, ...(f.price !== undefined && f.mrp === undefined && old.mrp === old.price ? { mrp: f.price } : {}) };
         checkPrice(next);
         // Renamed or described differently, it may be another medicine: ask for approval again.
-        if (needsApproval(shop, by) && ["name", "description", "rx", "unit"].some((k) => k in f && f[k as "name"] !== old[k as "name"])) next.pending = !next.rx;
+        if (needsApproval(shop, by) && ["name", "description", "rx", "unit", "photo"].some((k) => k in f && f[k as "name"] !== old[k as "name"])) next.pending = !next.rx;
         return (doc.items[i] = next);
       })
     : await shopItems(shop.id).then((items) => items[find(items)]);
+  if ("photo" in f) await dropPhoto(shop.id, oldPhoto, item.photo);
   if (qty !== undefined) await getStore().setStock(id, qty, shop.id);
   return ownerItem(item, await getStore().stock([id], shop.id));
 }
 
 export async function deleteShopItem(shop: LocalShop, id: number) {
-  await changeItems(shop.id, (doc) => {
-    const left = doc.items.filter((p) => p.id !== id);
-    if (left.length === doc.items.length) throw new ApiError(404, "not_found", "Item not found.");
-    doc.items = left;
+  const gone = await changeItems(shop.id, (doc) => {
+    const p = doc.items.find((x) => x.id === id);
+    if (!p) throw new ApiError(404, "not_found", "Item not found.");
+    doc.items = doc.items.filter((x) => x !== p);
+    return p;
   });
+  await dropPhoto(shop.id, gone.photo, undefined);
   await getStore().setStock(id, 0, shop.id);
 }
 

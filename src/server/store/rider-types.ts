@@ -16,6 +16,7 @@ export type RiderRecord = {
   location?: { lat: number; lng: number; at: number };
   devices: Omit<Device, "userId" | "offers">[];
   deposits: { id: string; at: number; amount: number; by: string }[]; // cash handed to the store
+  applicationId?: string; // the rider registered in the Partner app (partners.ts)
   createdAt: number;
 };
 

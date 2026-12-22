@@ -58,14 +58,22 @@ async function demoRider(id: string): Promise<RiderRecord | null> {
   return getStore().rider(id);
 }
 
+/** The rider with this phone number, when there is exactly one. */
+export async function riderByPhone(phone: string) {
+  const mine = (await getStore().riders()).filter((r) => r.phone === phone && !r.demo);
+  return mine.length === 1 ? mine[0] : (mine.find((r) => r.active) ?? null);
+}
+
+/** `riderId`: the rider ID (RD04), or the rider's 10-digit phone number. */
 export async function riderLogin(req: Request, riderId: unknown, pin: unknown) {
-  const id = str(riderId, "riderId", { max: 10 }).toUpperCase();
+  const id = str(riderId, "riderId", { max: 16 }).toUpperCase();
   const code = str(pin, "pin", { max: 6 });
   const now = Date.now();
-  const r = (await getStore().rider(id)) ?? (await demoRider(id));
-  await guardLogin(req, "rider", r ? id : "?", () => (r && pinMatches(code, r.pinHash) ? true : null), "Wrong rider ID or PIN.");
+  const digits = id.replace(/\D/g, "").slice(-10);
+  const r = isValidPhone(digits) ? await riderByPhone(digits) : ((await getStore().rider(id)) ?? (await demoRider(id)));
+  await guardLogin(req, "rider", r?.id ?? "?", () => (r && pinMatches(code, r.pinHash) ? true : null), "Wrong rider ID or PIN.");
   if (!r || !usable(r)) throw new ApiError(403, "rider_blocked", "This rider login is turned off. Please ask the store.");
-  const token = sign({ kind: "rider", sub: id, v: r.pinVersion, iat: now, exp: now + DAYS * 86400_000 } satisfies RiderSession);
+  const token = sign({ kind: "rider", sub: r.id, v: r.pinVersion, iat: now, exp: now + DAYS * 86400_000 } satisfies RiderSession);
   (await cookies()).set(RIDER_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: DAYS * 86400 });
   return { token, expiresIn: DAYS * 86400, rider: profile(r) };
 }
@@ -176,6 +184,19 @@ export async function addRider(body: Record<string, unknown>) {
     vehicle: str(body.vehicle, "vehicle", { max: 30, required: false }),
     pinHash: hashPin(parsePin(body.pin)),
   };
+  return forAdmin(await newRider(base));
+}
+
+/** A rider who registered in the app, with the PIN they chose. Trying again gives the rider that was already made. */
+export async function riderFromApplication(body: Record<string, unknown>, made: { applicationId: string; pinHash: string }) {
+  const before = (await getStore().riders()).find((r) => r.applicationId === made.applicationId);
+  if (before) return before;
+  if (await riderByPhone(parsePhone(body.phone))) throw new ApiError(409, "phone_taken", "Another rider already uses this phone number.");
+  const storeId = await parseStoreId(body.storeId);
+  return newRider({ ...(storeId ? { storeId } : {}), name: str(body.name, "name", { max: 60 }), phone: parsePhone(body.phone), vehicle: str(body.vehicle, "vehicle", { max: 30, required: false }), ...made });
+}
+
+async function newRider(base: Pick<RiderRecord, "name" | "phone" | "vehicle" | "pinHash" | "storeId" | "applicationId">): Promise<RiderRecord> {
   const used = [...(await getStore().riders()), ...DEMO_RIDERS].map((r) => Number(r.id.slice(2)) || 0);
   for (let n = Math.max(...used) + 1; ; n++) {
     const r: RiderRecord = {
@@ -189,7 +210,7 @@ export async function addRider(body: Record<string, unknown>) {
       deposits: [],
       createdAt: Date.now(),
     };
-    if (await getStore().addRider(r)) return forAdmin(r); // taken by another request: try the next number
+    if (await getStore().addRider(r)) return r; // taken by another request: try the next number
   }
 }
 

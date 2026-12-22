@@ -12,7 +12,7 @@
 // Pakkinti Basket-wide, so it stays with the admin and the main store's owner.
 //
 // Local shops (restaurant, vegetables, medical...) sell their own items, so their owners change
-// everything about those, and the shop's hours, phone, address and licence number. Its name, type
+// everything about those, and the shop's hours, phone, address, licence number, logo and photo. Its name, type
 // and delivery areas are the admin's.
 import { ApiError } from "./http";
 import { MAIN_STORE } from "./store/types";
@@ -21,7 +21,7 @@ export const isMainShop = (storeId: string) => storeId === MAIN_STORE;
 export const SHOP_PRODUCT_FIELDS = ["stock"];
 export const SHOP_SETTINGS = ["forceClosed"];
 
-export const LOCAL_SHOP_SETTINGS = ["forceClosed", "openHour", "closeHour", "prepMinutes", "phone", "address", "licence", "legalName", "gstin", "pharmacist", "lat", "lng"];
+export const LOCAL_SHOP_SETTINGS = ["forceClosed", "openHour", "closeHour", "prepMinutes", "phone", "address", "licence", "legalName", "gstin", "pharmacist", "lat", "lng", "about", "logo", "photo"];
 
 /** New products and khata are for the main shop's owner and the admin. */
 export function mainShopOnly(storeId: string, what: string) {

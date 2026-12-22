@@ -48,6 +48,10 @@ export type StoreRecord = {
   gstin?: string;
   pharmacist?: string; // medical shops: name and registration number
   checked?: boolean; // the admin has checked the licence; a changed licence must be checked again
+  about?: string; // a line or two for customers
+  logo?: string; // photo ids (photos.ts)
+  photo?: string; // the shop from outside or inside
+  applicationId?: string; // the owner registered in the Partner app (partners.ts)
 };
 export type LocalShop = StoreRecord & { kind: ShopKind };
 
@@ -157,7 +161,7 @@ export const adminView = (s: StoreRecord) => ({
   closed: s.closed,
   createdAt: s.createdAt,
   updatedAt: s.updatedAt,
-  ...(s.kind ? { kind: s.kind, homeAreaId: s.homeAreaId ?? "", licence: s.licence ?? "", openHour: s.openHour, closeHour: s.closeHour, prepMinutes: s.prepMinutes, legalName: s.legalName ?? "", gstin: s.gstin ?? "", pharmacist: s.pharmacist ?? "", checked: !!s.checked, lat: s.lat ?? null, lng: s.lng ?? null } : {}),
+  ...(s.kind ? { kind: s.kind, homeAreaId: s.homeAreaId ?? "", licence: s.licence ?? "", openHour: s.openHour, closeHour: s.closeHour, prepMinutes: s.prepMinutes, legalName: s.legalName ?? "", gstin: s.gstin ?? "", pharmacist: s.pharmacist ?? "", checked: !!s.checked, lat: s.lat ?? null, lng: s.lng ?? null, about: s.about ?? "", logo: s.logo ?? "", photo: s.photo ?? "" } : {}),
   owner: { name: s.owner.name, phone: s.owner.phone, mustChangePassword: s.owner.mustChange, passwordChangedAt: s.owner.changedAt ?? null },
 });
 
@@ -225,7 +229,7 @@ function licenceNumber(kind: ShopKind, v: unknown) {
 
 /** The fields only local shops have. `full` fills in what is missing (a new shop). */
 export function shopFields(kind: ShopKind, body: Record<string, unknown>, full: boolean) {
-  const f: Pick<StoreRecord, "homeAreaId" | "licence" | "openHour" | "closeHour" | "prepMinutes" | "legalName" | "gstin" | "pharmacist" | "lat" | "lng"> = {};
+  const f: Pick<StoreRecord, "homeAreaId" | "licence" | "openHour" | "closeHour" | "prepMinutes" | "legalName" | "gstin" | "pharmacist" | "lat" | "lng" | "about"> = {};
   if (body.homeAreaId !== undefined || full) {
     const id = str(body.homeAreaId, "homeAreaId", { max: 60, required: false });
     if (!areaById(id)) throw new ApiError(400, "unknown_area", "Pick the area the shop is in.");
@@ -236,6 +240,7 @@ export function shopFields(kind: ShopKind, body: Record<string, unknown>, full: 
   if (body.closeHour !== undefined || full) f.closeHour = int(body.closeHour, "closeHour", 0, 23, 21);
   if (body.prepMinutes !== undefined || full) f.prepMinutes = int(body.prepMinutes, "prepMinutes", 0, 180, kindInfo(kind)!.prepMinutes);
   if (body.legalName !== undefined) f.legalName = str(body.legalName, "legalName", { max: 120, required: false });
+  if (body.about !== undefined) f.about = str(body.about, "about", { max: 300, required: false });
   if (body.pharmacist !== undefined) f.pharmacist = str(body.pharmacist, "pharmacist", { max: 120, required: false });
   if (body.lat !== undefined || body.lng !== undefined) {
     const { lat, lng } = body;
@@ -277,39 +282,67 @@ export function editOwnShop(id: string, body: Record<string, unknown>) {
   });
 }
 
+/** The shop's logo or photo; the caller has checked that it is this shop's own upload. Returns the one it replaces. */
+export function setShopPicture(id: string, which: "logo" | "photo", photo: string) {
+  return changeStores((list) => {
+    const s = list.find((x) => x.id === id);
+    if (!isLocalShop(s)) throw new ApiError(404, "not_found", "No such shop.");
+    const old = s[which];
+    s[which] = photo || undefined;
+    s.updatedAt = Date.now();
+    return old;
+  });
+}
+
+/**
+ * A shop whose owner registered in the app: the password is the one they chose then.
+ * Trying again after a failure gives the shop that was already made.
+ */
+export function storeFromApplication(body: Record<string, unknown>, made: { applicationId: string; passHash: string; about?: string; logo?: string; photo?: string }) {
+  return changeStores((list) => {
+    const before = list.find((s) => s.applicationId === made.applicationId);
+    if (before) return before;
+    const { passHash, ...extra } = made;
+    const rec = Object.assign(newStore(list, body, passHash), extra);
+    rec.owner.mustChange = false;
+    list.push(rec);
+    return rec;
+  });
+}
+
 /** POST /api/admin/stores. Leave password out to get a temporary one back (shown once). */
 export function createStore(body: Record<string, unknown>) {
   return changeStores((list) => {
-    const owner = (body.owner && typeof body.owner === "object" ? body.owner : body) as Record<string, unknown>;
-    const phone = ownerPhone(owner.phone ?? body.ownerPhone);
-    phoneTaken(list, phone);
-    const given = owner.password ?? body.password;
+    const given = ownerPart(body).password ?? body.password;
     const password = given === undefined || given === "" ? tempPassword() : checkPassword(given);
-    const now = Date.now();
-    const kind = body.kind === undefined || body.kind === null || body.kind === "" ? undefined : shopKind(body.kind);
-    const n = list.filter((s) => s.id !== MAIN_STORE).reduce((m, s) => Math.max(m, Number(s.id.slice(2)) || 0), 0) + 1;
-    const rec: StoreRecord = {
-      id: `ST${String(n).padStart(2, "0")}`,
-      name: str(body.name, "name", { max: 80 }),
-      address: str(body.address, "address", { max: 300, required: false }),
-      phone: shopPhone(body.phone),
-      areaIds: areasFor(list, body.areaIds, undefined, !!kind),
-      ...(kind ? { kind, ...shopFields(kind, body, true), checked: body.checked === true } : {}),
-      active: true,
-      closed: false,
-      createdAt: now,
-      updatedAt: now,
-      owner: {
-        name: str(owner.name ?? body.ownerName, "owner name", { max: 80 }),
-        phone,
-        passHash: hashPassword(password),
-        version: 1,
-        mustChange: true,
-      },
-    };
+    const rec = newStore(list, body, hashPassword(password));
     list.push(rec);
     return { store: adminView(rec), password };
   });
+}
+
+const ownerPart = (body: Record<string, unknown>) => (body.owner && typeof body.owner === "object" ? body.owner : body) as Record<string, unknown>;
+
+function newStore(list: StoreRecord[], body: Record<string, unknown>, passHash: string): StoreRecord {
+  const owner = ownerPart(body);
+  const phone = ownerPhone(owner.phone ?? body.ownerPhone);
+  phoneTaken(list, phone);
+  const now = Date.now();
+  const kind = body.kind === undefined || body.kind === null || body.kind === "" ? undefined : shopKind(body.kind);
+  const n = list.filter((s) => s.id !== MAIN_STORE).reduce((m, s) => Math.max(m, Number(s.id.slice(2)) || 0), 0) + 1;
+  return {
+    id: `ST${String(n).padStart(2, "0")}`,
+    name: str(body.name, "name", { max: 80 }),
+    address: str(body.address, "address", { max: 300, required: false }),
+    phone: shopPhone(body.phone),
+    areaIds: areasFor(list, body.areaIds, undefined, !!kind),
+    ...(kind ? { kind, ...shopFields(kind, body, true), checked: body.checked === true } : {}),
+    active: true,
+    closed: false,
+    createdAt: now,
+    updatedAt: now,
+    owner: { name: str(owner.name ?? body.ownerName, "owner name", { max: 80 }), phone, passHash, version: 1, mustChange: true },
+  };
 }
 
 /** PATCH /api/admin/stores/:id  { name?, address?, phone?, areaIds?, active?, owner: { name?, phone? } } */

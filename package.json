@@ -17,7 +17,8 @@
     "test:rider": "node scripts/rider-test.mjs",
     "test:security": "node scripts/security-test.mjs",
     "test:stores": "node scripts/stores-test.mjs",
-    "test:shops": "node scripts/shops-test.mjs"
+    "test:shops": "node scripts/shops-test.mjs",
+    "test:partners": "node scripts/partners-test.mjs"
   },
   "dependencies": {
     "maplibre-gl": "^6.23.1",

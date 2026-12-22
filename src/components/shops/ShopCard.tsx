@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Pic } from "@/components/ui/Pic";
 import type { ShopView } from "@/lib/shops";
 import { useT } from "@/lib/i18n";
 
@@ -24,7 +25,7 @@ export function ShopCard({ shop }: { shop: ShopView }) {
       href={`/shops/${shop.id}`}
       className={`flex gap-3 rounded-2xl border border-kart-line bg-white p-3 transition-shadow hover:shadow-kart ${shop.open ? "" : "opacity-75"}`}
     >
-      <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-kart-mint text-4xl">{shop.icon}</span>
+      <Pic photo={shop.logo || shop.photo} icon={shop.icon} className="size-16 rounded-xl bg-kart-mint text-4xl" />
       <span className="min-w-0 flex-1">
         <b className="block truncate text-base">{shop.name}</b>
         <span className="block text-sm"><ShopStatus shop={shop} /></span>

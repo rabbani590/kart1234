@@ -6,6 +6,7 @@ import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { BackButton } from "@/components/layout/BackButton";
 import { ShopStatus } from "@/components/shops/ShopCard";
 import { shopClosedText } from "@/components/store/StoreStatus";
+import { Pic } from "@/components/ui/Pic";
 import { AddToCart } from "@/components/ui/AddToCart";
 import { LICENCE_NAME, type ShopItemView } from "@/lib/shops";
 import { useLocation } from "@/lib/store/location";
@@ -58,7 +59,7 @@ export function ShopPageView({ id }: { id: string }) {
     <div className="mt-5 pb-6">
       <header className="flex items-start gap-3 rounded-3xl bg-kart-mint p-4">
         <BackButton fallback="/shops" label="Back to shops" />
-        <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-white text-4xl shadow-kart" aria-hidden>{shop.icon}</span>
+        <Pic photo={shop.logo || shop.photo} icon={shop.icon} className="size-16 rounded-2xl bg-white text-4xl shadow-kart" />
         <div className="min-w-0 flex-1">
           <h1 className="text-xl leading-tight font-extrabold sm:text-2xl">{shop.name}</h1>
           <p className="mt-0.5 text-sm"><ShopStatus shop={{ ...shop, etaMinutes: reach?.etaMinutes ?? shop.etaMinutes, paused: reach?.paused }} /></p>
@@ -112,6 +113,8 @@ export function ShopPageView({ id }: { id: string }) {
 
       <section className="mt-6 rounded-2xl border border-kart-line bg-white p-4 text-sm">
         <h2 className="mb-2 text-base font-bold">{t("About this shop")}</h2>
+        {shop.photo && <Pic photo={shop.photo} icon="" className="mb-3 aspect-video w-full max-w-md rounded-xl" />}
+        {shop.about && <p className="mb-3">{t(shop.about)}</p>}
         <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
           <Fact label={t("Sold by")}>{shop.legalName || shop.name}</Fact>
           <Fact label={t("Address")}>{shop.address}</Fact>
@@ -138,7 +141,7 @@ function ItemRow({ p }: { p: ShopItemView }) {
   const unit = useUnit();
   return (
     <li className="flex items-center gap-3 border-b border-kart-line py-3">
-      <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-kart-offwhite text-4xl" aria-hidden>{p.icon}</span>
+      <Pic photo={p.photo} icon={p.icon} className={`${p.photo ? "size-20" : "size-16"} rounded-xl bg-kart-offwhite text-4xl`} />
       <div className="min-w-0 flex-1">
         <h3 className="flex items-start gap-1.5 text-[15px] leading-snug font-semibold">
           {p.veg !== undefined && <VegMark veg={p.veg} />}
