@@ -27,7 +27,7 @@ const config: ExpoConfig = {
     [
       "expo-location",
       {
-        locationWhenInUsePermission: "Pakkinti Basket shows customers where you are while you carry their order.",
+        locationWhenInUsePermission: "Pakkinti Basket shows customers where you are while you carry their order, and puts your shop on the map when you ask.",
         isIosBackgroundLocationEnabled: true, // keeps going while the rider is in Google Maps
         isAndroidForegroundServiceEnabled: true,
       },

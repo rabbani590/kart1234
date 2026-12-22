@@ -41,3 +41,12 @@ export async function startSharing(title: string, body: string): Promise<boolean
 export async function stopSharing() {
   if (await Location.hasStartedLocationUpdatesAsync(TASK)) await Location.stopLocationUpdatesAsync(TASK);
 }
+
+/** Where the phone is now. Throws when location is off, not allowed or takes too long. */
+export async function whereAmI(): Promise<{ lat: number; lng: number }> {
+  const { granted } = await Location.requestForegroundPermissionsAsync();
+  if (!granted) throw new Error("no permission");
+  const tooSlow = new Promise<never>((_, no) => setTimeout(() => no(new Error("too slow")), 20_000));
+  const { coords } = await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }), tooSlow]);
+  return { lat: coords.latitude, lng: coords.longitude };
+}

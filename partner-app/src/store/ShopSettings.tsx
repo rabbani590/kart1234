@@ -1,6 +1,8 @@
 // A local shop's own details: hours, time to get an order ready, phone, address and licence.
 import { useState } from "react";
 import { View } from "react-native";
+import { openUrl } from "../format";
+import { whereAmI } from "../location";
 import { useSession } from "../session";
 import { Button, Card, ErrorText, Field, Heading, Loading, Note, Page, Row, Sheet, T, useAction } from "../ui";
 import { useLoad } from "../usePoll";
@@ -60,9 +62,35 @@ export function ShopSettings({ onChange }: { onChange: () => Promise<void> }) {
           <Button kind="plain" label="+" onPress={() => save({ prepMinutes: shop.prepMinutes + PREP_STEP })} />
         </Row>
       </Card>
+      <MapPoint shop={shop} save={save} />
       <Details shop={shop} save={save} />
       <T small muted>The Pakkinti Basket admin sets the shop's name and delivery areas.</T>
     </Page>
+  );
+}
+
+function MapPoint({ shop, save }: { shop: ShopDetails; save: (change: object) => Promise<void> }) {
+  const { error, run } = useAction();
+  const isSet = shop.lat !== null && shop.lng !== null;
+  const locate = async () => {
+    let here = { lat: 0, lng: 0 };
+    const found = await run(async () => {
+      here = await whereAmI().catch(() => {
+        throw new Error("Couldn't find where you are. Turn on location for this app and try again.");
+      });
+    });
+    if (found) await save(here);
+  };
+  return (
+    <Card>
+      <T bold>Shop on the map</T>
+      <T small muted>{isSet ? "Riders are sent to this place. If the shop moves, set it again." : "Not set yet. Press the button while you are at the shop, so riders find you."}</T>
+      <ErrorText text={error} />
+      <Row>
+        <Button kind={isSet ? "plain" : "main"} style={{ flex: 1 }} label="📍 Use my location now" onPress={locate} />
+        {isSet && <Button kind="plain" label="See on map" onPress={() => openUrl(`https://www.google.com/maps/search/?api=1&query=${shop.lat},${shop.lng}`)} />}
+      </Row>
+    </Card>
   );
 }
 

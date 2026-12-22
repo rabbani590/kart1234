@@ -33,3 +33,7 @@ export async function stopSharing() {
   if (watch !== null) navigator.geolocation.clearWatch(watch);
   watch = null;
 }
+
+export function whereAmI(): Promise<{ lat: number; lng: number }> {
+  return new Promise((yes, no) => navigator.geolocation.getCurrentPosition(({ coords }) => yes({ lat: coords.latitude, lng: coords.longitude }), no, { enableHighAccuracy: true, timeout: 20_000 }));
+}
