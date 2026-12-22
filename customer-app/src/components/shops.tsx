@@ -13,6 +13,7 @@ import { hasOptions } from "@/lib/website";
 import { ChooseButton } from "./options";
 import { AddButton, SectionTitle } from "./product";
 import { Btn, Emoji, Notice, Sheet, Txt } from "./ui";
+import { RatingText } from "./reviews";
 import { VegMark } from "./veg-mark";
 
 /** Shops that deliver to the picked village, loaded again each time the screen opens. */
@@ -77,6 +78,7 @@ export function ShopCard({ shop: s }: { shop: LocalShop }) {
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8 }}>
           <OpenTag shop={s} />
           {s.open && <Txt size={12} color={C.muted}>⚡ {t("About {n} minutes", { n: s.etaMinutes })}</Txt>}
+          <RatingText of={s} />
           {!!s.areaName && <Txt size={12} color={C.muted}>📍 {t(s.areaName)}</Txt>}
         </View>
       </View>
@@ -105,6 +107,7 @@ export function ShopItemRow({ item: p, closed }: { item: Product; closed?: boole
             </Txt>
           </>
         )}
+        <RatingText of={p} />
         {p.description ? <Txt size={12} color={C.muted} numberOfLines={3}>{t(p.description)}</Txt> : null}
       </View>
       {!closed && <View style={{ width: 84 }}>{hasOptions(p) ? <ChooseButton item={p} /> : <AddButton product={p} />}</View>}

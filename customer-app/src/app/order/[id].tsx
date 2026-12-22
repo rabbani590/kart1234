@@ -5,7 +5,9 @@ import { NeedLogin, StatusTag, useReorder } from "@/components/account";
 import { Bill } from "@/components/bill";
 import { PickupCard } from "@/components/pickup";
 import { SentPhotos } from "@/components/photos";
+import { RiderMap, type RiderNow } from "@/components/map";
 import { ShareWithParents } from "@/components/others";
+import { RateSheet, ReceiptButton } from "@/components/reviews";
 import { ReportSheet, REPORT_KINDS } from "@/components/report";
 import { Btn, Card, Emoji, Empty, Icon, Loading, Notice, Page, Radio, Sheet, Txt } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -33,8 +35,6 @@ const PICKUP_STEPS = [
 const REPORT_MS = 48 * 3600_000;
 const REFRESH_MS = 8000;
 
-type RiderNow = { assigned: boolean; rider: { name: string; phone: string; rating: number; vehicle: string } | null; location: { lat: number; lng: number; at: number } | null };
-
 export default function OrderScreen() {
   const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
   const t = useT();
@@ -44,7 +44,7 @@ export default function OrderScreen() {
   const [own, setOwn] = useState<Order | null>(null); // opened from a link before the list was loaded
   const [rider, setRider] = useState<RiderNow | null>(null);
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<"cancel" | "report" | null>(null);
+  const [sheet, setSheet] = useState<"cancel" | "report" | "rate" | null>(null);
   const reorder = useReorder();
   const areas = useShop((s) => s.config?.serviceAreas);
   const o = own ?? order;
@@ -62,6 +62,7 @@ export default function OrderScreen() {
     if (r.data.order.status === "out") {
       const who = await api<RiderNow>(`/api/orders/${id}/rider`);
       if (who.ok) setRider(who.data);
+      else if (who.status === 401 || who.status === 404) setRider(null); // offline for a moment: keep the last picture
     }
   }, [id, accept]);
 
@@ -84,7 +85,7 @@ export default function OrderScreen() {
   const deliveredAt = o.fulfilment?.deliveredAt ?? o.statusHistory?.find((h) => h.status === "delivered")?.at;
   const canReport = p.delivered && !!deliveredAt && Date.now() - deliveredAt < REPORT_MS;
   const man = rider?.rider ?? (o.riderAssigned ? o.rider : null);
-  const spot = rider?.location;
+  const onMap = o.status === "out" && rider?.assigned ? rider : null;
   const pending = o.lines.filter((l) => o.fulfilment?.lines[l.productId]?.sub?.status === "pending");
 
   return (
@@ -121,12 +122,14 @@ export default function OrderScreen() {
           ) : (
             <>
               <Txt size={13} color={C.white}>{o.shop && p.step === 1 ? t("{shop} is getting your order ready", { shop: o.shop.name }) : t(steps[p.step].note)}</Txt>
-              <Txt size={27} heavy color={C.white}>{t("About {n} minutes", { n: Math.max(1, Math.ceil(p.secondsLeft / 60)) + further })}</Txt>
+              <Txt size={27} heavy color={C.white}>{t("About {n} minutes", { n: onMap?.etaMinutes ?? Math.max(1, Math.ceil(p.secondsLeft / 60)) + further })}</Txt>
             </>
           )}
         </View>
         <Emoji size={46}>{p.cancelled ? "🚫" : o.pickup ? (p.step >= 2 ? "🏪" : "🛍️") : p.delivered ? "🏠" : p.step >= 2 ? "🛵" : "🛍️"}</Emoji>
       </View>
+
+      {onMap && <RiderMap data={onMap} />}
 
       {o.forOther && !p.cancelled && <ShareWithParents to={o.forOther} orderId={o.id} />}
 
@@ -174,11 +177,6 @@ export default function OrderScreen() {
               <View style={{ flex: 1 }}>
                 <Txt bold size={15}>{man.name}</Txt>
                 <Txt size={12} color={C.muted}>{[man.rating && `★ ${man.rating}`, man.vehicle].filter(Boolean).join(" · ")}</Txt>
-                {spot && (
-                  <Pressable onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}`)} hitSlop={6} accessibilityRole="link">
-                    <Txt size={13} bold color={C.green}>{t("See the rider on the map")}</Txt>
-                  </Pressable>
-                )}
               </View>
               <Btn small kind="soft" icon="call" title={t("Call")} onPress={() => void Linking.openURL(`tel:${man.phone.replace(/\s/g, "")}`)} />
             </>
@@ -246,12 +244,15 @@ export default function OrderScreen() {
       )}
 
       {canReport && <Btn kind="soft" icon="alert-circle-outline" title={t("Report a problem")} onPress={() => setSheet("report")} />}
+      {o.review && <Btn kind="soft" icon="star-outline" title={t(o.review === "done" ? "Change your rating" : "Rate this order")} onPress={() => setSheet("rate")} />}
+      {(p.delivered || (p.cancelled && !!o.cancel?.refund)) && <ReceiptButton orderId={o.id} />}
       {!live && <Btn icon="repeat" title={t("Order again")} onPress={() => void reorder(o)} />}
       {o.canCancel && <Btn kind="danger" title={t("Cancel order")} onPress={() => setSheet("cancel")} />}
       <Btn kind="plain" icon="chatbubble-ellipses-outline" title={t("Write a complaint, with photos")} onPress={() => router.push(`/complaints/new?order=${o.id}`)} />
       <Btn kind="plain" icon="call-outline" title={t("Need help? Call the store")} onPress={() => router.push("/help")} />
 
       <CancelSheet order={o} open={sheet === "cancel"} onClose={() => setSheet(null)} onDone={accept} />
+      {sheet === "rate" && <RateSheet orderId={o.id} onClose={() => setSheet(null)} onSaved={() => void load()} />}
       {sheet === "report" && <ReportSheet order={o} onClose={() => setSheet(null)} onDone={accept} />}
     </Page>
   );

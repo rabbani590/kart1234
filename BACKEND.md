@@ -227,6 +227,8 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | GET | `/api/auth/me` | | `{user}` or `{user: null}` |
 | POST | `/api/auth/logout` | | ends the session |
 | GET / PATCH | `/api/me` | ✓ | profile (`name`, `email`) and addresses |
+| GET | `/api/promotions` | | the featured row of the home page and the referral offer (`null` while off) |
+| GET / POST | `/api/me/referral` | ✓ | my invite code and friends / `{code}` uses a friend's code |
 | GET / POST | `/api/me/complaints` | ✓ | my complaints / `{topic, text, orderId?, photos?}` writes one |
 | GET / POST | `/api/me/complaints/:id` | ✓ | one complaint (marks the answer read) / `{text, photos?}` adds a message, `{close: true}` closes it |
 | GET | `/api/me/photos/:id` | ✓ | a photo I sent |
@@ -339,6 +341,13 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 | PUT | `/api/staff/orders/:id/packing` | staff | picked, missing and replacement items; replacements wait for the customer |
 | GET / POST | `/api/admin/counter-bills` | admin | walk-in counter bills (catalogue prices, stock comes off) |
 | GET | `/api/admin/reports/sales` | admin | `?date=YYYY-MM-DD`: online orders and counter bills, by payment, items sold |
+| GET | `/api/admin/reports/range` | admin | `?from=&to=` (up to 366 days): totals of customers, shops and riders, sales by day, store, town, payment, rider and product |
+| GET | `/api/admin/changes` | admin | `?kind=&q=&after=&limit=`: who changed which price or setting, newest first |
+| GET / POST | `/api/admin/areas` | admin | towns we deliver to / add one |
+| PATCH / DELETE | `/api/admin/areas/:id` | admin | change or remove a town that was added |
+| GET / PATCH | `/api/admin/promotions` | admin | featured products, the referral offer and how it is doing |
+| POST | `/api/admin/messages/preview` | admin | checks a message to all customers and counts them; sends nothing |
+| GET / POST | `/api/admin/messages` | admin | sent messages / send one: `{title, body, titleTe?, bodyTe?, customers, key}` |
 | GET | `/api/admin/customers` | admin | `?q=<phone, name or note>&group=all\|new\|regular\|quiet\|khata&sort=recent\|spent\|orders` |
 | GET / PATCH | `/api/admin/customers/:id` | admin | profile, addresses, orders and ratings / `{note?, blocked?, reason?}` |
 | GET / POST | `/api/admin/coupons` | admin | coupons with their use / make one |
@@ -371,6 +380,19 @@ shop loads them.
   per customer, never on local shops' orders, and can have dates, a limit on uses and "first order only".
 - **Blocked customers** get 403 `account_blocked` when they order, also on WhatsApp.
 - Check it all with `npm run test:reviews`.
+
+## Change log, towns, promotions, referrals and messages
+
+- **Change log**: call `logChange()` (`src/server/changes.ts`) after saving any price or setting. Who did it
+  comes from the login of the request.
+- **Towns** the admin adds are kept in the `areas` document next to the first ones in
+  `src/lib/data/serviceability.ts`. The shop gets them from `/api/store` as `addedAreas`.
+- **Referrals** are off until the admin sets a reward. The friend enters the code before their first order.
+  Both rewards go to the wallets once, when the friend's first big enough order is delivered. The amounts
+  are the ones promised when the friend joined. A customer can bring up to 25 friends.
+- **Messages to all customers** go to the notifications page, and as a push to phones that agreed to
+  offers. Sending needs the number of customers from the preview, and a `key` that makes it go out once.
+- Check it all with `npm run test:ops`.
 
 ## Ordering on WhatsApp
 
@@ -470,6 +492,9 @@ The phone apps show the page `/live-map?lang=en|te` in a web view (or a frame in
 - The page posts `{"listening":true}`, then `{"ready":true}` or `{"failed":true}` once it has points to draw.
 - After `listening`, and whenever something moves, the app posts JSON
   `{location, pickup, drop, view?}`, the same fields as `/api/orders/:id/rider`. `view: "rider"` is for the rider's own screen.
+- To mark a house, the app posts `{view: "pick", center, spot, mark?}`: the middle of the delivery area, the place marked
+  so far (or null) and, for "I'm here now", the phone's own place. The page answers `{"pick":{lat,lng}}` or
+  `{"tooFar":true}`; the app then posts the new `spot`.
 - A frame must be on the same site; other senders are ignored.
 
 ## Settings (environment variables)

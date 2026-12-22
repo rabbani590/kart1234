@@ -7,7 +7,7 @@ import { areaForAddress, areaNamedIn, areasForPincode, mandalNamedIn, serviceAre
 import { translate, translateUnit } from "@/lib/i18n/translate";
 import { SITE_URL } from "@/lib/site";
 import type { Product, ServiceArea } from "@/lib/types";
-import { areaById, catalog } from "../catalog";
+import { areaById, shopFor, storeCatalog } from "../catalog";
 import { getStore, newId, type UserRecord, type WaChat } from "../db";
 import { ApiError } from "../http";
 import { cancelOrder, customerCanCancel, formatAddress, placeOrder, quote } from "../orders";
@@ -138,7 +138,7 @@ class Bot {
 
     if (this.chat.step === "address") {
       // More shopping ("also 2 kg onion") rather than an address?
-      const more = /\d{6}/.test(s) ? null : await readItems(text);
+      const more = /\d{6}/.test(s) ? null : await readItems(text, await this.storeId());
       const allItems = more && more.picks.length > 0 && !more.missing.length && !more.unsure.length && /\d\s*(kg|kgs|kilo|g|gm|grams?|l|ltr|litres?|liters?|ml|packets?|packs?|dozen|కిలో|కేజీ|లీటర్|ప్యాకెట్)/i.test(text);
       if (!allItems) return this.addressPart(text);
     }
@@ -150,7 +150,7 @@ class Bot {
   // ---------- The shopping list ----------
 
   private async addList(text: string, greeted: boolean): Promise<Out[]> {
-    const { picks, unsure, missing } = await readItems(text);
+    const { picks, unsure, missing } = await readItems(text, await this.storeId());
     if (!picks.length && !unsure.length) {
       return greeted ? this.welcome() : [{ text: this.t("nothing", { phone: await this.storePhone() }) }];
     }
@@ -163,8 +163,8 @@ class Bot {
 
   /** When the pack asked for is sold out, the same item in another pack size (2 kg -> 1 kg x 2). */
   private async otherPacks<P extends { product: Product; qty: number }>(picks: P[], notes: string[]): Promise<P[]> {
-    const { products } = await catalog();
-    const stock = await getStore().stock();
+    const { products } = await storeCatalog(await this.storeId());
+    const stock = await getStore().stock(undefined, await this.storeId());
     return picks.map((pick) => {
       const p = pick.product;
       if (stock[p.id] > 0) return pick;
@@ -198,11 +198,18 @@ class Bot {
     this.chat.cartAt = Date.now();
   }
 
+  /** The store that serves the customer's address: a branch can have its own prices, products and stock. */
+  private async storeId() {
+    this.chat.address ??= await this.savedAddress();
+    return shopFor(this.chat.address?.areaId);
+  }
+
   /** Keeps the list to what is on the shelf and still sold. */
   private async fitToStock(notes: string[]) {
     const { cart } = this.chat;
     const ids = Object.keys(cart).map(Number);
-    const [{ byId }, stock] = await Promise.all([catalog(), getStore().stock(ids)]);
+    const storeId = await this.storeId();
+    const [{ byId }, stock] = await Promise.all([storeCatalog(storeId), getStore().stock(ids, storeId)]);
     for (const id of ids) {
       const p = byId.get(id);
       const have = p ? (stock[id] ?? 0) : 0;
@@ -220,8 +227,8 @@ class Bot {
   }
 
   private async editByName(words: string, qty: number): Promise<Out[]> {
-    const { byId } = await catalog();
-    const { picks, unsure } = await readItems(words);
+    const { byId } = await storeCatalog(await this.storeId());
+    const { picks, unsure } = await readItems(words, await this.storeId());
     const groups = new Set([...picks, ...unsure].map((x) => x.product.group));
     const w = words.toLowerCase().trim();
     const ids = Object.keys(this.chat.cart)
@@ -303,7 +310,7 @@ class Bot {
 
   private async changeMenu(): Promise<Out[]> {
     if (!this.hasCart()) return this.welcome();
-    const { byId } = await catalog();
+    const { byId } = await storeCatalog(await this.storeId());
     const rows: Choice[] = [{ id: "addr", title: this.t("newAddress"), description: this.chat.address?.text }];
     for (const [id, qty] of Object.entries(this.chat.cart).slice(0, 8)) {
       const p = byId.get(Number(id));
@@ -477,7 +484,7 @@ class Bot {
   private async sameAsLast(): Promise<Out[]> {
     const last = (await this.lastOrders())?.orders.find((o) => !o.cancelledAt);
     if (!last) return [{ text: this.t("noOrders") }];
-    const { byId } = await catalog();
+    const { byId } = await storeCatalog(await this.storeId());
     const notes: string[] = [];
     const picks = last.lines.flatMap((l) => {
       const product = byId.get(l.productId);

@@ -1,8 +1,10 @@
 // Parts shared by the account screens.
 import { router } from "expo-router";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { dateTime, rupee } from "@/lib/format";
 import { useCart } from "@/lib/cart";
+import { useOrders } from "@/lib/orders";
 import { useShop } from "@/lib/shop";
 import { useShops } from "@/lib/shops";
 import { useT } from "@/lib/i18n";
@@ -10,6 +12,7 @@ import { C } from "@/lib/theme";
 import type { Order } from "@/lib/types";
 import { orderSlotLabel } from "@/lib/website";
 import { Btn, Emoji, Empty, Header, Txt } from "./ui";
+import { RateSheet } from "./reviews";
 
 export function NeedLogin({ title }: { title?: string }) {
   const t = useT();
@@ -50,7 +53,9 @@ export function OrderCard({ order }: { order: Order }) {
   const t = useT();
   const reorder = useReorder();
   const live = !order.progress.delivered && !order.progress.cancelled;
+  const [rating, setRating] = useState(false);
   return (
+    <>
     <Pressable onPress={() => router.push(`/order/${order.id}`)} accessibilityRole="button"
       style={({ pressed }) => ({ backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: live ? C.green : C.line, padding: 14, gap: 10, opacity: pressed ? 0.85 : 1 })}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -71,6 +76,9 @@ export function OrderCard({ order }: { order: Order }) {
         <Txt style={{ flex: 1 }}><Txt heavy size={16}>{rupee(order.total)}</Txt> · {t("{n} items", { n: order.lines.reduce((n, l) => n + l.qty, 0) })}{live && order.slot ? ` · 🗓️ ${orderSlotLabel(order.slot, Date.now(), t)}` : ""}</Txt>
         {live ? <Btn small title={t("Track order")} onPress={() => router.push(`/order/${order.id}`)} /> : <Btn small kind="soft" icon="repeat" title={t("Order again")} onPress={() => void reorder(order)} />}
       </View>
+      {order.review === "open" && <Btn small kind="plain" icon="star-outline" title={t("Rate this order")} onPress={() => setRating(true)} />}
     </Pressable>
+      {rating && <RateSheet orderId={order.id} onClose={() => setRating(false)} onSaved={() => useOrders.getState().put({ ...order, review: "done" })} />}
+    </>
   );
 }

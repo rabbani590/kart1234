@@ -547,7 +547,7 @@ const schemas: Record<string, Schema> = {
     delivery: obj({ fee: RS, freeAbove: RS, handlingFee: d(RS, "Always 0 now; the platform fee replaced it"), platformFee: d(RS, "Charged on every order; comes in fees with key platform") }),
     payments: obj({ methods: list(obj({ kind: S, label: S, hint: S })), codLimit: RS }),
     login: obj({ otpLength: I, otpExpiresIn: d(I, "Seconds"), resendIn: d(I, "Seconds") }),
-    serviceAreas: list(obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, villages: list(S), paused: B })),
+    serviceAreas: list(obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, lat: N, lng: N, villages: list(S), paused: B })),
     promotions,
     currency: S,
     languages: list(S),
