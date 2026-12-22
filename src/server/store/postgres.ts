@@ -1,5 +1,6 @@
 // Store in Postgres (Supabase). Used when DATABASE_URL (or POSTGRES_URL, which
 // Vercel's Supabase integration sets) is present.
+import { createHash } from "node:crypto";
 import postgres from "postgres";
 import { products } from "@/lib/data/products";
 import { SAMPLE_DATA } from "@/lib/sample-data";
@@ -51,21 +52,44 @@ function sql(): Sql {
   return g.__kartSql;
 }
 
-// Tables and dummy data, once per server copy. An advisory lock keeps two
-// cold-starting copies from doing it at the same time.
+// What setUp() leaves behind. It is noted in the database once done, so later server copies
+// skip the setup: its locks made every one of them wait right after a new version went live.
+const SETUP_KEY = "setup";
+const setupVersion = () =>
+  createHash("sha256").update(JSON.stringify([SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, products.map((p) => p.id), SAMPLE_DATA])).digest("hex").slice(0, 16);
+
+async function isSetUp() {
+  try {
+    const [r] = await sql()`select value from kart_docs where key = ${SETUP_KEY}`;
+    return r?.value === setupVersion();
+  } catch (e) {
+    if ((e as { code?: string }).code === "42P01") return false; // no tables yet
+    throw e;
+  }
+}
+
+// Tables and first data. An advisory lock keeps two cold-starting copies from doing it at the same time.
+async function setUp() {
+  await sql().begin(async (tx) => {
+    // Vercel can freeze a server copy halfway: don't let it hold everyone else up.
+    await tx`set local idle_in_transaction_session_timeout = '15s'`;
+    await tx`set local lock_timeout = '20s'`;
+    await tx`select pg_advisory_xact_lock(735125)`;
+    await tx.unsafe(SCHEMA_SQL);
+    await tx.unsafe(ACCOUNTS_SQL);
+    await tx.unsafe(RIDERS_SQL);
+    const [{ n }] = await tx`select count(*)::int as n from kart_stock`;
+    if (n === 0) await seed(tx);
+    else await addNewProducts(tx);
+    if (!SAMPLE_DATA) await removeSamples(tx);
+    await tx`insert into kart_docs (key, value, updated_at) values (${SETUP_KEY}, ${tx.json(setupVersion())}, ${Date.now()})
+      on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at`;
+  });
+}
+
 function ready(): Promise<void> {
-  g.__kartReady ??= sql()
-    .begin(async (tx) => {
-      await tx`select pg_advisory_xact_lock(735125)`;
-      await tx.unsafe(SCHEMA_SQL);
-      await tx.unsafe(ACCOUNTS_SQL);
-      await tx.unsafe(RIDERS_SQL);
-      const [{ n }] = await tx`select count(*)::int as n from kart_stock`;
-      if (n === 0) await seed(tx);
-      else await addNewProducts(tx);
-      if (!SAMPLE_DATA) await removeSamples(tx);
-    })
-    .then(() => undefined)
+  g.__kartReady ??= isSetUp()
+    .then((done) => (done ? undefined : setUp()))
     .catch((e) => {
       g.__kartReady = undefined; // try again on the next request
       throw e;
