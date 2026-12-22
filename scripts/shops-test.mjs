@@ -115,13 +115,18 @@ r = await chemist("POST", "/api/owner/stock", { items: [{ productId: cotton.id, 
 check("stock count works for shop items", r.data.stock?.[0].stock === 15, r);
 r = await chemist("POST", "/api/owner/stock", { items: [{ productId: dish.id, qty: 5 }] });
 check("not for another shop's", r.status === 404, r);
-check("ready list to copy from", (await cook("GET", "/api/owner/ready-list?q=rice")).data.items.length > 0);
+r = await cook("GET", "/api/owner/ready-list?q=rice");
+check("ready list to copy from, without made-up prices", r.data.items.length > 0 && !("price" in r.data.items[0]), r);
 check("khata stays with Pakkinti Basket", (await cook("GET", "/api/owner/khata")).code === "admin_only");
 
 r = await cook("GET", "/api/owner/settings");
 check("owner sees what is missing", r.data.shop.problems.length === 2, r.data.shop);
 r = await cook("PATCH", "/api/owner/settings", { areaIds: [] });
 check("delivery areas are the admin's", r.code === "admin_only", r);
+r = await cook("PATCH", "/api/owner/settings", { lat: 17.385, lng: 78.4867 });
+check("a map point far from the shop's area refused", r.code === "bad_location", r);
+r = await cook("PATCH", "/api/owner/settings", { lat: 16.3712, lng: 80.8461 });
+check("owner sets where the shop is", r.data.shop?.lat === 16.3712 && r.data.shop.lng === 80.8461, r);
 r = await cook("PATCH", "/api/owner/settings", { address: "Bus Stand Road, Vuyyuru", licence: "1001 2345 0001 23", prepMinutes: 30 });
 check("owner fills in address and licence", r.data.shop?.licence === FSSAI && r.data.store.open, r);
 check("the licence waits for the admin's check", r.data.shop.problems.length === 1 && !r.data.shop.checked, r.data.shop);
@@ -187,6 +192,7 @@ r = await order({ [dish.id]: 2, [curd.id]: 1 });
 check("order from the restaurant placed", r.status === 201, r);
 const placed = r.data.order;
 check("it names the shop", placed.shop?.name === "Ruchi Restaurant" && placed.shop.phone && placed.storeId === food.store.id && !("fleet" in placed), placed);
+check("arrival time counts the shop's own time", placed.progress.secondsLeft === 40 * 60, placed);
 check("customer's order list has it too", (await shopper("GET", "/api/orders")).data.orders[0].shop?.id === food.store.id);
 check("restaurant owner gets it", (await cook("GET", "/api/owner/orders?status=open")).data.orders.some((o) => o.id === placed.id));
 check("the medical shop doesn't", !(await chemist("GET", "/api/owner/orders")).data.orders.some((o) => o.id === placed.id));
@@ -203,7 +209,7 @@ await rider("PATCH", "/api/rider/me", { online: true });
 await cook("POST", `/api/owner/orders/${placed.id}/status`, { status: "accepted" });
 r = await rider("GET", "/api/rider/orders");
 const offer = r.data.available?.find((o) => o.id === placed.id);
-check("the area's Pakkinti rider is offered it, and where to collect", offer?.from.name === "Ruchi Restaurant" && offer.from.area, r);
+check("the area's Pakkinti rider is offered it, and where to collect", offer?.from.name === "Ruchi Restaurant" && offer.from.area && offer.from.lat === 16.3712, r);
 r = await rider("POST", `/api/rider/orders/${placed.id}/accept`);
 check("rider accepts and is sent to the shop", (r.data.order ?? r.data).store?.name === "Ruchi Restaurant", r);
 await cook("POST", `/api/owner/orders/${placed.id}/status`, { status: "packed" });
@@ -217,7 +223,7 @@ check("and put back when cancelled", (await left()) === 15);
 
 // ---------- Closing, switching off, deleting ----------
 r = await cook("PATCH", `/api/owner/products/${dish.id}`, { available: false });
-check("sold out switch", r.data.product.inStock === false, r);
+check("sold out switch", r.data.product.inStock === false && r.data.product.counted === false, r);
 check("sold out can't be ordered", (await order({ [dish.id]: 1 })).code === "out_of_stock");
 await cook("PATCH", "/api/owner/settings", { forceClosed: true });
 check("closed shop is listed as closed", (await anon("GET", "/api/shops?areaId=vuyyuru-town")).data.shops.find((s) => s.id === food.store.id).open === false);

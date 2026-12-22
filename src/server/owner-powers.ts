@@ -21,7 +21,7 @@ export const isMainShop = (storeId: string) => storeId === MAIN_STORE;
 export const SHOP_PRODUCT_FIELDS = ["stock"];
 export const SHOP_SETTINGS = ["forceClosed"];
 
-export const LOCAL_SHOP_SETTINGS = ["forceClosed", "openHour", "closeHour", "prepMinutes", "phone", "address", "licence", "legalName", "gstin", "pharmacist"];
+export const LOCAL_SHOP_SETTINGS = ["forceClosed", "openHour", "closeHour", "prepMinutes", "phone", "address", "licence", "legalName", "gstin", "pharmacist", "lat", "lng"];
 
 /** New products and khata are for the main shop's owner and the admin. */
 export function mainShopOnly(storeId: string, what: string) {

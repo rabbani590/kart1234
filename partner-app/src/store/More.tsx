@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ChangePassword } from "../Login";
 import { useNav } from "../nav";
-import { useSession } from "../session";
+import { isMainStore, useSession } from "../session";
 import { c } from "../theme";
 import { Button, Card, Page, Pill, Row, T } from "../ui";
 import type { useLoad } from "../usePoll";
@@ -10,13 +10,13 @@ import { KhataList } from "./Khata";
 import { Refunds } from "./Refunds";
 import { Riders } from "./Riders";
 import { SalesReport } from "./SalesReport";
+import { ShopSettings } from "./ShopSettings";
 import type { Home } from "./types";
 
 export function More({ home }: { home: ReturnType<typeof useLoad<Home>> }) {
   const nav = useNav();
   const { logout, session } = useSession();
   const w = home.data?.waiting;
-  const branch = session!.branch;
   const item = (icon: string, title: string, screen: ReactNode, badge?: number) => (
     <Card label={title} onPress={() => nav.open(screen)}>
       <Row>
@@ -31,9 +31,10 @@ export function More({ home }: { home: ReturnType<typeof useLoad<Home>> }) {
     <Page title="More">
       {item("🛵", "Riders", <Riders />)}
       {item("📈", "Sales", <SalesReport />)}
-      {!branch && item("📒", "Khata", <KhataList onChange={home.reload} />, w?.khataRequests)}
+      {isMainStore(session!) && item("📒", "Khata", <KhataList onChange={home.reload} />, w?.khataRequests)}
       {item("↩️", "Refund requests", <Refunds onChange={home.reload} />, w?.refundRequests)}
-      {!branch && item("🕒", "Hours and areas", <Hours onChange={home.reload} />)}
+      {isMainStore(session!) && item("🕒", "Hours and areas", <Hours onChange={home.reload} />)}
+      {session!.kind && item("🕒", "Shop details and hours", <ShopSettings onChange={home.reload} />)}
       {/* Known only when the server has per-store logins; the older shared login can't change its password here. */}
       {session!.mustChangePassword !== undefined && item("🔑", "Change password", <ChangePassword />)}
       <Button kind="danger" label="Log out" onPress={logout} />

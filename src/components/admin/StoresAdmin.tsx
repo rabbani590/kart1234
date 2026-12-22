@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/backend";
+import type { ShopKind } from "@/lib/shops";
 import { btnGhost, btnPrimary, Card, inputCls, PageHead } from "./ui";
 
-type Area = { id: string; name: string; mandal: string; storeId: string };
+export type Area = { id: string; name: string; mandal: string; storeId: string };
 export type AdminStore = {
   id: string;
   name: string;
@@ -16,10 +17,28 @@ export type AdminStore = {
   createdAt: number;
   owner: { name: string; phone: string; mustChangePassword: boolean; passwordChangedAt: number | null };
 };
+/** A local shop (restaurant, medical shop...) as the admin sees it. */
+export type AdminShop = AdminStore & {
+  kind: ShopKind;
+  homeAreaId: string;
+  licence: string;
+  licenceName: string | null;
+  legalName: string;
+  gstin: string;
+  pharmacist: string;
+  checked: boolean;
+  openHour: number;
+  closeHour: number;
+  prepMinutes: number;
+  lat: number | null;
+  lng: number | null;
+  problems: string[];
+  itemCount: number;
+};
 type MainStore = { id: string; name: string; owner: AdminStore["owner"] | null };
-type StoresData = { stores: AdminStore[]; mainStore: MainStore; areas: Area[] };
+type StoresData = { stores: AdminStore[]; shops: AdminShop[]; mainStore: MainStore; areas: Area[] };
 
-const digits = (s: string) => s.replace(/\D/g, "").slice(0, 10);
+export const digits = (s: string) => s.replace(/\D/g, "").slice(0, 10);
 
 export function useStores() {
   const [data, setData] = useState<StoresData | null>(null);
@@ -48,7 +67,7 @@ export function StoresAdmin() {
     <div className="max-w-4xl">
       <PageHead
         title="Stores"
-        sub="Create a store, tick the areas it delivers to, and give its owner a login for the Pakkinti Basket Partner app (store login)."
+        sub="Your own Pakkinti Basket stores. They all sell your product list. Restaurants, medical and other shops are under Local shops. Create a store, tick the areas it delivers to, and give its owner a login for the Pakkinti Basket Partner app (store login)."
       />
       {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
       {notice && <p role="status" className="mb-4 rounded-xl bg-kart-mint p-3 text-sm font-semibold text-kart-green-deep">{notice}</p>}
@@ -140,8 +159,8 @@ function MainStoreCard({ main, areas, reload, onNotice }: { main: MainStore; are
   );
 }
 
-/** Tick boxes for delivery areas, grouped by mandal. Areas another store serves are greyed out. */
-function AreaPicker({ areas, value, onChange, storeId }: { areas: Area[]; value: string[]; onChange: (ids: string[]) => void; storeId?: string }) {
+/** Tick boxes for delivery areas, grouped by mandal. Areas another store serves are greyed out, unless they can be `shared`. */
+export function AreaPicker({ areas, value, onChange, storeId, shared = false }: { areas: Area[]; value: string[]; onChange: (ids: string[]) => void; storeId?: string; shared?: boolean }) {
   const mandals = useMemo(() => [...new Set(areas.map((a) => a.mandal))], [areas]);
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   return (
@@ -153,7 +172,7 @@ function AreaPicker({ areas, value, onChange, storeId }: { areas: Area[]; value:
             {areas
               .filter((a) => a.mandal === m)
               .map((a) => {
-                const taken = a.storeId !== "main" && a.storeId !== storeId;
+                const taken = !shared && a.storeId !== "main" && a.storeId !== storeId;
                 const on = value.includes(a.id);
                 return (
                   <label

@@ -56,7 +56,7 @@ export function CallStoreButton() {
 }
 
 // Pages that already have their own bar at the bottom of the phone screen.
-const NO_FLOAT = ["/assistant", "/pictures", "/scan-list", "/meal-planner", "/voice", "/recipes/", "/regular-list", "/cart", "/checkout", "/order/", "/admin", "/packer"];
+const NO_FLOAT = ["/shops/", "/assistant", "/pictures", "/scan-list", "/meal-planner", "/voice", "/recipes/", "/regular-list", "/cart", "/checkout", "/order/", "/admin", "/packer"];
 
 /** Big round green phone button, bottom right, plus the sheet both buttons open. */
 export function CallStore() {

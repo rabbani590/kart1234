@@ -44,6 +44,7 @@ export function CouponBox({
   // A coupon that stopped qualifying (cart changed) is dropped visibly, not silently.
   const appliedErr = applied ? couponError(applied, totals) : null;
 
+  if (!COUPONS.length) return null; // the store has no offers
   return (
     <div className="rounded-2xl bg-white p-3.5">
       <h3 className="mb-2 flex items-center gap-2 text-base font-bold">🏷️ {t("Coupons and offers")}</h3>

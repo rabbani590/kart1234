@@ -20,9 +20,11 @@ const DEMO_ADDRESS: Address = {
   isDefault: true,
 };
 
+// The live site starts with empty shelves: the store counts its own products.
 // Same rough numbers every time: most items plenty, every 7th low, every 23rd sold out.
 export function seedStock() {
   const stock: Record<number, number> = {};
+  if (!SAMPLE_DATA) return stock;
   for (const p of products) stock[p.id] = p.id % 23 === 0 ? 0 : p.id % 7 === 0 ? 4 : 40 + (p.id % 5) * 10;
   return stock;
 }

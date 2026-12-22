@@ -3,7 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { ago, callPhone, dateTime, plural, rupee, whatsapp } from "../format";
 import { useNav } from "../nav";
-import { useSession } from "../session";
+import { isMainStore, useSession } from "../session";
 import { c } from "../theme";
 import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Line, Loading, Page, Pill, Row, Sheet, Stat, Stats, T, useAction, type Tone } from "../ui";
 import { useLoad } from "../usePoll";
@@ -30,7 +30,7 @@ const PAGE = 40;
 
 export function Customers() {
   const nav = useNav();
-  const { branch } = useSession().session!;
+  const main = isMainStore(useSession().session!);
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<Filter>("all");
   const [sort, setSort] = useState("recent");
@@ -47,7 +47,7 @@ export function Customers() {
       top={
         <>
           <Field placeholder="Search name, phone or note" value={q} onChangeText={setQ} autoCorrect={false} />
-          <Chips value={group} onChange={setGroup} options={GROUPS.filter((g) => !branch || g.key !== "khata").map((g) => ({ key: g.key, label: data ? `${g.label} ${data.counts[g.key]}` : g.label }))} />
+          <Chips value={group} onChange={setGroup} options={GROUPS.filter((g) => main || g.key !== "khata").map((g) => ({ key: g.key, label: data ? `${g.label} ${data.counts[g.key]}` : g.label }))} />
         </>
       }
     >
@@ -126,7 +126,7 @@ function CustomerDetail({ id, onChange }: { id: string; onChange: () => Promise<
         </Stats>
       </Card>
 
-      {khata && !session!.branch && (
+      {khata && isMainStore(session!) && (
         <Card label="Khata" onPress={() => nav.open(<KhataPage userId={id} onChange={changed} />)}>
           <Row style={{ justifyContent: "space-between" }}>
             <T bold>📒 Khata</T>

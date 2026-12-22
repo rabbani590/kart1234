@@ -42,7 +42,7 @@ export function Hours({ onChange }: { onChange: () => Promise<void> }) {
   );
 }
 
-function Hour({ label, value, onChange }: { label: string; value: number; onChange: (h: number) => Promise<void> }) {
+export function Hour({ label, value, onChange }: { label: string; value: number; onChange: (h: number) => Promise<void> }) {
   return (
     <Row style={{ justifyContent: "space-between" }}>
       <T bold style={{ flex: 1 }}>{label}</T>

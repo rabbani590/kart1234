@@ -54,7 +54,10 @@ function stageOf(o: OrderRecord): RiderStage {
 // Cash orders pay less when items were missing at packing (order.packRefund).
 const toCollect = (o: OrderRecord) => (isCod(o) && !o.paid ? o.total - (o.packRefund ?? 0) : 0);
 
-const nearestArea = (at: { lat: number; lng: number }) => serviceAreas.find((a) => a.lat === at.lat && a.lng === at.lng);
+const nearestArea = (at: { lat: number; lng: number }) => {
+  const km = (a: ServiceArea) => distanceKm(at.lat, at.lng, a.lat, a.lng);
+  return serviceAreas.reduce((best, a) => (km(a) < km(best) ? a : best));
+};
 
 /** Enough to decide on an offer. No name, phone or street address. */
 function summary(o: OrderRecord) {
@@ -67,7 +70,7 @@ function summary(o: OrderRecord) {
     area: area ? { id: area.id, name: area.name, lat: area.lat, lng: area.lng } : null,
     ...(o.dispatch ? { km: o.dispatch.km, payout: o.dispatch.payout } : tripOf(o)),
     tip: o.tip ?? 0,
-    from: { ...pickupOf(o), area: o.shop ? (nearestArea(o.shop)?.name ?? "") : "Vuyyuru" },
+    from: { ...pickupOf(o), area: o.shop ? nearestArea(o.shop).name : "Vuyyuru" },
     itemCount: o.lines.reduce((n, l) => n + l.qty, 0),
     collect: toCollect(o),
   };

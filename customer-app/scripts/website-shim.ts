@@ -15,6 +15,10 @@ export const setProducts = (list: Product[]) => {
   products = list;
 };
 
+export const allProducts = () => products;
+/** The app has no list of items the store doesn't sell. */
+export const readyList = (): (Product & { name: string })[] => [];
+
 export const discountOf = (p: Product) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
 /** Pack sizes, cheapest first; only those in stock when there are any. */
 export function variantsOf(p: Product) {

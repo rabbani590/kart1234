@@ -3,7 +3,7 @@
 import { randomInt } from "node:crypto";
 import { couponDiscount, couponError, findCoupon } from "@/lib/checkout/coupons";
 import { COD_LIMIT } from "@/lib/checkout/payments";
-import { canCancel, NO_RIDER, ORDER_STEPS, orderProgress, type Order, type OrderLine } from "@/lib/orders";
+import { canCancel, NO_RIDER, ORDER_STEPS, orderProgress, shopSecondsLeft, type Order, type OrderLine } from "@/lib/orders";
 import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
 import { computeTotals } from "@/lib/pricing";
 import { feesFor, storeState } from "@/lib/store-rules";
@@ -193,7 +193,7 @@ export function toApiOrder(o: OrderRecord, now = Date.now(), forStore = false) {
       step,
       delivered: st === "delivered",
       cancelled: st === "cancelled",
-      secondsLeft: st === "cancelled" ? 0 : ETA_MIN[step] * 60,
+      secondsLeft: st === "cancelled" || st === "delivered" ? 0 : o.shop ? shopSecondsLeft(o.shop, o.placedAt, now, st === "out" ? o.statusHistory?.findLast((h) => h.status === "out")?.at : undefined) : ETA_MIN[step] * 60,
       fraction: step / (ORDER_STEPS.length - 1),
     },
     canCancel: customerCanCancel(o),
@@ -279,7 +279,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       rider: SAMPLE_DATA ? DEMO_RIDERS[Math.floor(Math.random() * DEMO_RIDERS.length)].card : NO_RIDER,
       areaId: area.id,
       ...(shop.id !== MAIN_STORE ? { storeId: shop.id } : {}),
-      ...(shop.local ? { shop: shopOnOrder(shop.local), fleet: shop.fleet } : {}),
+      ...(shop.local ? { shop: shopOnOrder(shop.local, area), fleet: shop.fleet } : {}),
       contact: address.contact ?? { name: user.name ?? "", phone: user.phone },
       deliveryCode: String(randomInt(1000, 10000)),
       ...(via ? { via } : {}),

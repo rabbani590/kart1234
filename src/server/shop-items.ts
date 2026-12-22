@@ -1,8 +1,7 @@
 // What local shops sell. Each shop's items are one document ("shop_items:ST03"), apart from
 // Pakkinti Basket's own catalogue, and their stock is in the same table as the branches' stock.
 // The owner changes them from the store app and the admin from the Stores page.
-import { discountOf, searchIn } from "@/lib/api";
-import { products as readyList } from "@/lib/data/products";
+import { discountOf, readyList, searchIn } from "@/lib/api";
 import { isCounted, isShopItem, itemId, kindInfo, NOT_COUNTED, shopIdOf, type ShopItem, type ShopItemView } from "@/lib/shops";
 import type { Product } from "@/lib/types";
 import { catalog } from "./catalog";
@@ -59,7 +58,8 @@ export function itemView(p: ShopItem, stock: Record<number, number>): ShopItemVi
 /** The same for the shop's own people, who also switch items on and off. */
 const ownerItem = (p: ShopItem, stock: Record<number, number>) => {
   const v = itemView(p, stock);
-  return { ...v, section: p.subcategory, available: v.inStock, counted: isCounted(v.stock) };
+  // A sold out item has no stock to tell by, so it keeps how it was sold before.
+  return { ...v, section: p.subcategory, available: v.inStock, counted: v.stock ? isCounted(v.stock) : !p.uncounted };
 };
 
 /** Sections in the order the shop type usually lists them, then the shop's own. */
@@ -130,6 +130,9 @@ function stockField(body: Record<string, unknown>): number | undefined {
   return undefined;
 }
 
+/** Remembers whether an item is sold by count; switching it to sold out changes nothing about that. */
+const countingField = (qty: number | undefined): Pick<ShopItem, "uncounted"> => (qty ? { uncounted: !isCounted(qty) } : {});
+
 function checkPrice(p: { price: number; mrp: number }) {
   if (p.price > p.mrp) throw new ApiError(400, "price_over_mrp", "Price can't be more than the MRP.");
 }
@@ -149,7 +152,7 @@ export async function addShopItem(shop: LocalShop, body: Record<string, unknown>
     const same = doc.items.find((p) => p.name.toLowerCase() === f.name.toLowerCase() && p.unit.toLowerCase() === f.unit.toLowerCase());
     if (same) throw new ApiError(409, "exists", `${same.name} (${same.unit}) is already on the list.`);
     const id = itemId(shop.id, doc.next++);
-    const p: ShopItem = { ...f, id, slug: `shop-${id}`, group: `shop-${id}`, brand: "", category: "local-shop", tags: [], rating: 0, ratingCount: 0, ...(needsApproval(shop, by) && !f.rx ? { pending: true } : {}) };
+    const p: ShopItem = { ...f, ...countingField(qty), id, slug: `shop-${id}`, group: `shop-${id}`, brand: "", category: "local-shop", tags: [], rating: 0, ratingCount: 0, ...(needsApproval(shop, by) && !f.rx ? { pending: true } : {}) };
     doc.items.push(p);
     return p;
   });
@@ -163,6 +166,7 @@ export async function editShopItem(shop: LocalShop, id: number, body: Record<str
   const f: Partial<ShopItem> = itemFields(shop, rest, false);
   if (approved !== undefined) f.pending = !approved;
   const qty = stockField(rest);
+  Object.assign(f, countingField(qty));
   const find = (items: ShopItem[]) => {
     const i = items.findIndex((p) => p.id === id);
     if (i < 0) throw new ApiError(404, "not_found", "Item not found.");
@@ -193,9 +197,10 @@ export async function deleteShopItem(shop: LocalShop, id: number) {
   await getStore().setStock(id, 0, shop.id);
 }
 
-/** Common products a shop can copy from, so the owner only sets the price. Prices are examples. */
+/** Common products a shop can copy from, so the owner only types the price. Our own list has made-up prices, so it sends none. */
 export function searchReadyList(q: { search?: string | null; page: number; limit: number }) {
-  const list = q.search?.trim() ? searchIn(readyList, q.search) : readyList;
+  const all = readyList();
+  const list = q.search?.trim() ? searchIn(all, q.search) : all;
   const start = (q.page - 1) * q.limit;
-  return { items: list.slice(start, start + q.limit).map(({ name, unit, price, mrp, icon, description }) => ({ name, unit, price, mrp, icon, description })), total: list.length };
+  return { items: list.slice(start, start + q.limit).map(({ name, unit, icon }) => ({ name, unit, icon })), total: list.length };
 }

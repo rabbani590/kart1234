@@ -7,10 +7,11 @@
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { allProducts, productById, setCatalogOverlay } from "@/lib/api";
+import { allProducts, baseCatalogue, productById, setCatalogOverlay } from "@/lib/api";
 import { categories as baseCategories } from "@/lib/data/categories";
 import { products as baseProducts } from "@/lib/data/products";
 import type { Order } from "@/lib/orders";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useOrders, useOrdersHydrated } from "@/lib/store/orders";
 import { pullCatalog, pushProduct } from "@/lib/store-sync";
 import { isShopItem } from "@/lib/shops";
@@ -18,10 +19,10 @@ import { useShopItem } from "@/lib/store/shops";
 import type { Category, Product } from "@/lib/types";
 
 export type ProductEdit = Partial<
-  Pick<Product, "name" | "brand" | "category" | "subcategory" | "unit" | "price" | "mrp" | "icon" | "description">
+  Pick<Product, "name" | "brand" | "category" | "subcategory" | "unit" | "price" | "mrp" | "icon" | "description" | "tags">
 >;
 export type StockEntry = { qty: number; setAt: number }; // qty on shelf when it was last counted
-export type ProductDraft = Required<ProductEdit>;
+export type ProductDraft = Required<Omit<ProductEdit, "tags">> & { tags?: string[] };
 
 export const LOW_STOCK = 5;
 
@@ -38,6 +39,8 @@ type CatalogAdminState = {
   setStock: (id: number, qty: number) => void;
   addCategory: (name: string, icon: string) => string | null;
   addSubcategory: (slug: string, name: string) => boolean; // false if the category already has it
+  /** A product the server has just saved (from the ready list). */
+  addSaved: (product: Product, qty: number) => void;
   reset: () => void;
 };
 
@@ -48,7 +51,9 @@ export const slugify = (s: string) =>
     .replace(/(^-|-$)/g, "");
 
 // Sample opening stock, stable per product, with a few low and empty shelves to show.
+// The live site has no samples: a product nobody counted has none.
 export function defaultStock(id: number): number {
+  if (!SAMPLE_DATA) return 0;
   if (id % 17 === 0) return 0;
   if (id % 11 === 0) return 3;
   return 8 + ((id * 37) % 52);
@@ -96,6 +101,11 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
         pushProduct.edit(id, { ...draft, stock: Math.max(0, qty) });
         return id;
       },
+      addSaved: (product, qty) =>
+        set((s) => ({
+          added: [...s.added.filter((p) => p.id !== product.id), product],
+          stock: { ...s.stock, [product.id]: { qty, setAt: Date.now() } },
+        })),
       deleteProduct: (id) => {
         set((s) => ({
           added: s.added.filter((p) => p.id !== id),
@@ -165,6 +175,17 @@ useCatalogAdmin.subscribe((s) => {
   versionListeners.forEach((l) => l());
 });
 
+/** How the last try to load the store's products from the server went. */
+export const useCatalogPull = create<{ state: "loading" | "ok" | "failed" }>()(() => ({ state: "loading" }));
+
+const PULL_MS = 60_000;
+const RETRY_MS = 5_000;
+async function keepPulling() {
+  const ok = await pullCatalog().catch(() => false);
+  useCatalogPull.setState({ state: ok ? "ok" : "failed" });
+  setTimeout(() => void keepPulling(), ok ? PULL_MS : RETRY_MS);
+}
+
 // True once saved edits are loaded. Server and first client render see false, so markup matches.
 let started = false;
 let done = false;
@@ -187,8 +208,7 @@ function subscribeHydration(cb: () => void) {
         hydrationListeners.forEach((l) => l());
         versionListeners.forEach((l) => l());
         // Then the store's latest changes and stock from the server (and every minute after).
-        void pullCatalog();
-        setInterval(() => void pullCatalog(), 60_000);
+        void keepPulling();
       });
   }
   return () => hydrationListeners.delete(cb);
@@ -219,6 +239,19 @@ export function useLiveProduct(p: Product): Product | null {
   return productById(p.id) ?? null;
 }
 
+/**
+ * What a shopper should see where products go: "loading" until the store's list has come,
+ * "empty" when the store has no products yet, "failed" when the list can't be loaded.
+ */
+export type ShopState = "loading" | "ready" | "empty" | "failed";
+export function useShopState(): ShopState {
+  const v = useCatalogVersion();
+  const pulled = useCatalogPull((s) => s.state);
+  if (SAMPLE_DATA || (v && allProducts().length)) return "ready";
+  if (!v || pulled === "loading") return "loading";
+  return pulled === "ok" ? "empty" : "failed";
+}
+
 // The shop's products in one category, with the admin's edits (client side).
 export function useLiveCategoryProducts(slug: string, fallback: Product[]): Product[] {
   const v = useCatalogVersion();
@@ -231,7 +264,7 @@ type CatalogData = Pick<CatalogAdminState, "edits" | "added" | "deleted" | "extr
 export function adminProducts(s: CatalogData): Product[] {
   const gone = new Set(s.deleted);
   return [
-    ...baseProducts.filter((p) => !gone.has(p.id)).map((p) => (s.edits[p.id] ? { ...p, ...s.edits[p.id] } : p)),
+    ...baseCatalogue.filter((p) => !gone.has(p.id)).map((p) => (s.edits[p.id] ? { ...p, ...s.edits[p.id] } : p)),
     ...s.added,
   ];
 }

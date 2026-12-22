@@ -36,6 +36,7 @@ export type ShopItem = Product & {
   veg?: boolean; // food only: true = vegetarian, false = non-vegetarian
   rx?: boolean; // needs a doctor's prescription: hidden from customers and can't be ordered
   pending?: boolean; // a medical shop's item the admin hasn't approved for sale yet: hidden too
+  uncounted?: boolean; // sold with an on/off switch instead of a count
 };
 
 /** What customers may see and order. Prescription medicines are never sold online here. */

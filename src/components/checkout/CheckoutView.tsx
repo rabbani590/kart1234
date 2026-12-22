@@ -197,14 +197,14 @@ function Checkout() {
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_380px]">
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <AddressSection />
           <DeliverySection slot={slot} onSlot={setSlot} tip={tip} onTip={setTip} note={note} onNote={setNote} eta={eta} />
           <FamilyOrderingAs grand={grand} />
           <PaymentSection value={payment} onChange={(p) => { setPayment(p); setError(null); }} grand={grand} khataOk={!local} />
         </div>
 
-        <aside className="flex flex-col gap-3 rounded-3xl bg-kart-offwhite p-3.5 lg:sticky lg:top-24">
+        <aside className="flex min-w-0 flex-col gap-3 rounded-3xl bg-kart-offwhite p-3.5 lg:sticky lg:top-24">
           <div className="rounded-2xl bg-white p-3.5">
             {local?.shop && <p className="mb-1 truncate font-bold text-kart-green-dark">{local.shop.icon} {local.shop.name}</p>}
             <h3 className="mb-2 text-base font-bold">

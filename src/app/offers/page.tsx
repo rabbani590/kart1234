@@ -14,6 +14,11 @@ export default async function OffersPage() {
     <div>
       <PageTitle title="Offers & coupons" sub="Copy a code and apply it at checkout. One coupon per order, and each coupon once per customer." />
 
+      {!coupons.length && (
+        <p className="rounded-2xl bg-kart-offwhite p-8 text-center text-kart-muted">
+          <T>There are no offers right now.</T>
+        </p>
+      )}
       <div className="grid gap-3 md:grid-cols-2">
         {coupons.map((c) => (
           <article key={c.code} className="relative flex gap-4 overflow-hidden rounded-2xl border border-kart-line bg-white p-4 hover:shadow-kart">

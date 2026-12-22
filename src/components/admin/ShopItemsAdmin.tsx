@@ -1,0 +1,200 @@
+"use client";
+
+// A local shop's items: add, price, switch on and off, remove, and approve a medical shop's items.
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { EmojiPicker } from "@/components/admin/EmojiPicker";
+import type { AdminShop } from "@/components/admin/StoresAdmin";
+import { readyList, searchIn } from "@/lib/api";
+import { apiFetch } from "@/lib/backend";
+import { rupee } from "@/lib/format";
+import { kindInfo, type ShopItemView } from "@/lib/shops";
+import { btnGhost, btnPrimary, inputCls } from "./ui";
+
+type Item = ShopItemView & { section: string; available: boolean; counted: boolean };
+type List = { items: Item[]; total: number; sections: string[] };
+
+export function ShopItemsAdmin({ shop, onChanged }: { shop: AdminShop; onChanged: () => Promise<void> }) {
+  const [list, setList] = useState<List | null>(null);
+  const [error, setError] = useState("");
+  const [form, setForm] = useState<Item | "new" | null>(null);
+  const url = `/api/admin/stores/${shop.id}/items`;
+
+  const load = useCallback(async () => {
+    const r = await apiFetch<List>(`${url}?limit=1000`);
+    if (r.ok) setList(r.data);
+    else setError(r.error);
+  }, [url]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state changes only after the request
+    void load();
+  }, [load]);
+
+  const act = async (path: string, init: { method: string; body?: unknown }) => {
+    const r = await apiFetch(path, init);
+    setError(r.ok ? "" : r.error);
+    if (r.ok) await Promise.all([load(), onChanged()]);
+    return r.ok;
+  };
+  const edit = (p: Item, body: unknown) => act(`${url}/${p.id}`, { method: "PATCH", body });
+  const waiting = list?.items.filter((p) => p.pending && !p.rx).length ?? 0;
+
+  return (
+    <div className="mt-4 border-t border-kart-line pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-bold">Items {list && <span className="text-sm font-medium text-kart-muted">{list.total}</span>}</h3>
+        {form !== "new" && <button type="button" className={btnGhost} onClick={() => setForm("new")}>+ Add item</button>}
+      </div>
+      {shop.kind === "medical" && (
+        <div className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          {waiting > 0 && <b className="block">{waiting} waiting for your approval.</b>}
+          Approve only items sold without a prescription: bandages, cotton, thermometers, baby care, balms. Don&apos;t approve anything marked Rx, Schedule H, H1 or X, sleeping or pain tablets that need a prescription, or cough syrup.
+        </div>
+      )}
+      {error && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
+      {form === "new" && (
+        <ItemForm shop={shop} sections={list?.sections ?? []} onCancel={() => setForm(null)} onSave={(body) => act(url, { method: "POST", body }).then((ok) => ok && setForm(null))} />
+      )}
+      {!list && !error && <p className="mt-3 text-sm text-kart-muted">Loading…</p>}
+      {list && !list.items.length && form !== "new" && <p className="mt-3 text-sm text-kart-muted">No items yet. The owner can add them in the Partner app, or you can add them here.</p>}
+      <ul className="mt-2 divide-y divide-kart-line">
+        {list?.items.map((p) => (
+          <li key={p.id} className="py-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-kart-offwhite text-2xl" aria-hidden>{p.icon}</span>
+              <div className="min-w-40 flex-1 text-sm">
+                <b className="block">{p.name}</b>
+                <span className="text-kart-muted">
+                  {[p.section, p.unit, p.veg === undefined ? "" : p.veg ? "Veg" : "Non-veg"].filter(Boolean).join(" · ")}
+                </span>
+                {p.rx ? <span className="block font-bold text-red-700">Needs a prescription: not sold online</span> : p.pending && <span className="block font-bold text-[#8a5a00]">Waiting for approval</span>}
+              </div>
+              <div className="text-right text-sm">
+                <b className="block">{rupee(p.price)}</b>
+                <span className={p.available ? "text-kart-muted" : "font-bold text-red-700"}>{!p.available ? "Sold out" : p.counted ? `${p.stock} left` : "Available"}</span>
+              </div>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {shop.kind === "medical" && !p.rx && (
+                <button type="button" className={p.pending ? btnPrimary : btnGhost} onClick={() => edit(p, { approved: !!p.pending })}>{p.pending ? "Approve" : "Take back approval"}</button>
+              )}
+              {!p.counted && <button type="button" className={btnGhost} onClick={() => edit(p, { available: !p.available })}>{p.available ? "Mark sold out" : "Mark available"}</button>}
+              <button type="button" className={btnGhost} onClick={() => setForm(form !== "new" && form?.id === p.id ? null : p)}>Edit</button>
+              <button type="button" className={btnGhost} onClick={() => window.confirm(`Remove ${p.name} from ${shop.name}?`) && act(`${url}/${p.id}`, { method: "DELETE" })}>Remove</button>
+            </div>
+            {form !== "new" && form?.id === p.id && (
+              <ItemForm shop={shop} item={p} sections={list.sections} onCancel={() => setForm(null)} onSave={(body) => edit(p, body).then((ok) => ok && setForm(null))} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const yesNo = (v: boolean | undefined) => (v === undefined ? "" : v ? "yes" : "no");
+
+function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop; item?: Item; sections: string[]; onSave: (body: Record<string, unknown>) => Promise<unknown>; onCancel: () => void }) {
+  const kind = kindInfo(shop.kind)!;
+  const [f, setF] = useState({
+    name: item?.name ?? "",
+    section: item?.section ?? "",
+    unit: item?.unit ?? "",
+    price: item ? String(item.price) : "",
+    mrp: item && item.mrp !== item.price ? String(item.mrp) : "",
+    icon: item?.icon ?? kind.icon,
+    description: item?.description ?? "",
+    veg: yesNo(item?.veg),
+    rx: yesNo(item?.rx),
+    counted: item ? item.counted : shop.kind !== "restaurant",
+    stock: item?.counted ? String(item.stock) : "",
+  });
+  const [busy, setBusy] = useState(false);
+  const set = (change: Partial<typeof f>) => setF((old) => ({ ...old, ...change }));
+  const food = kind.licence === "food";
+
+  // Common products to copy the name, pack size and picture from. Prices are always typed.
+  const copy = !item && shop.kind !== "restaurant" && shop.kind !== "medical" && f.name.trim().length > 1;
+  const ready = copy ? searchIn(readyList(), f.name).slice(0, 6) : [];
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    const stock = f.counted ? { stock: Number(f.stock) || 0 } : !item || item.counted ? { available: true } : {};
+    await onSave({
+      name: f.name,
+      section: f.section,
+      unit: f.unit,
+      price: Number(f.price),
+      mrp: Number(f.mrp || f.price),
+      icon: f.icon,
+      description: f.description,
+      ...(f.veg ? { veg: f.veg === "yes" } : {}),
+      ...(f.rx ? { rx: f.rx === "yes" } : {}),
+      ...stock,
+    });
+    setBusy(false);
+  };
+  const label = "block text-sm font-semibold";
+  const listId = `sections-${shop.id}-${item?.id ?? "new"}`;
+  return (
+    <form onSubmit={submit} className="mt-3 space-y-3 rounded-xl bg-kart-offwhite p-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className={label}>Name<input className={inputCls} required maxLength={80} value={f.name} onChange={(e) => set({ name: e.target.value })} /></label>
+        <label className={label}>
+          Section
+          <input className={inputCls} required maxLength={40} list={listId} value={f.section} onChange={(e) => set({ section: e.target.value })} />
+          <datalist id={listId}>{[...new Set([...sections, ...kind.sections])].map((s) => <option key={s} value={s} />)}</datalist>
+        </label>
+        {ready.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm sm:col-span-2">
+            <span className="text-kart-muted">Copy from the ready list:</span>
+            {ready.map((r) => (
+              <button key={r.id} type="button" className="rounded-full border border-kart-line bg-white px-3 py-1 font-semibold hover:border-kart-green" onClick={() => set({ name: r.name, unit: r.unit, icon: r.icon })}>
+                {r.icon} {r.name}, {r.unit}
+              </button>
+            ))}
+          </div>
+        )}
+        <label className={label}>Size or pack<input className={inputCls} required maxLength={30} placeholder={shop.kind === "restaurant" ? "1 plate" : "1 kg"} value={f.unit} onChange={(e) => set({ unit: e.target.value })} /></label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className={label}>Price ₹<input className={inputCls} required type="number" min={1} value={f.price} onChange={(e) => set({ price: e.target.value })} /></label>
+          <label className={label}>MRP ₹<input className={inputCls} type="number" min={1} placeholder="same" value={f.mrp} onChange={(e) => set({ mrp: e.target.value })} /></label>
+        </div>
+        {food && (
+          <label className={label}>
+            Veg or non-veg
+            <select className={inputCls} required={shop.kind === "restaurant"} value={f.veg} onChange={(e) => set({ veg: e.target.value })}>
+              <option value="">{shop.kind === "restaurant" ? "Choose" : "Not said"}</option>
+              <option value="yes">Veg</option>
+              <option value="no">Non-veg</option>
+            </select>
+          </label>
+        )}
+        {shop.kind === "medical" && (
+          <label className={label}>
+            Needs a doctor&apos;s prescription?
+            <select className={inputCls} required value={f.rx} onChange={(e) => set({ rx: e.target.value })}>
+              <option value="">Choose</option>
+              <option value="no">No, anyone can buy it</option>
+              <option value="yes">Yes (not sold online)</option>
+            </select>
+          </label>
+        )}
+        <label className={label}>
+          Stock
+          <select className={inputCls} value={f.counted ? "count" : "switch"} onChange={(e) => set({ counted: e.target.value === "count" })}>
+            <option value="switch">On or off, no counting</option>
+            <option value="count">Count the pieces</option>
+          </select>
+        </label>
+        {f.counted && <label className={label}>Pieces in stock<input className={inputCls} required type="number" min={0} max={49999} value={f.stock} onChange={(e) => set({ stock: e.target.value })} /></label>}
+        <label className={`${label} sm:col-span-2`}>Description (optional)<input className={inputCls} maxLength={500} value={f.description} onChange={(e) => set({ description: e.target.value })} /></label>
+        <div className={label}>Picture<EmojiPicker value={f.icon} productName={f.name} onPick={(icon) => set({ icon })} /></div>
+      </div>
+      <div className="flex gap-2">
+        <button type="submit" className={btnPrimary} disabled={busy}>{busy ? "Saving…" : item ? "Save item" : "Add item"}</button>
+        <button type="button" className={btnGhost} onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}

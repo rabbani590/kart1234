@@ -291,7 +291,7 @@ const schemas: Record<string, Schema> = {
     status: d(oneOf("placed", "packed", "out", "delivered", "cancelled"), "Step to show the customer"),
     storeStatus: d(storeStatus, "Exact status set by the store"),
     "storeId?": d(S, "The store serving the order's area; left out for the main store"),
-    "shop?": d(obj({ id: S, name: S, kind: shopKind, icon: S, phone: S, address: S, lat: N, lng: N }), "The local shop it was ordered from"),
+    "shop?": d(obj({ id: S, name: S, kind: shopKind, icon: S, phone: S, address: S, lat: N, lng: N, "etaMinutes?": I, "rideMinutes?": I }), "The local shop it was ordered from"),
     "statusHistory?": list(obj({ status: storeStatus, at: MS, "by?": S })),
     progress: obj({
       step: d(I, "0 placed, 1 packing, 2 out for delivery, 3 delivered"),
@@ -565,7 +565,7 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
       tag: "Stores",
       auth: "admin",
       about: "active=false or a new owner phone signs the owner out. A turned-off store's areas go back to the main store.",
-      body: obj({ "name?": S, "address?": S, "phone?": S, "areaIds?": list(S), "active?": B, "kind?": shopKind, "homeAreaId?": S, "licence?": S, "openHour?": I, "closeHour?": I, "prepMinutes?": I, "legalName?": S, "gstin?": S, "pharmacist?": S, "checked?": d(B, "The admin has checked the licence"), "owner?": obj({ "name?": S, "phone?": S }) }),
+      body: obj({ "name?": S, "address?": S, "phone?": S, "areaIds?": list(S), "active?": B, "kind?": shopKind, "homeAreaId?": S, "licence?": S, "openHour?": I, "closeHour?": I, "prepMinutes?": I, "legalName?": S, "gstin?": S, "pharmacist?": S, "lat?": orNull(N), "lng?": orNull(N), "checked?": d(B, "The admin has checked the licence"), "owner?": obj({ "name?": S, "phone?": S }) }),
       res: obj({ store: storeRes }),
       errors: { 400: "bad_field, bad_phone, unknown_area", 404: "not_found", 409: "phone_taken, area_taken" },
     },
@@ -641,7 +641,7 @@ const only = (name: string, keys: string[]): Schema => ({
 const ownerSettingsRes = obj({
   settings: ref("StoreSettings"),
   store: ref("StoreNow"),
-  "shop?": d(obj({ id: S, name: S, kind: shopKind, address: S, phone: S, licence: S, licenceName: orNull(S), openHour: I, closeHour: I, prepMinutes: I, legalName: S, gstin: S, pharmacist: S, checked: B, areaIds: list(S), problems: d(list(S), "Why customers can't see the shop yet") }), "Local shops only"),
+  "shop?": d(obj({ id: S, name: S, kind: shopKind, address: S, phone: S, licence: S, licenceName: orNull(S), openHour: I, closeHour: I, prepMinutes: I, legalName: S, gstin: S, pharmacist: S, checked: B, lat: orNull(N), lng: orNull(N), areaIds: list(S), problems: d(list(S), "Why customers can't see the shop yet") }), "Local shops only"),
 });
 const ownerKhataRes = obj({ khata: ref("KhataForStore") });
 
@@ -781,7 +781,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
     delete: ownerOp({ sum: "Remove an item (local shops only)", res: okBody, errors: { 403: "admin_only", 404: "not_found" } }),
   },
   "/api/owner/ready-list": {
-    get: ownerOp({ sum: "Common products to copy from when adding an item", query: { q: S, ...page }, res: obj({ items: list(obj({ name: S, unit: S, price: RS, mrp: RS, icon: S, description: S })), total: I }) }),
+    get: ownerOp({ sum: "Common products to copy from when adding an item", query: { q: S, ...page }, res: obj({ items: list(obj({ name: S, unit: S, icon: S })), total: I }) }),
   },
   "/api/owner/stock": {
     post: ownerOp({
@@ -796,7 +796,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
     get: ownerOp({ sum: "Hours, areas and fees, and whether the store is open now", res: ownerSettingsRes }),
     patch: ownerOp({
       sum: "Open or close the store, change hours, pause an area, switch the surge fee",
-      about: "Fee amounts are the admin's, so only paused can be sent for a zone. Local shops send any of forceClosed, openHour, closeHour, prepMinutes, phone, address, licence, legalName, gstin, pharmacist.",
+      about: "Fee amounts are the admin's, so only paused can be sent for a zone. Local shops send any of forceClosed, openHour, closeHour, prepMinutes, phone, address, licence, legalName, gstin, pharmacist, and lat with lng (where the shop is on the map).",
       body: { type: "object", properties: { ...(only("StoreSettings", OWNER_SETTINGS).properties as object), zones: map(obj({ paused: B })) } },
       res: ownerSettingsRes,
       errors: { 400: "bad_field", 403: "admin_only" },

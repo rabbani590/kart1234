@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { products } from "@/lib/data/products";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { PageTitle } from "@/components/content/PageTitle";
 import { T } from "@/components/i18n/T";
 
@@ -8,7 +9,8 @@ export const metadata: Metadata = { title: "About us" };
 
 const stats = [
   ["10 min", "delivery goal"],
-  [String(products.length), "products"],
+  // The live shop decides its own products, so no number is promised there.
+  ...(SAMPLE_DATA ? [[String(products.length), "products"]] : []),
   ["4", "mandals we deliver to"],
 ];
 
@@ -32,7 +34,7 @@ export default function AboutPage() {
       <p className="mt-3 text-[15px] leading-relaxed">
         <T>{ABOUT_2}</T>
       </p>
-      <div className="my-7 grid grid-cols-3 gap-3">
+      <div className="my-7 grid auto-cols-fr grid-flow-col gap-3">
         {stats.map(([n, l]) => (
           <div key={l} className="rounded-2xl bg-kart-mint p-4 text-center">
             <p className="text-xl font-extrabold text-kart-green-dark md:text-2xl">

@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { apiFetch } from "@/lib/backend";
 import type { Fulfilment, Order } from "@/lib/orders";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 
 type ServerOrder = Order & { storeStatus?: string; statusHistory?: { status: string; at: number; by?: string }[] };
 
@@ -144,6 +145,7 @@ export async function pullCatalog() {
   if (!r.ok) return false;
   const { useCatalogAdmin } = await import("@/lib/store/catalog-admin");
   const { catalog: c, stock, at } = r.data;
+  if (!SAMPLE_DATA) await forgetSamples();
   useCatalogAdmin.setState({
     edits: c.edits as never,
     added: c.added as never,
@@ -154,6 +156,22 @@ export async function pullCatalog() {
     stock: Object.fromEntries(Object.entries(stock).map(([id, qty]) => [id, { qty, setAt: at }])),
   });
   return true;
+}
+
+/** This browser may still hold sample products from before the live site got its real list. */
+async function forgetSamples() {
+  const [{ readyList }, { useCart }, { useWishlist }] = await Promise.all([
+    import("@/lib/api"),
+    import("@/lib/store/cart"),
+    import("@/lib/store/wishlist"),
+  ]);
+  const sample = new Set(readyList().map((p) => p.id));
+  const { items } = useCart.getState();
+  if (Object.keys(items).some((id) => sample.has(Number(id)))) {
+    useCart.setState({ items: Object.fromEntries(Object.entries(items).filter(([id]) => !sample.has(Number(id)))) });
+  }
+  const { ids } = useWishlist.getState();
+  if (ids.some((id) => sample.has(id))) useWishlist.setState({ ids: ids.filter((id) => !sample.has(id)) });
 }
 
 // Each admin change is sent on its own (not the whole catalogue), so a page with old data

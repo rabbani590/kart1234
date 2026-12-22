@@ -17,7 +17,7 @@ export type OrderLine = {
 
 export type Rider = { name: string; phone: string; rating: number; vehicle: string };
 
-export type OrderShop = { id: string; name: string; kind: string; icon: string; phone: string; address: string; lat: number; lng: number };
+export type OrderShop = { id: string; name: string; kind: string; icon: string; phone: string; address: string; lat: number; lng: number; etaMinutes?: number; rideMinutes?: number };
 
 export type Order = {
   id: string;
@@ -110,24 +110,36 @@ export type OrderProgress = {
 
 const OUT_AT = ORDER_STEPS[2].at;
 
+/** For a local shop's order: the time it needs is its own, and the ride is still to come however late it runs. */
+export function shopSecondsLeft(shop: OrderShop, placedAt: number, now: number, handedAt?: number) {
+  const ride = shop.rideMinutes ?? DELIVERY_MINUTES - OUT_AT;
+  const left = handedAt ? Math.max(0.5, ride - (now - handedAt) / 60000) : Math.max(ride, (shop.etaMinutes ?? 0) - (now - placedAt) / 60000);
+  return Math.round(left * 60);
+}
+
 export function orderProgress(order: Order, now: number): OrderProgress {
   const f = order.fulfilment;
   if (f && !f.handedAt) {
     // Waiting for the store: no clock until the rider has the bag.
     const step = f.startedAt && !order.cancelledAt ? 1 : 0;
-    const secondsLeft = (DELIVERY_MINUTES - OUT_AT) * 60 + (f.packedAt ? 60 : 120);
+    const secondsLeft = order.shop
+      ? shopSecondsLeft(order.shop, order.placedAt, now)
+      : (DELIVERY_MINUTES - OUT_AT) * 60 + (f.packedAt ? 60 : 120);
     return { step, delivered: false, cancelled: !!order.cancelledAt, secondsLeft, fraction: 0 };
   }
   if (f?.handedAt) {
     // Out for delivery from the handover onwards, on the usual ride time.
     // Delivered only when the store marks it (no timer), so tracking matches the store.
     const delivered = !!f.deliveredAt && now >= f.deliveredAt;
-    const mins = delivered ? DELIVERY_MINUTES : Math.min(DELIVERY_MINUTES - 0.5, OUT_AT + Math.max(0, (now - f.handedAt) / 60000));
+    const usual = DELIVERY_MINUTES - OUT_AT;
+    const ride = order.shop?.rideMinutes ?? usual;
+    const done = delivered ? 1 : Math.min(1 - 0.5 / ride, Math.max(0, (now - f.handedAt) / 60000 / ride)); // of the ride
+    const mins = OUT_AT + done * usual;
     return {
       step: delivered ? ORDER_STEPS.length - 1 : 2,
       delivered,
       cancelled: false,
-      secondsLeft: Math.max(0, Math.ceil((DELIVERY_MINUTES - mins) * 60)),
+      secondsLeft: Math.round((1 - done) * ride * 60),
       fraction: Math.min(1, mins / DELIVERY_MINUTES),
     };
   }

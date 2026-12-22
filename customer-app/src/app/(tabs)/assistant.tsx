@@ -9,7 +9,7 @@ import { rupee } from "@/lib/format";
 import { useLang, useT, useUnit } from "@/lib/i18n";
 import { useOrders } from "@/lib/orders";
 import { useSession } from "@/lib/session";
-import { useProducts } from "@/lib/shop";
+import { useProducts, useShop } from "@/lib/shop";
 import { canListen, useListen } from "@/lib/speech";
 import { C } from "@/lib/theme";
 import { ask, picksTotal, welcome, type Pick, type Reply } from "@/lib/website";
@@ -25,7 +25,7 @@ export default function Assistant() {
   const t = useT();
   const top = useSafeAreaInsets().top;
   const lang = useLang((s) => s.lang);
-  const loaded = useProducts().list.length > 0;
+  const loaded = useShop((s) => s.loadedAt > 0 || s.products.length > 0);
   const { count, subtotal } = useCartLines();
   const [msgs, setMsgs] = useState<Msg[]>([HELLO]);
   const [text, setText] = useState("");

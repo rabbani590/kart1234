@@ -10,17 +10,19 @@ export type Offer = {
   tip: number;
   itemCount: number;
   collect: number;
+  from?: { name: string; area: string | null }; // where to collect the bag
 };
+export type Shop = { name: string; address: string; lat: number; lng: number; phone?: string };
 export type RiderOrder = Offer & {
   payment: string;
   deliveredAt: number | null;
   failed: { at: number; reason: string } | null;
   collected: { method: "cash" | "upi"; amount: number } | null;
   // Only while the order is in the rider's hands:
+  store?: Shop;
   bagReady?: boolean;
   bags?: number | null;
   codeNeeded?: boolean;
-  store?: { name: string; address: string; lat: number; lng: number };
   customer?: { name: string; phone: string };
   address?: string;
   mapsUrl?: string;

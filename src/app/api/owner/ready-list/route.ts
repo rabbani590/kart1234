@@ -3,8 +3,8 @@ import { int, ok, route } from "@/server/http";
 import { requireOwner } from "@/server/owner";
 import { searchReadyList } from "@/server/shop-items";
 
-// GET /api/owner/ready-list?q=rice&page=1&limit=50 -> { items: [{ name, unit, price, mrp, icon, description }], total }
-// Common products to copy from when adding an item. The prices are examples.
+// GET /api/owner/ready-list?q=rice&page=1&limit=50 -> { items: [{ name, unit, icon }], total }
+// Common products to copy from when adding an item. The owner types the price.
 export const GET = route(async (req: NextRequest) => {
   await requireOwner(req);
   const s = req.nextUrl.searchParams;

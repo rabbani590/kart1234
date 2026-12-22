@@ -13,6 +13,7 @@
 // Saved as one "stores" document (few stores, written only by the admin and owners).
 // Passwords are kept as salted scrypt hashes; `version` changes on every reset or password
 // change, which logs out every phone holding an older token.
+import { distanceKm } from "@/lib/api";
 import { randomBytes, randomInt, scryptSync } from "node:crypto";
 import { kindInfo, LICENCE_NAME, type ShopKind } from "@/lib/shops";
 import { sameText } from "./crypto";
@@ -36,6 +37,8 @@ export type StoreRecord = {
   owner: StoreOwner;
   // Local shops only:
   kind?: ShopKind; // left out: a branch of Pakkinti Basket
+  lat?: number; // the shop on the map; the middle of its area until someone sets it
+  lng?: number;
   homeAreaId?: string; // the area the shop itself is in (riders collect there)
   licence?: string; // FSSAI or drug licence number, shown to customers
   openHour?: number; // 0-23, India time; the same hour twice means open all day
@@ -154,7 +157,7 @@ export const adminView = (s: StoreRecord) => ({
   closed: s.closed,
   createdAt: s.createdAt,
   updatedAt: s.updatedAt,
-  ...(s.kind ? { kind: s.kind, homeAreaId: s.homeAreaId ?? "", licence: s.licence ?? "", openHour: s.openHour, closeHour: s.closeHour, prepMinutes: s.prepMinutes, legalName: s.legalName ?? "", gstin: s.gstin ?? "", pharmacist: s.pharmacist ?? "", checked: !!s.checked } : {}),
+  ...(s.kind ? { kind: s.kind, homeAreaId: s.homeAreaId ?? "", licence: s.licence ?? "", openHour: s.openHour, closeHour: s.closeHour, prepMinutes: s.prepMinutes, legalName: s.legalName ?? "", gstin: s.gstin ?? "", pharmacist: s.pharmacist ?? "", checked: !!s.checked, lat: s.lat ?? null, lng: s.lng ?? null } : {}),
   owner: { name: s.owner.name, phone: s.owner.phone, mustChangePassword: s.owner.mustChange, passwordChangedAt: s.owner.changedAt ?? null },
 });
 
@@ -222,7 +225,7 @@ function licenceNumber(kind: ShopKind, v: unknown) {
 
 /** The fields only local shops have. `full` fills in what is missing (a new shop). */
 export function shopFields(kind: ShopKind, body: Record<string, unknown>, full: boolean) {
-  const f: Pick<StoreRecord, "homeAreaId" | "licence" | "openHour" | "closeHour" | "prepMinutes" | "legalName" | "gstin" | "pharmacist"> = {};
+  const f: Pick<StoreRecord, "homeAreaId" | "licence" | "openHour" | "closeHour" | "prepMinutes" | "legalName" | "gstin" | "pharmacist" | "lat" | "lng"> = {};
   if (body.homeAreaId !== undefined || full) {
     const id = str(body.homeAreaId, "homeAreaId", { max: 60, required: false });
     if (!areaById(id)) throw new ApiError(400, "unknown_area", "Pick the area the shop is in.");
@@ -234,6 +237,12 @@ export function shopFields(kind: ShopKind, body: Record<string, unknown>, full: 
   if (body.prepMinutes !== undefined || full) f.prepMinutes = int(body.prepMinutes, "prepMinutes", 0, 180, kindInfo(kind)!.prepMinutes);
   if (body.legalName !== undefined) f.legalName = str(body.legalName, "legalName", { max: 120, required: false });
   if (body.pharmacist !== undefined) f.pharmacist = str(body.pharmacist, "pharmacist", { max: 120, required: false });
+  if (body.lat !== undefined || body.lng !== undefined) {
+    const { lat, lng } = body;
+    if (lat === null && lng === null) f.lat = f.lng = undefined;
+    else if (typeof lat !== "number" || typeof lng !== "number" || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new ApiError(400, "bad_location", "Send lat and lng together, as numbers.");
+    else Object.assign(f, { lat, lng });
+  }
   if (body.gstin !== undefined) {
     f.gstin = str(body.gstin, "gstin", { max: 20, required: false }).toUpperCase().replace(/\s/g, "");
     if (f.gstin && !/^\d{2}[A-Z0-9]{13}$/.test(f.gstin)) throw new ApiError(400, "bad_gstin", "A GST number has 15 letters and digits.");
@@ -246,7 +255,14 @@ function applyShopFields(s: LocalShop, f: ReturnType<typeof shopFields>) {
   const papers = ["licence", "legalName", "pharmacist"] as const;
   if (papers.some((k) => f[k] !== undefined && f[k] !== (s[k] ?? ""))) s.checked = false;
   Object.assign(s, f);
+  // Riders are sent there and paid by the distance, so it has to be near the shop's own area.
+  const home = areaById(s.homeAreaId ?? "");
+  if (home && s.lat !== undefined && s.lng !== undefined && distanceKm(home.lat, home.lng, s.lat, s.lng) > MAX_KM_FROM_AREA) {
+    if (f.lat !== undefined) throw new ApiError(400, "bad_location", `That place is too far from ${home.name}. Set the location while you are at the shop.`);
+    s.lat = s.lng = undefined; // the shop moved to another area
+  }
 }
+const MAX_KM_FROM_AREA = 12;
 
 /** The shop's owner changes its hours, time to get ready, phone, licence and address. */
 export function editOwnShop(id: string, body: Record<string, unknown>) {

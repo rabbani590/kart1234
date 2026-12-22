@@ -23,6 +23,9 @@ export function OrderTracking({ id }: { id: string }) {
   return <Tracking order={order} now={now} />;
 }
 
+// A local shop packs it, and it may not be groceries.
+const SHOP_NOTES: Record<string, string> = { packed: "The shop is getting your order ready", delivered: "Enjoy your order!" };
+
 function Tracking({ order, now }: { order: Order; now: number }) {
   const t = useT();
   const p = orderProgress(order, now);
@@ -70,7 +73,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
                 // Cooking or packing takes a shop as long as it takes: no countdown until the rider has it.
                 <>
                   <b className="block text-xl">{t("{shop} is getting your order ready", { shop: order.shop.name })}</b>
-                  <span className="text-sm opacity-90">{t("The arrival time shows here once the rider has it.")}</span>
+                  <span className="text-sm opacity-90">{t("Arrives in about {n} minutes", { n: Math.ceil(p.secondsLeft / 60) })}</span>
                 </>
               ) : (
                 <>
@@ -110,7 +113,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
       )}
 
       {/* Mock map: store → home with the rider moving along the route */}
-      {live && <RouteMap fraction={p.step >= 2 ? (p.fraction * 10 - 3) / 7 : 0} />}
+      {live && <RouteMap from={order.shop?.name} fraction={p.step >= 2 ? (p.fraction * 10 - 3) / 7 : 0} />}
 
       {/* Steps */}
       <ol className="mt-4 rounded-2xl border border-kart-line bg-white p-4">
@@ -141,7 +144,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
                         hour: "numeric",
                         minute: "2-digit",
                       })
-                    : t(order.shop && s.key === "packed" ? "The shop is getting your order ready" : s.note)}
+                    : t((order.shop && SHOP_NOTES[s.key]) || s.note)}
                 </p>
               </div>
             </li>
@@ -217,7 +220,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
   );
 }
 
-function RouteMap({ fraction }: { fraction: number }) {
+function RouteMap({ fraction, from }: { fraction: number; from?: string }) {
   const t = useT();
   const f = Math.max(0, Math.min(1, fraction));
   // Rider position on the quadratic curve store (40,110) → (300,-10) → home (560,110).
@@ -242,7 +245,7 @@ function RouteMap({ fraction }: { fraction: number }) {
           strokeDasharray="8 8"
           strokeLinecap="round"
         />
-        <text x="40" y="140" textAnchor="middle" fontSize="12" fill="#5F7268">{t("Pakkinti Basket store")}</text>
+        <text x="10" y="140" fontSize="12" fill="#5F7268">{from ?? t("Pakkinti Basket store")}</text>
         <text x="40" y="117" textAnchor="middle" fontSize="22">🏪</text>
         <text x="560" y="140" textAnchor="middle" fontSize="12" fill="#5F7268">{t("Home")}</text>
         <text x="560" y="117" textAnchor="middle" fontSize="22">🏠</text>

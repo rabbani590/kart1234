@@ -2,7 +2,7 @@
 // and copied into the customer app from there.
 export const teShops: Record<string, string> = {
   "Local shops": "స్థానిక షాపులు",
-  "Shops near you": "మీ దగ్గర్లోని షాపులు",
+  "Shops near you": "మీ దగ్గరి షాపులు",
   "Order from local shops that deliver to {area}": "{area}కు డెలివరీ చేసే స్థానిక షాపుల నుండి ఆర్డర్ చేయండి",
   "Shops that deliver to": "ఇక్కడికి డెలివరీ చేసే షాపులు",
   "Search a shop or an item": "షాపు లేదా వస్తువు వెతకండి",
@@ -101,6 +101,6 @@ export const teShops: Record<string, string> = {
   "{shop} is getting your order ready": "{shop} మీ ఆర్డర్ సిద్ధం చేస్తోంది",
   "{shop} is getting your order ready. It will arrive in about {n} minutes.": "{shop} మీ ఆర్డర్ సిద్ధం చేస్తోంది. సుమారు {n} నిమిషాల్లో వస్తుంది.",
   "The shop is getting your order ready": "షాపు మీ ఆర్డర్ సిద్ధం చేస్తోంది",
-  "The arrival time shows here once the rider has it.": "రైడర్ తీసుకున్నాక వచ్చే సమయం ఇక్కడ కనిపిస్తుంది.",
+  "Enjoy your order!": "మీ ఆర్డర్‌ను ఆస్వాదించండి!",
   "Call shop": "షాపుకు కాల్ చేయండి",
 };

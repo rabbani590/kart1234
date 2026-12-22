@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { FlatList, Pressable, useWindowDimensions, View } from "react-native";
-import { Hero } from "@/components/local";
+import { Hero, Soon } from "@/components/local";
 import { CartBar } from "@/components/product";
 import { Emoji, Header, Icon, Txt } from "@/components/ui";
 import { MAX_QTY, useCart } from "@/lib/cart";
@@ -31,7 +31,7 @@ export default function Pictures() {
       {cat ? (
         <FlatList {...list} key="products" data={onePerGroup(products.filter((p) => p.category === c && p.inStock))} keyExtractor={(p) => String(p.id)} renderItem={({ item }) => <Picture p={item} size={size} />} />
       ) : (
-        <FlatList {...list} key="categories" data={categories.filter((x) => x.productCount > 0)} keyExtractor={(x) => x.slug}
+        <FlatList {...list} key="categories" data={categories.filter((x) => x.productCount > 0)} keyExtractor={(x) => x.slug} ListEmptyComponent={<Soon />}
           ListHeaderComponent={<Hero icon="🖼️" title={t("Shop by pictures")} text={`🔊 ${t("Tap a picture to hear its name and price.")}`} tint={["#E0F2FE", "#ECFEFF"]} />}
           renderItem={({ item }) => (
             <Pressable onPress={() => {

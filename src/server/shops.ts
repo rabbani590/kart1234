@@ -41,6 +41,8 @@ function rideMinutes(shop: LocalShop, area: ServiceArea | null) {
   return Math.max(10, Math.round((km * 3) / 5) * 5);
 }
 
+const etaOf = (s: LocalShop, area: ServiceArea | null) => (s.prepMinutes ?? kindInfo(s.kind)!.prepMinutes) + rideMinutes(s, area);
+
 function view(s: LocalShop, items: ShopItem[], area: ServiceArea | null, paused: boolean, now: number): ShopView & { paused: boolean } {
   const k = kindInfo(s.kind)!;
   const h = shopHours(s, now);
@@ -61,7 +63,7 @@ function view(s: LocalShop, items: ShopItem[], area: ServiceArea | null, paused:
     opensAt: h.opensAt,
     closesAt: h.closesAt,
     allDay: h.allDay,
-    etaMinutes: (s.prepMinutes ?? k.prepMinutes) + rideMinutes(s, area),
+    etaMinutes: etaOf(s, area),
     paused,
     itemCount: items.length,
     sample: items.slice(0, 3).map((p) => p.name),
@@ -123,9 +125,10 @@ export async function shopForOrder(id: string) {
 }
 
 /** What an order keeps about its shop: for the customer's receipt, and where the rider collects. */
-export function shopOnOrder(s: LocalShop) {
+export function shopOnOrder(s: LocalShop, area: ServiceArea | null) {
+  const ride = rideMinutes(s, area);
   const home = areaById(s.homeAreaId ?? "")!;
-  return { id: s.id, name: s.name, kind: s.kind, icon: kindInfo(s.kind)!.icon, phone: s.phone, address: s.address, lat: home.lat, lng: home.lng };
+  return { id: s.id, name: s.name, kind: s.kind, icon: kindInfo(s.kind)!.icon, phone: s.phone, address: s.address, lat: s.lat ?? home.lat, lng: s.lng ?? home.lng, etaMinutes: etaOf(s, area), rideMinutes: ride };
 }
 
 /** The shop's own details and what is still missing before customers see it (owner app and admin). */
@@ -146,6 +149,8 @@ export async function shopForOwner(s: LocalShop) {
     gstin: s.gstin ?? "",
     pharmacist: s.pharmacist ?? "",
     checked: !!s.checked,
+    lat: s.lat ?? null,
+    lng: s.lng ?? null,
     areaIds: s.areaIds,
     problems: shopProblems(s, await shopItems(s.id)),
   };
