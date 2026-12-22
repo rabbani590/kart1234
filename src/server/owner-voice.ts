@@ -8,12 +8,13 @@ import { findItems, inBase, readCommand, readSize, sizeText, type Found, type In
 import { kindInfo } from "@/lib/shops";
 import type { Product } from "@/lib/types";
 import { addProduct, editProduct } from "./admin-catalog";
-import { catalog } from "./catalog";
+import { addBranchProduct, editBranchProduct } from "./branch-catalog";
+import { catalog, storeCatalog } from "./catalog";
 import { getStore, newId } from "./db";
 import { ApiError, int, str } from "./http";
 import { setOrderStatus, storeCancelOrder, storeOrders } from "./orders";
 import type { OwnerSession } from "./owner";
-import { isMainShop, mainShopOnly, onlyAllowed, OWNER_PRODUCT_FIELDS, SHOP_PRODUCT_FIELDS } from "./owner-powers";
+import { isMainShop, onlyAllowed, OWNER_PRODUCT_FIELDS } from "./owner-powers";
 import { istDay, sales, storeStatus, updateStock } from "./owner-shop";
 import { updateSettings } from "./settings";
 import { addShopItem, addShopSection, editShopItem, listShopItems, localShop } from "./shop-items";
@@ -61,7 +62,7 @@ async function itemsOf(o: OwnerSession): Promise<{ items: Item[]; sections: stri
     const { items, sections, kind } = await listShopItems(await localShop(o.storeId), { page: 1, limit: 1000 });
     return { items, sections: [...new Set([...sections, ...kind.sections])] };
   }
-  const [{ products }, stock] = await Promise.all([catalog(), getStore().stock(undefined, o.storeId)]);
+  const [{ products }, stock] = await Promise.all([storeCatalog(o.storeId), getStore().stock(undefined, o.storeId)]);
   return { items: products.map((p) => ({ ...p, stock: stock[p.id] ?? 0, counted: true, available: (stock[p.id] ?? 0) > 0 })), sections: [] };
 }
 
@@ -268,11 +269,11 @@ async function itemPlan(o: OwnerSession, it: ItemIntent): Promise<Plan> {
     case "stock":
       return choose((p) => stockSay(p, stockAction(p, it)), (p) => stockChoice(p, it));
     case "price": {
-      if (!mayPrice(o)) return answer("The Pakkinti Basket admin sets the prices, because every store shares them.");
+      if (hasSizes(list[0].p)) return answer(`${list[0].p.name} has a price for each size. Change them under Items.`, { items: [nowOf(list[0].p)] });
       return choose((p) => `Change ${labelOf(p)} from ${rs(p.price)} to ${rs(priceFor(p, it))}?`, (p) => priceChoice(p, it));
     }
     case "number": {
-      const price = mayPrice(o) ? list.slice(0, MAX_CHOICES).flatMap((f) => priceChoice(f.p, { to: it.value })) : [];
+      const price = list.filter((f) => !hasSizes(f.p)).slice(0, MAX_CHOICES).flatMap((f) => priceChoice(f.p, { to: it.value }));
       const stock = list.slice(0, MAX_CHOICES).flatMap((f) => (f.p.counted ? stockChoice(f.p, { to: it.value }) : []));
       const choices = o.storeKind === "restaurant" ? [...price, ...stock] : [...stock, ...price];
       return choices.length ? confirm(`${capital(it.item)} ${it.value}: is that the price or the stock?`, choices.slice(0, MAX_CHOICES + 2), { mustPick: choices.length > 1 }) : unknown("Say “price” or “stock” with the number.");
@@ -306,7 +307,8 @@ function stockChoice(p: Item, w: StockWish): VoiceChoice {
   return { title: `Stock: ${labelOf(p)}`, detail: `${p.stock} → ${afterStock(p, a)}`, now: nowOf(p), action: a };
 }
 
-const mayPrice = (o: OwnerSession) => !!o.storeKind || isMainShop(o.storeId) || SHOP_PRODUCT_FIELDS.includes("price");
+/** An item with sizes has a price for each size, which one number can't set. */
+const hasSizes = (p: Item) => !!(p as { sizes?: unknown[] }).sizes?.length;
 type PriceWish = { to?: number; by?: number; percent?: number; per?: Measure };
 function priceFor(p: Item, w: PriceWish): number {
   if (w.by !== undefined) return Math.max(1, p.price + w.by);
@@ -355,14 +357,13 @@ async function addPlan(o: OwnerSession, it: Extract<Intent, { do: "add" }>, foun
   const unit = it.size ? sizeText(it.size) : restaurant ? "1 plate" : "";
   // Already on the list in this size: change that one, so the same thing isn't listed twice.
   const same = found.filter((f) => f.exact && (!it.size && !restaurant ? true : it.size ? sameSize(f.p.unit, it.size) : true));
-  const prices = (list: Found<Item>[]) => (mayPrice(o) && it.price !== undefined ? list.filter((f) => f.p.price !== it.price).map((f) => priceChoice(f.p, { to: it.price })) : []);
+  const prices = (list: Found<Item>[]) => (it.price !== undefined ? list.filter((f) => f.p.price !== it.price && !hasSizes(f.p)).map((f) => priceChoice(f.p, { to: it.price })) : []);
   if (same.length) {
     const p = same[0].p;
     const change = prices(same);
     if (!change.length) return answer(`${labelOf(p)} is already on your list at ${rs(p.price)}.`, { items: [nowOf(p)] });
     return confirm(`${labelOf(p)} is already on your list. Change its price from ${rs(p.price)} to ${rs(it.price!)}?`, change, { mustPick: change.length > 1 });
   }
-  if (!own && !isMainShop(o.storeId)) return answer("The Pakkinti Basket admin adds products, because every store shares them.");
 
   const name = capital(it.item);
   const action: VoiceAction = { type: "add-item", name, unit, price: it.price ?? null };
@@ -439,7 +440,8 @@ export async function runVoice(o: OwnerSession, body: Record<string, unknown>): 
 /** The same limits as the Items and Stock screens (api/owner/products/[id]). */
 async function changeItem(o: OwnerSession, id: number, fields: Record<string, unknown>) {
   if (o.storeKind) return editShopItem(await localShop(o.storeId), id, fields);
-  return editProduct(id, onlyAllowed(fields, isMainShop(o.storeId) ? OWNER_PRODUCT_FIELDS : SHOP_PRODUCT_FIELDS), o.storeId);
+  if (!isMainShop(o.storeId)) return editBranchProduct(o.storeId, id, fields);
+  return editProduct(id, onlyAllowed(fields, OWNER_PRODUCT_FIELDS), o.storeId);
 }
 async function ownItem(o: OwnerSession, id: unknown): Promise<Item> {
   const p = (await itemsOf(o)).items.find((x) => x.id === id);
@@ -451,14 +453,13 @@ async function run(o: OwnerSession, a: VoiceAction): Promise<Done & { action?: V
   switch (a.type) {
     case "add-item": {
       const fields: Record<string, unknown> = Object.fromEntries(Object.entries(a).filter(([k, v]) => k !== "type" && v !== null && v !== undefined && v !== ""));
-      if (!o.storeKind) mainShopOnly(o.storeId, "the product list");
       if (!o.storeKind) {
         // A shop's own list refuses the same name and size twice; the shared catalogue doesn't, so check here.
         const { items } = await itemsOf(o);
         const twin = items.find((p) => p.name.toLowerCase() === String(fields.name ?? "").trim().toLowerCase() && p.unit.toLowerCase() === String(fields.unit ?? "").trim().toLowerCase());
         if (twin) throw new ApiError(409, "exists", `${labelOf(twin)} is already on the list.`);
       }
-      const p = o.storeKind ? await addShopItem(await localShop(o.storeId), fields) : await addProduct(fields);
+      const p = o.storeKind ? await addShopItem(await localShop(o.storeId), fields) : isMainShop(o.storeId) ? await addProduct(fields) : await addBranchProduct(o.storeId, fields);
       const waits = "pending" in p && p.pending ? " Customers see it once the Pakkinti Basket admin approves it." : "";
       return { say: `Added ${labelOf(p)} for ${rs(p.price)}.${waits}` };
     }
@@ -536,7 +537,7 @@ export async function voiceHome(o: OwnerSession) {
   const examples = [
     ...(o.storeKind === "restaurant"
       ? ["Add chicken biryani for ₹180", `Update ${some ?? "dosa"} price to ₹50`, `Mark ${some ?? "fried rice"} as unavailable`, "Create a new category called beverages"]
-      : [...(o.storeKind || isMainShop(o.storeId) ? ["Add 1 litre milk for ₹60"] : []), ...(mayPrice(o) ? [`Update ${some ?? "tomato"} price to ₹40`] : []), `Mark ${some ?? "eggs"} as out of stock`, `Add 20 ${some ?? "tomatoes"} to stock`]),
+      : ["Add 1 litre milk for ₹60", `Update ${some ?? "tomato"} price to ₹40`, `Mark ${some ?? "eggs"} as out of stock`, `Add 20 ${some ?? "tomatoes"} to stock`]),
     "Accept the latest order",
     "How many orders did I receive today?",
     "Show today's sales",

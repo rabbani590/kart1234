@@ -20,10 +20,16 @@ export async function logChange(change: NewChange | NewChange[]) {
   }
 }
 
+/** A size or add-on: "Half ₹120 (sold out)". */
+const word = (v: unknown) => {
+  const o = v as { name?: string; price?: number; off?: boolean } | null;
+  return o && typeof o === "object" && o.name ? `${o.name} ₹${o.price}${o.off ? " (sold out)" : ""}` : String(v);
+};
+
 const plain = (v: unknown): ChangeValue => {
   if (v === undefined || v === null || v === "") return null;
   if (typeof v === "number" || typeof v === "boolean") return v;
-  const s = typeof v === "string" ? v : Array.isArray(v) ? v.join(", ") : JSON.stringify(v);
+  const s = typeof v === "string" ? v : Array.isArray(v) ? v.map(word).join(", ") : JSON.stringify(v);
   return s.length > 200 ? `${s.slice(0, 199)}…` : s;
 };
 
@@ -36,16 +42,16 @@ export function diff<T extends object>(before: T | null, after: T | null, fields
   });
 }
 
-const PRODUCT_FIELDS = ["price", "mrp", "name", "brand", "unit", "category", "subcategory", "description", "icon", "tags"] as const;
+const PRODUCT_FIELDS = ["price", "mrp", "sizes", "addons", "name", "brand", "unit", "category", "subcategory", "description", "icon", "tags"] as const;
 type ProductLike = Partial<Record<(typeof PRODUCT_FIELDS)[number], unknown>> & { id: number; name: string; unit?: string };
 
 /** The log entry for a product before and after; a new or changed price counts as a price change. */
 export function productChange(before: ProductLike | null, after: ProductLike | null, storeId?: string): NewChange {
   const p = (after ?? before)!;
-  const fields = diff(before, after, before && after ? PRODUCT_FIELDS : ["price", "mrp"]);
+  const fields = diff(before, after, before && after ? PRODUCT_FIELDS : ["price", "mrp", "sizes", "addons"]);
   if (!before) fields.unshift({ field: "added", from: null, to: p.name });
   if (!after) fields.unshift({ field: "removed", from: p.name, to: null });
-  const kind = after && fields.some((f) => f.field === "price" || f.field === "mrp") ? "price" : "product";
+  const kind = after && fields.some((f) => ["price", "mrp", "sizes", "addons"].includes(f.field)) ? "price" : "product";
   return { kind, what: p.unit ? `${p.name} (${p.unit})` : p.name, ref: String(p.id), ...(storeId ? { storeId } : {}), fields };
 }
 

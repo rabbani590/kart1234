@@ -7,7 +7,7 @@ import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { Category, Product, Serviceability, ServiceArea, SortKey } from "@/lib/types";
 import { te } from "@/lib/i18n/te";
 import { matchesLocalName } from "@/lib/search/local-names";
-import { isShopItem } from "@/lib/shops";
+import { baseId, isShopItem, pickedItem, type ShopItem } from "@/lib/shops";
 
 // --- Store admin's catalogue edits (prices, new and removed products) ---
 // The admin panel keeps its changes in this browser (src/lib/store/catalog-admin.ts),
@@ -106,13 +106,18 @@ export function searchIn(list: Product[], q: string): Product[] {
 
 // Items of local shops the shopper opened (src/lib/store/shops.ts). They never join the product
 // list above; only the cart, bills and orders look them up here.
-let shopItems = new Map<number, Product>();
-export function setShopItems(list: Product[]) {
+let shopItems = new Map<number, ShopItem>();
+export function setShopItems(list: ShopItem[]) {
   shopItems = new Map(list.map((p) => [p.id, p]));
 }
 
 export function productById(id: number) {
-  if (isShopItem(id)) return shopItems.get(id);
+  if (isShopItem(id)) {
+    const p = shopItems.get(baseId(id));
+    const picked = p && pickedItem(p, id);
+    // A size or add-on the shop stopped selling stays in the cart as sold out, so people see why.
+    return !p || (picked && !picked.optionOff) ? picked : { ...(picked ?? p), id, stock: 0, inStock: false };
+  }
   return allProducts().find((p) => p.id === id);
 }
 

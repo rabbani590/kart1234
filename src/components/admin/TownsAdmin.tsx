@@ -139,7 +139,7 @@ function TownForm({ town, mandals, onSaved, onCancel }: { town: Town | null; man
 
   return (
     <Card title={town ? `Edit ${town.name}` : "Add a town"} className="mb-4">
-      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+      <form onSubmit={submit} onChange={() => setError("")} className="grid gap-3 sm:grid-cols-2">
         <Labelled label="Town or area name">
           <input className={inputCls} required maxLength={24} value={f.name} onChange={(e) => set({ name: e.target.value })} placeholder="Gudivada" />
         </Labelled>
@@ -177,7 +177,10 @@ function TownForm({ town, mandals, onSaved, onCancel }: { town: Town | null; man
           <LiveMap
             points={spot ? [{ id: "home", kind: "home", ...spot, label: f.name || "Town" }] : []}
             center={VUYYURU}
-            onPick={(p) => setPlace(`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`)}
+            onPick={(p) => {
+              setPlace(`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`);
+              setError("");
+            }}
           />
           <Labelled label="Or paste the location from Google Maps">
             <input className={inputCls} value={place} onChange={(e) => setPlace(e.target.value)} placeholder="16.43500, 80.99300" />
