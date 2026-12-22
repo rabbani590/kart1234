@@ -7,7 +7,8 @@ import { Field, GhostButton, PrimaryButton } from "@/components/account/ui";
 import { useUser } from "@/lib/store/user";
 import { useT } from "@/lib/i18n";
 import { nearArea } from "@/lib/live-map";
-import { areaForAddress, notServedText, serviceAreas } from "@/lib/data/serviceability";
+import { useAreas } from "@/lib/store/areas";
+import { areaForAddress, notServedText, serviceAreas, serviceMandals } from "@/lib/data/serviceability";
 import { MarkHouse } from "@/components/account/MarkHouse";
 
 const LABELS: AddressLabel[] = ["Home", "Work", "Parents", "Other"];
@@ -55,6 +56,7 @@ export function AddressForm({
     state: form.state.trim() ? undefined : "Enter state",
     pincode: /^[1-9]\d{5}$/.test(form.pincode) ? undefined : "Enter a 6-digit pincode",
   };
+  useAreas((s) => s.added); // towns the admin added count too
   const servedArea = areaForAddress(form.pincode, `${form.line1}, ${form.area}, ${form.city}`);
   const err = (k: keyof AddressInput) => (tried ? errors[k] : undefined);
 
@@ -121,7 +123,7 @@ export function AddressForm({
         error={err("pincode")} onChange={(e) => set({ pincode: e.target.value.replace(/\D/g, "") })} />
       {/^[1-9]\d{5}$/.test(form.pincode) && !servedArea ? (
         <p className="self-end text-[13px] font-semibold text-amber-700">
-          {t(notServedText(form.pincode))} {t("Pakkinti Basket delivers in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}
+          {t(notServedText(form.pincode))} {t("We deliver in {places}.", { places: serviceMandals.map((m) => t(m)).join(", ") })}
         </p>
       ) : (
         <div className="hidden sm:block" />

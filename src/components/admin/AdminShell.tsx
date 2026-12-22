@@ -23,6 +23,7 @@ const NAV = [
   { href: "/admin/products", label: "Products", icon: "📦" },
   { href: "/admin/categories", label: "Categories", icon: "🗂️" },
   { href: "/admin/store", label: "Hours, zones & fees", icon: "🕒" },
+  { href: "/admin/towns", label: "Towns", icon: "📍" },
   { href: "/admin/billing", label: "Counter billing", icon: "🧮" },
   { href: "/admin/report", label: "Sales report", icon: "🖨️" },
   { href: "/admin/complaints", label: "Complaints", icon: "💬" },
@@ -32,6 +33,7 @@ const NAV = [
   { href: "/admin/shops", label: "Local shops", icon: "🍛" },
   { href: "/admin/packers", label: "Packers", icon: "🧺" },
   { href: "/admin/mandi", label: "Mandi prices", icon: "📊" },
+  { href: "/admin/changes", label: "Change log", icon: "🕓" },
 ];
 
 // Staff login is kept in the browser; load it once on the client.
