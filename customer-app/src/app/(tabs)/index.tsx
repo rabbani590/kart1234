@@ -6,12 +6,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FestivalBanner, KitRow, kitsOf, MandiTeaser, Tiles, type Tile } from "@/components/local";
 import { CartBar, ProductRow, SectionTitle } from "@/components/product";
 import { AskKartAI, QuickCards } from "@/components/quick";
+import { ShopsNear } from "@/components/shops";
 import { Btn, Emoji, Empty, Icon, Loading, Notice, Txt } from "@/components/ui";
 import { useLang, useT } from "@/lib/i18n";
 import { useOrders } from "@/lib/orders";
 import { COLLECTIONS, KITS } from "@/lib/recipes";
 import { useSession } from "@/lib/session";
 import { onePerGroup, useArea, useProducts, useShop } from "@/lib/shop";
+import { shopOf } from "@/lib/shops";
 import { C } from "@/lib/theme";
 import type { Product } from "@/lib/types";
 
@@ -45,7 +47,7 @@ export default function Home() {
   const t = useT();
   const top = useSafeAreaInsets().top;
   const { width } = useWindowDimensions();
-  const { categories, config, loading, error, load } = useShop();
+  const { categories, config, loading, loadedAt, error, load } = useShop();
   const { list, byId } = useProducts();
   const area = useArea();
   const picked = useShop((s) => s.areaId);
@@ -68,7 +70,7 @@ export default function Home() {
   }, [list]);
   const bought = useMemo(() => {
     const ids = new Set((orders ?? []).filter((o) => o.status !== "cancelled").flatMap((o) => o.lines.map((l) => l.productId)));
-    return [...ids].flatMap((id) => byId.get(id) ?? []);
+    return [...ids].flatMap((id) => (shopOf(id) ? [] : (byId.get(id) ?? [])));
   }, [orders, byId]);
   const brands = useMemo(() => {
     const all = new Map<string, Product[]>();
@@ -120,9 +122,15 @@ export default function Home() {
           setRefreshing(false);
         }} />}
       >
-        {!list.length && (loading || !error) && <Loading />}
+        {!list.length && (loading || (!error && !loadedAt)) && <Loading />}
         {!list.length && !loading && error && (
           <Empty icon="📶" title={t("Can't load the shop")} text={t(error)} action={t("Try again")} onAction={() => void load(true)} />
+        )}
+        {!list.length && !loading && !error && !!loadedAt && (
+          <>
+            <ShopsNear />
+            <Empty icon="🧺" title={t("Our own shelves are being filled")} text={t("Pakkinti Basket's groceries will show here soon.")} action={t("Call the store")} onAction={() => router.push("/help")} />
+          </>
         )}
         {list.length > 0 && (
           <>
@@ -150,6 +158,7 @@ export default function Home() {
               ))}
             </ScrollView>
 
+            <ShopsNear />
             <Tiles title={t("Shopping made easy")} tiles={EASY} />
             <FestivalBanner />
             <Tiles title={t("Only at your local Pakkinti Basket")} tiles={LOCAL} />

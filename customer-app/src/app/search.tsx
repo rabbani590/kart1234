@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CartBar, ProductCard, ProductRow } from "@/components/product";
-import { Btn, Chip, Empty, goBack, Icon, Loading, Txt } from "@/components/ui";
+import { Btn, Card, Chip, Empty, goBack, Icon, Loading, Txt } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLang, useT, translate } from "@/lib/i18n";
 import { onePerGroup, useProducts, useShop } from "@/lib/shop";
@@ -99,6 +99,13 @@ export default function Search() {
               {index === shown.length - 1 && index % 2 === 0 && <View style={{ flex: 1 }} />}
             </>
           )}
+          ListHeaderComponent={
+            <Card onPress={() => router.push(`/shops?q=${encodeURIComponent(text)}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12 }}>
+              <Txt size={22}>🏪</Txt>
+              <Txt bold style={{ flex: 1 }}>{t("Look for “{q}” in local shops", { q: text })}</Txt>
+              <Icon name="chevron-forward" size={18} color={C.muted} />
+            </Card>
+          }
           ListEmptyComponent={done ? <Empty icon="🔍" title={t("Nothing found for “{q}”", { q: text })} text={t("Check the spelling, or try another name.")} action={t("Ask Pakkinti AI")} onAction={() => router.push(`/assistant?q=${encodeURIComponent(text)}`)} /> : <Loading />}
         />
       )}

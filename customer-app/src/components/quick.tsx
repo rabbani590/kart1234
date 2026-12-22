@@ -10,6 +10,7 @@ import { useOrders } from "@/lib/orders";
 import { useRegular } from "@/lib/regular";
 import { useSession } from "@/lib/session";
 import { useProducts } from "@/lib/shop";
+import { shopOf } from "@/lib/shops";
 import { C } from "@/lib/theme";
 import type { Product } from "@/lib/types";
 import { Btn, Emoji, Icon, Txt } from "./ui";
@@ -30,7 +31,7 @@ export function QuickCards() {
   }, [loggedIn]));
 
   const linesOf = (list: { id: number; qty: number }[]) => list.flatMap(({ id, qty }): Line[] => (byId.get(id)?.inStock ? [{ p: byId.get(id)!, qty }] : []));
-  const last = orders?.find((o) => o.progress.delivered);
+  const last = orders?.find((o) => o.progress.delivered && !shopOf(o.lines[0]?.productId ?? 0));
   const again = linesOf((last?.lines ?? []).map((l) => ({ id: l.productId, qty: l.qty })));
   const regular = linesOf(Object.entries(items ?? {}).map(([id, qty]) => ({ id: Number(id), qty })));
   const days = last ? (Date.now() - last.placedAt) / DAY : 0;
@@ -72,6 +73,7 @@ function Quick({ title, sub, lines, button, more, onMore, onAdd, amber }: { titl
           <>
             <Btn style={{ flex: 1 }} title={t(button, { amount: rupee(lines.reduce((n, l) => n + l.p.price * l.qty, 0)) })} onPress={() => {
               useCart.getState().addMany(lines.map((l) => ({ id: l.p.id, qty: l.qty })));
+              if (useCart.getState().ask) return; // first: "Start a new cart?"
               onAdd?.();
               setDone(true);
             }} />

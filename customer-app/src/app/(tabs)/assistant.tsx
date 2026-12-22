@@ -11,6 +11,7 @@ import { useOrders } from "@/lib/orders";
 import { useSession } from "@/lib/session";
 import { useProducts } from "@/lib/shop";
 import { canListen, useListen } from "@/lib/speech";
+import { shopOf } from "@/lib/shops";
 import { C } from "@/lib/theme";
 import { ask, picksTotal, welcome, type Pick, type Reply } from "@/lib/website";
 
@@ -39,15 +40,17 @@ export default function Assistant() {
     if (!question) return;
     setText("");
     if (useSession.getState().loggedIn && !useOrders.getState().orders) await useOrders.getState().load();
-    const pastOrders = (useOrders.getState().orders ?? []).filter((o) => o.status !== "cancelled").map((o) => o.lines);
+    const pastOrders = (useOrders.getState().orders ?? []).filter((o) => o.status !== "cancelled").map((o) => o.lines.filter((l) => !shopOf(l.productId))).filter((l) => l.length);
     const cart = useCart.getState();
+    // It only knows Pakkinti Basket's own products.
+    const own = Object.fromEntries(Object.entries(cart.items).filter(([id]) => !shopOf(Number(id))));
     setMsgs((m) => {
       const about = m.findLast((x) => x.reply?.about)?.reply?.about;
-      const reply = ask(question, { cart: cart.items, pastOrders, about }, useLang.getState().lang);
+      const reply = ask(question, { cart: own, pastOrders, about }, useLang.getState().lang);
       const id = m[m.length - 1].id + 1;
       return [...m, { id, mine: true, text: shown }, { id: id + 1, mine: false, text: reply.text, reply }];
     });
-    const { run } = ask(question, { cart: cart.items, pastOrders }, "en");
+    const { run } = ask(question, { cart: own, pastOrders }, "en");
     if (run === "clear-cart") cart.clear();
     if (run === "checkout") setTimeout(toCheckout, 900);
   }
@@ -62,6 +65,7 @@ export default function Assistant() {
 
   const add = (id: number, picks: Pick[], checkout: boolean) => {
     useCart.getState().addMany(picks);
+    if (useCart.getState().ask) return; // first: "Start a new cart?"
     setMsgs((m) => m.map((x) => (x.id === id ? { ...x, added: true } : x)));
     if (checkout) toCheckout();
   };

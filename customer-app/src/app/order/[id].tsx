@@ -99,7 +99,7 @@ export default function OrderScreen() {
             </>
           ) : (
             <>
-              <Txt size={13} color={C.white}>{t(STEPS[p.step].note)}</Txt>
+              <Txt size={13} color={C.white}>{o.shop && p.step === 1 ? t("{shop} is getting your order ready", { shop: o.shop.name }) : t(STEPS[p.step].note)}</Txt>
               <Txt size={27} heavy color={C.white}>{t("About {n} minutes", { n: Math.max(1, Math.ceil(p.secondsLeft / 60)) + further })}</Txt>
             </>
           )}
@@ -136,7 +136,7 @@ export default function OrderScreen() {
                 </View>
                 <View style={{ flex: 1, paddingBottom: i < 3 ? 14 : 0 }}>
                   <Txt bold color={done ? C.ink : C.muted}>{t(step.label)}</Txt>
-                  <Txt size={12} color={C.muted}>{done && at ? time(at) : t(step.note)}</Txt>
+                  <Txt size={12} color={C.muted}>{done && at ? time(at) : o.shop && i === 1 ? t("{shop} is getting your order ready", { shop: o.shop.name }) : o.shop && i === 3 ? t("Enjoy your order!") : t(step.note)}</Txt>
                 </View>
               </View>
             );
@@ -161,6 +161,17 @@ export default function OrderScreen() {
               <Btn small kind="soft" icon="call" title={t("Call")} onPress={() => void Linking.openURL(`tel:${man.phone.replace(/\s/g, "")}`)} />
             </>
           ) : <Txt size={13} color={C.muted} style={{ flex: 1 }}>{t("Your rider's name and phone number will show here.")}</Txt>}
+        </Card>
+      )}
+
+      {o.shop && (
+        <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Emoji size={30}>{o.shop.icon}</Emoji>
+          <View style={{ flex: 1 }}>
+            <Txt bold size={15}>{o.shop.name}</Txt>
+            {o.shop.address ? <Txt size={12} color={C.muted}>{o.shop.address}</Txt> : null}
+          </View>
+          {o.shop.phone ? <Btn small kind="soft" icon="call" title={t("Call")} onPress={() => void Linking.openURL(`tel:${o.shop!.phone.replace(/[^\d+]/g, "")}`)} /> : null}
         </Card>
       )}
 
@@ -210,7 +221,7 @@ export default function OrderScreen() {
       )}
 
       {canReport && <Btn kind="soft" icon="alert-circle-outline" title={t("Report a problem")} onPress={() => setSheet("report")} />}
-      {!live && <Btn icon="repeat" title={t("Order again")} onPress={() => reorder(o)} />}
+      {!live && <Btn icon="repeat" title={t("Order again")} onPress={() => void reorder(o)} />}
       {o.canCancel && <Btn kind="danger" title={t("Cancel order")} onPress={() => setSheet("cancel")} />}
       <Btn kind="plain" icon="call-outline" title={t("Need help? Call the store")} onPress={() => router.push("/help")} />
 
