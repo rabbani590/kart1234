@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/backend";
 import { rupee } from "@/lib/format";
@@ -99,7 +100,8 @@ export function RiderIncentives() {
 
 // ---------- One rider's months and payments ----------
 
-export function RiderPay({ id }: { id: string }) {
+export function RiderPay() {
+  const id = useSearchParams().get("id") ?? "";
   const [data, setData] = useState<PayPage | null>(null);
   const [month, setMonth] = useState("");
   const [error, setError] = useState("");

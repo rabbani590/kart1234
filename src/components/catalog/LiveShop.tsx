@@ -3,6 +3,8 @@
 // Shop sections that follow what the store sells right now. The pages themselves are made
 // before anyone knows the store's products, so these fill in once the list has loaded.
 import Link from "next/link";
+import { useMemo } from "react";
+import { FilterBar, FilteredGrid, useFilters } from "@/components/catalog/Filters";
 import { ProductGrid } from "@/components/catalog/ProductGrid";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { allProducts, baseCatalogue, brandSlug, brandsIn, discountOf, onePerGroup } from "@/lib/api";
@@ -89,9 +91,10 @@ export function BrandStore({ slug }: { slug: string }) {
   const all = useProducts();
   const state = useShopState();
   const t = useT();
-  const b = brandsIn(all).find((x) => brandSlug(x.brand) === slug);
+  const b = useMemo(() => brandsIn(all).find((x) => brandSlug(x.brand) === slug), [all, slug]);
+  const items = useMemo(() => (b ? onePerGroup(all.filter((p) => p.brand === b.brand)) : []), [all, b]);
+  const list = useFilters(items);
   if (!b) return state === "ready" ? <SoonNote always /> : <SoonNote />;
-  const list = onePerGroup(all.filter((p) => p.brand === b.brand));
   return (
     <div className="mt-5">
       <div className="mb-5 flex items-center gap-4 rounded-3xl bg-kart-mint p-5">
@@ -99,10 +102,11 @@ export function BrandStore({ slug }: { slug: string }) {
         <div>
           <p className="text-xs font-bold text-kart-green-dark">{t("Brand store")}</p>
           <h1 className="text-2xl font-extrabold">{b.brand}</h1>
-          <p className="text-sm text-kart-muted">{t("{n} products", { n: list.length })}</p>
+          <p className="text-sm text-kart-muted">{t("{n} products", { n: items.length })}</p>
         </div>
       </div>
-      <ProductGrid products={list} />
+      <FilterBar state={list} className="mb-4" />
+      <FilteredGrid state={list} />
     </div>
   );
 }

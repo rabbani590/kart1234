@@ -2,6 +2,7 @@
 // deliver with the customer's code (and take the cash), or bring the bag back.
 import { distanceKm } from "@/lib/api";
 import type { ServiceArea } from "@/lib/types";
+import { minutesAway } from "@/lib/live-map";
 import { serviceAreas } from "@/lib/data/serviceability";
 import { areaById } from "./catalog";
 import { sameText } from "./crypto";
@@ -54,6 +55,18 @@ function stageOf(o: OrderRecord): RiderStage {
 // Cash orders pay less when items were missing at packing (order.packRefund).
 const toCollect = (o: OrderRecord) => (isCod(o) && !o.paid ? o.total - (o.packRefund ?? 0) : 0);
 
+/** Where the bag goes: the house the customer marked, else only the middle of the village. */
+function dropOf(o: OrderRecord) {
+  if (o.spot) return { ...o.spot, exact: true };
+  const area = areaById(o.areaId ?? "");
+  return area ? { lat: area.lat, lng: area.lng, exact: false } : null;
+}
+const pickupSpot = (o: OrderRecord) => {
+  const { name, lat, lng } = pickupOf(o);
+  return { name, lat, lng };
+};
+const freshSpot = (r: RiderRecord) => (r.location && Date.now() - r.location.at < LOCATION_FRESH_MS ? r.location : null);
+
 const nearestArea = (at: { lat: number; lng: number }) => {
   const km = (a: ServiceArea) => distanceKm(at.lat, at.lng, a.lat, a.lng);
   return serviceAreas.reduce((best, a) => (km(a) < km(best) ? a : best));
@@ -102,7 +115,8 @@ async function full(o: OrderRecord) {
     customer: { name: contact?.name || "Customer", phone: contact?.phone ?? "" },
     address: o.address,
     note: o.note ?? null,
-    mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.address.replace(/^[^·]*·\s*/, ""))}`,
+    drop: dropOf(o),
+    mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.spot ? `${o.spot.lat},${o.spot.lng}` : o.address.replace(/^[^·]*·\s*/, ""))}`,
     items: o.lines.map((l) => ({ name: l.name, unit: l.unit, icon: l.icon, qty: l.qty })),
   };
 }
@@ -281,9 +295,31 @@ export async function trackRider(user: UserRecord, id: string) {
   const o = await getStore().getOrder(user.id, id);
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
   const stage = stageOf(o);
+  const places = { pickup: pickupSpot(o), drop: dropOf(o) };
   const r = o.dispatch ? await getStore().rider(o.dispatch.riderId) : null;
-  if (!r) return { assigned: false, stage: null, rider: null, location: null };
-  const moving = stage === "picked" || stage === "arrived";
-  const fresh = r.location && Date.now() - r.location.at < LOCATION_FRESH_MS;
-  return { assigned: true, stage, rider: riderCard(r), location: moving && fresh ? r.location! : null };
+  if (!r) return { assigned: false, stage: null, rider: null, location: null, ...places, etaMinutes: null };
+  const location = stage === "picked" || stage === "arrived" ? freshSpot(r) : null;
+  const etaMinutes = location && places.drop && stage === "picked" ? minutesAway(location, places.drop) : null;
+  return { assigned: true, stage, rider: riderCard(r), location, ...places, etaMinutes };
+}
+
+/** The admin's map: every order a rider has right now, and where that rider is. */
+export async function activeDeliveries() {
+  const [{ orders }, riders] = await Promise.all([getStore().allOrders({ limit: 500, offset: 0, status: "open" }), getStore().riders()]);
+  const byId = new Map(riders.map((r) => [r.id, r]));
+  return orders.flatMap((o) => {
+    const r = o.dispatch && !o.dispatch.failed ? byId.get(o.dispatch.riderId) : undefined;
+    if (!r) return [];
+    return [{
+      id: o.id,
+      stage: stageOf(o),
+      since: o.dispatch!.pickedAt ?? o.dispatch!.acceptedAt,
+      area: areaById(o.areaId ?? "")?.name ?? "",
+      address: o.address,
+      rider: { id: r.id, name: r.name, phone: r.phone },
+      location: freshSpot(r),
+      pickup: pickupSpot(o),
+      drop: dropOf(o),
+    }];
+  });
 }

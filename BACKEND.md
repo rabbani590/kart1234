@@ -363,7 +363,8 @@ Demo riders `RD01` to `RD03` (PIN `1234`) work only while `ADMIN_PASSWORD` is no
 | GET / POST | `/api/admin/rider-incentives` | admin: trip targets / add `{per: day, week or month, trips, amount}` |
 | DELETE | `/api/admin/rider-incentives/:id` | admin: end a target |
 | PUT | `/api/admin/orders/:id/rider` | admin: `{riderId}`, or `null` to put it back on offer |
-| GET | `/api/orders/:id/rider` | customer: the rider and live location |
+| GET | `/api/orders/:id/rider` | customer: the rider, live location (only while the bag is on its way), `pickup`, `drop`, `etaMinutes` (a rough estimate) |
+| GET | `/api/admin/deliveries` | admin: orders riders have now, with live positions, for `/admin/map` |
 
 Riders see an order once the store accepts it, and the customer's name, phone and address only
 between accepting and delivering. The customer gets a 4-digit `deliveryCode` in the order and in
@@ -377,6 +378,22 @@ target keeps what riders already earned, except within 10 minutes of adding it (
 Pay owed is everything earned since the first trip minus the payments recorded, so pay given
 before this existed has to be recorded once.
 Test with `npm run test:rider`.
+
+### Live map
+
+Maps are free: pictures from OpenFreeMap (no account or key, no uptime promise), drawn with MapLibre in
+`src/components/map/LiveMap.tsx`. Keep the credit line under the map; the licence asks for it. There is no
+road routing, so times are estimates by distance (`src/lib/live-map.ts`) and directions open Google Maps by a link.
+
+A customer can mark the house on the map: `spot: {lat, lng}` on an address or an order. Without it `drop.exact`
+is false and `drop` is the middle of the village.
+
+The phone apps show the page `/live-map?lang=en|te` in a web view (or a frame in their browser versions):
+
+- The page posts `{"listening":true}`, then `{"ready":true}` or `{"failed":true}` once it has points to draw.
+- After `listening`, and whenever something moves, the app posts JSON
+  `{location, pickup, drop, view?}`, the same fields as `/api/orders/:id/rider`. `view: "rider"` is for the rider's own screen.
+- A frame must be on the same site; other senders are ignored.
 
 ## Settings (environment variables)
 

@@ -25,6 +25,8 @@ export type Product = {
 
 export type SortKey = "relevance" | "price-asc" | "price-desc" | "discount";
 
+export type GeoPoint = { lat: number; lng: number };
+
 export type ServiceArea = {
   id: string;
   name: string; // locality
@@ -57,6 +59,7 @@ export type Address = {
   state: string;
   pincode: string; // 6 digits
   isDefault: boolean;
+  spot?: GeoPoint; // the house on the map, when the customer marked it
 };
 
 export type CardBrand = "Visa" | "Mastercard" | "RuPay" | "Amex" | "Card";

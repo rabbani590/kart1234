@@ -108,7 +108,7 @@ function RiderCard({ r, reload, shops }: { r: StoreRider; reload: () => Promise<
         <Fact k="Pay to give the rider" v={rupee(r.due)} />
       </dl>
       <div className="mt-4 flex flex-wrap gap-3">
-        <Link href={`/admin/riders/${r.id}`} className={`${btnPrimary} inline-flex items-center`}>Earnings and payments</Link>
+        <Link href={`/admin/riders/pay?id=${r.id}`} className={`${btnPrimary} inline-flex items-center`}>Earnings and payments</Link>
         {r.cashInHand > 0 && (
           <form
             className="flex gap-2"
