@@ -4,10 +4,9 @@
 import { after } from "next/server";
 import { getStore, type OrderRecord } from "./db";
 import { ApiError, str } from "./http";
-import { credsVersion, type OwnerSession } from "./owner";
+import { liveVersion, type OwnerSession } from "./owner";
 import { sendPush } from "./push";
 import { MAIN_STORE, storeIdOf, type Device } from "./store/types";
-import { storeById } from "./stores";
 
 const KEY = "owner_devices";
 const MAX_PHONES = 10; // per shop
@@ -52,8 +51,7 @@ export function alertOwner(o: OrderRecord, event: "new" | "cancelled") {
   after(async () => {
     try {
       const shopId = storeIdOf(o);
-      const shop = shopId === MAIN_STORE ? null : await storeById(shopId);
-      const v = shopId === MAIN_STORE ? credsVersion() : shop?.active ? `s${shop.owner.version}` : null;
+      const v = await liveVersion(shopId);
       const phones = (await load()).filter((d) => (d.storeId ?? MAIN_STORE) === shopId && d.v === v);
       await Promise.all(
         phones.map(async (d) => {

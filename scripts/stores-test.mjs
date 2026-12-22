@@ -1,7 +1,7 @@
 // End-to-end check of stores made by the admin: owner logins, password reset, and each
 // store getting only its own areas' orders, stock and riders. Start the app first, then:
 //   npm run test:stores [http://localhost:3000]
-// Uses the demo logins, so run it on a computer without ADMIN_* and OWNER_* set.
+// Uses the demo logins, so run it on a computer without ADMIN_PASSWORD set.
 const BASE = process.argv[2] ?? process.env.KART_API ?? "http://localhost:3000";
 let passed = 0;
 
@@ -90,7 +90,7 @@ password = "pamarru-99";
 check("old token stops working", (await (() => { const s = session(); s.use(firstToken); return s("GET", "/api/owner/home"); })()).status === 401);
 check("new token works", (await shop("GET", "/api/owner/home")).status === 200);
 r = await main("POST", "/api/owner/password", { current: "owner1234", next: "whatever1" });
-check("main owner's password stays in the server settings", r.data.error?.code === "password_on_server", r);
+check("the demo owner login can't change its password", r.data.error?.code === "demo_login", r);
 
 // ---------- Stock is per store ----------
 const products = (await admin("GET", "/api/admin/products?limit=5")).data.items;
@@ -184,16 +184,33 @@ const packerReach = async (call, mine, others) => {
   return list.includes(mine.id) && !list.includes(others.id) && tries.every((x) => x.status === 404) && (await call("GET", `/api/admin/orders/${mine.id}`)).status === 200;
 };
 check("a packer without a store works only on the main store's orders", await packerReach(packer, mainOrder, shopOrder));
-// Needs a fresh server started with STAFF_PINS=PK01:1234,PK02:1234:ST01
+// Packers come from the admin page.
+check("packer list needs the admin", (await packer("GET", "/api/admin/packers")).status === 403);
+r = await admin("POST", "/api/admin/packers", { name: "Gowri", pin: "12", storeId: store.id });
+check("short packer PIN refused", r.data.error?.code === "bad_field", r);
+r = await admin("POST", "/api/admin/packers", { name: "Gowri", pin: "5824", storeId: "ST99" });
+check("unknown store refused", r.data.error?.code === "bad_store", r);
+r = await admin("POST", "/api/admin/packers", { name: "Gowri", pin: "5824", storeId: store.id });
+check("admin adds a packer for the store", r.status === 201 && r.data.packer.storeId === store.id && /^PK\d+$/.test(r.data.packer.id) && !JSON.stringify(r.data).includes("pinHash"), r);
+const packerId = r.data.packer.id;
+check("admin lists packers", (await admin("GET", "/api/admin/packers")).data.packers.some((x) => x.id === packerId));
 const packer2 = session();
-r = await packer2("POST", "/api/staff/login", { staffId: "PK02", pin: "1234" });
-if (r.data.staff?.storeId !== store.id) console.log("! no packer set for this store in STAFF_PINS, skipping its checks");
-else {
+check("wrong packer PIN refused", (await packer2("POST", "/api/staff/login", { staffId: packerId, pin: "0000" })).status === 401);
+r = await packer2("POST", "/api/staff/login", { staffId: packerId.toLowerCase(), pin: "5824" });
+check("the new packer logs in with the admin's PIN", r.status === 200 && r.data.staff?.storeId === store.id && r.data.staff.name === "Gowri", r);
+{
   packer2.use(r.data.token);
   check("the store's packer works only on its orders", await packerReach(packer2, shopOrder, mainOrder));
   r = await packer2("PUT", `/api/admin/products/${p.id}/stock`, { qty: 10 });
   check("the store's packer counts only its shelf", r.status === 200 && (await admin("GET", `/api/admin/products?q=${p.id}`)).data.items.find((x) => x.id === p.id).stock === 49 && (await packer2("GET", `/api/admin/products?q=${p.id}`)).data.items.find((x) => x.id === p.id).stock === 10, r);
 }
+r = await admin("PATCH", `/api/admin/packers/${packerId}`, { pin: "7719" });
+check("new PIN logs the packer out", r.status === 200 && (await packer2("GET", "/api/admin/orders")).status === 401, r);
+r = await packer2("POST", "/api/staff/login", { staffId: packerId, pin: "7719" });
+packer2.use(r.data.token);
+await admin("PATCH", `/api/admin/packers/${packerId}`, { active: false });
+check("blocked packer is logged out", (await packer2("GET", "/api/admin/orders")).status === 401);
+check("blocked packer can't log in", (await packer2("POST", "/api/staff/login", { staffId: packerId, pin: "7719" })).status === 401);
 
 // ---------- Riders belong to a store ----------
 const riderPhone = randomPhone("9");

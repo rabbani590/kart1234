@@ -3,6 +3,9 @@
 // in to the store owner app with that phone and password and must pick their own password
 // the first time (mustChangePassword).
 //
+// The main store (id "main") is in the list too once the admin sets up its owner login: it
+// has no areaIds (it serves every area no other store has ticked) and can't be turned off.
+//
 // Saved as one "stores" document (few stores, written only by the admin and owners).
 // Passwords are kept as salted scrypt hashes; `version` changes on every reset or password
 // change, which logs out every phone holding an older token.
@@ -16,7 +19,7 @@ import { isValidPhone } from "./otp";
 
 export type StoreOwner = { name: string; phone: string; passHash: string; version: number; mustChange: boolean; changedAt?: number };
 export type StoreRecord = {
-  id: string; // ST01, ST02...
+  id: string; // ST01, ST02..., or "main" for the main store's owner login
   name: string;
   address: string;
   phone: string; // the shop's own number for customers, may be blank
@@ -65,13 +68,40 @@ const changeStores = <R>(change: (list: StoreRecord[]) => R) =>
 
 export const MAIN_STORE_NAME = "Pakkinti Basket main store";
 
+/** The stores the admin created, without the main store's entry. */
+export const branches = (list: StoreRecord[]) => list.filter((s) => s.id !== MAIN_STORE);
+export const mainEntry = (list: StoreRecord[]) => list.find((s) => s.id === MAIN_STORE) ?? null;
+
 /**
  * Which shop serves an area: the active store that lists it, otherwise the main shop
  * (which serves every area no other shop has taken).
  */
 export async function storeForArea(areaId: string): Promise<{ id: string; name: string; closed: boolean }> {
-  const s = (await allStores()).find((x) => x.active && x.areaIds.includes(areaId));
-  return s ? { id: s.id, name: s.name, closed: s.closed } : { id: MAIN_STORE, name: MAIN_STORE_NAME, closed: false };
+  const list = await allStores();
+  const s = branches(list).find((x) => x.active && x.areaIds.includes(areaId));
+  return s ? { id: s.id, name: s.name, closed: s.closed } : { id: MAIN_STORE, name: mainEntry(list)?.name ?? MAIN_STORE_NAME, closed: false };
+}
+
+/**
+ * POST /api/admin/stores/main/owner  { name, phone, password? }
+ * Sets up the main store's owner login (or replaces the owner). Every phone is signed out.
+ */
+export function setMainOwner(body: Record<string, unknown>) {
+  return changeStores((list) => {
+    const phone = ownerPhone(body.phone);
+    phoneTaken(list, phone, MAIN_STORE);
+    const password = body.password === undefined || body.password === "" ? tempPassword() : checkPassword(body.password);
+    const now = Date.now();
+    let s = mainEntry(list);
+    if (!s) {
+      s = { id: MAIN_STORE, name: MAIN_STORE_NAME, address: "", phone: "", areaIds: [], active: true, closed: false, createdAt: now, updatedAt: now, owner: { name: "", phone, passHash: "", version: 0, mustChange: true } };
+      list.push(s);
+    }
+    s.owner = { name: str(body.name, "owner name", { max: 80 }), phone, passHash: hashPassword(password), version: s.owner.version + 1, mustChange: true };
+    s.active = true;
+    s.updatedAt = now;
+    return { store: adminView(s), password };
+  });
 }
 
 /** Owner's open/closed switch for a created shop (the main shop uses store settings). */
@@ -143,10 +173,8 @@ function areasFor(list: StoreRecord[], v: unknown, exceptId?: string): string[] 
 }
 
 function phoneTaken(list: StoreRecord[], phone: string, exceptId?: string) {
-  // The main shop's owner login (OWNER_PHONE, or the demo number) can't be given to another shop.
-  if (phone === tenDigits(process.env.OWNER_PHONE || "") || phone === "9000000001") {
-    throw new ApiError(409, "phone_taken", "This number is the main store owner's login. Use another number.");
-  }
+  // The demo owner number (owner.ts) is never a real login.
+  if (phone === "9000000001") throw new ApiError(409, "phone_taken", "This is the demo owner number. Use another number.");
   if (list.some((s) => s.id !== exceptId && s.owner.phone === phone)) {
     throw new ApiError(409, "phone_taken", "Another store already uses this owner phone number.");
   }
@@ -161,7 +189,7 @@ export function createStore(body: Record<string, unknown>) {
     const given = owner.password ?? body.password;
     const password = given === undefined || given === "" ? tempPassword() : checkPassword(given);
     const now = Date.now();
-    const n = list.reduce((m, s) => Math.max(m, Number(s.id.slice(2)) || 0), 0) + 1;
+    const n = branches(list).reduce((m, s) => Math.max(m, Number(s.id.slice(2)) || 0), 0) + 1;
     const rec: StoreRecord = {
       id: `ST${String(n).padStart(2, "0")}`,
       name: str(body.name, "name", { max: 80 }),
@@ -194,13 +222,16 @@ export function editStore(id: string, body: Record<string, unknown>) {
     if (body.name !== undefined) s.name = str(body.name, "name", { max: 80 });
     if (body.address !== undefined) s.address = str(body.address, "address", { max: 300, required: false });
     if (body.phone !== undefined) s.phone = shopPhone(body.phone);
+    if (s.id === MAIN_STORE && (body.active === false || (body.areaIds !== undefined && (body.areaIds as unknown[])?.length))) {
+      throw new ApiError(400, "main_store", "The main store can't be turned off, and it serves every area no other store has ticked.");
+    }
     if (body.active !== undefined) {
       if (typeof body.active !== "boolean") throw new ApiError(400, "bad_field", "active must be true or false.");
       if (body.active && !s.active) areasFor(list, s.areaIds, s.id); // its areas may have gone to another shop meanwhile
       if (body.active !== s.active) s.owner.version++; // turning off signs the owner out
       s.active = body.active;
     }
-    if (body.areaIds !== undefined) s.areaIds = areasFor(list, body.areaIds, s.id);
+    if (body.areaIds !== undefined && s.id !== MAIN_STORE) s.areaIds = areasFor(list, body.areaIds, s.id);
     if (owner.name !== undefined) s.owner.name = str(owner.name, "owner name", { max: 80 });
     if (owner.phone !== undefined) {
       const p = ownerPhone(owner.phone);

@@ -16,7 +16,8 @@ export type AdminStore = {
   createdAt: number;
   owner: { name: string; phone: string; mustChangePassword: boolean; passwordChangedAt: number | null };
 };
-type StoresData = { stores: AdminStore[]; mainStore: { id: string; name: string }; areas: Area[] };
+type MainStore = { id: string; name: string; owner: AdminStore["owner"] | null };
+type StoresData = { stores: AdminStore[]; mainStore: MainStore; areas: Area[] };
 
 const digits = (s: string) => s.replace(/\D/g, "").slice(0, 10);
 
@@ -61,7 +62,7 @@ export function StoresAdmin() {
             }}
           />
           <div className="mt-4 space-y-4">
-            <MainStoreCard name={data.mainStore.name} areas={data.areas.filter((a) => a.storeId === "main")} />
+            <MainStoreCard main={data.mainStore} areas={data.areas.filter((a) => a.storeId === "main")} reload={load} onNotice={setNotice} />
             {data.stores.map((s) => (
               <StoreCard key={s.id} s={s} areas={data.areas} reload={load} onNotice={setNotice} />
             ))}
@@ -73,12 +74,68 @@ export function StoresAdmin() {
   );
 }
 
-function MainStoreCard({ name, areas }: { name: string; areas: Area[] }) {
+function MainStoreCard({ main, areas, reload, onNotice }: { main: MainStore; areas: Area[]; reload: () => Promise<void>; onNotice: (t: string) => void }) {
+  const [f, setF] = useState({ name: "", phone: "", password: "" });
+  const [open, setOpen] = useState(false);
+  const [msg, setMsg] = useState("");
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (main.owner && !window.confirm(`Replace ${main.owner.name}'s login? Their phone will be signed out.`)) return;
+    const r = await apiFetch<{ store: AdminStore; password: string }>("/api/admin/stores/main/owner", { body: { name: f.name, phone: f.phone, ...(f.password ? { password: f.password } : {}) } });
+    if (!r.ok) return setMsg(r.error);
+    setMsg("");
+    setOpen(false);
+    setF({ name: "", phone: "", password: "" });
+    onNotice(`Main store owner login ready: phone ${r.data.store.owner.phone}, password ${r.data.password}. Write the password down, it isn't shown again. The owner picks a new one at first login.`);
+    await reload();
+  };
+  const reset = async () => {
+    if (!window.confirm("Reset the main store owner's password? Their phone will be signed out.")) return;
+    const r = await apiFetch<{ password: string }>("/api/admin/stores/main/reset-login", { body: {} });
+    if (!r.ok) return setMsg(r.error);
+    onNotice(`New password for the main store: ${r.data.password} (phone ${main.owner?.phone}). Tell the owner; they pick their own at next login.`);
+    await reload();
+  };
   return (
-    <Card title={`${name} · main`}>
-      <p className="text-sm text-kart-muted">
-        Serves every area no other store has ticked ({areas.length}). Its owner logs in with OWNER_PHONE and OWNER_PASSWORD from the server settings.
-      </p>
+    <Card
+      title={`${main.name} · main`}
+      action={!main.owner && <span className="rounded-full bg-kart-warn/15 px-2.5 py-0.5 text-xs font-bold text-[#8a5a00]">No owner login yet</span>}
+    >
+      <p className="text-sm text-kart-muted">Serves every area no other store has ticked ({areas.length}).</p>
+      {main.owner ? (
+        <p className="mt-2 text-sm">
+          <span className="text-kart-muted">Owner: </span>
+          <span className="font-semibold">
+            {main.owner.name}, {main.owner.phone}
+          </span>
+          <span className="text-kart-muted"> · {main.owner.mustChangePassword ? "first-time password, not changed yet" : "password set by the owner"}</span>
+        </p>
+      ) : (
+        <p className="mt-2 text-sm font-semibold">Set up the owner login so the main store&apos;s owner can use the store app.</p>
+      )}
+      {open ? (
+        <form onSubmit={save} className="mt-3 grid gap-3 sm:grid-cols-3">
+          <input className={inputCls} required placeholder="Owner name" aria-label="Main store owner name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <input className={inputCls} required inputMode="numeric" placeholder="Owner mobile (login)" aria-label="Main store owner mobile" value={f.phone} onChange={(e) => setF({ ...f, phone: digits(e.target.value) })} />
+          <input className={inputCls} placeholder="Password (blank = make one up)" aria-label="Main store owner password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+          <div className="flex gap-2 sm:col-span-3">
+            <button type="submit" className={btnPrimary}>Save owner login</button>
+            <button type="button" className={btnGhost} onClick={() => setOpen(false)}>Cancel</button>
+          </div>
+        </form>
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" className={main.owner ? btnGhost : btnPrimary} onClick={() => setOpen(true)}>
+            {main.owner ? "Change owner" : "Set up owner login"}
+          </button>
+          {main.owner && (
+            <button type="button" className={btnGhost} onClick={reset}>
+              Reset password
+            </button>
+          )}
+        </div>
+      )}
+      {msg && <p className="mt-2 text-sm font-semibold text-red-700">{msg}</p>}
     </Card>
   );
 }

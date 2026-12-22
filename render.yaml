@@ -22,12 +22,6 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
-      - key: STAFF_PINS # packers, such as PK01:4821,PK02:9930:ST01 (no store = main store)
-        sync: false
-      - key: OWNER_PHONE # store owner app login, 10 digits
-        sync: false
-      - key: OWNER_PASSWORD
-        sync: false
       # Made by Render once and kept.
       - key: KART_SECRET
         generateValue: true

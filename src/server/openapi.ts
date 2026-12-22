@@ -418,6 +418,7 @@ const riderStep = (sum: string, errors = ""): Op => ({
   errors: { 404: "not_found", 409: ["order_closed", errors].filter(Boolean).join(", ") },
 });
 const riderForStoreRes = obj({ rider: ref("RiderForStore") });
+const packerRes = obj({ id: d(S, "Staff ID, such as PK04"), name: S, storeId: S, active: B, createdAt: MS, updatedAt: MS });
 const storeRes = obj({
   id: S,
   name: S,
@@ -492,7 +493,7 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
       sum: "Every store, and which store serves each delivery area",
       tag: "Stores",
       auth: "admin",
-      about: "Areas no store has ticked belong to the main store (id main), whose owner logs in with OWNER_PHONE and OWNER_PASSWORD.",
+      about: "Areas no store has ticked belong to the main store (id main), whose owner login is set up with POST /api/admin/stores/main/owner.",
       res: obj({ stores: list(storeRes), mainStore: obj({ id: S, name: S }), areas: list(obj({ id: S, name: S, mandal: S, storeId: S })) }),
     },
     post: {
@@ -516,6 +517,42 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
       body: obj({ "name?": S, "address?": S, "phone?": S, "areaIds?": list(S), "active?": B, "owner?": obj({ "name?": S, "phone?": S }) }),
       res: obj({ store: storeRes }),
       errors: { 400: "bad_field, bad_phone, unknown_area", 404: "not_found", 409: "phone_taken, area_taken" },
+    },
+  },
+  "/api/admin/stores/main/owner": {
+    post: {
+      sum: "Set up the main store's owner login",
+      tag: "Stores",
+      auth: "admin",
+      about: "Also replaces the owner. Leave password out to get a made-up one (shown once); the owner must change it at first login. Reset or change the phone with /api/admin/stores/main/reset-login and PATCH /api/admin/stores/main.",
+      body: obj({ name: S, phone: d(S, "10-digit mobile, the owner's login"), "password?": d(S, "At least 6 characters") }),
+      status: 201,
+      res: obj({ store: storeRes, password: S }),
+      errors: { 400: "missing_field, bad_phone, weak_password", 409: "phone_taken" },
+    },
+  },
+  "/api/admin/packers": {
+    get: { sum: "Every packer the admin added", tag: "Store team", auth: "admin", res: obj({ packers: list(packerRes) }) },
+    post: {
+      sum: "Add a packer",
+      tag: "Store team",
+      auth: "admin",
+      about: "The answer has the staff ID the packer logs in with (POST /api/staff/login).",
+      body: obj({ name: S, pin: d(S, "4 to 6 digits"), "storeId?": d(S, "main (default) or ST01...") }),
+      status: 201,
+      res: obj({ packer: packerRes }),
+      errors: { 400: "missing_field, bad_field, bad_store" },
+    },
+  },
+  "/api/admin/packers/{id}": {
+    patch: {
+      sum: "Change a packer's PIN or store, or block them",
+      tag: "Store team",
+      auth: "admin",
+      about: "A new PIN or active=false logs the packer out.",
+      body: obj({ "name?": S, "pin?": S, "storeId?": S, "active?": B }),
+      res: obj({ packer: packerRes }),
+      errors: { 400: "bad_field, bad_store", 404: "not_found" },
     },
   },
   "/api/admin/stores/{id}/reset-login": {
@@ -574,10 +611,10 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
   "/api/owner/password": {
     post: ownerOp({
       sum: "Change the owner's password",
-      about: "Signs out every other phone; the answer is a fresh login for this one. Not for the main store, whose password is OWNER_PASSWORD on the server.",
+      about: "Signs out every other phone; the answer is a fresh login for this one. Not for the demo login.",
       body: obj({ current: S, next: d(S, "At least 6 characters") }),
       res: ownerLoginRes,
-      errors: { 400: "weak_password, same_password", 401: "bad_password", 409: "password_on_server", 429: "login_locked" },
+      errors: { 400: "weak_password, same_password", 401: "bad_password", 409: "demo_login", 429: "login_locked" },
     }),
   },
   "/api/owner/devices": {
@@ -995,7 +1032,7 @@ const endpoints: Record<string, Record<string, Op>> = {
   },
 
   "/api/admin/login": { post: { sum: "Store admin login", tag: "Store team", body: obj({ email: S, password: S }), res: ref("StaffLogin"), errors: { 401: "bad_login", 429: "login_locked" } } },
-  "/api/staff/login": { post: { sum: "Packer login", tag: "Store team", body: obj({ staffId: S, pin: S }), res: ref("StaffLogin"), errors: { 401: "bad_login", 429: "login_locked", 503: "staff_login_off" } } },
+  "/api/staff/login": { post: { sum: "Packer login", tag: "Store team", body: obj({ staffId: S, pin: S }), res: ref("StaffLogin"), errors: { 401: "bad_login", 429: "login_locked" } } },
   "/api/admin/logout": { post: { sum: "Log out of the store panel", tag: "Store team", res: okBody } },
   "/api/admin/me": { get: { sum: "Which team member is logged in", tag: "Store team", res: obj({ staff: { type: "object", nullable: true, allOf: [ref("Staff")] } }) } },
   "/api/admin/orders": {

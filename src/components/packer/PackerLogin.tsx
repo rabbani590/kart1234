@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { STAFF } from "@/lib/packer";
 import { useStaff } from "@/lib/store/staff";
 
 export function PackerLogin() {
   const signIn = useStaff((s) => s.signIn);
-  const [id, setId] = useState(STAFF[0].id);
+  const [id, setId] = useState("");
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
 
@@ -25,24 +24,21 @@ export function PackerLogin() {
         Sign in to pick and pack orders. While you are signed in, new orders wait for you before they go out.
       </p>
 
-      <p className="mt-5 text-sm font-bold">Staff</p>
-      <div className="mt-1.5 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Staff">
-        {STAFF.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            role="radio"
-            aria-checked={id === s.id}
-            onClick={() => setId(s.id)}
-            className={`rounded-xl border-[1.5px] px-2 py-2.5 text-sm font-bold ${
-              id === s.id ? "border-kart-green bg-kart-mint text-kart-green-dark" : "border-kart-line"
-            }`}
-          >
-            {s.name}
-            <span className="block text-xs font-semibold text-kart-muted">{s.id}</span>
-          </button>
-        ))}
-      </div>
+      <label className="mt-5 block text-sm font-bold" htmlFor="staff-id">
+        Staff ID
+      </label>
+      <input
+        id="staff-id"
+        autoCapitalize="characters"
+        autoComplete="username"
+        value={id}
+        onChange={(e) => {
+          setId(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10));
+          setError("");
+        }}
+        className="mt-1.5 w-full rounded-xl border-[1.5px] border-kart-line px-4 py-3 text-center text-xl font-bold tracking-widest outline-none focus:border-kart-green"
+        placeholder="PK04"
+      />
 
       <label className="mt-4 block text-sm font-bold" htmlFor="staff-pin">
         PIN
@@ -52,7 +48,7 @@ export function PackerLogin() {
         type="password"
         inputMode="numeric"
         autoComplete="one-time-code"
-        maxLength={4}
+        maxLength={6}
         value={pin}
         onChange={(e) => {
           setPin(e.target.value.replace(/\D/g, ""));
@@ -64,12 +60,12 @@ export function PackerLogin() {
       {error && <p className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
       <button
         type="submit"
-        disabled={pin.length !== 4}
+        disabled={!id || pin.length < 4}
         className="mt-5 w-full rounded-xl bg-kart-green py-3.5 text-lg font-bold text-white hover:bg-kart-green-dark disabled:opacity-50"
       >
         Sign in
       </button>
-      <p className="mt-3 text-center text-xs text-kart-muted">Demo PIN for every staff member: 1234</p>
+      <p className="mt-3 text-center text-xs text-kart-muted">Ask the store admin for your staff ID and PIN.</p>
     </form>
   );
 }

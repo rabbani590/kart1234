@@ -2,17 +2,16 @@
 // Tokens are signed like customer sessions but carry kind "staff" and a role, kept in
 // the kart_staff cookie (web) or sent as "Authorization: Bearer <token>" (apps).
 //
-// Credentials come from ADMIN_EMAIL / ADMIN_PASSWORD; without them the demo login
-// admin@pakkintibasket.in / basket1234 works. Packers: STAFF_PINS="PK01:1234,PK02:5678" overrides
-// the demo PIN 1234 for the packers in src/lib/packer. A third part, PK02:5678:ST01, puts the
-// packer in that store; without it they belong to the main store. Packers work only on their own
-// store's orders and stock, the admin on every store's. The demo PINs are public, so they stop
-// working once ADMIN_PASSWORD is set, like the demo owner and rider logins.
+// The admin's credentials come from ADMIN_EMAIL / ADMIN_PASSWORD; without them the demo login
+// admin@pakkintibasket.in / basket1234 works. Packers are added by the admin on the admin page
+// (src/server/packers.ts) with a PIN and a store. Packers work only on their own store's orders
+// and stock, the admin on every store's. The demo packers PK01-PK03 (PIN 1234) are public, so
+// they stop working once ADMIN_PASSWORD is set, like the demo owner and rider logins.
 import { cookies } from "next/headers";
-import { STAFF } from "@/lib/packer";
 import { sameText, sign, verify } from "./crypto";
 import { ApiError } from "./http";
 import { guardLogin } from "./login-guard";
+import { allPackers, demoPacker, pinMatches } from "./packers";
 import { MAIN_STORE } from "./store/types";
 
 export type StaffRole = "admin" | "packer";
@@ -29,53 +28,48 @@ function adminCreds() {
   return { email: (process.env.ADMIN_EMAIL || DEMO_ADMIN.email).toLowerCase(), password: process.env.ADMIN_PASSWORD || DEMO_ADMIN.password };
 }
 
-/** This packer's [ID, PIN, store] in STAFF_PINS; null when STAFF_PINS is blank. */
-function pinEntry(id: string) {
-  const raw = process.env.STAFF_PINS?.trim(); // blank counts as not set
-  if (!raw) return null;
-  return raw.split(",").map((x) => x.split(":").map((y) => y.trim())).find(([k]) => k.toUpperCase() === id) ?? [];
+/** A packer who may log in now: an active packer the admin added, or a demo one on a demo site. */
+async function packerNow(id: string) {
+  const list = await allPackers();
+  const p = list.find((x) => x.id === id);
+  if (p) return p.active ? { name: p.name, storeId: p.storeId, v: `p${p.pinVersion}`, check: (pin: string) => pinMatches(pin, p.pinHash) } : null;
+  const d = demoPacker(id, list);
+  return d ? { name: d.name, storeId: MAIN_STORE, v: "demo", check: (pin: string) => sameText(pin, d.pin) } : null;
 }
 
-function packerStore(id: string) {
-  const store = pinEntry(id)?.[2];
-  return !store || store.toLowerCase() === MAIN_STORE ? MAIN_STORE : store.toUpperCase();
-}
-
-function packerPin(id: string): string | null {
-  const custom = pinEntry(id);
-  if (custom) return custom[1] || null;
-  if (process.env.ADMIN_PASSWORD) return null;
-  return STAFF.find((s) => s.id === id)?.pin ?? null;
-}
-
-/** Changes with the login's password or PIN, so changing it (or removing the packer) ends old sessions. */
-function credsVersion(sub: string, role: StaffRole): string | null {
+/** Changes with the admin's password, so changing it ends old admin sessions. */
+function adminVersion(): string {
   const c = adminCreds();
-  const secret = role === "admin" ? `${c.email}\n${c.password}` : packerPin(sub);
-  return secret && sign({ staff: sub, role, secret }).split(".")[1].slice(0, 16);
+  return sign({ staff: "admin", role: "admin", secret: `${c.email}\n${c.password}` }).split(".")[1].slice(0, 16);
 }
 
-async function issue(sub: string, name: string, role: StaffRole) {
+async function issue(sub: string, name: string, role: StaffRole, v: string, storeId?: string) {
   const now = Date.now();
-  const token = sign({ kind: "staff", sub, name, role, v: credsVersion(sub, role)!, iat: now, exp: now + HOURS * 3600_000 } satisfies StaffToken);
+  const token = sign({ kind: "staff", sub, name, role, v, iat: now, exp: now + HOURS * 3600_000 } satisfies StaffToken);
   (await cookies()).set(STAFF_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: HOURS * 3600 });
-  return { token, expiresIn: HOURS * 3600, staff: { id: sub, name, role, ...(role === "packer" && { storeId: packerStore(sub) }) } };
+  return { token, expiresIn: HOURS * 3600, staff: { id: sub, name, role, ...(storeId && { storeId }) } };
 }
 
 export function adminLogin(req: Request, email: unknown, password: unknown) {
   const c = adminCreds();
   const right = typeof email === "string" && typeof password === "string" && sameText(email.trim().toLowerCase(), c.email) && sameText(password, c.password);
-  return guardLogin(req, "admin", "admin", () => (right ? issue("admin", "Store manager", "admin") : null), "Wrong email or password.");
+  return guardLogin(req, "admin", "admin", () => (right ? issue("admin", "Store manager", "admin", adminVersion()) : null), "Wrong email or password.");
 }
 
 export async function packerLogin(req: Request, staffId: unknown, pin: unknown) {
-  const id = typeof staffId === "string" ? staffId.trim().toUpperCase() : "";
-  if (!process.env.STAFF_PINS?.trim() && process.env.ADMIN_PASSWORD) {
-    throw new ApiError(503, "staff_login_off", "Packer logins are not set up yet. Fill in STAFF_PINS on the server.");
-  }
-  const want = packerPin(id);
-  const right = !!want && typeof pin === "string" && sameText(pin, want);
-  return guardLogin(req, "packer", want ? id : "?", () => (right ? issue(id, STAFF.find((s) => s.id === id)?.name ?? id, "packer") : null), "Wrong staff ID or PIN.");
+  const id = typeof staffId === "string" ? staffId.trim().toUpperCase().slice(0, 10) : "";
+  const code = typeof pin === "string" ? pin : "";
+  return guardLogin(
+    req,
+    "packer",
+    id || "?",
+    async () => {
+      const p = await packerNow(id);
+      if (!p || !p.check(code)) return null;
+      return issue(id, p.name, "packer", p.v, p.storeId);
+    },
+    "Wrong staff ID or PIN.",
+  );
 }
 
 export async function staffLogout() {
@@ -86,9 +80,11 @@ export async function currentStaff(req: Request): Promise<StaffSession | null> {
   const h = req.headers.get("authorization");
   const token = h?.startsWith("Bearer ") ? h.slice(7).trim() : (await cookies()).get(STAFF_COOKIE)?.value;
   const s = verify<StaffToken>(token);
-  if (!s || s.kind !== "staff" || s.exp < Date.now() || !s.v || s.v !== credsVersion(s.sub, s.role)) return null;
-  // Read on every request, so moving a packer to another store counts at once.
-  return { ...s, storeId: s.role === "packer" ? packerStore(s.sub) : undefined };
+  if (!s || s.kind !== "staff" || s.exp < Date.now() || !s.v) return null;
+  if (s.role === "admin") return s.v === adminVersion() ? { ...s, storeId: undefined } : null;
+  // Read on every request, so a new PIN, a block or a move to another store counts at once.
+  const p = await packerNow(s.sub);
+  return p && p.v === s.v ? { ...s, name: p.name, storeId: p.storeId } : null;
 }
 
 /** Any signed-in store team member (admin or packer). */

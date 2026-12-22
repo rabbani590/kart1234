@@ -1,7 +1,7 @@
 // Security checks: refunds paid twice, misleading payment labels, forged and guessed logins.
 //   node scripts/security-test.mjs [http://localhost:3000]           against the demo logins
 //   node scripts/security-test.mjs http://localhost:3001 --live      against a server started with
-//     ADMIN_PASSWORD=live-pass-1 PAYMENTS_MODE=live, and no KART_SECRET, STAFF_PINS or OWNER_*
+//     ADMIN_PASSWORD=live-pass-1 PAYMENTS_MODE=live, and no KART_SECRET
 // It locks logins on purpose: restart the server before running it or another suite again.
 import { createHmac } from "node:crypto";
 
@@ -64,8 +64,8 @@ if (LIVE) {
   f.use(forged());
   check("a token signed with the public demo secret is refused", (await f("GET", "/api/admin/orders")).status === 401);
   check("demo admin password refused", code(await anon("POST", "/api/admin/login", { email: "admin@pakkintibasket.in", password: "basket1234" })) === "bad_login");
-  check("demo packer PIN is off", code(await anon("POST", "/api/staff/login", { staffId: "PK01", pin: "1234" })) === "staff_login_off");
-  check("demo owner login is off", (await anon("POST", "/api/owner/login", { phone: "9000000001", password: "owner1234" })).status === 503);
+  check("demo packer PIN is off", code(await anon("POST", "/api/staff/login", { staffId: "PK01", pin: "1234" })) === "bad_login");
+  check("demo owner login is off", [401, 503].includes((await anon("POST", "/api/owner/login", { phone: "9000000001", password: "owner1234" })).status));
   check("demo rider login is off", (await anon("POST", "/api/rider/login", { riderId: "RD01", pin: "1234" })).status >= 400);
   const c = await customer();
   check("no free wallet money", code(await c("POST", "/api/me/wallet/topup", { amount: 500 })) === "payments_not_ready");
