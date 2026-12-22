@@ -8,7 +8,7 @@ import { useNotificationState } from "@/lib/store/notifications";
 import { useUser } from "@/lib/store/user";
 import type { AppNotification } from "@/lib/types-extras";
 
-type ServerNotification = { id: string; kind: AppNotification["kind"]; title: string; body: string; at: number; orderId: string | null; read: boolean };
+type ServerNotification = { id: string; kind: AppNotification["kind"]; title: string; body: string; at: number; orderId: string | null; complaintId: string | null; read: boolean };
 
 // The logged-in customer's own messages from the server.
 export function MyNotifications() {
@@ -34,7 +34,7 @@ export function MyNotifications() {
           title: n.title,
           body: n.body,
           at: new Date(n.at).toISOString(),
-          ...(n.orderId ? { href: `/order/${n.orderId}` } : n.kind === "offer" ? { href: "/offers" } : n.kind === "wallet" ? { href: "/wallet" } : {}),
+          ...(n.complaintId ? { href: `/account/complaints?id=${n.complaintId}` } : n.orderId ? { href: `/order/${n.orderId}` } : n.kind === "offer" ? { href: "/offers" } : n.kind === "wallet" ? { href: "/wallet" } : {}),
         })),
       );
     });

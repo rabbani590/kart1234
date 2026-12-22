@@ -10,6 +10,7 @@ import { SUB_REPLY_SECONDS } from "@/lib/packer";
 import { useNow, useOrders } from "@/lib/store/orders";
 import { refreshMoney } from "@/lib/account-sync";
 import { apiFetch } from "@/lib/backend";
+import { PhotoPicker } from "@/components/complaints/PhotoPicker";
 import { useT, useUnit } from "@/lib/i18n";
 
 // ---- Replacements ----
@@ -213,7 +214,7 @@ function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) 
   const [qty, setQty] = useState(1);
   const [kind, setKind] = useState<IssueKind>("missing");
   const [note, setNote] = useState("");
-  const [photo, setPhoto] = useState(false);
+  const [photos, setPhotos] = useState<string[]>([]);
   const [done, setDone] = useState<string | null>(null);
   const line = order.lines.find((l) => l.productId === pid);
   const max = line ? line.qty - reported(line.productId) : 0;
@@ -228,7 +229,7 @@ function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) 
     const q = Math.min(qty, max);
     setBusy(true);
     const r = await apiFetch<{ issue: Issue }>(`/api/orders/${encodeURIComponent(order.id)}/issues`, {
-      body: { productId: line.productId, qty: q, kind, note: note.trim() || undefined, photo },
+      body: { productId: line.productId, qty: q, kind, note: note.trim() || undefined, ...(photos.length ? { photos } : {}) },
     });
     setBusy(false);
     if (!r.ok) return setError(t(r.error));
@@ -316,10 +317,10 @@ function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) 
           )}
 
           {needPhoto && (
-            <label className="mt-3 block text-sm">
-              <span className="font-bold">{t("Add a photo")}</span>
-              <input type="file" accept="image/*" capture="environment" onChange={(e) => setPhoto(!!e.target.files?.length)} className="mt-1 block w-full text-sm" />
-            </label>
+            <div className="mt-3 text-sm">
+              <p className="mb-1.5 font-bold">{t("Add a photo")}</p>
+              <PhotoPicker photos={photos} onChange={setPhotos} />
+            </div>
           )}
 
           <label className="mt-3 block text-sm font-bold" htmlFor="issue-note">
@@ -336,14 +337,14 @@ function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) 
 
           <button
             type="button"
-            disabled={busy || !line || (needPhoto && !photo)}
+            disabled={busy || !line || (needPhoto && !photos.length)}
             onClick={submit}
             className="mt-3 h-12 w-full rounded-xl bg-kart-green font-bold text-white hover:bg-kart-green-dark disabled:opacity-50"
           >
             {t("Ask for a refund of {amount}", { amount: rupee(amount) })}
           </button>
           {error && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{error}</p>}
-          {needPhoto && !photo && <p className="mt-1 text-center text-xs text-kart-muted">{t("A photo helps us refund you faster.")}</p>}
+          {needPhoto && !photos.length && <p className="mt-1 text-center text-xs text-kart-muted">{t("A photo helps us refund you faster.")}</p>}
         </>
       )}
     </Sheet>

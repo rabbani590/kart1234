@@ -22,6 +22,7 @@ import { defaultAddress, formatAddress, useAccount } from "@/lib/store/account";
 import { useCheckout, useStoresReady, type DeliverySlot, type PlacedOrder } from "@/lib/store/checkout";
 import { useOrders } from "@/lib/store/orders";
 import { areaForAddress, notServedText } from "@/lib/data/serviceability";
+import { useAreas } from "@/lib/store/areas";
 import { useLocation } from "@/lib/store/location";
 import { useUser } from "@/lib/store/user";
 import { refreshMoney } from "@/lib/account-sync";
@@ -72,6 +73,7 @@ function Checkout() {
   const address = addresses.find((a) => a.id === selectedId) ?? defaultAddress({ addresses });
   // Fees, pauses and the order itself go by where the address is.
   const pickedAreaId = useLocation((s) => s.area.id);
+  useAreas((s) => s.added); // towns the admin added count too
   const area = address ? areaForAddress(address.pincode, formatAddress(address), pickedAreaId) : null;
   const { fees } = useStoreNow(area);
   const blocker = useOrderBlocker(area);

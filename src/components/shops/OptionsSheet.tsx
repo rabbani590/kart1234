@@ -34,7 +34,7 @@ export function OptionsSheet({ item: p, onClose }: { item: ShopItemView; onClose
         aria-modal="true"
         aria-labelledby="options-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-md flex-col rounded-t-3xl bg-white shadow-kart-lg md:rounded-3xl"
+        className="flex max-h-[85vh] w-full max-w-md flex-col rounded-t-3xl bg-white text-left shadow-kart-lg md:rounded-3xl"
       >
         <header className="flex items-center gap-3 border-b border-kart-line p-4">
           <span className="text-4xl" aria-hidden>{p.icon}</span>

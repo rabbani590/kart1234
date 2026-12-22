@@ -7,6 +7,7 @@ import { baseId } from "@/lib/shops";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { accountsPostgres, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge } from "./accounts-postgres";
 import { ACCOUNTS_SQL } from "./accounts-schema";
+import { complaintsPostgres, COMPLAINTS_SQL } from "./complaints-postgres";
 import { deleteReferrals, OPS_SQL, opsPostgres } from "./ops-postgres";
 import { PARTNERS_SQL, partnersPostgres } from "./partners-postgres";
 import { RIDERS_SQL, ridersPostgres } from "./riders-postgres";
@@ -77,7 +78,7 @@ function sql(): Sql {
 const SETUP_KEY = "setup";
 // The number goes up when setUp() itself changes.
 const setupVersion = () =>
-  createHash("sha256").update(JSON.stringify([3, SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, PARTNERS_SQL, OPS_SQL, products.map((p) => p.id), SAMPLE_DATA])).digest("hex").slice(0, 16);
+  createHash("sha256").update(JSON.stringify([3, SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, PARTNERS_SQL, OPS_SQL, COMPLAINTS_SQL, products.map((p) => p.id), SAMPLE_DATA])).digest("hex").slice(0, 16);
 
 async function isSetUp() {
   try {
@@ -100,6 +101,7 @@ async function setUp() {
     await tx.unsafe(ACCOUNTS_SQL);
     await tx.unsafe(RIDERS_SQL);
     await tx.unsafe(PARTNERS_SQL);
+    await tx.unsafe(COMPLAINTS_SQL);
     await tx.unsafe(OPS_SQL);
     const [{ n }] = await tx`select count(*)::int as n from kart_stock`;
     if (n === 0) await seed(tx);
@@ -311,6 +313,7 @@ export const postgresStore: Store = {
   ...accountsPostgres(run),
   ...ridersPostgres(run),
   ...partnersPostgres(run),
+  ...complaintsPostgres(run),
   ...opsPostgres(run),
   counts: () =>
     run(async (db) => {
@@ -527,6 +530,8 @@ export const postgresStore: Store = {
         await deleteReferrals(tx, id);
         await tx`delete from kart_devices where user_id = ${id}`;
         await tx`delete from kart_notifications where user_id = ${id}`;
+        await tx`delete from kart_complaints where user_id = ${id}`;
+        await tx`delete from kart_files where owner = ${`user:${id}`}`;
         // Counter bills may carry the phone number the cashier typed in.
         await tx`update kart_counter_bills set data = data - 'customer'
           where regexp_replace(data->>'customer', '[^0-9]', '', 'g') like ${`%${r.phone}`}`;
@@ -576,8 +581,8 @@ export const postgresStore: Store = {
       (await db`select * from kart_devices where user_id = ${userId}`).map(toDevice)),
   addNotification: (n) =>
     run(async (db) => {
-      await db`insert into kart_notifications (id, user_id, at, kind, title, body, title_te, body_te, order_id, read)
-        values (${n.id}, ${n.userId}, ${n.at}, ${n.kind}, ${n.title}, ${n.body}, ${n.titleTe ?? null}, ${n.bodyTe ?? null}, ${n.orderId ?? null}, ${n.read})`;
+      await db`insert into kart_notifications (id, user_id, at, kind, title, body, title_te, body_te, order_id, complaint_id, read)
+        values (${n.id}, ${n.userId}, ${n.at}, ${n.kind}, ${n.title}, ${n.body}, ${n.titleTe ?? null}, ${n.bodyTe ?? null}, ${n.orderId ?? null}, ${n.complaintId ?? null}, ${n.read})`;
     }),
   notifications: (userId, limit, before = Number.MAX_SAFE_INTEGER) =>
     run(async (db) =>
@@ -592,6 +597,7 @@ export const postgresStore: Store = {
           ...(r.title_te ? { titleTe: r.title_te } : {}),
           ...(r.body_te ? { bodyTe: r.body_te } : {}),
           ...(r.order_id ? { orderId: r.order_id } : {}),
+          ...(r.complaint_id ? { complaintId: r.complaint_id } : {}),
           read: r.read,
         }),
       ),
@@ -627,7 +633,7 @@ export const postgresStore: Store = {
     run(async (db) => {
       await db.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(735125)`;
-        await tx`truncate kart_changes, kart_referral_codes, kart_referrals, kart_applications, kart_files, kart_counter_bills, kart_riders, kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_store_stock, kart_users cascade`;
+        await tx`truncate kart_complaints, kart_changes, kart_referral_codes, kart_referrals, kart_applications, kart_files, kart_counter_bills, kart_riders, kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_store_stock, kart_users cascade`;
         await seed(tx);
       });
     }),
