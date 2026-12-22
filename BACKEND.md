@@ -15,8 +15,13 @@ picks it up automatically). Route handlers are in `src/app/api/`, the logic is i
   dummy data (2 customers, 3 past orders, stock for every product) by itself on
   first connect. Without `DATABASE_URL` it falls back to a JSON file
   (`.data/kart-db.json` locally, `/tmp` on Vercel, which resets).
-- **Server checks every order:** prices, delivery/handling/late-night/zone fees,
+- **Server checks every order:** prices, delivery/platform/late-night/zone fees,
   coupon, tip, store hours (6 AM to 1 AM IST), cash-on-delivery limit and stock.
+- **Platform fee:** ₹3 on every order (`PLATFORM_FEE` in `src/lib/pricing.ts`), no
+  commission. The customer pays it as a line in `fees` (key `platform`); set
+  `PLATFORM_FEE_PAID_BY` to `"shop"` to collect it from local shops instead. Each order
+  keeps it in `platformFee`, and `/admin/report` adds it up per shop. It replaced the ₹4
+  handling charge; older orders still show theirs.
 
 ## Connect Supabase
 

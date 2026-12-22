@@ -267,7 +267,7 @@ class Bot {
       `${this.t("items")}: ₹${q.subtotal}`,
       `${this.t("delivery")}: ${q.delivery ? `₹${q.delivery}` : this.t("free")}`,
       ...(q.handling ? [`${this.t("handling")}: ₹${q.handling}`] : []),
-      ...q.fees.map((f) => `${["zone", "late", "busy", "surge"].includes(f.key) ? this.t(`fee_${f.key}` as TextKey) : f.label}: ₹${f.amount}`),
+      ...q.fees.map((f) => `${["platform", "zone", "late", "busy", "surge"].includes(f.key) ? this.t(`fee_${f.key}` as TextKey) : f.label}: ₹${f.amount}`),
       `*${this.t("total")}: ₹${q.total}*`,
     ];
     const parts = [this.t("bill"), lines.join("\n"), money.join("\n")];

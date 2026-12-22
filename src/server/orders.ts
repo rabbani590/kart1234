@@ -5,7 +5,7 @@ import { couponDiscount, couponError, findCoupon } from "@/lib/checkout/coupons"
 import { COD_LIMIT } from "@/lib/checkout/payments";
 import { canCancel, NO_RIDER, ORDER_STEPS, orderProgress, shopSecondsLeft, type Order, type OrderLine } from "@/lib/orders";
 import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
-import { computeTotals } from "@/lib/pricing";
+import { computeTotals, platformFeeFor } from "@/lib/pricing";
 import { openWindows, type OrderSlot } from "@/lib/delivery-slot";
 import { feesFor, storeState } from "@/lib/store-rules";
 import type { Address, GeoPoint } from "@/lib/types";
@@ -252,6 +252,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
 
   const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, userId: user.id }, now);
   const shop = await sellerOf(items, area.id);
+  const platformFee = platformFeeFor(!!shop.local);
   if (shop.local && !shop.local.areaIds.includes(area.id)) throw new ApiError(409, "shop_not_here", `${shop.name} doesn't deliver to ${area.name}. Pick another address or another shop.`);
   if (shop.local && kind === "khata") throw new ApiError(400, "khata_not_here", "Khata works on Pakkinti Basket's own products, not on orders from local shops.");
   if (shop.closed) throw new ApiError(409, "store_closed", `${shop.name} is closed right now. Please try again later.`);
@@ -306,6 +307,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       ...(slot ? { slot } : {}),
       ...(note ? { note } : {}),
       ...(bill.tip ? { tip: bill.tip } : {}),
+      ...(platformFee ? { platformFee } : {}),
       ...(bill.fees.length ? { fees: bill.fees } : {}),
       ...(bill.coupon ? { coupon: bill.coupon, discount: bill.discount } : {}),
       ...(forOther && typeof forOther.name === "string" && typeof forOther.phone === "string"

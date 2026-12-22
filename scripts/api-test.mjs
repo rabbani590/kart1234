@@ -88,6 +88,9 @@ const items = { [pick[0].id]: 2, [pick[1]?.id ?? pick[0].id]: 1 };
 r = await call("POST", "/api/cart/quote", { items, coupon: "FRESH10" });
 check("quote with coupon", r.status === 200 && r.data.discount > 0 && r.data.total > 0, r.data);
 const total = r.data.total;
+const feeSum = r.data.fees.reduce((n, f) => n + f.amount, 0);
+check("one ₹3 platform fee and no handling charge", r.data.fees.filter((f) => f.key === "platform").map((f) => f.amount).join() === "3" && r.data.handling === 0, r.data);
+check("the total adds up", total === r.data.subtotal + r.data.delivery + feeSum - r.data.discount, r.data);
 
 r = await call("POST", "/api/orders", { items, addressId, payment: { kind: "upi", label: "UPI · PhonePe" }, coupon: "FRESH10", expectedTotal: total + 1 });
 check("order with wrong expected total refused (409)", r.status === 409 && r.data.error.code === "price_changed", r.data);
@@ -101,13 +104,14 @@ const indiaDate = (days) => new Date(Date.now() + 5.5 * 3600_000 + days * 86400_
 const slot = { date: indiaDate(1), window: "5 – 7 PM" };
 r = await call("POST", "/api/orders", { items, addressId, payment: { kind: "upi", label: "UPI · PhonePe" }, slot: { ...slot, date: indiaDate(-1) } });
 check("a delivery time that has passed is refused", r.data?.error?.code === "bad_slot" || r.data?.error?.code === "store_closed", r.data);
-r = await call("POST", "/api/orders", { items, addressId, payment: { kind: "upi", label: "UPI · PhonePe" }, coupon: "FRESH10", expectedTotal: total, slot, note: "Leave at the gate" });
+r = await call("POST", "/api/orders", { items, addressId, payment: { kind: "upi", label: "UPI · PhonePe" }, coupon: "FRESH10", expectedTotal: total, slot, note: "Leave at the gate", platformFee: { amount: 0, paidBy: "shop" }, fees: [] });
 const storeClosed = r.status === 409 && r.data.error.code === "store_closed";
 if (storeClosed) {
   console.log("! store is closed right now (6 AM to 1 AM IST), skipping order checks");
 } else {
   check("order placed", r.status === 201 && r.data.order.total === total && r.data.order.status === "placed", r.data);
   const id = r.data.order.id;
+  check("the fee is the server's, whatever the browser sends", r.data.order.platformFee?.amount === 3 && r.data.order.platformFee.paidBy === "customer" && r.data.order.fees.some((f) => f.key === "platform" && f.amount === 3), r.data);
   check("the picked time and the instructions stay on the order", r.data.order.slot?.date === slot.date && r.data.order.slot.window === slot.window && r.data.order.note === "Leave at the gate", r.data);
 
   r = await call("GET", "/api/orders");

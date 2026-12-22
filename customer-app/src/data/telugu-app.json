@@ -187,5 +187,7 @@
  "See other shops": "ఇతర షాపులు చూడండి",
  "Your cart has 1 item from {shop}. One order can only be from one shop.": "మీ కార్ట్‌లో {shop} నుండి 1 వస్తువు ఉంది. ఒక ఆర్డర్ ఒకే షాప్ నుండి చేయగలరు.",
  "Choose your village": "మీ ఊరు ఎంచుకోండి",
- "Open": "తెరవండి"
+ "Open": "తెరవండి",
+ "Is there any other charge?": "ఇంకేమైనా ఛార్జీ ఉందా?",
+ "A platform fee of ₹{platform} applies to every order. It is shown in the bill before you pay.": "ప్రతి ఆర్డర్‌కు ₹{platform} ప్లాట్‌ఫామ్ ఫీజు ఉంటుంది. చెల్లించే ముందు బిల్లులో కనిపిస్తుంది."
 }

@@ -1,4 +1,6 @@
 // Store admin overview: today's sales, open orders, low stock, customers.
+import { platformFeeOf } from "@/lib/pricing";
+import { platformFeesByShop } from "@/lib/admin/platform-fees";
 import { istHour } from "@/lib/store-rules";
 import { getStore } from "./db";
 import { ApiError } from "./http";
@@ -36,6 +38,7 @@ export async function dashboard(storeId?: string) {
     today: {
       orders: today.length,
       revenue: live.reduce((n, o) => n + o.total, 0),
+      platformFees: live.reduce((n, o) => n + platformFeeOf(o), 0),
       cancelled: today.length - live.length,
       averageOrder: live.length ? Math.round(live.reduce((n, o) => n + o.total, 0) / live.length) : 0,
       byStatus,
@@ -90,6 +93,8 @@ export async function salesReport(date: string | null) {
       cancelled: online.length - done.length,
       total: done.reduce((t, o) => t + o.total, 0),
       deliveryAndHandling: done.reduce((t, o) => t + o.delivery + o.handling, 0),
+      platformFees: done.reduce((t, o) => t + platformFeeOf(o), 0),
+      platformFeesByShop: platformFeesByShop(done),
       refundsAtPacking: done.reduce((t, o) => t + (o.packRefund ?? 0), 0),
     },
     counter: { bills: bills.length, total: bills.reduce((t, b) => t + b.total, 0), discounts: bills.reduce((t, b) => t + b.discount, 0) },
