@@ -4,7 +4,7 @@ import { rupee } from "../format";
 import { useNav } from "../nav";
 import { useSession } from "../session";
 import { c } from "../theme";
-import { Button, Card, Chips, Empty, ErrorText, Field, Loading, Page, Pill, Row, Sheet, T, useAction } from "../ui";
+import { Button, Card, Chips, Empty, ErrorText, Field, Loading, Note, Page, Pill, Row, Sheet, T, useAction } from "../ui";
 import { useLoad } from "../usePoll";
 import type { Category, Product } from "./types";
 
@@ -24,10 +24,12 @@ export function useSettled(text: string) {
 
 export function Stock() {
   const nav = useNav();
+  const { branch } = useSession().session!;
   const [q, setQ] = useState("");
   const [show, setShow] = useState("low");
   const [limit, setLimit] = useState(PAGE);
   const [edit, setEdit] = useState<Product | null>(null);
+  const [saved, setSaved] = useState(""); // the product may leave the list after a change, so say it worked
   const search = useSettled(q.trim());
   const categories = useLoad<{ categories: Category[] }>("/api/categories").data?.categories ?? [];
   // A search looks through everything, whatever filter is on.
@@ -38,29 +40,33 @@ export function Stock() {
     <Page
       title="Stock"
       onRefresh={reload}
-      right={<Button kind="plain" label="+ Product" onPress={() => nav.open(<AddProduct categories={categories} onAdded={reload} />)} style={{ minHeight: 36 }} />}
+      right={!branch && <Button kind="plain" label="+ Product" onPress={() => nav.open(<AddProduct categories={categories} onAdded={reload} />)} style={{ minHeight: 36 }} />}
       top={
         <>
-          <Field placeholder="Search products" value={q} onChangeText={setQ} autoCorrect={false} />
-          {!search && (
-            <Chips
-              value={show}
-              onChange={(k) => {
-                setShow(k);
-                setLimit(PAGE);
-              }}
-              options={[{ key: "low", label: "⚠️ Low stock" }, { key: "all", label: "All" }, ...categories.map((x) => ({ key: x.slug, label: `${x.icon} ${x.name}` }))]}
-            />
-          )}
+              <Field placeholder="Search products" value={q} onChangeText={setQ} autoCorrect={false} />
+              {!search && (
+                <Chips
+                  value={show}
+                  onChange={(k) => {
+                    setShow(k);
+                    setLimit(PAGE);
+                  }}
+                  options={[{ key: "low", label: "⚠️ Low stock" }, { key: "all", label: "All" }, ...categories.map((x) => ({ key: x.slug, label: `${x.icon} ${x.name}` }))]}
+                />
+              )}
         </>
       }
     >
       <ErrorText text={error} />
+      {saved ? <Note>{saved}</Note> : null}
       {!data && !error && <Loading />}
       {data && <T small muted>{data.total} products</T>}
       {data?.items.length === 0 && <Empty icon="📦" text={search ? "No product with that name." : "Nothing is running low."} />}
       {data?.items.map((p) => (
-        <Card key={p.id} label={`${p.name}, ${p.stock} in stock`} onPress={() => setEdit(p)}>
+        <Card key={p.id} label={`${p.name}, ${p.stock} in stock`} onPress={() => {
+            setSaved("");
+            setEdit(p);
+          }}>
           <Row>
             <T size={28}>{p.icon}</T>
             <View style={{ flex: 1 }}>
@@ -79,7 +85,8 @@ export function Stock() {
           <EditProduct
             key={edit.id}
             p={edit}
-            done={async () => {
+            done={async (message) => {
+              setSaved(message);
               await reload();
               setEdit(null);
             }}
@@ -90,17 +97,22 @@ export function Stock() {
   );
 }
 
-function EditProduct({ p, done }: { p: Product; done: () => Promise<void> }) {
-  const { call } = useSession();
+function EditProduct({ p, done }: { p: Product; done: (message: string) => Promise<void> }) {
+  const { call, session } = useSession();
   const { error, run } = useAction();
   const [add, setAdd] = useState("");
   const [count, setCount] = useState("");
   const [price, setPrice] = useState(String(p.price));
   const [mrp, setMrp] = useState(String(p.mrp));
-  const save = async (fn: () => Promise<unknown>) => {
-    if (await run(fn)) await done();
+  const save = async (fn: () => Promise<string>) => {
+    let message = "";
+    if (await run(async () => void (message = await fn()))) await done(message);
   };
-  const stock = (change: object) => save(() => call("POST", "/api/owner/stock", { items: [{ productId: p.id, ...change }] }));
+  const stock = (change: object) =>
+    save(async () => {
+      const r = await call<{ stock: { stock: number }[] }>("POST", "/api/owner/stock", { items: [{ productId: p.id, ...change }] });
+      return `Saved. ${p.name} (${p.unit}): ${r.stock[0].stock} in stock now.`;
+    });
   return (
     <>
       <ErrorText text={error} />
@@ -113,6 +125,10 @@ function EditProduct({ p, done }: { p: Product; done: () => Promise<void> }) {
         <View style={{ flex: 1 }}><Field label="Or set it after counting the shelf" placeholder={String(p.stock)} inputMode="numeric" value={count} onChangeText={(v) => setCount(digits(v))} /></View>
         <Button kind="plain" label="Set" disabled={count === ""} onPress={() => stock({ qty: Number(count) })} />
       </Row>
+      {session!.branch ? (
+        <T small muted>The Kart admin sets the prices.</T>
+      ) : (
+        <>
       <View style={{ height: 1, backgroundColor: c.line }} />
       <Row>
         <View style={{ flex: 1 }}><Field label="Price ₹" inputMode="numeric" value={price} onChangeText={(v) => setPrice(digits(v))} /></View>
@@ -121,8 +137,15 @@ function EditProduct({ p, done }: { p: Product; done: () => Promise<void> }) {
       <Button
         label="Save price"
         disabled={!Number(price) || !Number(mrp) || (Number(price) === p.price && Number(mrp) === p.mrp)}
-        onPress={() => save(() => call("PATCH", `/api/owner/products/${p.id}`, { price: Number(price), mrp: Number(mrp) }))}
+        onPress={() =>
+              save(async () => {
+                await call("PATCH", `/api/owner/products/${p.id}`, { price: Number(price), mrp: Number(mrp) });
+                return `Saved. ${p.name} (${p.unit}) now costs ${rupee(Number(price))}.`;
+              })
+            }
       />
+        </>
+      )}
     </>
   );
 }

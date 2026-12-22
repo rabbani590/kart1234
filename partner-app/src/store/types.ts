@@ -25,7 +25,8 @@ export type Order = {
   cancel?: { reason: string; by: string; refund: number };
   statusHistory?: { status: Status; at: number; by?: string }[];
 };
-export type StoreNow = { open: boolean; closedBy: "admin" | "hours" | null; opensAt: string; closesAt: string };
+// closedBy "owner": this store only. "admin": every store.
+export type StoreNow = { open: boolean; closedBy: "owner" | "admin" | "hours" | null; opensAt: string; closesAt: string };
 export type Home = {
   store: StoreNow;
   today: { orders: number; revenue: number; cancelled: number; averageOrder: number };

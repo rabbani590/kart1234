@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Vibration } from "react-native";
+import { useSession } from "../session";
 import { Tabs } from "../ui";
 import { useLoad } from "../usePoll";
 import { Customers } from "./Customers";
@@ -13,6 +14,7 @@ export function StoreApp() {
   const [tab, setTab] = useState("home");
   const home = useLoad<Home>("/api/owner/home", 12_000);
   const waiting = home.data?.waiting;
+  const { branch } = useSession().session!;
 
   // Buzz when a new order comes in.
   const known = useRef<number | null>(null);
@@ -31,7 +33,7 @@ export function StoreApp() {
         { key: "orders", label: "Orders", icon: "🧾", badge: waiting?.newOrders, screen: <Orders onChange={home.reload} /> },
         { key: "stock", label: "Stock", icon: "📦", screen: <Stock /> },
         { key: "customers", label: "Customers", icon: "👥", screen: <Customers /> },
-        { key: "more", label: "More", icon: "☰", badge: waiting ? waiting.refundRequests + waiting.khataRequests : 0, screen: <More home={home} /> },
+        { key: "more", label: "More", icon: "☰", badge: waiting ? waiting.refundRequests + (branch ? 0 : waiting.khataRequests) : 0, screen: <More home={home} /> },
       ]}
     />
   );

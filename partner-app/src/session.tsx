@@ -8,6 +8,8 @@ export type Session = {
   role: "rider" | "store";
   token: string;
   name: string;
+  /** Set for stores other than the main one: the Kart admin runs prices, products, khata and hours for them. */
+  branch?: boolean;
   mustChangePassword?: boolean; // the admin gave a temporary password
 };
 type StoreLogin = { token: string; owner: { name: string; phone: string }; store?: { id: string; name: string }; mustChangePassword?: boolean };
@@ -25,7 +27,7 @@ type Ctx = {
 const SessionContext = createContext<Ctx | null>(null);
 export const useSession = () => useContext(SessionContext)!;
 
-const fromStore = (r: StoreLogin): Session => ({ role: "store", token: r.token, name: r.store?.name || r.owner.name, mustChangePassword: r.mustChangePassword });
+const fromStore = (r: StoreLogin): Session => ({ role: "store", token: r.token, name: r.store?.name || r.owner.name, branch: !!r.store && r.store.id !== "main", mustChangePassword: r.mustChangePassword });
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
