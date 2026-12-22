@@ -1,6 +1,7 @@
 "use client";
 
-// Store admin's catalogue edits, kept in this browser until the backend exists.
+// Store admin's catalogue edits. Saved on the server (GET /api/catalog, PUT /api/admin/catalog)
+// and cached in this browser.
 // The shop's catalogue (src/lib/data/products.ts) stays the base; this store keeps
 // only the changes: edited fields, products added or removed, extra categories and stock.
 import { useSyncExternalStore } from "react";
@@ -11,6 +12,7 @@ import { categories as baseCategories } from "@/lib/data/categories";
 import { products as baseProducts } from "@/lib/data/products";
 import type { Order } from "@/lib/orders";
 import { useOrders, useOrdersHydrated } from "@/lib/store/orders";
+import { pullCatalog, pushCatalog } from "@/lib/store-sync";
 import type { Category, Product } from "@/lib/types";
 
 export type ProductEdit = Partial<
@@ -78,6 +80,7 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
             ...draft,
           };
           set((s) => ({ added: [...s.added, product], stock: { ...s.stock, [newId]: { qty, setAt: now } } }));
+          pushCatalog([newId]);
           return newId;
         }
         set((s) => {
@@ -88,20 +91,28 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
             stock: { ...s.stock, [id]: { qty, setAt: now } },
           };
         });
+        pushCatalog([id]);
         return id;
       },
-      deleteProduct: (id) =>
+      deleteProduct: (id) => {
         set((s) => ({
           added: s.added.filter((p) => p.id !== id),
           deleted: s.added.some((p) => p.id === id) ? s.deleted : [...new Set([...s.deleted, id])],
-        })),
-      setPrice: (id, price) =>
+        }));
+        pushCatalog();
+      },
+      setPrice: (id, price) => {
         set((s) => {
           if (s.added.some((p) => p.id === id))
             return { added: s.added.map((p) => (p.id === id ? { ...p, price } : p)) };
           return { edits: { ...s.edits, [id]: { ...s.edits[id], price } } };
-        }),
-      setStock: (id, qty) => set((s) => ({ stock: { ...s.stock, [id]: { qty: Math.max(0, qty), setAt: Date.now() } } })),
+        });
+        pushCatalog();
+      },
+      setStock: (id, qty) => {
+        set((s) => ({ stock: { ...s.stock, [id]: { qty: Math.max(0, qty), setAt: Date.now() } } }));
+        pushCatalog([id]);
+      },
       addCategory: (name, icon) => {
         const all = [...baseCategories, ...get().extraCategories];
         if (all.some((c) => c.name.trim().toLowerCase() === name.trim().toLowerCase())) return null;
@@ -109,6 +120,7 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
         let slug = slugify(name) || `category-${all.length + 1}`;
         while (all.some((c) => c.slug === slug)) slug += "-2";
         set((s) => ({ extraCategories: [...s.extraCategories, { slug, name, icon: icon || "🛒", subcategories: [] }] }));
+        pushCatalog();
         return slug;
       },
       addSubcategory: (slug, name) => {
@@ -117,9 +129,13 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
         const base = [...baseCategories, ...s.extraCategories].find((c) => c.slug === slug)?.subcategories ?? [];
         if ([...base, ...list].some((x) => x.toLowerCase() === name.toLowerCase())) return false;
         set({ extraSubcategories: { ...s.extraSubcategories, [slug]: [...list, name] } });
+        pushCatalog();
         return true;
       },
-      reset: () => set(empty),
+      reset: () => {
+        set(empty);
+        pushCatalog();
+      },
     }),
     {
       name: "kart-admin-catalog",
@@ -168,6 +184,9 @@ function subscribeHydration(cb: () => void) {
         version++;
         hydrationListeners.forEach((l) => l());
         versionListeners.forEach((l) => l());
+        // Then the store's latest changes and stock from the server (and every minute after).
+        void pullCatalog();
+        setInterval(() => void pullCatalog(), 60_000);
       });
   }
   return () => hydrationListeners.delete(cb);

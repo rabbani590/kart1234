@@ -112,8 +112,9 @@ export function orderProgress(order: Order, now: number): OrderProgress {
   }
   if (f?.handedAt) {
     // Out for delivery from the handover onwards, on the usual ride time.
-    const mins = f.deliveredAt && now >= f.deliveredAt ? DELIVERY_MINUTES : OUT_AT + Math.max(0, (now - f.handedAt) / 60000);
-    const delivered = mins >= DELIVERY_MINUTES;
+    // Delivered only when the store marks it (no timer), so tracking matches the store.
+    const delivered = !!f.deliveredAt && now >= f.deliveredAt;
+    const mins = delivered ? DELIVERY_MINUTES : Math.min(DELIVERY_MINUTES - 0.5, OUT_AT + Math.max(0, (now - f.handedAt) / 60000));
     return {
       step: delivered ? ORDER_STEPS.length - 1 : 2,
       delivered,

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Logo } from "@/components/layout/Logo";
 import { useAdminAuth, DEMO_ADMIN } from "@/lib/store/admin-auth";
+import { useStoreOrdersSync } from "@/lib/store-sync";
 import { useCatalogHydrated } from "@/lib/store/catalog-admin";
 import { useOrdersHydrated } from "@/lib/store/orders";
 import { isOpenStatus } from "@/lib/store/order-status";
@@ -47,6 +48,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const catalogReady = useCatalogHydrated();
   const ordersReady = useOrdersHydrated();
   const name = useAdminAuth((s) => s.name);
+  useStoreOrdersSync(!!name); // every customer's orders, from the server
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -137,9 +139,11 @@ function AdminLogin() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!login(email, password)) setError("That email and password don't match a staff account.");
+    setError("");
+    const err = await login(email, password);
+    if (err) setError(err);
   };
 
   return (
