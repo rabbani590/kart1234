@@ -2,9 +2,9 @@
 # Installs the APK on the running emulator, opens it and checks that the home screen shows.
 set -euo pipefail
 mkdir -p smoke
-adb install kart.apk
+adb install pakkinti-basket.apk
 adb logcat -c
-adb shell am start -W -n com.kartvuyyuru.shop/.MainActivity
+adb shell am start -W -n com.pakkintibasket.shop/.MainActivity
 found=""
 for _ in $(seq 1 20); do
   sleep 3

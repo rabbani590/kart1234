@@ -25,7 +25,7 @@ export default function WalletScreen() {
     setError(r.ok ? "" : r.error);
   }, []);
   useFocusEffect(useCallback(() => { if (loggedIn) void load(); }, [loggedIn, load]));
-  if (!loggedIn) return <NeedLogin title={t("Kart Wallet")} />;
+  if (!loggedIn) return <NeedLogin title={t("Pakkinti Wallet")} />;
 
   async function add() {
     setBusy(true);
@@ -38,7 +38,7 @@ export default function WalletScreen() {
   }
 
   return (
-    <Page title={t("Kart Wallet")} onRefresh={load}>
+    <Page title={t("Pakkinti Wallet")} onRefresh={load}>
       {!w && !error && <Loading />}
       {!w && error ? <Empty icon="📶" title={t(error)} action={t("Try again")} onAction={() => void load()} /> : null}
       {w && (

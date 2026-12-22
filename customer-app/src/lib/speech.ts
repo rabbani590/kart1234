@@ -34,7 +34,7 @@ export function useListen(lang: SpeechLang, onHeard: (text: string) => void) {
     setListening(false);
     if (e.error === "aborted") return;
     setError(
-      e.error === "not-allowed" || e.error === "service-not-allowed" ? "Allow the microphone for Kart in your phone's settings to order by voice."
+      e.error === "not-allowed" || e.error === "service-not-allowed" ? "Allow the microphone for Pakkinti Basket in your phone's settings to order by voice."
         : e.error === "no-speech" || e.error === "speech-timeout" ? "I didn't hear anything. Tap the mic and speak."
           : "Voice isn't working right now. Please type your order below.",
     );
@@ -54,7 +54,7 @@ export function useListen(lang: SpeechLang, onHeard: (text: string) => void) {
     setHeard("");
     try {
       const allowed = await Recognition.requestPermissionsAsync();
-      if (!allowed.granted) return setError("Allow the microphone for Kart in your phone's settings to order by voice.");
+      if (!allowed.granted) return setError("Allow the microphone for Pakkinti Basket in your phone's settings to order by voice.");
       void Speech.stop();
       owner = me;
       setListening(true);

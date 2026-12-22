@@ -1,17 +1,17 @@
-# Kart customer app
+# Pakkinti Basket customer app
 
 The shopping app for customers, on Android and iPhone, in English and Telugu: products by delivery area,
 search (spoken Telugu names too), recipe kits, cart and coupons, checkout, live order tracking with the
 delivery code, replacements, refunds for problems, wallet, khata, regular list, addresses and notifications.
 
-Built with Expo (React Native). It talks to the Kart server in this repository (see `../BACKEND.md`,
+Built with Expo (React Native). It talks to the Pakkinti Basket server in this repository (see `../BACKEND.md`,
 "For the iOS and Android apps"). Prices, fees and stock always come from the server.
 
 ## Where to get it
 
-- **Android:** the newest `kart.apk` is on the repository's
+- **Android:** the newest `pakkinti-basket.apk` is on the repository's
   [Releases](https://github.com/rabbani590/kart1234/releases/tag/customer-app) page. GitHub builds it after every change here.
-- **iPhone and any browser:** open `/app` on the Kart website. On an iPhone, Share > Add to Home Screen.
+- **iPhone and any browser:** open `/app` on the Pakkinti Basket website. On an iPhone, Share > Add to Home Screen.
   Putting it on the App Store needs an Apple Developer account.
 
 ## Work on it
@@ -21,7 +21,7 @@ npm install
 npm start               # then open it in Expo Go or a simulator
 npm run typecheck
 npm run check:telugu    # lists texts that have no Telugu yet (add them to src/data/telugu-app.json)
-npm run sync            # copies recipes, Telugu texts, Kart AI and the list readers from the website after they change there
+npm run sync            # copies recipes, Telugu texts, Pakkinti AI and the list readers from the website after they change there
 npm run build:web       # updates ../public/app; run it after a change and commit the result
 ```
 

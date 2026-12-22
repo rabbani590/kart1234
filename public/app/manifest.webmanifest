@@ -1,1 +1,1 @@
-{"name":"Kart","short_name":"Kart","description":"Groceries in minutes.","start_url":"/app","scope":"/app","display":"standalone","background_color":"#0E9F4F","theme_color":"#0E9F4F","icons":[{"src":"/app/icon.png","sizes":"1024x1024","type":"image/png","purpose":"any"}]}
+{"name":"Pakkinti Basket","short_name":"Pakkinti Basket","description":"Groceries in minutes.","start_url":"/app","scope":"/app","display":"standalone","background_color":"#0E9F4F","theme_color":"#0E9F4F","icons":[{"src":"/app/icon.png","sizes":"1024x1024","type":"image/png","purpose":"any"}]}

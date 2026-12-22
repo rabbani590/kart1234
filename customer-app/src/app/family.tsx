@@ -43,7 +43,7 @@ function Start({ name: known, phone }: { name: string; phone: string }) {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState({ create: "", join: "" });
-  const good = [t("Everyone orders to the same home address"), t("One shared Kart Wallet for payments and refunds"), t("See who ordered what, and set monthly limits for kids")];
+  const good = [t("Everyone orders to the same home address"), t("One shared Pakkinti Wallet for payments and refunds"), t("See who ordered what, and set monthly limits for kids")];
 
   async function create() {
     setTried(true);
@@ -79,7 +79,7 @@ function Start({ name: known, phone }: { name: string; phone: string }) {
       <Card style={{ gap: 10 }}>
         <Txt size={16} heavy>{t("Have a family code?")}</Txt>
         <Txt size={13} color={C.muted}>{t("Ask the family owner to add your number {phone} first.", { phone: `+91 ${phone}` })}</Txt>
-        <Field label={t("Family code")} value={code} onChangeText={(v) => setCode(v.toUpperCase())} placeholder="KART-" autoCapitalize="characters" autoCorrect={false} maxLength={20} />
+        <Field label={t("Family code")} value={code} onChangeText={(v) => setCode(v.toUpperCase())} placeholder="PB-" autoCapitalize="characters" autoCorrect={false} maxLength={20} />
         {error.join ? <Notice kind="error">{t(error.join)}</Notice> : null}
         <Btn kind="soft" title={t("Join")} busy={busy === "join"} disabled={!code.trim()} onPress={() => void join()} />
       </Card>
@@ -99,7 +99,7 @@ function Mine({ family: f }: { family: Family }) {
     void api<{ orders: Order[] }>("/api/family/orders?limit=10").then((r) => r.ok && setOrders(r.data.orders));
   }, [refresh]));
   const run = async (path: string, method: string, body?: unknown) => setError(await change(path, method, body));
-  const invite = t("Join our family on Kart so we can all order groceries from one account. Family code: {code}", { code: f.code });
+  const invite = t("Join our family on Pakkinti Basket so we can all order groceries from one account. Family code: {code}", { code: f.code });
 
   return (
     <>
@@ -112,7 +112,7 @@ function Mine({ family: f }: { family: Family }) {
       {error ? <Notice kind="error">{t(error)}</Notice> : null}
 
       <Card onPress={() => router.push("/wallet")}>
-        <Txt bold>👛 {t("Shared Kart Wallet")}</Txt>
+        <Txt bold>👛 {t("Shared Pakkinti Wallet")}</Txt>
         <Txt size={24} heavy>{rupee(user?.wallet ?? 0)}</Txt>
         <Txt size={12} color={C.muted}>{t("Everyone in the family pays from the same wallet.")}</Txt>
       </Card>

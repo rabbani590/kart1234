@@ -1,4 +1,4 @@
-// Pieces for the "only at your local Kart" features: festivals, farmers, mandi rates, recipe kits.
+// Pieces for the "only at your local Pakkinti Basket" features: festivals, farmers, mandi rates, recipe kits.
 import { LinearGradient } from "expo-linear-gradient";
 import { router, type Href } from "expo-router";
 import { type ReactNode } from "react";

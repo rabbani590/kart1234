@@ -99,7 +99,7 @@ export default function Search() {
               {index === shown.length - 1 && index % 2 === 0 && <View style={{ flex: 1 }} />}
             </>
           )}
-          ListEmptyComponent={done ? <Empty icon="🔍" title={t("Nothing found for “{q}”", { q: text })} text={t("Check the spelling, or try another name.")} action={t("Ask Kart AI")} onAction={() => router.push(`/assistant?q=${encodeURIComponent(text)}`)} /> : <Loading />}
+          ListEmptyComponent={done ? <Empty icon="🔍" title={t("Nothing found for “{q}”", { q: text })} text={t("Check the spelling, or try another name.")} action={t("Ask Pakkinti AI")} onAction={() => router.push(`/assistant?q=${encodeURIComponent(text)}`)} /> : <Loading />}
         />
       )}
       <CartBar />

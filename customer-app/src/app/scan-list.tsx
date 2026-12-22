@@ -22,7 +22,7 @@ const TIPS = [
   "First time only: the reader downloads about 5 MB",
 ];
 
-/** Take a photo of a handwritten or printed list; Kart reads it and the customer checks each line. */
+/** Take a photo of a handwritten or printed list; Pakkinti Basket reads it and the customer checks each line. */
 export default function ScanList() {
   const t = useT();
   const te = useLang((s) => s.lang) === "te";
@@ -38,7 +38,7 @@ export default function ScanList() {
     try {
       if (from === "camera") {
         const p = await ImagePicker.requestCameraPermissionsAsync();
-        if (!p.granted) return setError("Allow the camera for Kart in your phone's settings, or pick a photo from the gallery.");
+        if (!p.granted) return setError("Allow the camera for Pakkinti Basket in your phone's settings, or pick a photo from the gallery.");
       }
       const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], base64: true, quality: 0.6 };
       const r = await (from === "camera" ? ImagePicker.launchCameraAsync(options) : ImagePicker.launchImageLibraryAsync(options));
@@ -67,7 +67,7 @@ export default function ScanList() {
 
   const missed = list.rows.filter((r) => !r.pick).length;
   return (
-    <Page title={t("Shop from your list")} sub={t("Snap your handwritten list, Kart AI adds the items")} footer={list.count && !job ? <AddListButton list={list} /> : undefined}>
+    <Page title={t("Shop from your list")} sub={t("Snap your handwritten list, Pakkinti AI adds the items")} footer={list.count && !job ? <AddListButton list={list} /> : undefined}>
       {job && <ListReader job={job} onMessage={onReader} />}
       <Card style={{ backgroundColor: C.greenDark, borderColor: C.greenDark, gap: 12 }}>
         <Txt color={C.white}>{t("Take a photo of your shopping list. We read it, match each line to a product and you check it before adding to cart.")}</Txt>

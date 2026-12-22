@@ -28,7 +28,7 @@ export default function LocationScreen() {
     setError("");
     try {
       const { granted } = await Location.requestForegroundPermissionsAsync();
-      if (!granted) return setError("Location is turned off for Kart. Pick your village from the list.");
+      if (!granted) return setError("Location is turned off for Pakkinti Basket. Pick your village from the list.");
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const r = await api<{ serviceable: boolean; area?: { id: string } }>(`/api/serviceability?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}`);
       if (!r.ok) return setError(r.error);
@@ -64,7 +64,7 @@ export default function LocationScreen() {
           {a.id === areaId && <Icon name="checkmark-circle" color={C.green} />}
         </Pressable>
       ))}
-      {areas.length > 0 && !rows.length && <Notice kind="warn">{t("We don't deliver there yet. Kart is in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}</Notice>}
+      {areas.length > 0 && !rows.length && <Notice kind="warn">{t("We don't deliver there yet. Pakkinti Basket is in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}</Notice>}
     </Page>
   );
 }

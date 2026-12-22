@@ -1,4 +1,4 @@
-// Building blocks in the Kart look, used by every screen.
+// Building blocks in the Pakkinti Basket look, used by every screen.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useState, type ComponentProps, type ReactNode } from "react";

@@ -55,7 +55,7 @@ function MustUpdate({ url }: { url: string | null }) {
   const t = useT();
   return (
     <View style={{ flex: 1, justifyContent: "center", backgroundColor: C.white }}>
-      <Empty icon="⬆️" title={t("Please update Kart")} text={t("This version no longer works. Update the app to keep shopping.")}
+      <Empty icon="⬆️" title={t("Please update Pakkinti Basket")} text={t("This version no longer works. Update the app to keep shopping.")}
         action={url ? t("Update now") : undefined} onAction={() => void Linking.openURL(url!)} />
     </View>
   );
