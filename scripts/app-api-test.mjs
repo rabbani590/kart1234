@@ -63,13 +63,16 @@ check("deletion needs confirm=true", r.status === 400 && r.data.error.code === "
 const [item] = (await call("GET", "/api/products?inStock=1&limit=1&sort=price-desc")).data.items;
 r = await call("POST", "/api/orders", {
   token,
-  body: { items: { [item.id]: 1 }, address: "1-2-3 Test Street, Vuyyuru", pincode: "521165", payment: { kind: "upi" } },
+  body: { items: { [item.id]: 1 }, address: "1-2-3 Test Street, Vuyyuru", pincode: "521165", note: "Blue gate", spot: { lat: 16.3701, lng: 80.8466 }, payment: { kind: "upi" } },
 });
+let oldOrder;
 if (r.status === 409 && r.data.error.code === "store_closed") {
   console.log("! store is closed right now, skipping the order checks");
 } else {
   check("order placed", r.status === 201, r.data);
   const { id, total } = r.data.order;
+  oldOrder = id;
+  check("order keeps the marked house", r.data.order.spot?.lat === 16.3701, r.data);
   r = await call("GET", "/api/me/notifications", { token });
   const first = r.data.notifications[0];
   check("order notification in the inbox", r.data.unread === 1 && first.orderId === id && first.title === "Order placed", r.data);
@@ -96,6 +99,12 @@ check("device removed", r.status === 200, r.data);
 
 r = await call("DELETE", "/api/me?confirm=true&forfeitWallet=true", { token });
 check("account deleted", r.status === 200, r.data);
+if (oldOrder) {
+  const admin = await call("POST", "/api/admin/login", { body: { email: process.env.ADMIN_EMAIL || "admin@pakkintibasket.in", password: process.env.ADMIN_PASSWORD || "basket1234" } });
+  r = await call("GET", `/api/admin/orders/${oldOrder}`, { token: admin.data.token });
+  const o = r.data.order;
+  check("old order has no address, map point, contact or note", r.status === 200 && o.address === "Deleted customer" && !/16\.3701|80\.8466|Blue gate|Test Street/.test(JSON.stringify(r.data)) && !o.contact, r.data);
+}
 r = await call("GET", "/api/me", { token });
 check("the old login stops working (401)", r.status === 401, r.data);
 await new Promise((res) => setTimeout(res, 31_000)); // OTP resend wait
