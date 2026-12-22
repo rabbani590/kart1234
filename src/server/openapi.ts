@@ -2,6 +2,7 @@
 // open it in Swagger or Postman, or generate Swift and Kotlin code from it.
 // Adding a route? Add it here too: `npm run test:openapi` lists what is missing.
 import { SITE_URL } from "@/lib/site";
+import { RELATIONS } from "@/lib/family";
 import { STORE_STATUSES } from "./store/types";
 
 type Schema = Record<string, unknown>;
@@ -114,6 +115,25 @@ const lang = oneOf("en", "te");
 const page = { page: I, limit: I };
 const storeStatus = oneOf(...STORE_STATUSES);
 
+const khata = {
+  status: d(oneOf("none", "pending", "approved", "paused"), "none: not asked for yet; pending: waiting for the store"),
+  limit: RS,
+  name: S,
+  phone: S,
+  appliedAt: orNull(MS),
+  approvedAt: orNull(MS),
+  due: RS,
+  overdue: d(RS, "Part of due from earlier months"),
+  spent: RS,
+  paid: RS,
+  advance: RS,
+  available: d(RS, "How much more can be bought on khata"),
+  dueBy: MS,
+  purchases: list(obj({ id: d(S, "Order id"), placedAt: MS, total: RS })),
+  payments: list(obj({ id: S, amount: RS, at: MS, method: S, "by?": S })),
+};
+const memberInput = { name: S, phone: S, relation: oneOf(...RELATIONS), "limit?": orNull(d(RS, "Monthly limit. null or 0 means no limit.")) };
+
 const schemas: Record<string, Schema> = {
   Error: obj({
     error: { ...obj({ code: d(S, "Stable name to check in code"), message: d(S, "Text that can be shown to the user") }), additionalProperties: true },
@@ -156,12 +176,13 @@ const schemas: Record<string, Schema> = {
     "addressId?": d(S, "A saved address. Or send address and pincode."),
     "address?": S,
     "pincode?": S,
-    payment: obj({ kind: oneOf("upi", "card", "netbanking", "wallet", "cod", "khata"), "label?": S }),
+    payment: obj({ kind: d(oneOf("upi", "card", "netbanking", "wallet", "kart_wallet", "cod", "khata"), "wallet is another company's wallet such as Paytm; kart_wallet is the customer's Kart balance"), "label?": S }),
     "coupon?": S,
     "tip?": { type: "integer", minimum: 0, maximum: 500 },
     "areaId?": S,
     "expectedTotal?": d(RS, "The total shown to the customer. The order is refused with price_changed if it is no longer right."),
     "forOther?": d(obj({ name: S, phone: S, "hidePrices?": B }), "Someone else receives the order"),
+    "orderedBy?": d(obj({ id: S }), "Family owner only: the family member this order is for"),
   }),
   Order: obj({
     id: S,
@@ -197,7 +218,58 @@ const schemas: Record<string, Schema> = {
     "cancel?": obj({ reason: S, by: oneOf("customer", "store"), refund: RS, "refundTo?": oneOf("wallet", "source", "none") }),
     "forOther?": obj({ name: S, phone: S, hidePrices: B }),
     "orderedBy?": obj({ id: S, name: S }),
+    "issues?": list(ref("Issue")),
+    "fulfilment?": d({ type: "object" }, "Packing details used by the store screens"),
     "userId?": d(S, "Customer id, only for the store team"),
+  }),
+  Issue: obj({
+    id: S,
+    productId: I,
+    qty: I,
+    kind: oneOf("missing", "damaged", "wrong", "expired"),
+    "note?": S,
+    "photo?": B,
+    at: MS,
+    refund: RS,
+    status: d(oneOf("refunded", "review"), "Small refunds are paid at once; bigger ones wait for the store"),
+  }),
+  Wallet: obj({
+    balance: RS,
+    transactions: list(obj({ id: S, at: MS, amount: d(RS, "Negative when money was spent"), note: S })),
+    shared: orNull(d(obj({ family: S, owner: S }), "Set when this is the family's shared wallet")),
+    "ownBalance?": d(RS, "A family member's own money, usable again after leaving the family"),
+  }),
+  Khata: obj(khata),
+  KhataForStore: obj({ userId: S, ...khata }),
+  Family: obj({
+    id: S,
+    name: S,
+    code: d(S, "Invite code to share"),
+    me: d(S, "Member id of the person logged in"),
+    isOwner: B,
+    homeAddress: orNull(d(obj({ ...address, "isDefault?": B }), "Shared home address")),
+    spentThisMonth: RS,
+    members: list(
+      obj({
+        id: S,
+        name: S,
+        phone: S,
+        relation: oneOf(...RELATIONS),
+        owner: B,
+        joined: d(B, "Has logged in and joined with the code"),
+        limit: orNull(d(RS, "Monthly limit. null means no limit.")),
+        spent: RS,
+        left: orNull(RS),
+      }),
+    ),
+  }),
+  FamilyMemberInput: obj(memberInput),
+  RegularList: obj({
+    items: map(I),
+    lines: list(obj({ product: ref("Product"), qty: I })),
+    total: RS,
+    updatedAt: MS,
+    lastAddedAt: d(MS, "When the list was last added to the cart; 0 if never"),
   }),
   Notification: obj({
     id: S,
@@ -267,6 +339,8 @@ const partial = (name: string): Schema => ({ type: "object", properties: schemas
 
 const orderRes = obj({ order: ref("Order") });
 const productRes = obj({ product: ref("Product") });
+const khataRes = obj({ khata: { allOf: [ref("Khata"), obj({ deliveredOrders: I, trustedAt: d(I, "Delivered orders needed for approval at once") })] } });
+const familyRes = obj({ family: ref("Family") });
 const paged = { limit: I, offset: I };
 const setStatus: Op = {
   sum: "Move an order to the next status",
@@ -327,7 +401,7 @@ const endpoints: Record<string, Record<string, Op>> = {
         "Can't be undone. Removes the profile, addresses, wallet, devices and notifications, and logs out everywhere. The store keeps its sales records without the customer's details. The phone number can sign up again.",
       query: { "confirm!": oneOf("true"), forfeitWallet: d(oneOf("true", "false"), "Send true after the customer agrees to lose their wallet money") },
       res: okBody,
-      errors: { 400: "confirm_needed", 409: "open_orders, wallet_balance" },
+      errors: { 400: "confirm_needed", 409: "open_orders, khata_due, wallet_balance" },
     },
   },
   "/api/me/addresses": {
@@ -429,7 +503,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       body: ref("OrderInput"),
       status: 201,
       res: orderRes,
-      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid", 409: "store_closed, zone_paused, price_changed, out_of_stock" },
+      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid", 409: "store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit" },
     },
   },
   "/api/orders/{id}": { get: { sum: "One order with live status", tag: "Orders", auth: "customer", res: orderRes, errors: { 404: "not_found" } } },
@@ -444,6 +518,83 @@ const endpoints: Record<string, Record<string, Op>> = {
       res: orderRes,
       errors: { 404: "not_found", 409: "already_cancelled, cannot_cancel" },
     },
+  },
+  "/api/orders/{id}/issues": {
+    post: {
+      sum: "Report a problem with an item",
+      tag: "Orders",
+      auth: "customer",
+      about: "Within 48 hours of delivery.",
+      body: obj({ productId: I, "qty?": I, kind: oneOf("missing", "damaged", "wrong", "expired"), "note?": S, "photo?": B }),
+      status: 201,
+      res: obj({ issue: ref("Issue"), order: ref("Order") }),
+      errors: { 400: "bad_field", 404: "not_found", 409: "not_delivered, too_late, already_reported" },
+    },
+  },
+
+  "/api/me/wallet": { get: { sum: "Kart wallet balance and history", tag: "Wallet and khata", auth: "customer", res: ref("Wallet") } },
+  "/api/me/wallet/topup": {
+    post: { sum: "Add money to the Kart wallet", tag: "Wallet and khata", auth: "customer", body: obj({ amount: { ...RS, minimum: 10, maximum: 10000 }, "method?": oneOf("UPI", "Card", "Netbanking") }), res: ref("Wallet"), errors: { 400: "bad_field, wallet_full" } },
+  },
+  "/api/me/khata": {
+    get: { sum: "The customer's khata (credit book)", tag: "Wallet and khata", auth: "customer", res: khataRes },
+    post: { sum: "Ask for a khata", tag: "Wallet and khata", auth: "customer", about: "Regular customers are approved at once; others wait for the store.", body: obj({ "name?": S }), status: 201, res: khataRes, errors: { 400: "missing_field", 409: "khata_exists" } },
+  },
+  "/api/me/khata/pay": {
+    post: { sum: "Pay money due on the khata", tag: "Wallet and khata", auth: "customer", body: obj({ amount: RS, "method?": oneOf("UPI") }), res: khataRes, errors: { 400: "bad_field, too_much", 409: "nothing_due" } },
+  },
+  "/api/me/regular-list": {
+    get: { sum: "The monthly shopping list", tag: "Account", auth: "customer", res: obj({ list: ref("RegularList") }) },
+    put: {
+      sum: "Save the monthly shopping list",
+      tag: "Account",
+      auth: "customer",
+      body: obj({ "items?": d(map(I), "Replaces the whole list"), "addedToCart?": d(B, "true when the list was just added to the cart") }),
+      res: obj({ list: ref("RegularList") }),
+      errors: { 400: "bad_field, too_many_items" },
+    },
+  },
+  "/api/family": {
+    get: { sum: "The family account, or null", tag: "Family", auth: "customer", res: obj({ family: { type: "object", nullable: true, allOf: [ref("Family")] } }) },
+    post: { sum: "Start a family account", tag: "Family", auth: "customer", body: obj({ name: S, "myName?": S, "members?": list(ref("FamilyMemberInput")) }), status: 201, res: familyRes, errors: { 400: "bad_field, too_many_members", 409: "already_in_family" } },
+    patch: {
+      sum: "Change the family name, home address or code",
+      tag: "Family",
+      auth: "customer",
+      about: "Owner only.",
+      body: obj({ "name?": S, "homeAddress?": { type: "object", nullable: true, allOf: [ref("AddressInput")] }, "newCode?": d(B, "true makes a new invite code; the old one stops working") }),
+      res: familyRes,
+      errors: { 400: "bad_field", 403: "owner_only", 404: "no_family" },
+    },
+  },
+  "/api/family/join": { post: { sum: "Join a family with its code", tag: "Family", auth: "customer", about: "The owner must have added this phone number first.", body: obj({ code: S }), res: familyRes, errors: { 404: "bad_code", 409: "already_in_family" } } },
+  "/api/family/leave": {
+    post: { sum: "Leave the family", tag: "Family", auth: "customer", about: "When the owner leaves, the family account is deleted.", res: obj({ family: { type: "object", nullable: true } }), errors: { 404: "no_family" } },
+  },
+  "/api/family/members": {
+    post: { sum: "Add a family member", tag: "Family", auth: "customer", about: "Owner only.", body: ref("FamilyMemberInput"), status: 201, res: familyRes, errors: { 400: "bad_field, too_many_members", 403: "owner_only", 404: "no_family" } },
+  },
+  "/api/family/members/{id}": {
+    patch: { sum: "Change a family member", tag: "Family", auth: "customer", about: "Owner only.", body: partial("FamilyMemberInput"), res: familyRes, errors: { 400: "bad_field", 403: "owner_only", 404: "not_found, no_family", 409: "member_joined" } },
+    delete: { sum: "Remove a family member", tag: "Family", auth: "customer", about: "Owner only.", res: familyRes, errors: { 400: "is_owner", 403: "owner_only", 404: "not_found, no_family" } },
+  },
+  "/api/family/orders": {
+    get: { sum: "The family's orders", tag: "Family", auth: "customer", about: "The owner sees everyone's, members see their own.", query: { limit: { type: "integer", minimum: 1, maximum: 100, default: 30 } }, res: obj({ orders: list(ref("Order")) }), errors: { 404: "no_family" } },
+  },
+
+  "/api/admin/khata": { get: { sum: "Every khata, requests first", tag: "Store team", auth: "admin", res: obj({ khatas: list(ref("KhataForStore")) }) } },
+  "/api/admin/khata/{userId}": {
+    patch: {
+      sum: "Approve, pause or close a khata, or change its limit",
+      tag: "Store team",
+      auth: "admin",
+      body: obj({ "action?": oneOf("approve", "pause", "resume", "close"), "limit?": RS }),
+      res: obj({ khata: ref("KhataForStore") }),
+      errors: { 400: "missing_field, bad_field", 404: "not_found", 409: "bad_status" },
+    },
+  },
+  "/api/admin/khata/{userId}/payments": {
+    post: { sum: "Record cash paid at the store", tag: "Store team", auth: "admin", body: obj({ amount: RS }), status: 201, res: obj({ khata: ref("KhataForStore") }), errors: { 400: "bad_field, too_much", 404: "not_found", 409: "nothing_due" } },
   },
 
   "/api/admin/login": { post: { sum: "Store admin login", tag: "Store team", body: obj({ email: S, password: S }), res: ref("StaffLogin"), errors: { 401: "bad_login" } } },
@@ -540,7 +691,7 @@ export function openApiSpec() {
         'Grocery delivery API for the Kart website and the iOS and Android apps.\n\nErrors always look like {"error": {"code": "otp_wrong", "message": "..."}}: check code in the app, show message to the user. Prices are whole rupees and times are milliseconds since 1970.',
     },
     servers: [{ url: SITE_URL }],
-    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Store team"].map((name) => ({ name })),
+    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Wallet and khata", "Family", "Store team"].map((name) => ({ name })),
     paths: Object.fromEntries(
       Object.entries(endpoints).map(([path, ops]) => [path, Object.fromEntries(Object.entries(ops).map(([m, o]) => [m, operation(m, path, o)]))]),
     ),
