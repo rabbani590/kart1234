@@ -33,7 +33,7 @@ export function ReportSheet({ order, onClose, onDone }: { order: Order; onClose:
   if (done) {
     return (
       <Sheet open title={t("Report a problem")} onClose={onClose}>
-        <Empty icon="✅" title={done.status === "refunded" ? t(order.paymentKind === "khata" ? "{amount} is taken off your khata. Sorry about that!" : "{amount} is in your Kart wallet. Sorry about that!", { amount: rupee(done.refund) }) : t("Thanks. Our team will check this within 24 hours and refund {amount} to your wallet.", { amount: rupee(done.refund) })} />
+        <Empty icon="✅" title={done.status === "refunded" ? t(order.paymentKind === "khata" ? "{amount} is taken off your khata. Sorry about that!" : "{amount} is in your Kart wallet. Sorry about that!", { amount: rupee(done.refund) }) : t("Thanks. The store will check this. Once approved, {amount} goes to your {place}.", { amount: rupee(done.refund), place: t(order.paymentKind === "khata" ? "Khata" : "Kart Wallet") })} />
         <Btn title={t("Done")} onPress={onClose} />
       </Sheet>
     );
@@ -64,7 +64,7 @@ export function ReportSheet({ order, onClose, onDone }: { order: Order; onClose:
           )}
           <Field label={t("Anything else? (optional)")} value={note} onChangeText={setNote} maxLength={200} multiline />
           {error ? <Notice kind="error">{t(error)}</Notice> : null}
-          <Btn title={t("Get refund of {amount}", { amount: rupee(line.price * qty) })} busy={busy} onPress={async () => {
+          <Btn title={t("Ask for {amount} back", { amount: rupee(line.price * qty) })} busy={busy} onPress={async () => {
             setBusy(true);
             const r = await api<{ issue: Issue; order: Order }>(`/api/orders/${order.id}/issues`, { body: { productId: pid, qty, kind, ...(note.trim() ? { note: note.trim() } : {}) } });
             setBusy(false);

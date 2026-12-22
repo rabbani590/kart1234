@@ -21,7 +21,7 @@ export function useQuote(areaId: string | undefined) {
       const body = { items: JSON.parse(items), tip, areaId };
       let r = await api<Quote>("/api/cart/quote", { body: coupon ? { ...body, coupon } : body });
       let couponError: string | null = null;
-      if (!r.ok && (r.code === "coupon_not_valid" || r.code === "bad_coupon")) {
+      if (!r.ok && r.code.includes("coupon")) {
         couponError = r.error; // bill without it, and say why
         r = await api<Quote>("/api/cart/quote", { body });
       }

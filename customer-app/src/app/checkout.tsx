@@ -26,7 +26,7 @@ export default function Checkout() {
   const { loggedIn, addresses, user, refresh } = useSession();
   const { config, areaId, load } = useShop();
   const { count, lines } = useCartLines();
-  const { coupon, tip, clear } = useCart();
+  const { coupon, setCoupon, tip, clear } = useCart();
   const [chosen, setChosen] = useState<string | null>(null);
   const [pay, setPay] = useState<PaymentKind>("cod");
   const [money, setMoney] = useState<{ wallet?: Wallet; khata?: Khata }>({});
@@ -106,6 +106,7 @@ export default function Checkout() {
       }
     }
     setError(r.error);
+    if (r.code.includes("coupon")) setCoupon(null); // the bill is worked out again without it
     if (r.code === "price_changed" || r.code === "out_of_stock") {
       void load(true);
       q.retry();

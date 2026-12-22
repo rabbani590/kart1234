@@ -7,7 +7,7 @@ import { C } from "@/lib/theme";
 const FAQS = [
   ["Where do you deliver?", "Every village of Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals."],
   ["How much is delivery?", "Free on orders above ₹{free}. Below that it is ₹{fee}. Some villages have a small distance fee, shown before you pay."],
-  ["Something is missing or damaged", "Open the order and press “Report a problem” within 48 hours. Small refunds come at once."],
+  ["Something is missing or damaged", "Open the order and press “Report a problem” within 48 hours. The store checks it and then refunds you."],
   ["Can I cancel?", "Yes, free of charge until we start packing. Money you paid goes to your Kart wallet."],
 ] as const;
 

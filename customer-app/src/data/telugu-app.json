@@ -51,7 +51,6 @@
  "How much is delivery?": "డెలివరీ ఛార్జీ ఎంత?",
  "Free on orders above ₹{free}. Below that it is ₹{fee}. Some villages have a small distance fee, shown before you pay.": "₹{free} పైన ఆర్డర్లకు ఉచితం. అంతకంటే తక్కువైతే ₹{fee}. కొన్ని ఊళ్లకు చిన్న దూరపు ఛార్జీ ఉంటుంది, చెల్లించే ముందే చూపిస్తాం.",
  "Something is missing or damaged": "ఏదైనా రాలేదు లేదా పాడైంది",
- "Open the order and press “Report a problem” within 48 hours. Small refunds come at once.": "48 గంటల్లో ఆర్డర్ తెరిచి “సమస్య తెలియజేయండి” నొక్కండి. చిన్న రీఫండ్లు వెంటనే వస్తాయి.",
  "Can I cancel?": "రద్దు చేయవచ్చా?",
  "Yes, free of charge until we start packing. Money you paid goes to your Kart wallet.": "అవును, ప్యాకింగ్ మొదలయ్యే వరకు ఉచితంగా. మీరు చెల్లించిన డబ్బు Kart వాలెట్‌కు వస్తుంది.",
  "Order": "ఆర్డర్",
@@ -146,11 +145,16 @@
  "This item is no longer sold": "ఈ వస్తువు ఇప్పుడు అమ్మడం లేదు",
  "Pack sizes": "ప్యాక్ సైజులు",
  "About this item": "ఈ వస్తువు గురించి",
- "Missing or damaged? Tell us within 48 hours and get your money back.": "రాలేదా, పాడైందా? 48 గంటల్లో చెప్పండి, మీ డబ్బు తిరిగి ఇస్తాం.",
  "You may also like": "ఇవి కూడా మీకు నచ్చవచ్చు",
  "Recipe not found": "వంటకం దొరకలేదు",
  "Add {n} items": "{n} వస్తువులు చేర్చండి",
  "Watch the video": "వీడియో చూడండి",
  "You may have this at home": "ఇది ఇంట్లో ఉండవచ్చు",
- "How to cook": "ఎలా వండాలి"
+ "How to cook": "ఎలా వండాలి",
+ "Open the order and press “Report a problem” within 48 hours. The store checks it and then refunds you.": "48 గంటల్లో ఆర్డర్ తెరిచి “సమస్య తెలియజేయండి” నొక్కండి. స్టోర్ పరిశీలించి డబ్బు తిరిగి ఇస్తుంది.",
+ "Missing or damaged? Tell us within 48 hours. The store checks it and refunds you.": "రాలేదా, పాడైందా? 48 గంటల్లో చెప్పండి. స్టోర్ పరిశీలించి డబ్బు తిరిగి ఇస్తుంది.",
+ "Ask for {amount} back": "{amount} తిరిగి అడగండి",
+ "Thanks. The store will check this. Once approved, {amount} goes to your {place}.": "ధన్యవాదాలు. స్టోర్ పరిశీలిస్తుంది. ఆమోదించాక {amount} మీ {place} కు వస్తుంది.",
+ "Used": "వాడారు",
+ "Each coupon works once.": "ప్రతి కూపన్ ఒక్కసారే పనిచేస్తుంది."
 }

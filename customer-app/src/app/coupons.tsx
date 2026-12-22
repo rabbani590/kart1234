@@ -31,6 +31,7 @@ export default function Coupons() {
         <Field label={t("Have a code?")} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} placeholder="FRESH10" />
         <Btn small title={t("Apply")} disabled={!code.trim()} onPress={() => use(code)} />
       </Card>
+      <Txt size={13} color={C.muted}>{t("Each coupon works once.")}</Txt>
       {error ? <Notice kind="error">{t(error)}</Notice> : !list ? <Loading /> : list.map((c) => {
         const more = c.minOrder - subtotal;
         return (
@@ -40,9 +41,9 @@ export default function Coupons() {
                 <View style={{ alignSelf: "flex-start", borderWidth: 1.5, borderStyle: "dashed", borderColor: C.green, borderRadius: 8, backgroundColor: C.mint, paddingHorizontal: 8, paddingVertical: 3 }}><Txt size={13} heavy color={C.greenDark}>{c.code}</Txt></View>
                 <Txt size={15} bold>{t(c.title)}</Txt>
                 <Txt size={12} color={C.muted}>{t(c.description)}</Txt>
-                {more > 0 && <Txt size={12} bold color={C.amber}>{t("Add {amount} more to use this", { amount: rupee(more) })}</Txt>}
+                {!c.used && more > 0 && <Txt size={12} bold color={C.amber}>{t("Add {amount} more to use this", { amount: rupee(more) })}</Txt>}
               </View>
-              <Btn small kind="soft" title={t("Apply")} disabled={more > 0} onPress={() => use(c.code)} />
+              <Btn small kind="soft" title={t(c.used ? "Used" : "Apply")} disabled={c.used || more > 0} onPress={() => use(c.code)} />
             </View>
           </Card>
         );

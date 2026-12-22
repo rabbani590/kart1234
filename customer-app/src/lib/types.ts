@@ -54,7 +54,7 @@ export type AppConfig = {
 
 export type PaymentKind = "upi" | "card" | "netbanking" | "wallet" | "kart_wallet" | "cod" | "khata";
 
-export type Coupon = { code: string; title: string; description: string; minOrder: number };
+export type Coupon = { code: string; title: string; description: string; minOrder: number; used?: boolean };
 export type Fee = { key: string; label: string; amount: number };
 
 export type Quote = {

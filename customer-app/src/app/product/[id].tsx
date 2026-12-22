@@ -78,7 +78,7 @@ export default function ProductScreen() {
           </Card>
           <Card style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Icon name="shield-checkmark-outline" color={C.green} />
-            <Txt size={13} style={{ flex: 1 }}>{t("Missing or damaged? Tell us within 48 hours and get your money back.")}</Txt>
+            <Txt size={13} style={{ flex: 1 }}>{t("Missing or damaged? Tell us within 48 hours. The store checks it and refunds you.")}</Txt>
           </Card>
         </View>
         <ProductRow title={t("You may also like")} products={similar} />
