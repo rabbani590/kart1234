@@ -3,7 +3,7 @@
 import { after } from "next/server";
 import { ApiError, str } from "./http";
 import { getStore, newId, type OrderRecord, type UserRecord } from "./db";
-import { sendPush } from "./push";
+import { pushMode, sendPush } from "./push";
 import type { AppNotification, Device, Lang, StoreStatus } from "./store/types";
 
 type Text = Pick<AppNotification, "title" | "body" | "titleTe" | "bodyTe">;
@@ -61,18 +61,20 @@ const inLang = (n: Text, lang: Lang) => ({
   body: (lang === "te" && n.bodyTe) || n.body,
 });
 
-async function pushToDevices(n: AppNotification, data: Record<string, string>) {
-  const devices = await getStore().devicesOf(n.userId);
-  await Promise.all(
-    devices.map(async (d) => {
-      try {
-        const result = await sendPush(d, { ...inLang(n, d.lang), data: { ...data, kind: n.kind, notificationId: n.id }, channel: "orders" });
-        if (result === "gone") await getStore().removeDevice(d.userId, d.token);
-      } catch (e) {
-        console.warn("[push] failed", e);
-      }
-    }),
-  );
+const BATCH = 20; // messages sent to Firebase at the same time
+
+async function pushAll(devices: Device[], n: Text, data: Record<string, string>, channel: "orders" | "offers") {
+  for (let i = 0; i < devices.length; i += BATCH) {
+    await Promise.all(
+      devices.slice(i, i + BATCH).map(async (d) => {
+        try {
+          if ((await sendPush(d, { ...inLang(n, d.lang), data, channel })) === "gone") await getStore().removeDevice(d.userId, d.token);
+        } catch (e) {
+          console.warn("[push] failed", e);
+        }
+      }),
+    );
+  }
 }
 
 /** Tells the customer about their order. Never throws: an order must not fail because of it. */
@@ -80,10 +82,27 @@ export async function notifyOrder(o: OrderRecord, status: StoreStatus) {
   try {
     const n: AppNotification = { id: newId("ntf"), userId: o.userId, at: Date.now(), kind: "order", ...MESSAGES[status](o), orderId: o.id, read: false };
     await getStore().addNotification(n);
-    after(() => pushToDevices(n, { orderId: o.id, status })); // once the response is sent
+    // Phones are messaged once the response is sent, so the customer doesn't wait for Firebase.
+    after(async () => pushAll(await getStore().devicesOf(o.userId), n, { kind: "order", orderId: o.id, status, notificationId: n.id }, "orders"));
   } catch (e) {
     console.warn("[kart] notification failed", e);
   }
+}
+
+/** Store admin's offer: every customer's inbox, and the phones that agreed to offers. */
+export async function sendOffer(body: Record<string, unknown>) {
+  const titleTe = str(body.titleTe, "titleTe", { max: 80, required: false });
+  const bodyTe = str(body.bodyTe, "bodyTe", { max: 300, required: false });
+  const text: Text = {
+    title: str(body.title, "title", { max: 80 }),
+    body: str(body.body, "body", { max: 300 }),
+    ...(titleTe ? { titleTe } : {}),
+    ...(bodyTe ? { bodyTe } : {}),
+  };
+  const customers = await getStore().addNotificationToAll({ ...text, at: Date.now(), kind: "offer" });
+  const devices = await getStore().offerDevices();
+  after(() => pushAll(devices, text, { kind: "offer" }, "offers"));
+  return { customers, devices: devices.length, push: pushMode() };
 }
 
 // ---------- The app's inbox ----------

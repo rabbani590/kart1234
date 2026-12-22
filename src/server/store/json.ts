@@ -246,6 +246,16 @@ export const jsonStore: Store = {
   async unreadCount(userId) {
     return (load().notifications ?? []).filter((x) => x.userId === userId && !x.read).length;
   },
+  async addNotificationToAll(n) {
+    return write((d) => {
+      const list = d.users.filter((u) => !isDeleted(u)).map((u) => ({ ...n, id: newId("ntf"), userId: u.id, read: false }));
+      d.notifications = [...list, ...(d.notifications ?? [])].slice(0, 5000);
+      return list.length;
+    });
+  },
+  async offerDevices() {
+    return copy((load().devices ?? []).filter((x) => x.offers));
+  },
   async markRead(userId, ids) {
     write((d) => {
       for (const n of d.notifications ?? []) if (n.userId === userId && (ids === "all" || ids.includes(n.id))) n.read = true;

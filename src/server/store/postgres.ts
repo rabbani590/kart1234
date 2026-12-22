@@ -109,6 +109,16 @@ function toUser(r: Row): UserRecord {
   };
 }
 
+const toDevice = (r: Row): Device => ({
+  token: String(r.token),
+  userId: String(r.user_id),
+  platform: r.platform as Device["platform"],
+  lang: r.lang as Device["lang"],
+  offers: !!r.offers,
+  ...(r.app_version ? { appVersion: String(r.app_version) } : {}),
+  updatedAt: Number(r.updated_at),
+});
+
 const toOrder = (r: Row): OrderRecord => ({ ...(r.data as OrderRecord), userId: String(r.user_id) });
 
 async function run<T>(fn: (db: Sql) => Promise<T>): Promise<T> {
@@ -305,18 +315,7 @@ export const postgresStore: Store = {
     }),
   devicesOf: (userId) =>
     run(async (db) =>
-      (await db`select * from kart_devices where user_id = ${userId}`).map(
-        (r): Device => ({
-          token: r.token,
-          userId: r.user_id,
-          platform: r.platform,
-          lang: r.lang,
-          offers: r.offers,
-          ...(r.app_version ? { appVersion: r.app_version } : {}),
-          updatedAt: Number(r.updated_at),
-        }),
-      ),
-    ),
+      (await db`select * from kart_devices where user_id = ${userId}`).map(toDevice)),
   addNotification: (n) =>
     run(async (db) => {
       await db`insert into kart_notifications (id, user_id, at, kind, title, body, title_te, body_te, order_id, read)
@@ -341,6 +340,14 @@ export const postgresStore: Store = {
     ),
   unreadCount: (userId) =>
     run(async (db) => (await db`select count(*)::int as n from kart_notifications where user_id = ${userId} and not read`)[0].n),
+  addNotificationToAll: (n) =>
+    run(async (db) => {
+      const rows = await db`insert into kart_notifications (id, user_id, at, kind, title, body, title_te, body_te)
+        select ${newId("ntf")} || '_' || id, id, ${n.at}::bigint, ${n.kind}, ${n.title}, ${n.body}, ${n.titleTe ?? null}, ${n.bodyTe ?? null}
+        from kart_users where phone not like 'deleted:%'`;
+      return rows.count;
+    }),
+  offerDevices: () => run(async (db) => (await db`select * from kart_devices where offers`).map(toDevice)),
   markRead: (userId, ids) =>
     run(async (db) => {
       if (ids === "all") await db`update kart_notifications set read = true where user_id = ${userId}`;
