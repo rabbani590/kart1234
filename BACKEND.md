@@ -17,7 +17,7 @@ picks it up automatically). Route handlers are in `src/app/api/`, the logic is i
   (`.data/kart-db.json` locally, `/tmp` on Vercel, which resets).
 - **Server checks every order:** prices, delivery/platform/late-night/zone fees,
   coupon, tip, store hours (6 AM to 1 AM IST), cash-on-delivery limit and stock.
-- **Platform fee:** ₹3 on every order (`PLATFORM_FEE` in `src/lib/pricing.ts`), no
+- **Platform fee:** ₹4 on every order (`PLATFORM_FEE` in `src/lib/pricing.ts`), no
   commission. The customer pays it as a line in `fees` (key `platform`); set
   `PLATFORM_FEE_PAID_BY` to `"shop"` to collect it from local shops instead. Each order
   keeps it in `platformFee`, and `/admin/report` adds it up per shop. It replaced the ₹4
