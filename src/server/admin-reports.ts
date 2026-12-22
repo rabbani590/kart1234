@@ -1,4 +1,5 @@
 // Store admin overview: today's sales, open orders, low stock, customers.
+import { plainUnit, sizeId } from "@/lib/shops";
 import { platformFeeOf } from "@/lib/pricing";
 import { platformFeesByShop } from "@/lib/admin/platform-fees";
 import { istHour } from "@/lib/store-rules";
@@ -7,6 +8,7 @@ import { ApiError } from "./http";
 import { LOW_STOCK } from "./admin-catalog";
 import { publicUser } from "./auth";
 import { toApiOrder } from "./orders";
+import { peopleTotals } from "./reports";
 import { productsOf } from "./shop-items";
 import { isOpen, statusOf } from "./store/types";
 
@@ -46,6 +48,7 @@ export async function dashboard(storeId?: string) {
     openOrders: { total: openCount, latest: open.filter((o) => isOpen(statusOf(o))).map((o) => toApiOrder(o, now, true)) },
     lowStock: { total: low.length, items: low.slice(0, 30) },
     customers,
+    ...(storeId ? {} : { people: await peopleTotals() }),
   };
 }
 
@@ -78,11 +81,12 @@ export async function salesReport(date: string | null) {
   for (const o of done) byPayment[payKey(o.payment)] = (byPayment[payKey(o.payment)] ?? 0) + o.total;
   for (const b of bills) byPayment[b.payment] = (byPayment[b.payment] ?? 0) + b.total;
   const items = new Map<number, { productId: number; name: string; unit: string; qty: number; amount: number }>();
-  const add = (l: { productId: number; name: string; unit: string; qty: number; price: number }) => {
-    const e = items.get(l.productId) ?? { productId: l.productId, name: l.name, unit: l.unit, qty: 0, amount: 0 };
+  const add = (l: { productId: number; name: string; unit: string; size?: string; extras?: string[]; qty: number; price: number }) => {
+    const key = sizeId(l.productId);
+      const e = items.get(key) ?? { productId: key, name: l.name, unit: plainUnit(l), qty: 0, amount: 0 };
     e.qty += l.qty;
     e.amount += l.qty * l.price;
-    items.set(l.productId, e);
+    items.set(key, e);
   };
   done.forEach((o) => o.lines.forEach(add));
   bills.forEach((b) => b.lines.forEach(add));

@@ -8,7 +8,7 @@ export const FREE_DELIVERY_ABOVE = 199;
 // What Pakkinti Basket earns on every order, instead of a commission from shops.
 // "customer": a line on the bill. "shop": left off the bill, only noted on local shops'
 // orders, to collect from the shop later.
-export const PLATFORM_FEE = 3;
+export const PLATFORM_FEE = 4;
 export const PLATFORM_FEE_PAID_BY = "customer" as "customer" | "shop";
 const PLATFORM_FEE_LINE: Fee = { key: "platform", label: "Platform fee", amount: PLATFORM_FEE };
 

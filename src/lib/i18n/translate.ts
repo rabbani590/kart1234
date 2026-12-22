@@ -66,5 +66,9 @@ const UNIT_WORDS: Record<string, string> = {
 
 export function translateUnit(lang: Lang, unit: string): string {
   if (lang === "en") return unit;
-  return unit.replace(/[A-Za-z]+/g, (w) => UNIT_WORDS[w.toLowerCase()] ?? w);
+  // "Full + Raita": a size and add-ons, each with its own translation.
+  return unit
+    .split(" + ")
+    .map((part) => te[part] ?? part.replace(/[A-Za-z]+/g, (w) => UNIT_WORDS[w.toLowerCase()] ?? w))
+    .join(" + ");
 }

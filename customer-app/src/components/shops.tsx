@@ -9,8 +9,11 @@ import { useArea } from "@/lib/shop";
 import { shopOf, useShops, type LocalShop } from "@/lib/shops";
 import { C } from "@/lib/theme";
 import type { Product } from "@/lib/types";
+import { hasOptions } from "@/lib/website";
+import { ChooseButton } from "./options";
 import { AddButton, SectionTitle } from "./product";
 import { Btn, Emoji, Notice, Sheet, Txt } from "./ui";
+import { VegMark } from "./veg-mark";
 
 /** Shops that deliver to the picked village, loaded again each time the screen opens. */
 export function useNearShops() {
@@ -81,17 +84,6 @@ export function ShopCard({ shop: s }: { shop: LocalShop }) {
   );
 }
 
-/** The green (veg) or red (non-veg) mark used on food in India. */
-export function VegMark({ veg }: { veg: boolean }) {
-  const t = useT();
-  const color = veg ? "#0A8A3E" : "#B3261E";
-  return (
-    <View accessible accessibilityLabel={t(veg ? "Veg" : "Non-veg")} style={{ width: 15, height: 15, borderWidth: 1.5, borderRadius: 3, borderColor: color, alignItems: "center", justifyContent: "center" }}>
-      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />
-    </View>
-  );
-}
-
 export function ShopItemRow({ item: p, closed }: { item: Product; closed?: boolean }) {
   const t = useT();
   const unit = useUnit();
@@ -103,13 +95,19 @@ export function ShopItemRow({ item: p, closed }: { item: Product; closed?: boole
           {p.veg !== undefined && <VegMark veg={p.veg} />}
           <Txt size={15} bold style={{ flex: 1 }}>{t(p.name)}</Txt>
         </View>
-        {p.unit ? <Txt size={12} color={C.muted}>{unit(p.unit)}</Txt> : null}
-        <Txt size={15} heavy>
-          {rupee(p.price)}{p.mrp > p.price && <Txt size={12} color={C.muted} style={{ textDecorationLine: "line-through", fontWeight: "400" }}>  {rupee(p.mrp)}</Txt>}
-        </Txt>
+        {p.sizes?.length ? (
+          <Txt size={13} bold>{p.sizes.map((x) => `${unit(x.name)} ${rupee(x.price)}`).join(" · ")}</Txt>
+        ) : (
+          <>
+            {p.unit ? <Txt size={12} color={C.muted}>{unit(p.unit)}</Txt> : null}
+            <Txt size={15} heavy>
+              {rupee(p.price)}{p.mrp > p.price && <Txt size={12} color={C.muted} style={{ textDecorationLine: "line-through", fontWeight: "400" }}>  {rupee(p.mrp)}</Txt>}
+            </Txt>
+          </>
+        )}
         {p.description ? <Txt size={12} color={C.muted} numberOfLines={3}>{t(p.description)}</Txt> : null}
       </View>
-      {!closed && <View style={{ width: 84 }}><AddButton product={p} /></View>}
+      {!closed && <View style={{ width: 84 }}>{hasOptions(p) ? <ChooseButton item={p} /> : <AddButton product={p} />}</View>}
     </View>
   );
 }

@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import postgres from "postgres";
 import { products } from "@/lib/data/products";
+import { baseId } from "@/lib/shops";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { accountsPostgres, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge } from "./accounts-postgres";
 import { ACCOUNTS_SQL } from "./accounts-schema";
@@ -428,7 +429,7 @@ export const postgresStore: Store = {
         await tx`update kart_orders set cancelled_at = ${order.cancelledAt ?? null}, total = ${order.total}, data = ${tx.json(data as never)} where id = ${id}`;
         if (restock) {
           const shop = storeIdOf(order);
-          for (const l of [...order.lines].sort((a, b) => a.productId - b.productId)) {
+          for (const l of order.lines.map((x) => ({ productId: baseId(x.productId), qty: x.qty })).sort((a, b) => a.productId - b.productId)) {
             if (shop !== MAIN_STORE) {
               await tx`insert into kart_store_stock (store_id, product_id, qty) values (${shop}, ${l.productId}, ${l.qty})
                 on conflict (store_id, product_id) do update set qty = kart_store_stock.qty + excluded.qty`;

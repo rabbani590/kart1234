@@ -31,6 +31,12 @@ const phone = "9" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
 let r = await call("GET", "/api/health");
 check("health", r.status === 200 && r.data.ok, r.data);
 
+// The checks below place orders, so the store is opened all day for them (any time of the night).
+await call("POST", "/api/admin/login", { email: process.env.ADMIN_EMAIL || "admin@pakkintibasket.in", password: process.env.ADMIN_PASSWORD || "basket1234" });
+await call("PATCH", "/api/admin/settings", { openHour: 0, closeHour: 0, forceClosed: false });
+await call("POST", "/api/admin/logout");
+cookie = "";
+
 r = await call("GET", "/api/categories");
 check("categories", r.data.categories?.length > 0);
 
@@ -89,7 +95,7 @@ r = await call("POST", "/api/cart/quote", { items, coupon: "FRESH10" });
 check("quote with coupon", r.status === 200 && r.data.discount > 0 && r.data.total > 0, r.data);
 const total = r.data.total;
 const feeSum = r.data.fees.reduce((n, f) => n + f.amount, 0);
-check("one ₹3 platform fee and no handling charge", r.data.fees.filter((f) => f.key === "platform").map((f) => f.amount).join() === "3" && r.data.handling === 0, r.data);
+check("one ₹4 platform fee and no handling charge", r.data.fees.filter((f) => f.key === "platform").map((f) => f.amount).join() === "4" && r.data.handling === 0, r.data);
 check("the total adds up", total === r.data.subtotal + r.data.delivery + feeSum - r.data.discount, r.data);
 
 r = await call("POST", "/api/orders", { items, addressId, payment: { kind: "upi", label: "UPI · PhonePe" }, coupon: "FRESH10", expectedTotal: total + 1 });
@@ -111,7 +117,7 @@ if (storeClosed) {
 } else {
   check("order placed", r.status === 201 && r.data.order.total === total && r.data.order.status === "placed", r.data);
   const id = r.data.order.id;
-  check("the fee is the server's, whatever the browser sends", r.data.order.platformFee?.amount === 3 && r.data.order.platformFee.paidBy === "customer" && r.data.order.fees.some((f) => f.key === "platform" && f.amount === 3), r.data);
+  check("the fee is the server's, whatever the browser sends", r.data.order.platformFee?.amount === 4 && r.data.order.platformFee.paidBy === "customer" && r.data.order.fees.some((f) => f.key === "platform" && f.amount === 4), r.data);
   check("the picked time and the instructions stay on the order", r.data.order.slot?.date === slot.date && r.data.order.slot.window === slot.window && r.data.order.note === "Leave at the gate", r.data);
 
   r = await call("GET", "/api/orders");

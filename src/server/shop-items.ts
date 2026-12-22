@@ -2,15 +2,15 @@
 // Pakkinti Basket's own catalogue, and their stock is in the same table as the branches' stock.
 // The owner changes them from the store app and the admin from the Stores page.
 import { discountOf, readyList, searchIn } from "@/lib/api";
-import { isCounted, isShopItem, itemId, kindInfo, NOT_COUNTED, shopIdOf, type ShopItem, type ShopItemView } from "@/lib/shops";
+import { baseId, isCounted, isShopItem, itemId, kindInfo, MAX_ADDONS, MAX_SIZES, NOT_COUNTED, pickedItem, shopIdOf, usualSize, type ItemOption, type ShopItem, type ShopItemView } from "@/lib/shops";
 import type { Product } from "@/lib/types";
-import { catalog } from "./catalog";
+import { branchesDoc, storeCatalog } from "./catalog";
 import { logChange, productChange } from "./changes";
 import { getStore } from "./db";
 import { ApiError, int, str } from "./http";
 import { storeById, isLocalShop, type LocalShop } from "./stores";
 
-type ItemsDoc = { next: number; items: ShopItem[]; sections?: string[] }; // next: numbers are never used twice, so old orders keep their meaning. sections: made before they have an item
+export type ItemsDoc = { next: number; items: ShopItem[]; sections?: string[] }; // next: numbers are never used twice, so old orders keep their meaning. sections: made before they have an item
 
 const KEY = (shopId: string) => `shop_items:${shopId}`;
 const MAX_ITEMS = 1000;
@@ -34,7 +34,7 @@ async function madeSections(shopId: string) {
   return cache.get(shopId)!.sections;
 }
 
-async function changeItems<R>(shopId: string, change: (doc: ItemsDoc) => R) {
+export async function changeItems<R>(shopId: string, change: (doc: ItemsDoc) => R) {
   const { items, sections, result } = await getStore().updateDoc<ItemsDoc, { items: ShopItem[]; sections: string[]; result: R }>(KEY(shopId), (cur) => {
     const doc: ItemsDoc = { next: cur?.next ?? 1, items: [...(cur?.items ?? [])], ...(cur?.sections ? { sections: [...cur.sections] } : {}) };
     const result = change(doc);
@@ -44,29 +44,39 @@ async function changeItems<R>(shopId: string, change: (doc: ItemsDoc) => R) {
   return result;
 }
 
-/** Finds products by id, whoever sells them. */
-export async function productLookup(ids: number[]): Promise<(id: number) => ShopItem | undefined> {
+/**
+ * Finds products by id, whoever sells them. An id with a size and add-ons gives the item as picked.
+ * storeId: at that store's prices, and only what it sells; without it, a branch's own products are
+ * found too but prices are the shared ones.
+ */
+export async function productLookup(ids: number[], storeId?: string): Promise<(id: number) => ShopItem | undefined> {
   const shops = [...new Set(ids.flatMap((id) => shopIdOf(id) ?? []))];
-  const [{ byId }, ...lists] = await Promise.all([catalog(), ...shops.map(shopItems)]);
+  const [{ byId }, branches, ...lists] = await Promise.all([storeCatalog(storeId), storeId ? null : branchesDoc(), ...shops.map(shopItems)]);
   const found = new Map<number, ShopItem>(lists.flat().map((p) => [p.id, p]));
-  return (id) => (isShopItem(id) ? found.get(id) : byId.get(id));
+  const own = new Map<number, ShopItem>(Object.values(branches?.stores ?? {}).flatMap((b) => b.added.map((p) => [p.id, p] as const)));
+  return (id) => {
+    if (!isShopItem(id)) return byId.get(id) ?? own.get(id);
+    const p = found.get(baseId(id));
+    return p && pickedItem(p, id);
+  };
 }
 
-/** The products one store sells: a local shop's own items, or the shared catalogue. */
-export async function productsOf(storeId?: string): Promise<Product[]> {
+/** The products one store sells: a local shop's own items, or the shared catalogue as that store has it. */
+export async function productsOf(storeId?: string, showHidden = false): Promise<Product[]> {
   if (storeId && isLocalShop(await storeById(storeId))) return shopItems(storeId);
-  return (await catalog()).products;
+  return (await storeCatalog(storeId, showHidden)).products;
 }
 
 export function itemView(p: ShopItem, stock: Record<number, number>): ShopItemView {
   const n = stock[p.id] ?? 0;
-  return { ...p, stock: n, inStock: n > 0, discount: discountOf(p) };
+  const allOff = !!p.sizes?.length && p.sizes.every((x) => x.off);
+  return { ...p, stock: n, inStock: n > 0 && !allOff, discount: discountOf(p) };
 }
 /** The same for the shop's own people, who also switch items on and off. */
 const ownerItem = (p: ShopItem, stock: Record<number, number>) => {
   const v = itemView(p, stock);
   // A sold out item has no stock to tell by, so it keeps how it was sold before.
-  return { ...v, section: p.subcategory, available: v.inStock, counted: v.stock ? isCounted(v.stock) : !p.uncounted };
+  return { ...v, section: p.subcategory, available: v.stock > 0, counted: v.stock ? isCounted(v.stock) : !p.uncounted };
 };
 
 /** Sections in the order the shop type usually lists them, then the shop's own. */
@@ -103,26 +113,88 @@ export async function listShopItems(shop: LocalShop, q: { search?: string | null
 
 // ---------- Changes ----------
 
-const FIELDS = ["name", "section", "subcategory", "unit", "price", "mrp", "icon", "description", "veg", "rx", "stock", "available"];
+const FIELDS = ["name", "section", "subcategory", "unit", "price", "mrp", "icon", "description", "veg", "rx", "stock", "available", "sizes", "addons"];
 
 function flag(v: unknown, field: string) {
   if (typeof v !== "boolean") throw new ApiError(400, "bad_field", `${field} must be true or false.`);
   return v;
 }
 
+type OptionInput = Omit<ItemOption, "id"> & { id?: number };
+type Fields = Partial<Omit<ShopItem, "sizes" | "addons">> & { sizes?: OptionInput[]; addons?: OptionInput[] };
+
+/** A list of sizes or add-ons: [{ id?, name, price, off?, veg? }]. It replaces the old list; empty removes them. */
+function optionList(shop: LocalShop, v: unknown, field: "sizes" | "addons"): OptionInput[] {
+  const max = field === "sizes" ? MAX_SIZES : MAX_ADDONS;
+  const what = field === "sizes" ? "size" : "add-on";
+  if (!Array.isArray(v)) throw new ApiError(400, "bad_field", `${field} must be a list.`);
+  if (v.length > max) throw new ApiError(400, "too_many", `An item can have ${max} ${what}s.`);
+  if (v.length && shop.kind === "medical") throw new ApiError(400, "bad_field", "Medical items have no sizes or add-ons. Add each pack as its own item.");
+  const list = v.map((raw) => {
+    const x = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+    const o: OptionInput = { name: str(x.name, `${what} name`, { max: 30 }), price: int(x.price, `Price of ${what}`, field === "sizes" ? 1 : 0, 100_000) };
+    if (x.id !== undefined && x.id !== null) o.id = int(x.id, `${what} id`, 1, field === "sizes" ? 99 : MAX_ADDONS);
+    if (x.off !== undefined && flag(x.off, "off")) o.off = true;
+    if (x.veg !== undefined && field === "addons") o.veg = flag(x.veg, "veg");
+    return o;
+  });
+  if (new Set(list.map((o) => o.name.toLowerCase())).size < list.length) throw new ApiError(400, "bad_field", `Two ${what}s have the same name.`);
+  return list;
+}
+
+/** Gives each option its number: the one it had (by id, else by name), or one not used lately. */
+function numbered(list: OptionInput[], old: ItemOption[], last: number, max: number): { list: ItemOption[]; last: number } {
+  const taken = new Set<number>();
+  const kept = list.map((o) => {
+    const same = old.find((x) => x.id === o.id && !taken.has(x.id)) ?? old.find((x) => x.name.toLowerCase() === o.name.toLowerCase() && !taken.has(x.id));
+    if (same) taken.add(same.id);
+    return same?.id;
+  });
+  const next = () => {
+    do last = (last % max) + 1;
+    while (taken.has(last));
+    taken.add(last);
+    return last;
+  };
+  return { list: list.map((o, i) => ({ ...o, id: kept[i] ?? next() })), last };
+}
+
+/** The item with new fields on top. Its price follows its sizes. */
+function merged(old: ShopItem, f: Fields): ShopItem {
+  const { sizes, addons, ...rest } = f;
+  const next: ShopItem = { ...old, ...rest };
+  if (sizes || addons) {
+    const [s, a] = old.optionSeq ?? [0, 0];
+    const newSizes = numbered(sizes ?? old.sizes ?? [], old.sizes ?? [], s, 99);
+    const newAddons = numbered(addons ?? old.addons ?? [], old.addons ?? [], a, MAX_ADDONS);
+    next.sizes = newSizes.list;
+    next.addons = newAddons.list;
+    next.optionSeq = [newSizes.last, newAddons.last];
+  }
+  const size = usualSize(next);
+  if (size) {
+    if (f.price !== undefined && !sizes && f.price !== old.price) throw new ApiError(400, "has_sizes", `${old.name} has sizes. Change the price of each size.`);
+    next.price = next.mrp = size.price;
+  } else if (f.price !== undefined && f.mrp === undefined && old.mrp === old.price) next.mrp = f.price; // without its own MRP it follows the price
+  return next;
+}
+
 /** The fields that were sent, checked; `full` asks for everything a new item needs. */
 function itemFields(shop: LocalShop, body: Record<string, unknown>, full: boolean) {
   const extra = Object.keys(body).filter((k) => !FIELDS.includes(k));
   if (extra.length) throw new ApiError(400, "bad_field", `Unknown fields: ${extra.join(", ")}.`);
-  const f: Partial<ShopItem> = {};
+  const f: Fields = {};
+  if (body.sizes !== undefined) f.sizes = optionList(shop, body.sizes, "sizes");
+  if (body.addons !== undefined) f.addons = optionList(shop, body.addons, "addons");
   if (body.name !== undefined || full) f.name = str(body.name, "name", { max: 80 });
   const section = body.section ?? body.subcategory;
   if (section !== undefined || full) f.subcategory = str(section, "section", { max: 40 });
   if (body.unit !== undefined || full) f.unit = str(body.unit, "unit", { max: 30 });
   if (body.icon !== undefined || full) f.icon = str(body.icon, "icon", { max: 16, required: false }) || kindInfo(shop.kind)!.icon;
   if (body.description !== undefined || full) f.description = str(body.description, "description", { max: 500, required: false });
-  if (body.price !== undefined || full) f.price = int(body.price, "price", 1, 100_000);
-  if (body.mrp !== undefined || full) f.mrp = int(body.mrp, "mrp", 1, 100_000, f.price);
+  const sized = !!f.sizes?.length; // then the prices are on the sizes
+  if (!sized && (body.price !== undefined || full)) f.price = int(body.price, "price", 1, 100_000);
+  if (!sized && (body.mrp !== undefined || full)) f.mrp = int(body.mrp, "mrp", 1, 100_000, f.price);
   if (body.veg !== undefined) f.veg = flag(body.veg, "veg");
   else if (full && shop.kind === "restaurant") throw new ApiError(400, "missing_field", "Say whether it is veg or non-veg.");
   if (body.rx !== undefined) f.rx = flag(body.rx, "rx");
@@ -150,19 +222,47 @@ function checkPrice(p: { price: number; mrp: number }) {
  */
 const needsApproval = (shop: LocalShop, by: "owner" | "admin") => shop.kind === "medical" && by === "owner";
 
-export async function addShopItem(shop: LocalShop, body: Record<string, unknown>, by: "owner" | "admin" = "owner") {
-  const f = itemFields(shop, body, true) as ShopItem;
-  checkPrice(f);
+export type By = "owner" | "admin";
+/** A change to one item, checked and ready to be put in the shop's list. `qty`: stock to set after. */
+export function newItem(shop: LocalShop, body: Record<string, unknown>, by: By) {
+  const f = itemFields(shop, body, true);
   const qty = stockField(body) ?? (shop.kind === "restaurant" ? NOT_COUNTED : 0);
-  const item = await changeItems(shop.id, (doc) => {
+  return (doc: ItemsDoc) => {
     if (doc.items.length >= MAX_ITEMS) throw new ApiError(409, "too_many", `A shop can list ${MAX_ITEMS} items.`);
-    const same = doc.items.find((p) => p.name.toLowerCase() === f.name.toLowerCase() && p.unit.toLowerCase() === f.unit.toLowerCase());
+    const same = doc.items.find((p) => p.name.toLowerCase() === f.name!.toLowerCase() && p.unit.toLowerCase() === f.unit!.toLowerCase());
     if (same) throw new ApiError(409, "exists", `${same.name} (${same.unit}) is already on the list.`);
-    const id = itemId(shop.id, doc.next++);
-    const p: ShopItem = { ...f, ...countingField(qty), id, slug: `shop-${id}`, group: `shop-${id}`, brand: "", category: "local-shop", tags: [], rating: 0, ratingCount: 0, ...(needsApproval(shop, by) && !f.rx ? { pending: true } : {}) };
+    const id = itemId(shop.id, doc.next);
+    const blank = { id, slug: `shop-${id}`, group: `shop-${id}`, brand: "", category: "local-shop", tags: [], rating: 0, ratingCount: 0, price: 0, mrp: 0 } as unknown as ShopItem;
+    const p = merged(blank, { ...f, ...countingField(qty), ...(needsApproval(shop, by) && !f.rx ? { pending: true } : {}) });
+    checkPrice(p);
+    doc.next++;
     doc.items.push(p);
-    return p;
-  });
+    return { item: p, before: null, qty };
+  };
+}
+
+export function itemChange(shop: LocalShop, id: number, body: Record<string, unknown>, by: By) {
+  const { approved, ...rest } = body;
+  if (approved !== undefined && (by !== "admin" || typeof approved !== "boolean")) throw new ApiError(403, "admin_only", "Only the Pakkinti Basket admin approves items.");
+  const f = itemFields(shop, rest, false);
+  if (approved !== undefined) f.pending = !approved;
+  const qty = stockField(rest);
+  Object.assign(f, countingField(qty));
+  return (doc: ItemsDoc) => {
+    const i = doc.items.findIndex((p) => p.id === id);
+    if (i < 0) throw new ApiError(404, "not_found", "Item not found.");
+    const old = doc.items[i];
+    const next = merged(old, f);
+    checkPrice(next);
+    // Renamed or described differently, it may be another medicine: ask for approval again.
+    if (needsApproval(shop, by) && ["name", "description", "rx", "unit"].some((k) => k in f && f[k as "name"] !== old[k as "name"])) next.pending = !next.rx;
+    doc.items[i] = next;
+    return { item: next, before: old, qty };
+  };
+}
+
+export async function addShopItem(shop: LocalShop, body: Record<string, unknown>, by: By = "owner") {
+  const { item, qty } = await changeItems(shop.id, newItem(shop, body, by));
   await getStore().setStock(item.id, qty, shop.id);
   await logChange(productChange(null, item, shop.id));
   return ownerItem(item, { [item.id]: qty });
@@ -180,33 +280,10 @@ export async function addShopSection(shop: LocalShop, value: unknown) {
   return name;
 }
 
-export async function editShopItem(shop: LocalShop, id: number, body: Record<string, unknown>, by: "owner" | "admin" = "owner") {
-  const { approved, ...rest } = body;
-  if (approved !== undefined && (by !== "admin" || typeof approved !== "boolean")) throw new ApiError(403, "admin_only", "Only the Pakkinti Basket admin approves items.");
-  const f: Partial<ShopItem> = itemFields(shop, rest, false);
-  if (approved !== undefined) f.pending = !approved;
-  const qty = stockField(rest);
-  Object.assign(f, countingField(qty));
-  const find = (items: ShopItem[]) => {
-    const i = items.findIndex((p) => p.id === id);
-    if (i < 0) throw new ApiError(404, "not_found", "Item not found.");
-    return i;
-  };
-  let before: ShopItem | undefined;
-  const item = Object.keys(f).length
-    ? await changeItems(shop.id, (doc) => {
-        const i = find(doc.items);
-        const old = (before = doc.items[i]);
-        // Without its own MRP the old one follows the price, as when the item was added.
-        const next = { ...old, ...f, ...(f.price !== undefined && f.mrp === undefined && old.mrp === old.price ? { mrp: f.price } : {}) };
-        checkPrice(next);
-        // Renamed or described differently, it may be another medicine: ask for approval again.
-        if (needsApproval(shop, by) && ["name", "description", "rx", "unit"].some((k) => k in f && f[k as "name"] !== old[k as "name"])) next.pending = !next.rx;
-        return (doc.items[i] = next);
-      })
-    : await shopItems(shop.id).then((items) => items[find(items)]);
+export async function editShopItem(shop: LocalShop, id: number, body: Record<string, unknown>, by: By = "owner") {
+  const { item, before, qty } = await changeItems(shop.id, itemChange(shop, id, body, by));
   if (qty !== undefined) await getStore().setStock(id, qty, shop.id);
-  if (before) await logChange(productChange(before, item, shop.id));
+  await logChange(productChange(before, item, shop.id));
   return ownerItem(item, await getStore().stock([id], shop.id));
 }
 

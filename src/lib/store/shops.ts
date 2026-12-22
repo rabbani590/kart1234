@@ -7,7 +7,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { setShopItems } from "@/lib/api";
 import { apiFetch } from "@/lib/backend";
-import { shopIdOf, shopOfItems, type ShopItemView, type ShopView } from "@/lib/shops";
+import { baseId, shopIdOf, shopOfItems, type ShopItemView, type ShopView } from "@/lib/shops";
 import { useCart } from "@/lib/store/cart";
 import { useLocation } from "@/lib/store/location";
 
@@ -55,9 +55,9 @@ export function loadShop(id: string, areaId: string, force = false): Promise<Sho
       }
       const { shop, delivers, sections, items } = r.data;
       const now = new Set(items.map((p) => p.id));
-      const inCart = useCart.getState().items;
+      const inCart = new Set(Object.keys(useCart.getState().items).map((x) => baseId(Number(x))));
       const removed = [...(old?.items ?? []), ...(old?.removed ?? [])]
-        .filter((p) => !now.has(p.id) && inCart[p.id])
+        .filter((p) => !now.has(p.id) && inCart.has(p.id))
         .map((p) => ({ ...p, stock: 0, inStock: false }));
       const page: ShopPage = {
         shop,
@@ -109,6 +109,7 @@ export function useCartShop(addressAreaId?: string) {
 export function useShopItem(id: number) {
   return useShops((s) => {
     const page = s.pages[shopIdOf(id) ?? ""];
-    return page?.items.find((p) => p.id === id) ?? page?.removed.find((p) => p.id === id);
+    const item = baseId(id);
+    return page?.items.find((p) => p.id === item) ?? page?.removed.find((p) => p.id === item);
   });
 }

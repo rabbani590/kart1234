@@ -2,7 +2,7 @@
 // stock, add categories. Every change is saved in the "catalog" document (see catalog.ts).
 import { products as baseProducts } from "@/lib/data/products";
 import type { Category, Product } from "@/lib/types";
-import { catalog, changeCatalog, saveCatalog, withStock, type CatalogDoc, type ProductEdit } from "./catalog";
+import { catalog, changeCatalog, saveCatalog, storeCatalog, withStock, type CatalogDoc, type ProductEdit } from "./catalog";
 import { logChange, productChange } from "./changes";
 import { getStore } from "./db";
 import { ApiError, int, str } from "./http";
@@ -14,7 +14,7 @@ export const slugify = (s: string) =>
     .replace(/(^-|-$)/g, "");
 
 /** Validates the product fields given; `full` requires every field (new products). */
-async function parseFields(body: Record<string, unknown>, full: boolean): Promise<ProductEdit> {
+export async function parseFields(body: Record<string, unknown>, full: boolean): Promise<ProductEdit> {
   const { categories } = await catalog();
   const f: ProductEdit = {};
   const textField = (k: "name" | "brand" | "unit" | "icon" | "description" | "subcategory" | "category", max: number) => {
@@ -44,14 +44,13 @@ async function parseFields(body: Record<string, unknown>, full: boolean): Promis
   return f;
 }
 
-function checkPrice(p: { price: number; mrp: number }) {
+export function checkPrice(p: { price: number; mrp: number }) {
   if (p.price > p.mrp) throw new ApiError(400, "price_over_mrp", "Price can't be more than the MRP.");
 }
 
-/** storeId: show that shop's stock (the main shop's when left out). */
+/** storeId: show that store's prices and stock (the main store's when left out). */
 export async function adminProducts(q: { search?: string | null; category?: string | null; lowStock?: boolean; page: number; limit: number; storeId?: string }) {
-  const { products } = await catalog();
-  const stock = await getStore().stock(undefined, q.storeId);
+  const [{ products }, stock] = await Promise.all([storeCatalog(q.storeId), getStore().stock(undefined, q.storeId)]);
   const s = q.search?.trim().toLowerCase();
   let list = products.map((p) => withStock(p, stock));
   if (s) list = list.filter((p) => p.name.toLowerCase().includes(s) || p.brand.toLowerCase().includes(s) || String(p.id) === s);
@@ -64,7 +63,7 @@ export async function adminProducts(q: { search?: string | null; category?: stri
 export const LOW_STOCK = 5;
 
 export async function addProduct(body: Record<string, unknown>) {
-  const fields = (await parseFields(body, true)) as Required<Omit<ProductEdit, "tags">> & { tags?: string[] };
+  const fields = (await parseFields(body, true)) as FullFields;
   checkPrice(fields);
   const qty = int(body.stock, "stock", 0, 100000, 0);
   let product!: Product;
@@ -77,11 +76,16 @@ export async function addProduct(body: Record<string, unknown>) {
   return withStock(product, { [product.id]: qty });
 }
 
-function newProduct(doc: CatalogDoc, fields: Required<Omit<ProductEdit, "tags">> & { tags?: string[] }, body: Record<string, unknown>): Product {
+export type FullFields = Required<Omit<ProductEdit, "tags">> & { tags?: string[] };
+export function newProduct(doc: CatalogDoc, fields: FullFields, body: Record<string, unknown>): Product {
   const taken = new Set([...baseProducts.map((p) => p.id), ...doc.added.map((p) => p.id), ...doc.deleted]);
   // The web admin panel picks the id itself (it shows the product before the server answers); keep it if free.
   const wanted = Number(body.id);
   const id = Number.isInteger(wanted) && wanted > 1000 && !taken.has(wanted) ? wanted : Math.max(1000, ...taken) + 1;
+  return productRecord(id, fields, body);
+}
+
+export function productRecord(id: number, fields: FullFields, body: Record<string, unknown>): Product {
   return {
     id,
     slug: `${slugify(fields.name)}-${slugify(fields.unit)}-${id}`,
@@ -93,6 +97,11 @@ function newProduct(doc: CatalogDoc, fields: Required<Omit<ProductEdit, "tags">>
   };
 }
 
+export const withEdit = (doc: CatalogDoc, id: number, fields: ProductEdit): CatalogDoc =>
+  doc.added.some((p) => p.id === id)
+    ? { ...doc, added: doc.added.map((p) => (p.id === id ? { ...p, ...fields } : p)) }
+    : { ...doc, edits: { ...doc.edits, [id]: { ...doc.edits[id], ...fields } } };
+
 /** storeId: whose stock a `stock` field sets (the main shop's when left out). */
 export async function editProduct(id: number, body: Record<string, unknown>, storeId?: string) {
   const { byId } = await catalog();
@@ -101,11 +110,7 @@ export async function editProduct(id: number, body: Record<string, unknown>, sto
   const fields = await parseFields(body, false);
   checkPrice({ price: fields.price ?? current.price, mrp: fields.mrp ?? current.mrp });
   if (Object.keys(fields).length) {
-    await changeCatalog((doc) =>
-      doc.added.some((p) => p.id === id)
-        ? { ...doc, added: doc.added.map((p) => (p.id === id ? { ...p, ...fields } : p)) }
-        : { ...doc, edits: { ...doc.edits, [id]: { ...doc.edits[id], ...fields } } },
-    );
+    await changeCatalog((doc) => withEdit(doc, id, fields));
     await logChange(productChange(current, { ...current, ...fields }));
   }
   if (body.stock !== undefined) await getStore().setStock(id, int(body.stock, "stock", 0, 100000), storeId);
@@ -126,7 +131,7 @@ export async function deleteProduct(id: number) {
 }
 
 export async function setProductStock(id: number, qty: unknown, storeId?: string) {
-  const { byId } = await catalog();
+  const { byId } = await storeCatalog(storeId, true);
   if (!byId.get(id)) throw new ApiError(404, "not_found", "Product not found.");
   const n = int(qty, "qty", 0, 100000);
   await getStore().setStock(id, n, storeId);
