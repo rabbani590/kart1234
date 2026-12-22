@@ -2,7 +2,7 @@
 // take the money and the code.
 import { useState } from "react";
 import { View } from "react-native";
-import { callPhone, openUrl, rupee } from "../format";
+import { callPhone, openUrl, rupee, slotLabel } from "../format";
 import { useT } from "../i18n";
 import { useNav } from "../nav";
 import { useSession } from "../session";
@@ -63,6 +63,8 @@ export function Delivery({ id, onChange }: { id: string; onChange: () => Promise
       {o.stage === "failed" && <Empty icon="↩️" text={t("Take the bag back to the store.")} />}
       {o.stage === "cancelled" && <Empty icon="🚫" text={t("This order was cancelled. Don't deliver it.")} />}
 
+      {!closed && o.slot && <Note tone="warn">🕒 {t("Deliver at this time: {time}", { time: slotLabel(o.slot, t) })}</Note>}
+
       {beforePickup && o.store && (
         <Card>
           <T small muted>{t("Collect from")}</T>
@@ -83,6 +85,7 @@ export function Delivery({ id, onChange }: { id: string; onChange: () => Promise
           <T bold size={17}>{o.customer.name}</T>
           <T>{o.address}</T>
           <T small muted>{o.km} km</T>
+          {o.note ? <Note>📝 {t("Customer's note")}: {o.note}</Note> : null}
           <Row>
             <Button kind="plain" style={{ flex: 1 }} label={`📞 ${t("Call")}`} onPress={() => callPhone(o.customer!.phone)} />
             <Button kind="plain" style={{ flex: 1 }} label={`🧭 ${t("Open map")}`} onPress={() => openUrl(o.mapsUrl!)} />

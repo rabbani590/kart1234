@@ -104,6 +104,9 @@ export const te: Record<string, string> = {
   "Customer has no code": "కస్టమర్ దగ్గర కోడ్ లేదు",
   // Earnings and profile
   Today: "ఈ రోజు",
+  Tomorrow: "రేపు",
+  "Deliver at this time: {time}": "ఈ సమయానికి డెలివరీ చేయండి: {time}",
+  "Customer's note": "కస్టమర్ సూచన",
   "1 trip": "1 ట్రిప్",
   "{n} trips": "{n} ట్రిప్పులు",
   "tips {amount}": "టిప్స్ {amount}",

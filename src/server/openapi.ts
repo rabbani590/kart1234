@@ -159,6 +159,7 @@ const riderSummary = {
   tip: RS,
   itemCount: I,
   collect: d(RS, "Money to take at the door. 0 when already paid."),
+  slot: orNull(d(obj({ date: S, window: S }), "Delivery time the customer picked. null means as soon as possible.")),
 };
 const riderDay = { deliveries: I, pay: RS, tips: RS, km: N, total: RS };
 

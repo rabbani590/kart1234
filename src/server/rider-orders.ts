@@ -73,6 +73,7 @@ function summary(o: OrderRecord) {
     from: { ...pickupOf(o), area: o.shop ? nearestArea(o.shop).name : "Vuyyuru" },
     itemCount: o.lines.reduce((n, l) => n + l.qty, 0),
     collect: toCollect(o),
+    slot: o.slot ?? null, // a rider must not take a tomorrow order for one to deliver now
   };
 }
 
@@ -100,7 +101,6 @@ async function full(o: OrderRecord) {
     store: pickupOf(o),
     customer: { name: contact?.name || "Customer", phone: contact?.phone ?? "" },
     address: o.address,
-    slot: o.slot ?? null,
     note: o.note ?? null,
     mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.address.replace(/^[^·]*·\s*/, ""))}`,
     items: o.lines.map((l) => ({ name: l.name, unit: l.unit, icon: l.icon, qty: l.qty })),

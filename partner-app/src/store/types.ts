@@ -1,3 +1,5 @@
+import type { Slot } from "../format";
+
 export type Status = "new" | "accepted" | "picking" | "packed" | "out" | "delivered" | "cancelled";
 export type Line = { productId: number; name: string; icon: string; unit: string; price: number; qty: number };
 export type Order = {
@@ -21,6 +23,8 @@ export type Order = {
   riderAssigned: boolean;
   rider: { name: string; phone: string };
   dispatch?: { riderId: string; pickedAt?: number; arrivedAt?: number; failed?: { reason: string }; noCodeReason?: string; collected?: { method: string; amount: number } };
+  slot?: Slot; // the delivery time the customer picked; none = as soon as possible
+  note?: string; // "Leave at the gate"
   forOther?: { name: string; phone: string; hidePrices: boolean };
   cancel?: { reason: string; by: string; refund: number };
   statusHistory?: { status: Status; at: number; by?: string }[];

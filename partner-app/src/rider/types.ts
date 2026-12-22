@@ -1,3 +1,5 @@
+import type { Slot } from "../format";
+
 export type Stage = "offer" | "accepted" | "at_store" | "picked" | "arrived" | "delivered" | "failed" | "cancelled";
 export type Offer = {
   id: string;
@@ -10,6 +12,7 @@ export type Offer = {
   tip: number;
   itemCount: number;
   collect: number;
+  slot?: Slot | null; // the time the customer picked; none = as soon as possible
   from?: { name: string; area: string | null }; // where to collect the bag
 };
 export type Shop = { name: string; address: string; lat: number; lng: number; phone?: string };
@@ -25,6 +28,7 @@ export type RiderOrder = Offer & {
   codeNeeded?: boolean;
   customer?: { name: string; phone: string };
   address?: string;
+  note?: string | null; // "Leave at the gate"
   mapsUrl?: string;
   items?: { name: string; unit: string; icon: string; qty: number }[];
 };

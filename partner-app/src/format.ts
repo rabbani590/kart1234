@@ -15,6 +15,15 @@ export const dateTime = (ms: number) => new Date(ms).toLocaleString("en-IN", { d
 /** "2026-12-22" -> "Tue 22 Dec" */
 export const dayName = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 
+/** India's date, "2026-12-22" for today. */
+const indiaDate = (at: number) => new Date(at + 5.5 * 3_600_000).toISOString().slice(0, 10);
+export type Slot = { date: string; window: string };
+/** The delivery time a customer picked: "Tomorrow, 9 – 11 AM". */
+export function slotLabel(s: Slot, t: (en: string) => string = (x) => x, now = Date.now()) {
+  const day = s.date === indiaDate(now) ? t("Today") : s.date === indiaDate(now + 86_400_000) ? t("Tomorrow") : dayName(s.date);
+  return `${day}, ${s.window}`;
+}
+
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const tenDigits = (p: string) => p.replace(/\D/g, "").slice(-10);

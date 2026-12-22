@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { ago, callPhone, dateTime, plural, rupee, whatsapp } from "../format";
+import { ago, callPhone, dateTime, plural, rupee, slotLabel, whatsapp } from "../format";
 import { useNav } from "../nav";
 import { useSession } from "../session";
 import { c } from "../theme";
@@ -81,6 +81,7 @@ export function OrderCard({ o, onChange }: { o: Order; onChange: () => Promise<v
           <T bold>#{o.id}</T>
           <Pill {...pill(o)} />
         </Row>
+        {o.slot && <Pill tone="warn" text={`🕒 Deliver: ${slotLabel(o.slot)}`} />}
         <T lines={1}>{o.address}</T>
         <Row style={{ justifyContent: "space-between" }}>
           <T small muted style={{ flex: 1 }}>{ago(o.placedAt)} · {items(o)} · {o.payment}</T>
@@ -131,6 +132,7 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
         <Pill {...pill(o)} />
         <T small muted>{dateTime(o.placedAt)}{o.via === "whatsapp" ? " · WhatsApp" : ""}</T>
       </Row>
+      {open && o.slot && <Note tone="warn">🕒 Deliver: {slotLabel(o.slot)}</Note>}
       {failed && <Note tone="warn">The rider could not deliver: {failed.reason}. Choose another rider or cancel the order.</Note>}
       {o.dispatch?.noCodeReason && <Note tone="warn">Delivered without the customer's code: {o.dispatch.noCodeReason}</Note>}
       {o.cancel && <Note tone="warn">Cancelled by {o.cancel.by}: {o.cancel.reason}{o.cancel.refund ? `. ${rupee(o.cancel.refund)} refunded.` : ""}</Note>}
@@ -140,6 +142,7 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
         <T bold size={17}>{buyer?.name || "Customer"}</T>
         {o.forOther && <T small muted>Ordered by {data.customer?.name || "family"} for {o.forOther.name}{o.forOther.hidePrices ? ". Don't put a bill in the bag." : ""}</T>}
         <T>{o.address}</T>
+        {o.note ? <Note>📝 {o.note}</Note> : null}
         {buyer && (
           <Row>
             <Button kind="plain" style={{ flex: 1 }} label="📞 Call" onPress={() => callPhone(buyer.phone)} />

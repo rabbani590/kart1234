@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Vibration, View } from "react-native";
-import { ago, rupee } from "../format";
+import { ago, rupee, slotLabel } from "../format";
 import { useT } from "../i18n";
 import { startSharing, stopSharing } from "../location";
 import { useNav } from "../nav";
@@ -117,6 +117,7 @@ function ActiveCard({ o, reload }: { o: RiderOrder; reload: () => Promise<void> 
         <Pill tone="strong" text={t(NEXT[o.stage] ?? "")} />
       </Row>
       {o.store && (o.stage === "accepted" || o.stage === "at_store") && <T bold lines={1}>🏪 {o.store.name}</T>}
+      {o.slot && <Pill tone="warn" text={`🕒 ${slotLabel(o.slot, t)}`} />}
       <T lines={2}>{o.customer?.name} · {o.address}</T>
       <Row style={{ justifyContent: "space-between" }}>
         <T small muted>{o.km} km · {t("{n} items", { n: o.itemCount })}</T>
@@ -149,6 +150,7 @@ function OfferCard({ o, reload }: { o: Offer; reload: () => Promise<void> }) {
           {o.tip > 0 && <T small muted>{t("with {amount} tip", { amount: rupee(o.tip) })}</T>}
         </View>
       </Row>
+      {o.slot && <Note tone="warn">🕒 {t("Deliver at this time: {time}", { time: slotLabel(o.slot, t) })}</Note>}
       {o.collect > 0 && <Pill tone="warn" text={t("Collect {amount}", { amount: rupee(o.collect) })} />}
       <ErrorText text={error} />
       <Row>
