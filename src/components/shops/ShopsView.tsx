@@ -30,7 +30,7 @@ export function ShopsView() {
         <span className="text-2xl" aria-hidden>📍</span>
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block text-[13px] text-kart-muted">{t("Shops that deliver to")}</span>
-          <b className="block truncate text-lg">{area.name === area.city ? t(area.name) : `${t(area.name)}, ${t(area.city)}`}</b>
+          <b className="block text-base sm:text-lg">{area.name === area.city ? t(area.name) : `${t(area.name)}, ${t(area.city)}`}</b>
         </span>
         <span className="shrink-0 font-bold text-kart-green">{t("Change")}</span>
       </button>

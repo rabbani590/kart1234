@@ -128,7 +128,7 @@ function LanguageRow() {
             role="radio"
             aria-checked={lang === o.id}
             onClick={() => setLang(o.id)}
-            className={`rounded-full px-3.5 py-1.5 text-sm font-bold transition-colors ${
+            className={`rounded-full px-3 py-1.5 text-sm font-bold transition-colors ${
               lang === o.id ? "bg-kart-green text-white shadow-kart" : "text-kart-muted"
             }`}
           >

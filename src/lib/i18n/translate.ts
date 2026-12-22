@@ -22,7 +22,7 @@ function byPattern(en: string): string | undefined {
           const m = /^\{(\w+)\}$/.exec(part);
           if (m) {
             names.push(m[1]);
-            return "(.+?)";
+            return m[1] === "n" || m[1] === "m" ? "(\\d[\\d,.]*)" : "(.+?)"; // {n} is always a number
           }
           return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         })
@@ -31,7 +31,8 @@ function byPattern(en: string): string | undefined {
     });
   for (const p of patterns) {
     const m = p.re.exec(en);
-    if (m) return fill(p.te, Object.fromEntries(p.names.map((n, i) => [n, te[m[i + 1]] ?? m[i + 1]])));
+    // A long value means a whole paragraph happened to fit a short pattern.
+    if (m && m.slice(1).every((v) => v.length <= 60)) return fill(p.te, Object.fromEntries(p.names.map((n, i) => [n, te[m[i + 1]] ?? m[i + 1]])));
   }
   return undefined;
 }

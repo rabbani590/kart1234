@@ -58,7 +58,7 @@ export function CallStoreButton() {
 // Pages that already have their own bar at the bottom of the phone screen.
 const NO_FLOAT = ["/shops/", "/assistant", "/pictures", "/scan-list", "/meal-planner", "/voice", "/recipes/", "/regular-list", "/cart", "/checkout", "/order/", "/admin", "/packer"];
 
-/** Big round green phone button, bottom right, plus the sheet both buttons open. */
+/** Big round green phone button, bottom right on phones (bigger screens have it in the header), plus the sheet both buttons open. */
 export function CallStore() {
   const t = useT();
   const path = usePathname();
@@ -86,7 +86,7 @@ export function CallStore() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={t("Call the store")}
-          className={`fixed right-3 z-40 grid size-14 place-items-center rounded-full bg-kart-green text-white shadow-kart-lg ring-4 ring-white hover:bg-kart-green-dark md:right-6 md:bottom-6 ${
+          className={`fixed right-3 z-40 grid size-14 place-items-center rounded-full bg-kart-green text-white shadow-kart-lg ring-4 ring-white hover:bg-kart-green-dark md:hidden ${
             cartBar ? "bottom-[140px]" : "bottom-[84px]"
           }`}
         >

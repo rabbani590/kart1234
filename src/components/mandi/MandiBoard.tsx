@@ -46,30 +46,35 @@ export function MandiBoard() {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-kart-line bg-white">
-        <div className="grid grid-cols-[minmax(0,1fr)_64px_64px_auto] items-center gap-2 bg-kart-ink px-3 py-2.5 text-[12px] font-bold text-white sm:grid-cols-[minmax(0,1fr)_90px_90px_80px_auto] sm:text-sm">
+        <div className="hidden grid-cols-[minmax(0,1fr)_90px_90px_80px_92px] items-center gap-2 bg-kart-ink px-3 py-2.5 text-sm font-bold text-white sm:grid">
           <span>{t("Vegetable")}</span>
           <span className="text-right">{t("Mandi /kg")}</span>
           <span className="text-right">{t("Our /kg")}</span>
-          <span className="hidden text-right sm:block">{t("Since yesterday")}</span>
-          <span className="w-[68px]" />
+          <span className="text-right">{t("Since yesterday")}</span>
         </div>
         <ul>
           {rows.map((r) => (
-            <li key={r.group} className="grid grid-cols-[minmax(0,1fr)_64px_64px_auto] items-center gap-2 border-t border-kart-line px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_90px_90px_80px_auto]">
-              <Link href={`/p/${r.product.slug}`} className="flex min-w-0 items-center gap-2">
+            <li key={r.group} className="grid grid-cols-[1fr_1fr_92px] items-center gap-2 border-t border-kart-line px-3 py-2.5 first:border-0 sm:grid-cols-[minmax(0,1fr)_90px_90px_80px_92px]">
+              <Link href={`/p/${r.product.slug}`} className="col-span-3 flex min-w-0 items-center gap-2 sm:col-span-1">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-kart-offwhite text-2xl">{r.product.icon}</span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{t(r.product.name)}</span>
+                  <span className="block text-sm font-semibold sm:truncate">{t(r.product.name)}</span>
                   <span className="block text-xs text-kart-muted">
                     {unit(r.product.unit)} · {rupee(r.product.price)}
                     <span className="ml-1 sm:hidden"><Change r={r} /></span>
                   </span>
                 </span>
               </Link>
-              <span className="text-right text-sm font-semibold text-kart-muted">{rupee(r.today)}</span>
-              <span className="text-right text-sm font-extrabold">{rupee(r.kartKg)}</span>
+              <span className="text-sm font-semibold text-kart-muted sm:text-right">
+                <span className="block text-[11px] font-medium sm:hidden">{t("Mandi /kg")}</span>
+                {rupee(r.today)}
+              </span>
+              <span className="text-sm font-extrabold sm:text-right">
+                <span className="block text-[11px] font-medium text-kart-muted sm:hidden">{t("Our /kg")}</span>
+                {rupee(r.kartKg)}
+              </span>
               <span className="hidden text-right text-sm font-semibold sm:block"><Change r={r} /></span>
-              <AddToCart id={r.product.id} />
+              <span className="justify-self-end"><AddToCart id={r.product.id} /></span>
             </li>
           ))}
         </ul>

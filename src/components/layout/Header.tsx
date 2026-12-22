@@ -31,7 +31,8 @@ export function Header() {
           <SearchBox />
           <CallStoreButton />
           <LangToggle />
-          <AccountButton className="shrink-0" />
+          {/* Phones have Account in the bottom tab bar, which leaves the delivery area its room here. */}
+          <AccountButton className="hidden shrink-0 md:block" />
           <div className="hidden md:block">
             <CartButton />
           </div>

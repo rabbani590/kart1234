@@ -88,9 +88,8 @@ function FestivalDetail({ status }: { status: FestivalStatus }) {
           {f.icon} {t(f.name)}
         </h2>
         <p className="mt-1 text-kart-ink/80">{t(f.wish)}</p>
-        <p className="mt-3 text-sm">
+        <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <Link href="/pooja" className="font-bold text-kart-green-deep underline">🪔 {t("Pooja & temple items")}</Link>
-          {" · "}
           <Link href="/meal-planner" className="font-bold text-kart-green-deep underline">🗓️ {t("Plan the festival meals")}</Link>
         </p>
       </div>

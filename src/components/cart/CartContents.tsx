@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { AddToCart } from "@/components/ui/AddToCart";
 import { getMissedItems, productById } from "@/lib/api";
-import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { computeTotals, FREE_DELIVERY_ABOVE, useCart } from "@/lib/store/cart";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
@@ -95,7 +94,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
                 {p.icon}
               </Link>
               <div className="min-w-0 flex-1 text-sm">
-                <p className="truncate">{tr(p.name)}</p>
+                <p className="line-clamp-2 leading-snug">{tr(p.name)}</p>
                 <small className="block text-kart-muted">{unit(p.unit)}</small>
                 <b>{rupee(p.price * q)}</b>
               </div>
@@ -183,12 +182,15 @@ function MissedSomething({ items }: { items: Record<number, number> }) {
       <h3 className="mb-2.5 text-base font-bold">{tr("You might have missed")}</h3>
       <div className="no-scrollbar -mx-3.5 flex gap-2.5 overflow-x-auto px-3.5">
         {list.map((p) => (
-          <div key={p.id} className="flex w-32 shrink-0 flex-col rounded-xl border border-kart-line p-2">
+          <div key={p.id} className="flex w-36 shrink-0 flex-col rounded-xl border border-kart-line p-2">
             <span className="grid aspect-square place-items-center rounded-lg bg-kart-offwhite text-4xl">{p.icon}</span>
             <p className="mt-1.5 line-clamp-2 min-h-8 text-xs font-semibold">{tr(p.name)}</p>
             <p className="text-[11px] text-kart-muted">{unit(p.unit)}</p>
-            <div className="mt-1.5 flex items-center justify-between gap-1">
-              <PriceBlock price={p.price} mrp={p.mrp} />
+            <div className="mt-auto flex items-end justify-between gap-1 pt-1.5">
+              <div className="text-sm leading-tight">
+                <b className="block">{rupee(p.price)}</b>
+                {p.mrp > p.price && <s className="text-xs text-kart-muted">{rupee(p.mrp)}</s>}
+              </div>
               <AddToCart id={p.id} />
             </div>
           </div>

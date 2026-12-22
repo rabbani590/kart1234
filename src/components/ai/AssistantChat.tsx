@@ -120,7 +120,7 @@ export function AssistantChat() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col">
-      <div className="sticky top-[150px] z-10 -mx-4 flex items-center gap-3 border-b border-kart-line bg-white/95 px-4 py-3 backdrop-blur lg:top-[76px]">
+      <div className="sticky top-[125px] z-10 -mx-4 flex items-center gap-3 border-b border-kart-line bg-white/95 px-4 py-3 backdrop-blur md:top-[133px] lg:top-[76px]">
         <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-kart-green to-kart-green-deep text-xl text-white">✨</span>
         <div className="flex-1">
           <h1 className="text-lg leading-tight font-extrabold">Pakkinti AI</h1>
@@ -187,14 +187,14 @@ export function AssistantChat() {
           e.preventDefault();
           send(text);
         }}
-        className="sticky bottom-[72px] -mx-4 flex items-center gap-2 border-t border-kart-line bg-white px-4 py-3 md:bottom-0"
+        className="sticky bottom-[72px] -mx-4 flex items-center gap-1.5 sm:gap-2 border-t border-kart-line bg-white px-4 py-3 md:bottom-0"
       >
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t(listening ? "Listening…" : "Try “chicken biryani for 4”")}
           aria-label={t("Message Pakkinti AI")}
-          className="h-12 min-w-0 flex-1 rounded-xl border border-kart-line bg-kart-offwhite px-4 text-base outline-none focus:border-kart-green focus:bg-white"
+          className="h-12 min-w-0 flex-1 rounded-xl border border-kart-line bg-kart-offwhite px-3 text-base outline-none placeholder:text-sm sm:px-4 sm:placeholder:text-base focus:border-kart-green focus:bg-white"
         />
         <Link
           href="/scan-list"
@@ -215,8 +215,9 @@ export function AssistantChat() {
             🎤
           </button>
         )}
-        <button type="submit" className="h-12 shrink-0 rounded-xl bg-kart-green px-4 font-bold text-white hover:bg-kart-green-dark">
-          {t("Send")}
+        <button type="submit" className="h-12 shrink-0 rounded-xl bg-kart-green px-3.5 font-bold text-white hover:bg-kart-green-dark sm:px-4" aria-label={t("Send")}>
+          <span className="sm:hidden" aria-hidden>➤</span>
+          <span className="hidden sm:inline">{t("Send")}</span>
         </button>
       </form>
       <button

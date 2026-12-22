@@ -68,7 +68,9 @@ export function RecipeCard({ kit }: { kit: Kit }) {
         <Link href={`/recipes/${kit.slug}`} className="flex-1">
           <h3 className="line-clamp-2 text-sm leading-snug font-bold">{t(kit.name)}</h3>
           <p className="mt-0.5 text-xs text-kart-muted">
-            {missing.length ? t("{n} of {m} items in our shop", { n: items.length, m: items.length + missing.length }) : t("{n} items", { n: items.length })} · {t("Serves {n}", { n: kit.serves })}
+            {/* "0 of 9 items" on every kit only looks broken, so say nothing until some are on sale */}
+            {items.length > 0 && `${missing.length ? t("{n} of {m} items in our shop", { n: items.length, m: items.length + missing.length }) : t("{n} items", { n: items.length })} · `}
+            {t("Serves {n}", { n: kit.serves })}
           </p>
         </Link>
         {items.length > 0 && <div className="mt-2 flex items-center justify-between gap-2">

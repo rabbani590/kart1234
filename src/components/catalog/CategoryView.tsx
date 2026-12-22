@@ -67,7 +67,7 @@ export function CategoryView({
       <div className="flex gap-3 md:gap-5">
         {/* Sub-category rail: narrow icon rail on phones, list on desktop */}
         <aside className="-ml-4 w-[76px] shrink-0 md:ml-0 md:w-52">
-          <ul className="no-scrollbar sticky top-[136px] max-h-[calc(100vh-150px)] overflow-y-auto border-r border-kart-line md:top-24 md:overflow-hidden md:rounded-2xl md:border">
+          <ul className="no-scrollbar sticky top-[133px] max-h-[calc(100vh-150px)] overflow-y-auto border-r border-kart-line md:top-[149px] md:overflow-hidden lg:top-24 md:rounded-2xl md:border">
             {subs.map((s) => (
               <li key={s}>
                 <button
@@ -94,9 +94,9 @@ export function CategoryView({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-lg font-bold tracking-tight sm:text-2xl">
               {sub === "All" ? t(category.name) : t(sub)}
-              <span className="ml-2 text-sm font-medium text-kart-muted">{t("{n} items", { n: shown.length })}</span>
+              {shown.length > 0 && <span className="ml-2 text-sm font-medium text-kart-muted">{t("{n} items", { n: shown.length })}</span>}
             </h1>
-            <label className="flex items-center gap-2 text-sm">
+            {shown.length > 1 && <label className="flex items-center gap-2 text-sm">
               <span className="text-kart-muted">{t("Sort by")}</span>
               <select
                 value={sort}
@@ -109,7 +109,7 @@ export function CategoryView({
                   </option>
                 ))}
               </select>
-            </label>
+            </label>}
           </div>
 
           {shown.length ? <ProductGrid products={shown} cols={5} /> : <SoonNote always />}

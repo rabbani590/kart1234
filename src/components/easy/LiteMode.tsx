@@ -73,14 +73,14 @@ export function LiteSwitch() {
   return (
     <div className="flex min-h-14 flex-wrap items-center gap-3.5 px-4 py-3">
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-kart-offwhite text-lg" aria-hidden>📶</span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 basis-44">
         <span className="block font-semibold">{t("Lite mode for slow internet")}</span>
         <span className="block text-[13px] text-kart-muted">
           {on ? t("On: no videos, slideshows or animations, to save data") : t("Off")}
           {choice === "auto" && ready && ` · ${slow ? t("slow network found") : t("turns on by itself on 2G/3G")}`}
         </span>
       </span>
-      <div role="radiogroup" aria-label={t("Lite mode for slow internet")} className="flex rounded-full bg-kart-offwhite p-1">
+      <div role="radiogroup" aria-label={t("Lite mode for slow internet")} className="ml-auto flex rounded-full bg-kart-offwhite p-1">
         {CHOICES.map((o) => (
           <button
             key={o.id}

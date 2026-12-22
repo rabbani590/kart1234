@@ -77,7 +77,7 @@ export function HomeQuick() {
                   addMany(Object.fromEntries(lastLines.map((l) => [l.p.id, l.qty])));
                   setDone("last");
                 }}
-                className="flex-1 rounded-xl bg-kart-green px-5 py-3.5 text-lg font-extrabold text-white hover:bg-kart-green-dark sm:flex-none"
+                className="flex-auto rounded-xl bg-kart-green px-4 py-3.5 text-base whitespace-nowrap sm:px-5 sm:text-lg font-extrabold text-white hover:bg-kart-green-dark sm:flex-none"
               >
                 {t("Yes, add all · {amount}", { amount: rupee(totalOf(lastLines)) })}
               </button>
@@ -105,7 +105,7 @@ export function HomeQuick() {
                   markAdded();
                   setDone("list");
                 }}
-                className="flex-1 rounded-xl bg-kart-green px-5 py-3.5 text-lg font-extrabold text-white hover:bg-kart-green-dark sm:flex-none"
+                className="flex-auto rounded-xl bg-kart-green px-4 py-3.5 text-base whitespace-nowrap sm:px-5 sm:text-lg font-extrabold text-white hover:bg-kart-green-dark sm:flex-none"
               >
                 {t("Add all · {amount}", { amount: rupee(totalOf(listLines)) })}
               </button>

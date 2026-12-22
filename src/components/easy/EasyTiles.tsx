@@ -15,7 +15,7 @@ export function EasyTiles() {
       <h2 className="mb-3 text-xl font-bold tracking-tight"><T>Shopping made easy</T></h2>
       <div className="grid grid-cols-4 gap-2.5">
         {TILES.map(([href, icon, label, bg]) => (
-          <Link key={href} href={href} className="flex flex-col items-center gap-1.5 text-center text-[13px] leading-tight font-bold sm:text-[15px]">
+          <Link key={href} href={href} className="flex flex-col items-center gap-1.5 text-center text-xs leading-tight min-[400px]:text-[13px] font-bold sm:text-[15px]">
             <span className={`grid aspect-square w-full max-w-24 place-items-center rounded-2xl bg-gradient-to-br ${bg} text-4xl shadow-kart`}>{icon}</span>
             <T>{label}</T>
           </Link>

@@ -33,7 +33,7 @@ function Card({ p }: { p: Product }) {
         <Link
           href={`/p/${p.slug}`}
           aria-label={p.name}
-          className="grid aspect-square place-items-center rounded-xl bg-kart-offwhite text-6xl"
+          className="grid aspect-square place-items-center rounded-xl bg-kart-offwhite pb-7 text-5xl sm:pb-0 sm:text-6xl"
         >
           {p.icon}
         </Link>
