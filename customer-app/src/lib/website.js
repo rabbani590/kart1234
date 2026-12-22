@@ -1320,24 +1320,71 @@ function orderSlotLabel(s, now, t = (x) => x) {
   const day = s.date === slotDate(now) ? t("Today") : s.date === slotDate(now, 1) ? t("Tomorrow") : (/* @__PURE__ */ new Date(`${s.date}T00:00:00Z`)).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
   return `${day}, ${s.window}`;
 }
+
+// ../src/lib/shops.ts
+var MAX_ADDONS = 16;
+var PER_SHOP = 1e6;
+var MAX_ITEM_ID = 999999999;
+var CHOICE = 1e9;
+var MAX_LINE_ID = CHOICE * (99 + 100 * (2 ** MAX_ADDONS - 1)) + MAX_ITEM_ID;
+var baseId = (id) => id % CHOICE;
+var lineId = (item, size, addons) => baseId(item) + CHOICE * ((size ?? 0) + 100 * addons.reduce((n, a) => n + 2 ** (a - 1), 0));
+function choiceOf(id) {
+  const code = Math.floor(id / CHOICE);
+  const mask = Math.floor(code / 100);
+  return { size: code % 100, addons: Array.from({ length: MAX_ADDONS }, (_, i) => i + 1).filter((a) => Math.floor(mask / 2 ** (a - 1)) % 2) };
+}
+var isShopItem = (id) => baseId(id) >= PER_SHOP;
+var shopIdOf = (id) => isShopItem(id) ? `ST${String(Math.floor(baseId(id) / PER_SHOP)).padStart(2, "0")}` : null;
+var hasOptions = (p) => !!(p.sizes?.length || p.addons?.length);
+function usualSize(p) {
+  const sizes = p.sizes ?? [];
+  const on = sizes.filter((s) => !s.off);
+  return [...on.length ? on : sizes].sort((a, b) => a.price - b.price)[0];
+}
+function pickedItem(p, id) {
+  const { size: sizeNo, addons: nos } = choiceOf(id);
+  if (!hasOptions(p)) return sizeNo || nos.length ? void 0 : p;
+  const size = sizeNo ? p.sizes?.find((s) => s.id === sizeNo) : usualSize(p);
+  const addons = nos.map((n) => p.addons?.find((a) => a.id === n));
+  if (sizeNo && !size || addons.some((a) => !a)) return void 0;
+  const extras = addons;
+  const more = extras.reduce((n, a) => n + a.price, 0);
+  return {
+    ...p,
+    id,
+    price: (size?.price ?? p.price) + more,
+    mrp: (size?.price ?? p.mrp) + more,
+    unit: [size?.name ?? p.unit, ...extras.map((a) => a.name)].join(" + "),
+    ...size ? { size: size.name } : {},
+    ...extras.length ? { extras: extras.map((a) => a.name) } : {},
+    ...size?.off || extras.some((a) => a.off) ? { optionOff: true } : {}
+  };
+}
 export {
   FARMS,
   MANDI_GROUPS,
   ask,
+  baseId,
   boughtTogether,
   farmByBrand,
   festivalCalendar,
   festivalDateLabel,
+  hasOptions,
   istDate,
+  lineId,
   openWindows,
   orderSlotLabel,
   perKg,
+  pickedItem,
   picksTotal,
   readList,
   readListLine,
   readSpoken,
   setProducts,
+  shopIdOf,
   slotDate,
   upcomingFestivals,
+  usualSize,
   welcome
 };

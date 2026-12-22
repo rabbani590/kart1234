@@ -10,6 +10,8 @@ import { RecentlyViewed } from "@/components/catalog/RecentlyViewed";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { SoonNote } from "@/components/catalog/LiveShop";
 import { RecipeRow } from "@/components/recipes/RecipeCard";
+import { ReviewList } from "@/components/reviews/ReviewList";
+import { ProductRating } from "@/components/reviews/Stars";
 import { allProducts, onePerGroup, productById, variantsOf } from "@/lib/api";
 import { KITS } from "@/lib/data/recipes";
 import { rupee } from "@/lib/format";
@@ -62,6 +64,7 @@ export function AdminProductView({ slug }: { slug: string }) {
         <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">{t(p.name)}</h1>
         <p className="mt-1 text-kart-muted">
           {t(p.brand)} · {unit(p.unit)}
+          <ProductRating p={p} className="ml-2" />
         </p>
         {sizes.length > 1 && (
           <div className="mt-5">
@@ -96,6 +99,7 @@ export function AdminProductView({ slug }: { slug: string }) {
         )}
       </div>
     </div>
+    <ReviewList kind="product" id={p.id} />
     <RecipeRow title="Recipes with this item" kits={cookWith} href="/recipes" />
     <ProductRow title="You might also like" products={similar} href={`/c/${p.category}`} />
     <RecentlyViewed current={p.id} />

@@ -9,6 +9,7 @@ import { useSession } from "../session";
 import { c } from "../theme";
 import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Loading, Note, Page, Pill, Row, Sheet, T, useAction } from "../ui";
 import { useLoad } from "../usePoll";
+import { DeliveryMap } from "./DeliveryMap";
 import type { RiderOrder } from "./types";
 
 const FAIL_REASONS = ["Nobody is home", "Customer doesn't answer the phone", "Wrong address", "Customer refused the order"];
@@ -64,6 +65,8 @@ export function Delivery({ id, onChange }: { id: string; onChange: () => Promise
       {o.stage === "cancelled" && <Empty icon="🚫" text={t("This order was cancelled. Don't deliver it.")} />}
 
       {!closed && o.slot && <Note tone="warn">🕒 {t("Deliver at this time: {time}", { time: slotLabel(o.slot, t) })}</Note>}
+
+      {!closed && o.store && <DeliveryMap o={o} />}
 
       {beforePickup && o.store && (
         <Card>

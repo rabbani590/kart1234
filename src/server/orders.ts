@@ -1,7 +1,7 @@
 // Placing, listing and cancelling orders. Prices, fees, coupons and stock are always
 // worked out here on the server; the app's own numbers are only compared, never trusted.
 import { randomInt } from "node:crypto";
-import { couponDiscount, couponError, findCoupon } from "@/lib/checkout/coupons";
+import { couponDiscount } from "@/lib/checkout/coupons";
 import { COD_LIMIT } from "@/lib/checkout/payments";
 import { canCancel, NO_RIDER, ORDER_STEPS, orderProgress, shopSecondsLeft, type Order, type OrderLine } from "@/lib/orders";
 import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
@@ -13,7 +13,10 @@ import { nearArea } from "@/lib/live-map";
 import { ApiError, int, str } from "./http";
 import { areaForAddress, notServedText, serviceAreas } from "@/lib/data/serviceability";
 import { baseId, MAX_LINE_ID, shopIdOf, shopOfItems } from "@/lib/shops";
+import { checkNotBlocked } from "./blocked";
 import { areaById } from "./catalog";
+import { couponFor, couponUsed } from "./coupons";
+import { reviewStates } from "./reviews";
 import { parseSpot } from "./users";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { DEMO_RIDERS } from "./demo-riders";
@@ -114,14 +117,6 @@ async function sellerOf(items: Record<number, number>, areaId: string): Promise<
   return { id: local.id, name: local.name, closed: local.closed, local, fleet: near.id };
 }
 
-/** Coupons this customer has used. Each works once; a cancelled order gives its coupon back. */
-export async function usedCoupons(userId: string) {
-  const orders = await getStore().listOrders(userId, 100_000);
-  return new Set(orders.flatMap((o) => (o.coupon && !o.cancelledAt ? [o.coupon] : [])));
-}
-
-const couponUsed = (code: string) => new ApiError(409, "coupon_used", `You have already used ${code}. Each coupon works once per customer.`);
-
 export type Quote = Awaited<ReturnType<typeof quote>>;
 
 export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string; userId?: string }, now = Date.now()) {
@@ -137,11 +132,7 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
   let discount = 0;
   if (input.coupon) {
     if (shop.local) throw new ApiError(400, "coupon_not_valid", "Coupons work on Pakkinti Basket's own products, not on orders from local shops.");
-    const c = findCoupon(input.coupon);
-    if (!c) throw new ApiError(400, "bad_coupon", "That coupon code doesn't exist.");
-    const err = couponError(c, t);
-    if (err) throw new ApiError(400, "coupon_not_valid", err);
-    if (input.userId && (await usedCoupons(input.userId)).has(c.code)) throw couponUsed(c.code);
+    const c = await couponFor(input.coupon, t, input.userId);
     couponCode = c.code;
     discount = couponDiscount(c, t);
   }
@@ -253,6 +244,7 @@ export async function billToPay(user: UserRecord, body: Record<string, unknown>)
 
 async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via, prepaid, online }: { via?: OrderRecord["via"]; prepaid?: Prepaid; online?: true }) {
   const now = Date.now();
+  await checkNotBlocked(user.id);
   const items = await parseItems(body.items);
   const address = resolveAddress(user, body);
 
@@ -402,13 +394,14 @@ function checkLimit(name: string, limit: number, spent: number, total: number) {
 
 export async function listOrders(user: UserRecord, limit = 50) {
   const now = Date.now();
-  return (await getStore().listOrders(user.id, limit)).map((o) => toApiOrder(o, now));
+  const [orders, reviewState] = await Promise.all([getStore().listOrders(user.id, limit), reviewStates(user.id)]);
+  return orders.map((o) => ({ ...toApiOrder(o, now), ...reviewState(o) }));
 }
 
 export async function getOrder(user: UserRecord, id: string) {
   const o = await getStore().getOrder(user.id, id);
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
-  return toApiOrder(o);
+  return { ...toApiOrder(o), ...(await reviewStates(user.id))(o) };
 }
 
 export async function cancelOrder(user: UserRecord, id: string, reason: string) {

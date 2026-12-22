@@ -159,13 +159,14 @@ function Checkout({ payMode }: { payMode: PayMode }) {
         saved: t.saved + discount,
       },
     };
-    const refused = (r: { status: number; error: string }) => {
+    const refused = (r: { status: number; code: string; error: string }) => {
       setPlacing(false);
       void refreshMoney(); // the balance or limit shown here may be old
       if (r.status === 401) {
         useUser.getState().forget();
         useUser.getState().setLoginOpen(true);
       }
+      if (r.code.includes("coupon")) setCoupon(null); // it ended or was used meanwhile: show the bill without it
       setError(tr(r.error));
     };
     if (payment.kind === "online") {
@@ -197,6 +198,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       totals: { ...t, grand },
       areaId,
       tip,
+      ...(discount ? { coupon: coupon!.code, discount } : {}),
       orderedBy,
       forOther,
       slot: orderSlot,
@@ -261,13 +263,13 @@ function Checkout({ payMode }: { payMode: PayMode }) {
               {rupee(t.subtotal)}
             </Row>
             <Row label={tr("Delivery charge")}>
-              {t.delivery && !(coupon?.kind === "free-delivery" && discount) ? (
+              {t.delivery ? (
                 rupee(t.delivery)
               ) : (
                 <span className="font-bold text-kart-green">{tr("FREE")}</span>
               )}
             </Row>
-            {discount > 0 && coupon?.kind !== "free-delivery" && (
+            {discount > 0 && (
               <Row label={`${tr("Coupon")} (${coupon?.code})`}>
                 <span className="font-bold text-kart-green">−{rupee(discount)}</span>
               </Row>

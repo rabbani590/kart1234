@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { accountsJson, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge, type AccountsData } from "./accounts-json";
+import { reviewsJson, type ReviewsData } from "./reviews-json";
 import { baseId } from "@/lib/shops";
 import { paymentsJson, type PaymentsData } from "./payments";
 import { complaintsJson, type ComplaintsData } from "./complaints-json";
@@ -32,7 +33,7 @@ import {
   scrubOrder,
 } from "./types";
 
-type Data = AccountsData & RidersData & PartnersData & PaymentsData & OpsData & ComplaintsData & {
+type Data = AccountsData & RidersData & PartnersData & PaymentsData & ReviewsData & OpsData & ComplaintsData & {
   version: 2;
   docs?: Record<string, unknown>;
   devices?: Device[];
@@ -114,6 +115,7 @@ export const jsonStore: Store = {
   ...accountsJson(load, write),
   ...ridersJson(load, write),
   ...paymentsJson(load, write),
+  ...reviewsJson(load, write),
   ...partnersJson(load, write),
   ...complaintsJson(load, write),
   ...opsJson(load, write),
@@ -231,6 +233,16 @@ export const jsonStore: Store = {
       return copy(bill);
     });
   },
+  async couponUses() {
+    const out: Record<string, { uses: number; discount: number }> = {};
+    for (const o of load().orders) {
+      if (!o.coupon || o.cancelledAt) continue;
+      const c = (out[o.coupon] ??= { uses: 0, discount: 0 });
+      c.uses++;
+      c.discount += o.discount ?? 0;
+    }
+    return out;
+  },
   async counterBills({ since = 0, until = Infinity, limit }) {
     return copy((load().counterBills ?? []).filter((b) => b.at >= since && b.at < until).slice(0, limit));
   },
@@ -261,6 +273,12 @@ export const jsonStore: Store = {
       deleteReferrals(d, id);
       d.users[d.users.indexOf(u)] = { id, phone: deletedPhone(id), createdAt: u.createdAt, addresses: [], wallet: 0 };
       d.orders = d.orders.map((o) => (o.userId === id ? scrubOrder(o) : o));
+      // The stars stay; the name and the words go.
+      for (const r of d.reviews ?? []) {
+        if (r.userId !== id) continue;
+        delete r.text;
+        delete r.name;
+      }
       d.txns = d.txns.filter((t) => t.userId !== id);
       d.devices = (d.devices ?? []).filter((x) => x.userId !== id);
       d.notifications = (d.notifications ?? []).filter((x) => x.userId !== id);
