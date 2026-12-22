@@ -1,0 +1,34 @@
+# Render Blueprint: the Kart site and its API, as one web service.
+# On render.com: New > Blueprint > pick this repository. Steps are in BACKEND.md.
+services:
+  - type: web
+    name: kart
+    runtime: node
+    plan: free
+    region: singapore # closest Render region to India; can't be changed later
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    # Doesn't touch the database, so a short database outage won't restart the site.
+    # To check the database, open /api/health.
+    healthCheckPath: /api/store
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Render asks for these four on the first deploy. .env.example explains each one.
+      - key: DATABASE_URL # Supabase connection string
+        sync: false
+      - key: ADMIN_EMAIL # your store admin login
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: STAFF_PINS # packers, such as PK01:4821,PK02:9930
+        sync: false
+      # Made by Render once and kept.
+      - key: KART_SECRET
+        generateValue: true
+      # "sms" only after a real SMS provider is added in src/server/sms.ts.
+      - key: OTP_MODE
+        value: demo
+      # Optional settings are listed in .env.example. Add the ones you need under
+      # Environment in Render; they stay when this file changes.
