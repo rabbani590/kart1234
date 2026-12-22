@@ -71,7 +71,7 @@ export type AppNotification = {
   id: string;
   userId: string;
   at: number;
-  kind: "order" | "offer" | "help"; // help: an answer to a complaint
+  kind: "order" | "offer" | "help" | "wallet"; // help: an answer to a complaint; wallet: a referral reward
   title: string;
   body: string;
   titleTe?: string; // Telugu

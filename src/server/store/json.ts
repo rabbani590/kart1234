@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { accountsJson, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge, type AccountsData } from "./accounts-json";
+import { baseId } from "@/lib/shops";
 import { paymentsJson, type PaymentsData } from "./payments";
 import { complaintsJson, type ComplaintsData } from "./complaints-json";
 import { deleteReferrals, opsJson, type OpsData } from "./ops-json";
@@ -203,7 +204,7 @@ export const jsonStore: Store = {
       d.orders[i] = order;
       if (restock) {
         const stock = shelf(d, storeIdOf(order));
-        for (const l of order.lines) stock[l.productId] = (stock[l.productId] ?? 0) + l.qty;
+        for (const l of order.lines) stock[baseId(l.productId)] = (stock[baseId(l.productId)] ?? 0) + l.qty;
       }
       if (refund && refundTo === "khata") addKhataPayment(d, order.userId, { id: newId("kp"), amount: refund, at: Date.now(), method: refundNote, by: "store" });
       else if (refund) {

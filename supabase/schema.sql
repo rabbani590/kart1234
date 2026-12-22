@@ -229,3 +229,30 @@ alter table kart_complaints enable row level security;
 
 -- The complaint a notification is about.
 alter table kart_notifications add column if not exists complaint_id text;
+
+-- Change log and referrals (src/server/store/ops-postgres.ts)
+create table if not exists kart_changes (
+  id   text primary key,
+  at   bigint not null,
+  kind text not null,
+  what text not null,
+  data jsonb not null
+);
+create index if not exists kart_changes_at on kart_changes (at desc);
+
+create table if not exists kart_referral_codes (
+  code    text primary key,
+  user_id text not null unique
+);
+create table if not exists kart_referrals (
+  friend_id   text primary key,
+  referrer_id text not null,
+  at          bigint not null,
+  rewarded_at bigint,
+  data        jsonb not null
+);
+create index if not exists kart_referrals_referrer on kart_referrals (referrer_id);
+
+alter table kart_changes enable row level security;
+alter table kart_referral_codes enable row level security;
+alter table kart_referrals enable row level security;

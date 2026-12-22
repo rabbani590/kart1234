@@ -295,7 +295,7 @@ function PickLine({
           </span>
           <b className="mt-1 block leading-snug">{line.name}</b>
           <span className="text-sm text-kart-muted">
-            {line.unit} · {rupee(line.price)}
+            {line.extras?.length || line.size ? <b className="text-kart-ink">{line.unit}</b> : line.unit} · {rupee(line.price)}
           </span>
         </div>
         <div className="text-right">

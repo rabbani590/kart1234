@@ -2,12 +2,14 @@
 
 // A local shop's items: add, price, switch on and off, remove, and approve a medical shop's items.
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { BulkItems } from "@/components/admin/BulkItems";
 import { EmojiPicker } from "@/components/admin/EmojiPicker";
+import { drafts, fromDrafts, OptionRows } from "@/components/admin/OptionRows";
 import type { AdminShop } from "@/components/admin/StoresAdmin";
 import { readyList, searchIn } from "@/lib/api";
 import { apiFetch } from "@/lib/backend";
 import { rupee } from "@/lib/format";
-import { kindInfo, type ShopItemView } from "@/lib/shops";
+import { kindInfo, MAX_ADDONS, MAX_SIZES, type ShopItemView } from "@/lib/shops";
 import { btnGhost, btnPrimary, inputCls } from "./ui";
 
 type Item = ShopItemView & { section: string; available: boolean; counted: boolean };
@@ -17,6 +19,7 @@ export function ShopItemsAdmin({ shop, onChanged }: { shop: AdminShop; onChanged
   const [list, setList] = useState<List | null>(null);
   const [error, setError] = useState("");
   const [form, setForm] = useState<Item | "new" | null>(null);
+  const [bulk, setBulk] = useState(false);
   const url = `/api/admin/stores/${shop.id}/items`;
 
   const load = useCallback(async () => {
@@ -42,8 +45,12 @@ export function ShopItemsAdmin({ shop, onChanged }: { shop: AdminShop; onChanged
     <div className="mt-4 border-t border-kart-line pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold">Items {list && <span className="text-sm font-medium text-kart-muted">{list.total}</span>}</h3>
-        {form !== "new" && <button type="button" className={btnGhost} onClick={() => setForm("new")}>+ Add item</button>}
+        <div className="flex flex-wrap gap-2">
+          {!bulk && <button type="button" className={btnGhost} onClick={() => setBulk(true)}>⬆ Many at once</button>}
+          {form !== "new" && <button type="button" className={btnGhost} onClick={() => setForm("new")}>+ Add item</button>}
+        </div>
       </div>
+      {bulk && <BulkItems url={url} kind={shop.kind} onClose={() => setBulk(false)} onSaved={async () => void (await Promise.all([load(), onChanged()]))} />}
       {shop.kind === "medical" && (
         <div className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
           {waiting > 0 && <b className="block">{waiting} waiting for your approval.</b>}
@@ -66,10 +73,12 @@ export function ShopItemsAdmin({ shop, onChanged }: { shop: AdminShop; onChanged
                 <span className="text-kart-muted">
                   {[p.section, p.unit, p.veg === undefined ? "" : p.veg ? "Veg" : "Non-veg"].filter(Boolean).join(" · ")}
                 </span>
+                {!!p.sizes?.length && <span className="block">{p.sizes.map((s) => `${s.name} ${rupee(s.price)}${s.off ? " (sold out)" : ""}`).join(" · ")}</span>}
+                {!!p.addons?.length && <span className="block text-kart-muted">Add-ons: {p.addons.map((a) => `${a.name} +${rupee(a.price)}`).join(", ")}</span>}
                 {p.rx ? <span className="block font-bold text-red-700">Needs a prescription: not sold online</span> : p.pending && <span className="block font-bold text-[#8a5a00]">Waiting for approval</span>}
               </div>
               <div className="text-right text-sm">
-                <b className="block">{rupee(p.price)}</b>
+                <b className="block">{(p.sizes?.length ?? 0) > 1 && "from "}{rupee(p.price)}</b>
                 <span className={p.available ? "text-kart-muted" : "font-bold text-red-700"}>{!p.available ? "Sold out" : p.counted ? `${p.stock} left` : "Available"}</span>
               </div>
             </div>
@@ -108,6 +117,9 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
     counted: item ? item.counted : shop.kind !== "restaurant",
     stock: item?.counted ? String(item.stock) : "",
   });
+  const [sizes, setSizes] = useState(() => drafts(item?.sizes));
+  const [addons, setAddons] = useState(() => drafts(item?.addons));
+  const sized = sizes.length > 0;
   const [busy, setBusy] = useState(false);
   const set = (change: Partial<typeof f>) => setF((old) => ({ ...old, ...change }));
   const food = kind.licence === "food";
@@ -124,8 +136,8 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
       name: f.name,
       section: f.section,
       unit: f.unit,
-      price: Number(f.price),
-      mrp: Number(f.mrp || f.price),
+      ...(sized ? {} : { price: Number(f.price), mrp: Number(f.mrp || f.price) }),
+      ...(shop.kind === "medical" ? {} : { sizes: fromDrafts(sizes), addons: fromDrafts(addons) }),
       icon: f.icon,
       description: f.description,
       ...(f.veg ? { veg: f.veg === "yes" } : {}),
@@ -156,10 +168,16 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
           </div>
         )}
         <label className={label}>Size or pack<input className={inputCls} required maxLength={30} placeholder={shop.kind === "restaurant" ? "1 plate" : "1 kg"} value={f.unit} onChange={(e) => set({ unit: e.target.value })} /></label>
-        <div className="grid grid-cols-2 gap-3">
+        {!sized && <div className="grid grid-cols-2 gap-3">
           <label className={label}>Price ₹<input className={inputCls} required type="number" min={1} value={f.price} onChange={(e) => set({ price: e.target.value })} /></label>
           <label className={label}>MRP ₹<input className={inputCls} type="number" min={1} placeholder="same" value={f.mrp} onChange={(e) => set({ mrp: e.target.value })} /></label>
-        </div>
+        </div>}
+        {shop.kind !== "medical" && (
+          <>
+            <OptionRows title="Size" hint="with its own full price, such as Half and Full" example="Half" list={sizes} max={MAX_SIZES} onChange={setSizes} />
+            <OptionRows title="Add-on" hint="the customer may add these; the price is on top" example="Raita" list={addons} max={MAX_ADDONS} veg={food} onChange={setAddons} />
+          </>
+        )}
         {food && (
           <label className={label}>
             Veg or non-veg

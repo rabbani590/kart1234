@@ -12,7 +12,7 @@ import type { Address, GeoPoint } from "@/lib/types";
 import { nearArea } from "@/lib/live-map";
 import { ApiError, int, str } from "./http";
 import { areaForAddress, notServedText, serviceAreas } from "@/lib/data/serviceability";
-import { MAX_ITEM_ID, shopIdOf, shopOfItems } from "@/lib/shops";
+import { baseId, MAX_LINE_ID, shopIdOf, shopOfItems } from "@/lib/shops";
 import { areaById } from "./catalog";
 import { parseSpot } from "./users";
 import { SAMPLE_DATA } from "@/lib/sample-data";
@@ -61,7 +61,7 @@ export async function parseItems(raw: unknown): Promise<Record<number, number>> 
       : [];
   if (!pairs.length) throw new ApiError(400, "empty_cart", "Your cart is empty.");
   if (pairs.length > 60) throw new ApiError(400, "too_many_items", "Too many different items in one order (max 60).");
-  const find = await productLookup(pairs.map(([id]) => Number(id)).filter((id) => Number.isInteger(id) && id > 0 && id < MAX_ITEM_ID));
+  const find = await productLookup(pairs.map(([id]) => Number(id)).filter((id) => Number.isInteger(id) && id > 0 && id <= MAX_LINE_ID));
   const items: Record<number, number> = {};
   const unknown: unknown[] = [];
   for (const [id, qty] of pairs) {
@@ -81,8 +81,12 @@ export async function parseItems(raw: unknown): Promise<Record<number, number>> 
   const waiting = ids.map((id) => find(id)!).filter((p) => p.pending);
   if (waiting.length) throw new ApiError(400, "unknown_product", "Some items are no longer sold. Remove them and try again.", { productIds: waiting.map((p) => p.id) });
   if (rx.length) throw new ApiError(409, "needs_prescription", `${rx[0].name} needs a doctor's prescription, so it can't be ordered here. Please buy it at the shop.`, { productIds: rx.map((p) => p.id) });
+  const off = ids.map((id) => find(id)!).filter((p) => p.optionOff);
+  if (off.length) throw soldOut(off.map((p) => ({ productId: p.id, wanted: items[p.id], available: 0, name: p.name })));
   return items;
 }
+
+const soldOut = (items: { productId: number; wanted: number; available: number; name: string }[]) => new ApiError(409, "out_of_stock", "Some items sold out. Update your cart to continue.", { items });
 
 /** The delivery time picked at checkout; nothing means as soon as possible. */
 function parseSlot(v: unknown, now: number): OrderSlot | undefined {
@@ -121,9 +125,12 @@ const couponUsed = (code: string) => new ApiError(409, "coupon_used", `You have 
 export type Quote = Awaited<ReturnType<typeof quote>>;
 
 export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string; userId?: string }, now = Date.now()) {
-  const [find, settings] = await Promise.all([productLookup(Object.keys(input.items).map(Number)), getSettings()]);
   const areaId = input.areaId && areaById(input.areaId) ? input.areaId : serviceAreas[0].id;
-  const [recent, shop] = await Promise.all([getStore().ordersSince(now - 3600_000), sellerOf(input.items, areaId)]);
+  const ids = Object.keys(input.items).map(Number);
+  const [recent, shop, settings] = await Promise.all([getStore().ordersSince(now - 3600_000), sellerOf(input.items, areaId), getSettings()]);
+  const find = await productLookup(ids, shop.id); // a branch has its own prices and products
+  const elsewhere = ids.filter((id) => !find(id));
+  if (elsewhere.length) throw new ApiError(400, "unknown_product", "Some items are not sold in your area. Remove them and try again.", { productIds: elsewhere });
   const fees = feesFor(settings, areaId, now, recent);
   const t = computeTotals(input.items, fees, find);
   let couponCode: string | undefined;
@@ -294,11 +301,15 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
   const wanted = (body.orderedBy as { id?: unknown } | undefined)?.id;
   const buyer = (me?.owner && family!.members.find((m) => m.id === wanted)) || me;
 
+  // Half and full, with or without raita, come off the same shelf.
+  const units: Record<number, number> = {};
+  for (const [id, qty] of Object.entries(items)) units[baseId(Number(id))] = (units[baseId(Number(id))] ?? 0) + qty;
+
   if (online) {
     // Looked at again when the order is placed; this is so that nobody pays for something they can't get.
-    const [stock, spent] = await Promise.all([getStore().stock(Object.keys(items).map(Number), shop.id), buyer?.limit ? getStore().memberSpend([buyer.id], startOfMonthIST(now)) : null]);
-    const short = Object.entries(items).flatMap(([id, wanted]) => ((stock[Number(id)] ?? 0) < wanted ? [{ productId: Number(id), wanted, available: stock[Number(id)] ?? 0 }] : []));
-    if (short.length) throw await soldOut(short);
+    const [stock, spent] = await Promise.all([getStore().stock(Object.keys(units).map(Number), shop.id), buyer?.limit ? getStore().memberSpend([buyer.id], startOfMonthIST(now)) : null]);
+    const short = Object.entries(units).flatMap(([id, wanted]) => ((stock[Number(id)] ?? 0) < wanted ? [{ productId: Number(id), wanted, available: stock[Number(id)] ?? 0 }] : []));
+    if (short.length) throw await soldOutLines(short, items, shop.id);
     if (buyer?.limit) checkLimit(buyer.name, buyer.limit, spent?.[buyer.id] ?? 0, bill.total);
     return bill;
   }
@@ -306,8 +317,8 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
 
   try {
     // Stock is checked and taken in the same step, so two orders can't both get the last unit.
-    const find = await productLookup(Object.keys(items).map(Number));
-    const order = await getStore().createOrder(items, (id) => ({
+    const find = await productLookup(Object.keys(items).map(Number), shop.id);
+    const order = await getStore().createOrder(units, (id) => ({
       id,
       userId: user.id,
       placedAt: now,
@@ -316,7 +327,7 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
       lines: Object.entries(items).map(([pid, qty]): OrderLine => {
         const p = find(Number(pid))!;
         const { price, mrp } = bill.items.find((x) => x.productId === p.id) ?? p; // as on the bill
-        return { productId: p.id, slug: p.slug, name: p.name, icon: p.icon, unit: p.unit, price, mrp, qty };
+        return { productId: p.id, slug: p.slug, name: p.name, icon: p.icon, unit: p.unit, ...(p.size ? { size: p.size } : {}), ...(p.extras ? { extras: p.extras } : {}), price, mrp, qty };
       }),
       subtotal: bill.subtotal,
       saved: bill.saved,
@@ -372,14 +383,15 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
     alertOwner(order, "new");
     return toApiOrder(order, now);
   } catch (e) {
-    throw e instanceof OutOfStock ? await soldOut(e.items) : e;
+    throw e instanceof OutOfStock ? await soldOutLines(e.items, items, shop.id) : e;
   }
 }
 
-async function soldOut(short: OutOfStock["items"]) {
-  const find = await productLookup(short.map((x) => x.productId));
-  const items = short.map((x) => ({ ...x, name: find(x.productId)?.name ?? "" }));
-  return new ApiError(409, "out_of_stock", "Some items sold out. Update your cart to continue.", { items });
+/** Named by cart line, so the app can mark the right ones. */
+async function soldOutLines(short: OutOfStock["items"], items: Record<number, number>, storeId: string) {
+  const ids = Object.keys(items).map(Number);
+  const find = await productLookup(ids, storeId);
+  return soldOut(short.flatMap((x) => ids.filter((id) => baseId(id) === x.productId).map((id) => ({ ...x, productId: id, name: find(id)?.name ?? "" }))));
 }
 
 /** What a family member may still spend this month. */

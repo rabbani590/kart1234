@@ -7,8 +7,10 @@
 // Admin only: removing products, categories, replacing the catalogue, fee amounts,
 //        adding or blocking riders, offers to every customer.
 //
-// Owners of the other shops the admin creates share the main shop's products and prices,
-// so they change only their own stock and their open/closed switch. Khata (store credit) is
+// Owners of the other stores the admin creates (branches) start from the main store's products and
+// prices. They set their own stock, prices, products they don't sell, and products only they sell;
+// all of it counts only in their own areas (branch-catalog.ts). They also have an open/closed
+// switch. Shared names, pictures and descriptions stay the same in every store. Khata (store credit) is
 // Pakkinti Basket-wide, so it stays with the admin and the main store's owner.
 //
 // Local shops (restaurant, vegetables, medical...) sell their own items, so their owners change
@@ -18,12 +20,13 @@ import { ApiError } from "./http";
 import { MAIN_STORE } from "./store/types";
 
 export const isMainShop = (storeId: string) => storeId === MAIN_STORE;
-export const SHOP_PRODUCT_FIELDS = ["stock"];
+export const BRANCH_SHARED_FIELDS = ["price", "mrp", "stock", "hidden"]; // of a product every store shares
+export const BRANCH_OWN_FIELDS = ["price", "mrp", "stock", "name", "brand", "unit", "description", "icon", "category", "subcategory"];
 export const SHOP_SETTINGS = ["forceClosed"];
 
 export const LOCAL_SHOP_SETTINGS = ["forceClosed", "openHour", "closeHour", "prepMinutes", "phone", "address", "licence", "legalName", "gstin", "pharmacist", "lat", "lng"];
 
-/** New products and khata are for the main shop's owner and the admin. */
+/** Khata is for the main shop's owner and the admin. */
 export function mainShopOnly(storeId: string, what: string) {
   if (!isMainShop(storeId)) throw new ApiError(403, "admin_only", `Only the Pakkinti Basket admin and the main store look after ${what}, because it is shared by every store.`);
 }
