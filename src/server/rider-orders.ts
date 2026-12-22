@@ -1,0 +1,305 @@
+// A delivery from the rider's side: accept, reach the store, pick up, reach the customer,
+// deliver with the customer's code (and take the cash), or bring the bag back.
+import { distanceKm } from "@/lib/api";
+import type { ServiceArea } from "@/lib/types";
+import { areaById } from "./catalog";
+import { sameText } from "./crypto";
+import { getStore, type OrderRecord, type UserRecord } from "./db";
+import { ApiError, str } from "./http";
+import { notifyOrder } from "./notify";
+import { advanced, isCod, toApiOrder } from "./orders";
+import { notifyRider } from "./rider-notify";
+import { riderCard, riderProfile } from "./riders";
+import type { Dispatch, RiderRecord } from "./store/rider-types";
+import { isOpen, statusOf } from "./store/types";
+
+// Trips start at the store in Vuyyuru town. Pay per trip: a base plus a rate per km, one way.
+const STORE = { name: "Kart store", address: "Main Road, near Bus Stand, Vuyyuru", lat: 16.3655, lng: 80.8425 };
+export const BASE_PAY = 25;
+export const PER_KM_PAY = 6;
+const MAX_AT_ONCE = 3; // orders one rider can carry
+const MAX_WRONG_CODES = 5;
+const LOCATION_FRESH_MS = 5 * 60_000;
+
+const WAITING = ["accepted", "picking", "packed"]; // store statuses in which riders see an order
+
+function trip(area: ServiceArea | null) {
+  // Roads are longer than a straight line; never less than a short town hop.
+  const km = area ? Math.max(1.2, Math.round(distanceKm(STORE.lat, STORE.lng, area.lat, area.lng) * 1.3 * 10) / 10) : 1.2;
+  return { km, payout: Math.round(BASE_PAY + PER_KM_PAY * km) };
+}
+const tripOf = (o: OrderRecord) => trip(areaById(o.areaId ?? ""));
+
+export type RiderStage = "offer" | "accepted" | "at_store" | "picked" | "arrived" | "delivered" | "failed" | "cancelled";
+
+function stageOf(o: OrderRecord): RiderStage {
+  const d = o.dispatch;
+  const s = statusOf(o);
+  if (s === "cancelled" || s === "delivered") return s;
+  if (!d) return "offer";
+  if (d.failed) return "failed";
+  if (d.arrivedAt) return "arrived";
+  if (d.pickedAt) return "picked";
+  return d.reachedStoreAt ? "at_store" : "accepted";
+}
+
+const toCollect = (o: OrderRecord) => (isCod(o) && !o.paid ? o.total : 0);
+
+/** Enough to decide on an offer. No name, phone or street address. */
+function summary(o: OrderRecord) {
+  const area = areaById(o.areaId ?? "");
+  return {
+    id: o.id,
+    stage: stageOf(o),
+    storeStatus: statusOf(o),
+    placedAt: o.placedAt,
+    area: area ? { id: area.id, name: area.name, lat: area.lat, lng: area.lng } : null,
+    ...(o.dispatch ? { km: o.dispatch.km, payout: o.dispatch.payout } : tripOf(o)),
+    tip: o.tip ?? 0,
+    itemCount: o.lines.reduce((n, l) => n + l.qty, 0),
+    collect: toCollect(o),
+  };
+}
+
+/** Everything the rider needs once the order is theirs. */
+async function full(o: OrderRecord) {
+  const d = o.dispatch!;
+  const base = {
+    ...summary(o),
+    payment: o.payment,
+    acceptedAt: d.acceptedAt,
+    reachedStoreAt: d.reachedStoreAt ?? null,
+    pickedAt: d.pickedAt ?? null,
+    arrivedAt: d.arrivedAt ?? null,
+    deliveredAt: statusOf(o) === "delivered" ? (o.fulfilment?.deliveredAt ?? null) : null,
+    failed: d.failed ?? null,
+    collected: d.collected ?? null,
+  };
+  if (!isOpen(statusOf(o)) || d.failed) return base; // finished: the customer's details are no longer needed
+  const contact = o.forOther ?? o.contact ?? (await getStore().findUser(o.userId));
+  return {
+    ...base,
+    bagReady: ["packed", "out"].includes(statusOf(o)),
+    bags: o.fulfilment?.bags ?? null,
+    codeNeeded: !!o.deliveryCode,
+    store: STORE,
+    customer: { name: contact?.name || "Customer", phone: contact?.phone ?? "" },
+    address: o.address,
+    mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.address.replace(/^[^·]*·\s*/, ""))}`,
+    items: o.lines.map((l) => ({ name: l.name, unit: l.unit, icon: l.icon, qty: l.qty })),
+  };
+}
+
+const activeOrders = async (riderId: string) => (await getStore().riderOrders(riderId, { state: "open", limit: 50 })).filter((o) => !o.dispatch?.failed);
+
+/** The rider's home screen: orders in hand, and orders waiting for a rider (while online). */
+export async function riderHome(r: RiderRecord) {
+  const active = await activeOrders(r.id);
+  const waiting = r.online ? (await getStore().allOrders({ limit: 200, offset: 0, status: "open" })).orders : [];
+  return {
+    online: r.online,
+    active: await Promise.all(active.map(full)),
+    available: waiting
+      .filter((o) => !o.dispatch && WAITING.includes(statusOf(o)) && !o.passedBy?.includes(r.id))
+      .sort((a, b) => a.placedAt - b.placedAt)
+      .map(summary),
+  };
+}
+
+export async function riderOrder(r: RiderRecord, id: string) {
+  const o = await getStore().findOrder(id);
+  if (!o || o.dispatch?.riderId !== r.id) throw new ApiError(404, "not_found", "This order is not yours.");
+  return full(o);
+}
+
+const newDispatch = (o: OrderRecord, riderId: string, by: Dispatch["by"]): Dispatch => ({ riderId, by, acceptedAt: Date.now(), ...tripOf(o) });
+
+export async function acceptOrder(r: RiderRecord, id: string) {
+  if (!r.online) throw new ApiError(409, "offline", "Go online to accept orders.");
+  if ((await activeOrders(r.id)).length >= MAX_AT_ONCE) throw new ApiError(409, "too_many", `You can carry ${MAX_AT_ONCE} orders at a time. Deliver one first.`);
+  // Checked and taken in one step, so two riders can't both get it.
+  const o = await getStore().changeOrder(id, null, (o) => {
+    if (o.dispatch?.riderId === r.id && !o.dispatch.failed) return { order: o };
+    if (o.dispatch) throw new ApiError(409, "taken", "Another rider already took this order.");
+    if (!WAITING.includes(statusOf(o))) throw new ApiError(409, "not_available", "This order is no longer waiting for a rider.");
+    return { order: { ...o, rider: riderCard(r), dispatch: newDispatch(o, r.id, "rider") } };
+  });
+  if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  return full(o);
+}
+
+/** Says no to an offer, or gives back an accepted order before picking it up. */
+export async function passOrder(r: RiderRecord, id: string) {
+  const o = await getStore().changeOrder(id, null, (o) => {
+    const mine = o.dispatch?.riderId === r.id;
+    if (mine && (o.dispatch!.pickedAt || !isOpen(statusOf(o)))) throw new ApiError(409, "already_picked", "You already have the bag, so you can't pass this order.");
+    const order: OrderRecord = { ...o, passedBy: [...new Set([...(o.passedBy ?? []), r.id])] };
+    if (mine) delete order.dispatch;
+    return { order };
+  });
+  if (!o) throw new ApiError(404, "not_found", "Order not found.");
+}
+
+/** Changes one of the rider's own open orders. */
+async function step(r: RiderRecord, id: string, fn: (o: OrderRecord, d: Dispatch, now: number) => OrderRecord) {
+  const now = Date.now();
+  const o = await getStore().changeOrder(id, null, (o) => {
+    if (o.dispatch?.riderId !== r.id) throw new ApiError(404, "not_found", "This order is not yours.");
+    if (!isOpen(statusOf(o))) throw new ApiError(409, "order_closed", `This order is already ${statusOf(o)}.`);
+    if (o.dispatch.failed) throw new ApiError(409, "order_closed", "This order went back to the store.");
+    return { order: fn(o, o.dispatch, now) };
+  });
+  if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  return o;
+}
+
+export async function reachedStore(r: RiderRecord, id: string) {
+  return full(await step(r, id, (o, d, now) => ({ ...o, dispatch: { ...d, reachedStoreAt: d.reachedStoreAt ?? now } })));
+}
+
+export async function pickUp(r: RiderRecord, id: string) {
+  let wentOut = false;
+  const o = await step(r, id, (o, d, now) => {
+    const s = statusOf(o);
+    if (s !== "packed" && s !== "out") throw new ApiError(409, "not_packed", "The store is still packing this order.");
+    wentOut = s === "packed"; // the packer may have marked it out already
+    const next = wentOut ? advanced(o, "out", r.id, now) : o;
+    return { ...next, dispatch: { ...d, reachedStoreAt: d.reachedStoreAt ?? now, pickedAt: d.pickedAt ?? now } };
+  });
+  if (wentOut) await notifyOrder(o, "out");
+  return full(o);
+}
+
+function needBag(d: Dispatch) {
+  if (!d.pickedAt) throw new ApiError(409, "not_picked", "Pick up the bag from the store first.");
+}
+
+export async function arrived(r: RiderRecord, id: string) {
+  return full(
+    await step(r, id, (o, d, now) => {
+      needBag(d);
+      return { ...o, dispatch: { ...d, arrivedAt: d.arrivedAt ?? now } };
+    }),
+  );
+}
+
+export async function deliver(r: RiderRecord, id: string, body: Record<string, unknown>) {
+  const code = str(body.code, "code", { max: 4, required: false });
+  const noCodeReason = str(body.noCodeReason, "noCodeReason", { max: 200, required: false });
+  const method = body.collected;
+  if (method !== undefined && method !== "cash" && method !== "upi") throw new ApiError(400, "bad_field", "collected must be cash or upi.");
+
+  let wrong: ApiError | null = null;
+  const o = await step(r, id, (o, d, now) => {
+    needBag(d);
+    const due = toCollect(o);
+    if (due && !method) throw new ApiError(409, "collect_payment", `Collect ₹${due} first, then send collected as cash or upi.`, { collect: due });
+    if (o.deliveryCode && !noCodeReason) {
+      if ((d.wrongCodes ?? 0) >= MAX_WRONG_CODES) throw new ApiError(429, "code_locked", "Too many wrong codes. Send noCodeReason, or ask the store.");
+      if (!code) throw new ApiError(400, "code_needed", "Ask the customer for the 4-digit delivery code.");
+      if (!sameText(code, o.deliveryCode)) {
+        // The count has to be saved, so the error is thrown after the change.
+        const n = (d.wrongCodes ?? 0) + 1;
+        wrong = new ApiError(400, "wrong_code", "That code is not right. Ask the customer again.", { triesLeft: MAX_WRONG_CODES - n });
+        return { ...o, dispatch: { ...d, wrongCodes: n } };
+      }
+    }
+    const done: Dispatch = {
+      ...d,
+      arrivedAt: d.arrivedAt ?? now,
+      ...(o.deliveryCode && noCodeReason ? { noCodeReason } : {}),
+      ...(due && method ? { collected: { method, amount: due, at: now } } : {}),
+    };
+    return advanced({ ...o, dispatch: done }, "delivered", r.id, now);
+  });
+  if (wrong) throw wrong;
+  await notifyOrder(o, "delivered");
+  return full(o);
+}
+
+/** Nobody home, wrong address...: the bag goes back and the admin reassigns or cancels. */
+export async function failDelivery(r: RiderRecord, id: string, reason: unknown) {
+  const why = str(reason, "reason", { max: 200 });
+  return full(
+    await step(r, id, (o, d, now) => {
+      needBag(d);
+      return { ...o, dispatch: { ...d, failed: { at: now, reason: why } } };
+    }),
+  );
+}
+
+// ---------- Money ----------
+
+const IST = 5.5 * 3600_000;
+const DAY = 86400_000;
+const startOfDay = (now: number) => now - ((now + IST) % DAY);
+const PAGE = 500;
+
+function sum(orders: OrderRecord[]) {
+  const t = { deliveries: orders.length, pay: 0, tips: 0, km: 0, total: 0 };
+  for (const o of orders) {
+    t.pay += o.dispatch!.payout;
+    t.tips += o.tip ?? 0;
+    t.km += o.dispatch!.km;
+  }
+  t.km = Math.round(t.km * 10) / 10;
+  t.total = t.pay + t.tips;
+  return t;
+}
+
+/** Today and each of the last 7 days (India time), plus store cash the rider still holds. */
+export async function earnings(r: RiderRecord) {
+  const today = startOfDay(Date.now());
+  const since = today - 6 * DAY;
+  const list: OrderRecord[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const page = await getStore().riderOrders(r.id, { state: "delivered", since, limit: PAGE, offset });
+    list.push(...page);
+    if (page.length < PAGE) break;
+  }
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const from = today - i * DAY;
+    const mine = list.filter((o) => o.fulfilment!.deliveredAt! >= from && o.fulfilment!.deliveredAt! < from + DAY);
+    return { date: new Date(from + IST).toISOString().slice(0, 10), ...sum(mine) };
+  });
+  return { today: days[0], week: sum(list), days, cashInHand: (await riderProfile(r)).cashInHand, rates: { base: BASE_PAY, perKm: PER_KM_PAY } };
+}
+
+export async function history(r: RiderRecord, q: { limit: number; offset: number }) {
+  const list = await getStore().riderOrders(r.id, { state: "delivered", ...q });
+  return Promise.all(list.map(full));
+}
+
+// ---------- Store admin and customer ----------
+
+/** Admin gives the order to a rider, moves it to another one, or (null) puts it back on offer. */
+export async function assignRider(id: string, riderId: unknown) {
+  const rider = riderId === null ? null : await getStore().rider(str(riderId, "riderId", { max: 10 }).toUpperCase());
+  if (riderId !== null && !rider?.active) throw new ApiError(400, "bad_rider", "That rider was not found or is turned off.");
+  let before: string | undefined;
+  const o = await getStore().changeOrder(id, null, (o) => {
+    const s = statusOf(o);
+    if (!isOpen(s)) throw new ApiError(409, "order_closed", `This order is already ${s}.`);
+    if (o.dispatch?.pickedAt && !o.dispatch.failed) throw new ApiError(409, "already_picked", "The rider already has the bag.");
+    if (!rider && s === "out") throw new ApiError(409, "already_out", "This order already left the store. Pick a rider for it, or cancel it.");
+    before = o.dispatch && !o.dispatch.failed ? o.dispatch.riderId : undefined;
+    const order: OrderRecord = { ...o };
+    delete order.dispatch;
+    return { order: rider ? { ...order, rider: riderCard(rider), dispatch: newDispatch(o, rider.id, "admin") } : order };
+  });
+  if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  if (rider && rider.id !== before) notifyRider(rider.id, "assigned", o.id);
+  return toApiOrder(o, Date.now(), true);
+}
+
+/** Live rider for the customer's tracking map. The location shows only while the bag is on its way. */
+export async function trackRider(user: UserRecord, id: string) {
+  const o = await getStore().getOrder(user.id, id);
+  if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  const stage = stageOf(o);
+  const r = o.dispatch ? await getStore().rider(o.dispatch.riderId) : null;
+  if (!r) return { assigned: false, stage: null, rider: null, location: null };
+  const moving = stage === "picked" || stage === "arrived";
+  const fresh = r.location && Date.now() - r.location.at < LOCATION_FRESH_MS;
+  return { assigned: true, stage, rider: riderCard(r), location: moving && fresh ? r.location! : null };
+}

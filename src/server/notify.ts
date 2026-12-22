@@ -35,9 +35,9 @@ const MESSAGES: Record<StoreStatus, (o: OrderRecord) => Text> = {
   }),
   out: (o) => ({
     title: "Out for delivery",
-    body: `${o.rider.name} is on the way with order #${o.id}.`,
+    body: `${o.rider.name} is on the way with order #${o.id}.${o.deliveryCode ? ` Your delivery code is ${o.deliveryCode}. Tell it to the rider at the door.` : ""}`,
     titleTe: "డెలివరీకి బయలుదేరింది",
-    bodyTe: `${o.rider.name} మీ ఆర్డర్ #${o.id} తో వస్తున్నారు.`,
+    bodyTe: `${o.rider.name} మీ ఆర్డర్ #${o.id} తో వస్తున్నారు.${o.deliveryCode ? ` మీ డెలివరీ కోడ్ ${o.deliveryCode}. రైడర్ వచ్చినప్పుడు చెప్పండి.` : ""}`,
   }),
   delivered: (o) => ({
     title: "Delivered",
@@ -56,7 +56,7 @@ const MESSAGES: Record<StoreStatus, (o: OrderRecord) => Text> = {
   },
 };
 
-const inLang = (n: Text, lang: Lang) => ({
+export const inLang = (n: Text, lang: Lang) => ({
   title: (lang === "te" && n.titleTe) || n.title,
   body: (lang === "te" && n.bodyTe) || n.body,
 });

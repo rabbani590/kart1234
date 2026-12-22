@@ -3,6 +3,7 @@
 import type { Order } from "@/lib/orders";
 import type { Address } from "@/lib/types";
 import type { AccountsStore, KhataState, OrderCharge } from "./accounts-types";
+import type { Dispatch, RidersStore } from "./rider-types";
 
 export type WalletTxn = { id: string; at: number; amount: number; note: string };
 
@@ -32,6 +33,10 @@ export type OrderRecord = Order & {
   paymentKind?: string;
   paid?: boolean;
   walletUserId?: string; // whose Kart wallet refunds go to, when that isn't the customer (family owner)
+  contact?: { name: string; phone: string }; // who the rider calls
+  deliveryCode?: string; // the customer reads it to the rider at the door
+  dispatch?: Dispatch; // the rider's side of the delivery
+  passedBy?: string[]; // riders who turned this order down
 };
 
 export type StockShort = { productId: number; wanted: number; available: number };
@@ -86,7 +91,7 @@ export type WaChat = {
  */
 export type OrderChange = { order: OrderRecord; refund?: number; refundTo?: "wallet" | "khata"; refundNote?: string; restock?: boolean };
 
-export interface Store extends AccountsStore {
+export interface Store extends AccountsStore, RidersStore {
   readonly kind: "json" | "postgres";
   counts(): Promise<{ users: number; orders: number }>;
 
@@ -185,6 +190,7 @@ export function scrubOrder(o: OrderRecord): OrderRecord {
   const x: OrderRecord = { ...o, address: "Deleted customer" };
   delete x.forOther;
   delete x.orderedBy;
+  delete x.contact;
   if (x.issues) x.issues = x.issues.map((i) => ({ ...i, note: undefined }));
   return x;
 }

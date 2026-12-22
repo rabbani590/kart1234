@@ -37,7 +37,7 @@ type Op = {
   sum: string;
   tag: string;
   about?: string;
-  auth?: "customer" | "staff" | "admin" | "owner";
+  auth?: "customer" | "staff" | "admin" | "owner" | "rider";
   /** Query parameters. A key ending in "!" is required. */
   query?: Record<string, Schema>;
   body?: Schema;
@@ -62,7 +62,7 @@ function operation(method: string, path: string, o: Op) {
     summary: o.sum,
     ...(o.about ? { description: o.about } : {}),
     tags: [o.tag],
-    security: o.auth ? [{ [o.auth === "customer" ? "customerToken" : o.auth === "owner" ? "ownerToken" : "staffToken"]: [] }] : [],
+    security: o.auth ? [{ [`${o.auth === "admin" ? "staff" : o.auth}Token`]: [] }] : [],
     ...(parameters.length ? { parameters } : {}),
     ...(o.body ? { requestBody: { required: !o.bodyOptional, content: { "application/json": { schema: o.body } } } } : {}),
     responses: {
@@ -135,7 +135,56 @@ const khata = {
 };
 const memberInput = { name: S, phone: S, relation: oneOf(...RELATIONS), "limit?": orNull(d(RS, "Monthly limit. null or 0 means no limit.")) };
 
+const riderProfile = { id: S, name: S, phone: S, vehicle: S, rating: N, online: B };
+const riderSummary = {
+  id: S,
+  stage: oneOf("offer", "accepted", "at_store", "picked", "arrived", "delivered", "failed", "cancelled"),
+  storeStatus,
+  placedAt: MS,
+  area: orNull(obj({ id: S, name: S, lat: N, lng: N })),
+  km: N,
+  payout: d(RS, "Pay for this trip, without the tip"),
+  tip: RS,
+  itemCount: I,
+  collect: d(RS, "Money to take at the door. 0 when already paid."),
+};
+const riderDay = { deliveries: I, pay: RS, tips: RS, km: N, total: RS };
+
 const schemas: Record<string, Schema> = {
+  Rider: obj(riderProfile),
+  RiderForStore: obj({
+    ...riderProfile,
+    active: B,
+    demo: B,
+    location: orNull(obj({ lat: N, lng: N, at: MS })),
+    openOrders: list(S),
+    cashInHand: d(RS, "Store cash the rider still holds"),
+    deposits: list(obj({ id: S, at: MS, amount: RS, by: S })),
+    createdAt: MS,
+  }),
+  RiderOffer: obj(riderSummary),
+  RiderOrder: d(
+    obj({
+      ...riderSummary,
+      payment: S,
+      acceptedAt: MS,
+      reachedStoreAt: orNull(MS),
+      pickedAt: orNull(MS),
+      arrivedAt: orNull(MS),
+      deliveredAt: orNull(MS),
+      failed: orNull(obj({ at: MS, reason: S })),
+      collected: orNull(obj({ method: oneOf("cash", "upi"), amount: RS, at: MS })),
+      "bagReady?": B,
+      "bags?": orNull(I),
+      "codeNeeded?": B,
+      "store?": obj({ name: S, address: S, lat: N, lng: N }),
+      "customer?": obj({ name: S, phone: S }),
+      "address?": S,
+      "mapsUrl?": S,
+      "items?": list(obj({ name: S, unit: S, icon: S, qty: I })),
+    }),
+    "Store, customer, address and items are left out once the order is finished",
+  ),
   Error: obj({
     error: { ...obj({ code: d(S, "Stable name to check in code"), message: d(S, "Text that can be shown to the user") }), additionalProperties: true },
   }),
@@ -214,6 +263,8 @@ const schemas: Record<string, Schema> = {
     payment: S,
     "paymentKind?": S,
     "paid?": B,
+    "riderAssigned?": d(B, "False until a rider takes the order. Don't show rider before that."),
+    "deliveryCode?": d(S, "Customer only: the 4-digit code to tell the rider at the door"),
     rider: obj({ name: S, phone: S, rating: N, vehicle: S }),
     "cancelledAt?": MS,
     "cancel?": obj({ reason: S, by: oneOf("customer", "store"), refund: RS, "refundTo?": oneOf("wallet", "source", "none") }),
@@ -352,6 +403,76 @@ const setStatus: Op = {
   body: obj({ status: oneOf("accepted", "picking", "packed", "out", "delivered") }),
   res: orderRes,
   errors: { 400: "bad_status", 403: "forbidden", 404: "not_found", 409: "order_closed, status_backwards" },
+};
+
+const riderOrderRes = obj({ order: ref("RiderOrder") });
+const riderStep = (sum: string, errors = ""): Op => ({
+  sum,
+  tag: "Rider app",
+  auth: "rider",
+  res: riderOrderRes,
+  errors: { 404: "not_found", 409: ["order_closed", errors].filter(Boolean).join(", ") },
+});
+const riderForStoreRes = obj({ rider: ref("RiderForStore") });
+
+const riderEndpoints: Record<string, Record<string, Op>> = {
+  "/api/rider/login": { post: { sum: "Rider login", tag: "Rider app", body: obj({ riderId: S, pin: S }), res: obj({ token: S, expiresIn: d(I, "Seconds"), rider: ref("Rider") }), errors: { 401: "bad_login", 403: "rider_blocked", 429: "login_locked" } } },
+  "/api/rider/logout": { post: { sum: "Log out and go offline", tag: "Rider app", auth: "rider", body: obj({ "deviceToken?": S }), bodyOptional: true, res: okBody } },
+  "/api/rider/me": {
+    get: { sum: "The rider and the cash in hand", tag: "Rider app", auth: "rider", res: obj({ rider: { allOf: [ref("Rider"), obj({ cashInHand: RS })] } }) },
+    patch: { sum: "Go online or offline", tag: "Rider app", auth: "rider", body: obj({ online: B }), res: obj({ rider: ref("Rider") }), errors: { 400: "bad_field" } },
+  },
+  "/api/rider/devices": {
+    post: { sum: "Save this phone for push messages", tag: "Rider app", auth: "rider", body: obj({ token: S, platform: oneOf("ios", "android", "web"), "lang?": oneOf("en", "te") }), res: obj({ device: obj({ platform: S, lang: S, updatedAt: MS }) }), errors: { 400: "missing_field, bad_field" } },
+  },
+  "/api/rider/location": {
+    post: { sum: "Send the rider's position", tag: "Rider app", auth: "rider", about: "Every 10 to 20 seconds while carrying an order.", body: obj({ lat: N, lng: N }), res: okBody, errors: { 400: "bad_field" } },
+  },
+  "/api/rider/orders": {
+    get: { sum: "Orders in hand and orders waiting for a rider", tag: "Rider app", auth: "rider", about: "available is empty while offline.", res: obj({ online: B, active: list(ref("RiderOrder")), available: list(ref("RiderOffer")) }) },
+  },
+  "/api/rider/orders/{id}": { get: { sum: "One of the rider's own orders", tag: "Rider app", auth: "rider", res: riderOrderRes, errors: { 404: "not_found" } } },
+  "/api/rider/orders/{id}/accept": { post: { ...riderStep("Take an order"), errors: { 404: "not_found", 409: "offline, taken, not_available, too_many" } } },
+  "/api/rider/orders/{id}/pass": { post: { ...riderStep("Refuse an order, or give it back before pickup"), res: okBody, errors: { 404: "not_found", 409: "already_picked" } } },
+  "/api/rider/orders/{id}/at-store": { post: riderStep("Reached the store") },
+  "/api/rider/orders/{id}/pickup": { post: riderStep("Picked up the bag", "not_packed") },
+  "/api/rider/orders/{id}/arrived": { post: riderStep("Reached the customer", "not_picked") },
+  "/api/rider/orders/{id}/deliver": {
+    post: {
+      ...riderStep("Hand over the order"),
+      about: "Cash on delivery also needs collected. noCodeReason can replace the code when the customer can't give it; the admin sees it.",
+      body: obj({ "code?": d(S, "The customer's 4-digit code"), "collected?": oneOf("cash", "upi"), "noCodeReason?": S }),
+      errors: { 400: "code_needed, wrong_code, bad_field", 404: "not_found", 409: "collect_payment, not_picked, order_closed", 429: "code_locked" },
+    },
+  },
+  "/api/rider/orders/{id}/fail": { post: { ...riderStep("Could not deliver; the bag goes back to the store", "not_picked"), body: obj({ reason: S }) } },
+  "/api/rider/earnings": {
+    get: { sum: "Today, the last 7 days and cash in hand", tag: "Rider app", auth: "rider", res: obj({ today: obj({ date: S, ...riderDay }), week: obj(riderDay), days: list(obj({ date: S, ...riderDay })), cashInHand: RS, rates: obj({ base: RS, perKm: RS }) }) },
+  },
+  "/api/rider/history": { get: { sum: "Delivered orders, newest first", tag: "Rider app", auth: "rider", query: paged, res: obj({ orders: list(ref("RiderOrder")) }) } },
+  "/api/orders/{id}/rider": {
+    get: {
+      sum: "The rider and live position",
+      tag: "Orders",
+      auth: "customer",
+      about: "location is null unless the rider has the bag and sent a position in the last 5 minutes.",
+      res: obj({ assigned: B, stage: orNull(S), rider: orNull(obj({ name: S, phone: S, rating: N, vehicle: S })), location: orNull(obj({ lat: N, lng: N, at: MS })) }),
+      errors: { 404: "not_found" },
+    },
+  },
+  "/api/admin/riders": {
+    get: { sum: "Every rider", tag: "Store team", auth: "admin", res: obj({ riders: list(ref("RiderForStore")) }) },
+    post: { sum: "Add a rider", tag: "Store team", auth: "admin", about: "The answer has the ID the rider logs in with.", body: obj({ name: S, phone: S, "vehicle?": S, pin: d(S, "4 to 6 digits") }), status: 201, res: riderForStoreRes, errors: { 400: "missing_field, bad_field" } },
+  },
+  "/api/admin/riders/{id}": {
+    patch: { sum: "Change or block a rider", tag: "Store team", auth: "admin", about: "A new PIN or active=false logs the rider out.", body: obj({ "name?": S, "phone?": S, "vehicle?": S, "pin?": S, "active?": B }), res: riderForStoreRes, errors: { 400: "bad_field", 404: "not_found" } },
+  },
+  "/api/admin/riders/{id}/deposits": {
+    post: { sum: "Record cash the rider handed in", tag: "Store team", auth: "admin", body: obj({ amount: RS }), status: 201, res: riderForStoreRes, errors: { 400: "bad_field", 404: "not_found", 409: "too_much" } },
+  },
+  "/api/admin/orders/{id}/rider": {
+    put: { sum: "Give an order to a rider", tag: "Store team", auth: "admin", about: "riderId null puts the order back on offer.", body: obj({ riderId: orNull(S) }), res: orderRes, errors: { 400: "bad_rider", 404: "not_found", 409: "order_closed, already_picked, already_out" } },
+  },
 };
 
 // ---------- Store owner app ----------
@@ -496,6 +617,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
 };
 
 const endpoints: Record<string, Record<string, Op>> = {
+  ...riderEndpoints,
   ...ownerEndpoints,
   "/api/app/config": {
     get: {
@@ -835,7 +957,7 @@ export function openApiSpec() {
         'Grocery delivery API for the Kart website and the iOS and Android apps.\n\nErrors always look like {"error": {"code": "otp_wrong", "message": "..."}}: check code in the app, show message to the user. Prices are whole rupees and times are milliseconds since 1970.',
     },
     servers: [{ url: SITE_URL }],
-    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Wallet and khata", "Family", "Store team", "Store owner"].map((name) => ({ name })),
+    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Wallet and khata", "Family", "Rider app", "Store team", "Store owner"].map((name) => ({ name })),
     paths: Object.fromEntries(
       Object.entries(endpoints).map(([path, ops]) => [path, Object.fromEntries(Object.entries(ops).map(([m, o]) => [m, operation(m, path, o)]))]),
     ),
@@ -843,6 +965,7 @@ export function openApiSpec() {
       securitySchemes: {
         customerToken: { type: "http", scheme: "bearer", description: "token from POST /api/auth/verify-otp" },
         staffToken: { type: "http", scheme: "bearer", description: "token from POST /api/admin/login or /api/staff/login" },
+        riderToken: { type: "http", scheme: "bearer", description: "token from POST /api/rider/login" },
         ownerToken: { type: "http", scheme: "bearer", description: "token from POST /api/owner/login" },
       },
       schemas,

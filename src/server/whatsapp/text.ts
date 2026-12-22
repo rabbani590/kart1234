@@ -71,6 +71,7 @@ const TEXT = {
   payUpi: ["UPI to the rider", "రైడర్‌కు UPI"],
   already: ["You've already placed this order: #{id}. Send *status* to check it.", "ఈ ఆర్డర్ ఇప్పటికే నమోదైంది: #{id}. చూడటానికి *status* అని పంపండి."],
   noOrders: ["You have no orders yet. Send your shopping list to start.", "మీకు ఇంకా ఆర్డర్లు లేవు. మొదలుపెట్టడానికి మీ జాబితా పంపండి."],
+  deliveryCode: ["Tell the rider this code at the door: *{code}*", "రైడర్ వచ్చినప్పుడు ఈ కోడ్ చెప్పండి: *{code}*"],
   status: ["Order #{id} (₹{total}): *{status}*", "ఆర్డర్ #{id} (₹{total}): *{status}*"],
   st_new: ["Received by the store", "స్టోర్‌కు అందింది"],
   st_accepted: ["Accepted by the store", "స్టోర్ అంగీకరించింది"],

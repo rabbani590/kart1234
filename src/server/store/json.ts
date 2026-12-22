@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { accountsJson, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge, type AccountsData } from "./accounts-json";
+import { ridersJson, type RidersData } from "./riders-json";
 import { seedData } from "./seed";
 import {
   isOpen,
@@ -23,7 +24,7 @@ import {
   scrubOrder,
 } from "./types";
 
-type Data = AccountsData & {
+type Data = AccountsData & RidersData & {
   version: 2;
   docs?: Record<string, unknown>;
   devices?: Device[];
@@ -94,6 +95,7 @@ function user(d: Data, id: string) {
 export const jsonStore: Store = {
   kind: "json",
   ...accountsJson(load, write),
+  ...ridersJson(load, write),
   async counts() {
     const d = load();
     return { users: d.users.length, orders: d.orders.length };

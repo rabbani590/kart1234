@@ -475,7 +475,8 @@ class Bot {
   private async status(): Promise<Out[]> {
     const o = (await this.lastOrders())?.orders[0];
     if (!o) return [{ text: this.t("noOrders") }];
-    const text = this.t("status", { id: o.id, total: o.total, status: this.t(`st_${statusOf(o)}`) });
+    const line = this.t("status", { id: o.id, total: o.total, status: this.t(`st_${statusOf(o)}`) });
+    const text = statusOf(o) === "out" && o.deliveryCode ? `${line}\n${this.t("deliveryCode", { code: o.deliveryCode })}` : line;
     return [{ text, ...(o.storeStatus && customerCanCancel(o) ? { buttons: [{ id: `cancel:${o.id}`, title: this.t("cancelBtn") }] } : {}) }];
   }
 
