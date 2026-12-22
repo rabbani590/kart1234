@@ -51,6 +51,9 @@ check("device registered, offers off by default", r.status === 201 && r.data.dev
 r = await call("POST", "/api/me/devices", { token, body: { token: pushToken, platform: "ios", offers: true } });
 check("registering again updates it", r.status === 201 && r.data.device.offers === true, r.data);
 
+r = await call("POST", "/api/admin/notifications", { token, body: { title: "Sale", body: "10% off" } });
+check("customers can't send offers", r.status === 401, r.data);
+
 // Notifications and account deletion around a real order
 r = await call("GET", "/api/me/notifications", { token });
 check("inbox starts empty", r.data.unread === 0 && r.data.notifications.length === 0, r.data);

@@ -11,8 +11,9 @@ export type PushResult = "sent" | "gone" | "failed";
 function account() {
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const email = process.env.FIREBASE_CLIENT_EMAIL;
-  // Hosting dashboards usually keep the key's line breaks as the two characters \n.
-  const key = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  // Hosting dashboards usually keep the key's line breaks as the two characters \n, and
+  // the surrounding quotes if they were pasted along.
+  const key = process.env.FIREBASE_PRIVATE_KEY?.trim().replace(/^"|"$/g, "").replace(/\\n/g, "\n");
   return projectId && email && key ? { projectId, email, key } : null;
 }
 

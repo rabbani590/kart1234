@@ -118,6 +118,10 @@ export interface Store {
   /** Newest first; `before` (a time) gets the next page. */
   notifications(userId: string, limit: number, before?: number): Promise<AppNotification[]>;
   unreadCount(userId: string): Promise<number>;
+  /** Puts one message in every customer's inbox. Returns how many customers got it. */
+  addNotificationToAll(n: Omit<AppNotification, "id" | "userId" | "read">): Promise<number>;
+  /** Phones of customers who agreed to offer pushes. */
+  offerDevices(): Promise<Device[]>;
   markRead(userId: string, ids: string[] | "all"): Promise<void>;
 
   /** Everything back to the dummy data. */
