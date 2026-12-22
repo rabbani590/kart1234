@@ -239,6 +239,7 @@ export function AccountHome() {
       </Group>
 
       <Group title="Other information">
+        <Row href="/account/complaints" icon="📝" label="Complaints" hint={t("Write to us with photos and see our replies")} />
         <Row href="/help" icon="❓" label="Help & FAQs" />
         <Row href="/about" icon="ℹ️" label="About Pakkinti Basket" />
         <Row href="/privacy" icon="🔒" label="Privacy policy" />

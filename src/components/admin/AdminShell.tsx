@@ -10,6 +10,7 @@ import { useStoreOrdersSync } from "@/lib/store-sync";
 import { useCatalogHydrated } from "@/lib/store/catalog-admin";
 import { useOrdersHydrated } from "@/lib/store/orders";
 import { isOpenStatus } from "@/lib/store/order-status";
+import { useOpenComplaints } from "./ComplaintsAdmin";
 import { LiveAlerts } from "./LiveAlerts";
 import { QuickSearch } from "./QuickSearch";
 import { VoiceCommand } from "./VoiceCommand";
@@ -22,8 +23,10 @@ const NAV = [
   { href: "/admin/products", label: "Products", icon: "📦" },
   { href: "/admin/categories", label: "Categories", icon: "🗂️" },
   { href: "/admin/store", label: "Hours, zones & fees", icon: "🕒" },
+  { href: "/admin/towns", label: "Towns", icon: "📍" },
   { href: "/admin/billing", label: "Counter billing", icon: "🧮" },
   { href: "/admin/report", label: "Sales report", icon: "🖨️" },
+  { href: "/admin/complaints", label: "Complaints", icon: "💬" },
   { href: "/admin/khata", label: "Khata", icon: "📒" },
   { href: "/admin/riders", label: "Riders", icon: "🛵" },
   { href: "/admin/stores", label: "Stores", icon: "🏪" },
@@ -31,6 +34,7 @@ const NAV = [
   { href: "/admin/packers", label: "Packers", icon: "🧺" },
   { href: "/admin/mandi", label: "Mandi prices", icon: "📊" },
   { href: "/admin/health", label: "Problems & backups", icon: "🩺" },
+  { href: "/admin/changes", label: "Change log", icon: "🕓" },
 ];
 
 // Staff login is kept in the browser; load it once on the client.
@@ -78,6 +82,8 @@ function Frame({ name, children }: { name: string; children: ReactNode }) {
   const logout = useAdminAuth((s) => s.logout);
   const orders = useAdminOrders();
   const openOrders = orders.filter((o) => isOpenStatus(o.status)).length;
+  const openComplaints = useOpenComplaints(true);
+  const badge: Record<string, number> = { "/admin/orders": openOrders, "/admin/complaints": openComplaints };
   const newOrders = orders.filter((o) => o.status === "new").length;
   // Phones: bring the open page's tab into view in the sideways list.
   useEffect(() => {
@@ -112,11 +118,11 @@ function Frame({ name, children }: { name: string; children: ReactNode }) {
             >
               <span aria-hidden>{n.icon}</span>
               {n.label}
-              {n.href === "/admin/orders" && openOrders > 0 && (
+              {badge[n.href] > 0 && (
                 <span
                   className={`ml-auto rounded-full px-1.5 text-xs ${active(n.href) ? "bg-white text-kart-green-dark" : "bg-kart-warn text-white"}`}
                 >
-                  {openOrders}
+                  {badge[n.href]}
                 </span>
               )}
             </Link>

@@ -1,8 +1,9 @@
 // Small helpers shared by every route handler in src/app/api.
-import { after, NextResponse } from "next/server";
+import { after, connection, NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { withActor } from "./actor";
 import { messageOf, noteProblem } from "./problems";
+import { freshAreas } from "./areas";
 
 export class ApiError extends Error {
   constructor(
@@ -31,6 +32,10 @@ export function fail(e: unknown, req?: unknown) {
 export function route<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
   return async (...args: A) => {
     try {
+      // Every answer depends on the request. Without this the build tries to make some in advance, and
+      // it failed now and then, depending on how fast the database answered (/api/store, 2026-12-22).
+      await connection();
+      await freshAreas();
       return await withActor(() => fn(...args));
     } catch (e) {
       unstable_rethrow(e); // let Next.js's own signals (like "render this per request") through

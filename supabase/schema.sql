@@ -194,3 +194,18 @@ create index if not exists kart_files_owner on kart_files (owner);
 
 alter table kart_applications enable row level security;
 alter table kart_files enable row level security;
+
+-- Complaints
+create table if not exists kart_complaints (
+  id         text primary key,
+  user_id    text not null references kart_users(id) on delete cascade,
+  status     text not null,
+  updated_at bigint not null,
+  data       jsonb not null
+);
+create index if not exists kart_complaints_user on kart_complaints (user_id, updated_at desc);
+create index if not exists kart_complaints_status on kart_complaints (status, updated_at desc);
+alter table kart_complaints enable row level security;
+
+-- The complaint a notification is about.
+alter table kart_notifications add column if not exists complaint_id text;

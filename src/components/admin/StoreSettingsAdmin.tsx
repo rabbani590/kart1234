@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { serviceAreas } from "@/lib/data/serviceability";
 import { rupee } from "@/lib/format";
+import { useAreas } from "@/lib/store/areas";
 import { useNow, useOrders } from "@/lib/store/orders";
 import {
   busy,
@@ -20,6 +22,7 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h);
 export function StoreSettingsAdmin() {
   const ready = useSettingsHydrated();
   const s = useStoreSettings();
+  useAreas((x) => x.added); // the zones list grows with the admin's towns
   const orders = useOrders((x) => x.orders);
   const now = useNow();
   if (!ready || !now) return <p className="p-10 text-center text-kart-muted">Loading…</p>;
@@ -139,7 +142,7 @@ export function StoreSettingsAdmin() {
           </p>
         </Card>
 
-        <Card title="Delivery zones">
+        <Card title="Delivery zones" action={<Link href="/admin/towns" className="text-sm font-bold text-kart-green hover:underline">Add a town</Link>}>
           <ul className="divide-y divide-kart-line">
             {serviceAreas.map((a) => {
               const z = s.zones[a.id] ?? { paused: false, fee: 0 };
