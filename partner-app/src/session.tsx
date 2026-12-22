@@ -8,7 +8,7 @@ export type Session = {
   role: "rider" | "store";
   token: string;
   name: string;
-  /** Set for stores other than the main one: the Kart admin runs prices, products, khata and hours for them. */
+  /** Set for stores other than the main one: the Pakkinti Basket admin runs prices, products, khata and hours for them. */
   branch?: boolean;
   mustChangePassword?: boolean; // the admin gave a temporary password
 };

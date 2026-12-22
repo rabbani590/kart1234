@@ -14,7 +14,7 @@ export function Riders() {
     <Page title="Riders" back onRefresh={reload}>
       <ErrorText text={error} />
       {!data && !error && <Loading />}
-      {riders?.length === 0 && <Empty icon="🛵" text="No riders yet. The Kart admin adds them on the admin page." />}
+      {riders?.length === 0 && <Empty icon="🛵" text="No riders yet. The Pakkinti Basket admin adds them on the admin page." />}
       {riders?.map((r) => <RiderCard key={r.id} r={r} reload={reload} />)}
     </Page>
   );

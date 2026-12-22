@@ -42,7 +42,7 @@ function useSharedLocation(home?: Home) {
   const [ok, setOk] = useState(true);
   useEffect(() => {
     if (carrying === undefined) return;
-    if (carrying) startSharing(t("Kart delivery"), t("Sharing your location with the customer")).then(setOk, () => setOk(false));
+    if (carrying) startSharing(t("Pakkinti Basket delivery"), t("Sharing your location with the customer")).then(setOk, () => setOk(false));
     else void stopSharing().catch(() => {});
   }, [carrying, t]);
   useEffect(() => () => void stopSharing().catch(() => {}), []); // logged out

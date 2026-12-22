@@ -198,7 +198,7 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
       {canCancel && <Button kind="danger" label="Cancel order" onPress={() => setSheet("cancel")} />}
 
       <Sheet title="Cancel this order?" open={sheet === "cancel"} onClose={() => setSheet("")}>
-        <T>Money already paid goes back to the customer's Kart wallet. This can't be undone.</T>
+        <T>Money already paid goes back to the customer's Pakkinti wallet. This can't be undone.</T>
         <Chips value={reason} onChange={setReason} options={["Out of stock", "Customer asked", "Too far", "Store closing"].map((x) => ({ key: x, label: x }))} />
         <Field label="Reason (the customer sees this)" value={reason} onChangeText={setReason} maxLength={200} />
         <Button
@@ -231,7 +231,7 @@ function PickRider({ pick, canOffer }: { pick: (id: string | null) => Promise<vo
     <>
       <ErrorText text={error} />
       {!data && !error && <Loading />}
-      {riders?.length === 0 && <T muted>No riders yet. The Kart admin adds them on the admin page.</T>}
+      {riders?.length === 0 && <T muted>No riders yet. The Pakkinti Basket admin adds them on the admin page.</T>}
       {riders?.map((r) => (
         <Row key={r.id} style={{ justifyContent: "space-between" }}>
           <View style={{ flex: 1 }}>
