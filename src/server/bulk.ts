@@ -9,6 +9,7 @@ import type { Product } from "@/lib/types";
 import { checkPrice, newProduct, parseFields, withEdit, type FullFields } from "./admin-catalog";
 import { addOwn, changeBranch, editIn } from "./branch-catalog";
 import { branchesDoc, catalog, changeCatalog, EMPTY_BRANCH, storeCatalog, type BranchCatalog, type CatalogDoc, type ProductEdit } from "./catalog";
+import { logChange, productChange } from "./changes";
 import { getStore } from "./db";
 import { ApiError, int } from "./http";
 import { changeItems, itemChange, newItem, shopItems, type By, type ItemsDoc } from "./shop-items";
@@ -209,11 +210,12 @@ const optionText = (list: { name: string; price: number }[] | undefined) => list
 const SHOWN = ["name", "brand", "category", "subcategory", "unit", "price", "mrp", "icon", "description", "veg", "rx"] as const;
 const looks = (p: ShopItem) => JSON.stringify([...SHOWN.map((k) => p[k] ?? ""), optionText(p.sizes), optionText(p.addons), (p.addons ?? []).map((a) => a.veg ?? null), (p.sizes ?? []).map((a) => !!a.off)]);
 
-type Done = { rows: BulkRow[]; stock: [id: number, qty: number][] };
+type Done = { rows: BulkRow[]; stock: [id: number, qty: number][]; changed: [before: ShopItem | null, after: ShopItem][] };
 
 /** Runs every row on one copy of the list. `apply` changes the list and answers the product. */
 function each(rows: Row[], stockNow: Record<number, number>, find: (b: Body) => ShopItem | undefined, apply: (b: Body, old: ShopItem | undefined) => { item: ShopItem; qty?: number }): Done {
   const stock: Done["stock"] = [];
+  const changed: Done["changed"] = [];
   const seen = new Map<number, number>();
   const out = rows.map((r): BulkRow => {
     const said = { row: r.row, name: String(r.body.name ?? "").slice(0, 80), unit: String(r.body.unit ?? "").slice(0, 30) };
@@ -221,9 +223,11 @@ function each(rows: Row[], stockNow: Record<number, number>, find: (b: Body) => 
       if (r.error) throw new ApiError(400, "bad_row", r.error);
       const old = find(r.body);
       if (old && seen.has(old.id)) throw new ApiError(409, "twice", `The same product is in row ${seen.get(old.id)} too.`);
+      const was = old && structuredClone(old);
       const before = old && looks(old);
       const { item, qty } = apply(r.body, old);
       seen.set(item.id, r.row);
+      if (before !== looks(item)) changed.push([was ?? null, item]);
       const restocked = qty !== undefined && qty !== (stockNow[item.id] ?? 0);
       if (qty !== undefined && (!old || restocked)) stock.push([item.id, qty]);
       return {
@@ -243,7 +247,7 @@ function each(rows: Row[], stockNow: Record<number, number>, find: (b: Body) => 
       return { ...said, action: "error", error: e.message };
     }
   });
-  return { rows: out, stock };
+  return { rows: out, stock, changed };
 }
 
 /** Without what only the shared kind of list has. */
@@ -401,6 +405,7 @@ export async function saveBulk(storeId: string, body: Body, by: By = "owner") {
   const done = isLocalShop(store) ? await shopRows(store, rows, defaults, by, dry) : await storeRows(storeId, rows, by, dry);
   if (!dry) {
     for (let i = 0; i < done.stock.length; i += 10) await Promise.all(done.stock.slice(i, i + 10).map(([id, qty]) => getStore().setStock(id, qty, storeId)));
+    await logChange(done.changed.map(([before, after]) => productChange(before, after, storeId === MAIN_STORE ? undefined : storeId)));
   }
   const count = (a: BulkRow["action"]) => done.rows.filter((r) => r.action === a).length;
   return { dryRun: dry, added: count("add"), updated: count("update"), same: count("same"), errors: count("error"), rows: done.rows };

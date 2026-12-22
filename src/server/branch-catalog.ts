@@ -5,6 +5,7 @@
 import type { Product } from "@/lib/types";
 import { checkPrice, LOW_STOCK, parseFields, productRecord, type FullFields } from "./admin-catalog";
 import { BRANCHES_KEY, branchesDoc, cacheBranches, catalog, EMPTY_BRANCH, storeCatalog, withStock, type ApiProduct, type BranchCatalog, type BranchesDoc, type ProductEdit } from "./catalog";
+import { logChange, productChange } from "./changes";
 import { getStore } from "./db";
 import { ApiError, int } from "./http";
 import { BRANCH_OWN_FIELDS, BRANCH_SHARED_FIELDS, onlyAllowed } from "./owner-powers";
@@ -78,6 +79,7 @@ export async function addBranchProduct(storeId: string, body: Record<string, unk
   const qty = int(body.stock, "stock", 0, 100_000, 0);
   const p = await changeBranch(storeId, (b, nextId) => addOwn(b, nextId, fields, body));
   await getStore().setStock(p.id, qty, storeId);
+  await logChange(productChange(null, p, storeId));
   return branchProduct(storeId, p.id);
 }
 
@@ -113,18 +115,25 @@ export async function editBranchProduct(storeId: string, id: number, body: Recor
   const fields = await parseFields(price === null ? rest : body, false);
   const qty = body.stock === undefined ? undefined : int(body.stock, "stock", 0, 100_000);
   const { byId } = await catalog();
+  const before = await branchProduct(storeId, id);
   if (Object.keys(body).some((k) => k !== "stock")) await changeBranch(storeId, (b) => editIn(b, id, byId.get(id), fields, body));
-  else await branchProduct(storeId, id); // only stock: still has to be on the list
   if (qty !== undefined) await getStore().setStock(id, qty, storeId);
-  return branchProduct(storeId, id);
+  const after = await branchProduct(storeId, id);
+  const change = productChange(before, after, storeId);
+  if (before.hidden !== after.hidden) change.fields.push({ field: "hidden", from: before.hidden, to: after.hidden });
+  await logChange(change);
+  return after;
 }
 
 export async function deleteBranchProduct(storeId: string, id: number) {
-  await changeBranch(storeId, (b) => {
+  const gone = await changeBranch(storeId, (b) => {
+    const p = b.added.find((x) => x.id === id);
     const left = b.added.filter((p) => p.id !== id);
-    if (left.length === b.added.length) throw new ApiError(403, "admin_only", "This product is shared by every store. You can stop selling it in your store instead.");
+    if (!p) throw new ApiError(403, "admin_only", "This product is shared by every store. You can stop selling it in your store instead.");
     b.added = left;
+    return p;
   });
   await getStore().setStock(id, 0, storeId);
+  await logChange(productChange(gone, null, storeId));
 }
 

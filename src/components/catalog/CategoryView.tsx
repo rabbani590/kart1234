@@ -1,20 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { SoonNote } from "@/components/catalog/LiveShop";
-import { ProductGrid } from "@/components/catalog/ProductGrid";
-import { onePerGroup, sortProducts, subcategoryIcon } from "@/lib/api";
+import { FilterBar, FilteredGrid, useFilters } from "@/components/catalog/Filters";
+import { onePerGroup, subcategoryIcon } from "@/lib/api";
 import { useCatalogAdmin, useLiveCategoryProducts } from "@/lib/store/catalog-admin";
-import type { Category, Product, SortKey } from "@/lib/types";
+import type { Category, Product } from "@/lib/types";
 import { useT } from "@/lib/i18n";
-
-const SORTS: { key: SortKey; label: string }[] = [
-  { key: "relevance", label: "Relevance" },
-  { key: "price-asc", label: "Price: low to high" },
-  { key: "price-desc", label: "Price: high to low" },
-  { key: "discount", label: "Discount" },
-];
 
 // Category listing: sub-category sidebar (chips on mobile), sort, product grid.
 export function CategoryView({
@@ -27,7 +20,8 @@ export function CategoryView({
   allCategories: Category[];
 }) {
   // Admin edits: new, removed and re-priced products, and added sub-categories.
-  const products = onePerGroup(useLiveCategoryProducts(category.slug, baseProducts));
+  const live = useLiveCategoryProducts(category.slug, baseProducts);
+  const products = useMemo(() => onePerGroup(live), [live]);
   const extraSubs = useCatalogAdmin((s) => s.extraSubcategories[category.slug]);
   const [picked, setSub] = useState<string | null>(null);
   const t = useT();
@@ -38,12 +32,13 @@ export function CategoryView({
     () => null,
   );
   const sub = picked ?? (urlSub && category.subcategories.includes(urlSub) ? urlSub : "All");
-  const [sort, setSort] = useState<SortKey>("relevance");
 
   const subs = ["All", ...category.subcategories, ...(extraSubs ?? []).filter((x) => !category.subcategories.includes(x))];
   const subIcon = (s: string) =>
     s === "All" ? category.icon : (products.find((p) => p.subcategory === s)?.icon ?? subcategoryIcon(category, s));
-  const shown = sortProducts(sub === "All" ? products : products.filter((p) => p.subcategory === sub), sort);
+  const inSection = useMemo(() => (sub === "All" ? products : products.filter((p) => p.subcategory === sub)), [products, sub]);
+  const list = useFilters(inSection);
+  const shown = list.shown;
 
   return (
     <div className="mt-4">
@@ -91,28 +86,15 @@ export function CategoryView({
         </aside>
 
         <div className="min-w-0 flex-1">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-3">
             <h1 className="text-lg font-bold tracking-tight sm:text-2xl">
               {sub === "All" ? t(category.name) : t(sub)}
               {shown.length > 0 && <span className="ml-2 text-sm font-medium text-kart-muted">{t("{n} items", { n: shown.length })}</span>}
             </h1>
-            {shown.length > 1 && <label className="flex items-center gap-2 text-sm">
-              <span className="text-kart-muted">{t("Sort by")}</span>
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortKey)}
-                className="h-10 rounded-lg border border-kart-line bg-white px-3 text-base font-semibold outline-none focus:border-kart-green"
-              >
-                {SORTS.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {t(s.label)}
-                  </option>
-                ))}
-              </select>
-            </label>}
+            <FilterBar state={list} className="mt-3" />
           </div>
 
-          {shown.length ? <ProductGrid products={shown} cols={5} /> : <SoonNote always />}
+          {inSection.length ? <FilteredGrid state={list} cols={5} /> : <SoonNote always />}
         </div>
       </div>
     </div>

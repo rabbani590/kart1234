@@ -2,6 +2,7 @@
 // Kept free of "use client" so server pages (generateStaticParams) can import it.
 import type { OrderSlot } from "@/lib/delivery-slot";
 import { productById } from "@/lib/api";
+import type { GeoPoint } from "@/lib/types";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { Dispatch } from "@/server/store/rider-types";
 
@@ -33,6 +34,7 @@ export type Order = {
   handling: number;
   total: number;
   address: string;
+  spot?: GeoPoint; // the house on the map, when the customer marked it
   payment: string;
   rider: Rider;
   fulfilment?: Fulfilment; // set when a store packer handles the order (see /packer)

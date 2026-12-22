@@ -17,9 +17,11 @@
     "test:rider": "node scripts/rider-test.mjs",
     "test:security": "node scripts/security-test.mjs",
     "test:stores": "node scripts/stores-test.mjs",
-    "test:shops": "node scripts/shops-test.mjs"
+    "test:shops": "node scripts/shops-test.mjs",
+    "test:ops": "node scripts/ops-test.mjs"
   },
   "dependencies": {
+    "maplibre-gl": "^6.23.1",
     "next": "16.5.3",
     "postgres": "^3.4.11",
     "react": "19.3.1",

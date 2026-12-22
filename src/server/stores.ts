@@ -18,6 +18,7 @@ import { randomBytes, randomInt, scryptSync } from "node:crypto";
 import { kindInfo, LICENCE_NAME, type ShopKind } from "@/lib/shops";
 import { sameText } from "./crypto";
 import { areaById } from "./catalog";
+import { diff, logChange } from "./changes";
 import { getStore } from "./db";
 import { MAIN_STORE } from "./store/types";
 import { ApiError, int, str } from "./http";
@@ -79,12 +80,32 @@ const filled = (list: StoreRecord[] | null) => (list ?? []).map((s) => ({ ...s, 
  * Changes the list while no one else can, so two saves at once can't undo each other
  * (an owner closing the shop must not bring back a password the admin just reset).
  */
-const changeStores = <R>(change: (list: StoreRecord[]) => R) =>
-  getStore().updateDoc<StoreRecord[], R>(DOC, (cur) => {
-    const list = filled(cur);
-    const result = change(list);
-    return { value: list, result };
+async function changeStores<R>(change: (list: StoreRecord[]) => R): Promise<R> {
+  let before: StoreRecord[] = [];
+  let after: StoreRecord[] = [];
+  const result = await getStore().updateDoc<StoreRecord[], R>(DOC, (cur) => {
+    before = structuredClone(filled(cur));
+    after = filled(cur);
+    return { result: change(after), value: after };
   });
+  await logStores(before, after);
+  return result;
+}
+
+const LOGGED = ["name", "address", "phone", "areaIds", "active", "closed", "kind", "licence", "openHour", "closeHour", "prepMinutes", "legalName", "gstin", "pharmacist", "checked"] as const;
+
+/** For the admin's log of changes. Passwords are never in it, only that the login was renewed. */
+function logStores(before: StoreRecord[], after: StoreRecord[]) {
+  return logChange(
+    after.map((s) => {
+      const old = before.find((x) => x.id === s.id);
+      const fields = old ? diff(old, s, LOGGED) : [{ field: "added", from: null, to: s.name }];
+      if (old) fields.push(...diff(old.owner, s.owner, ["name", "phone"]).map((f) => ({ ...f, field: `owner ${f.field}` })));
+      if (old && old.owner.passHash !== s.owner.passHash) fields.push({ field: "owner password", from: null, to: "changed" });
+      return { kind: "store" as const, what: s.name, ref: s.id, storeId: s.id, fields };
+    }),
+  );
+}
 
 export const MAIN_STORE_NAME = "Pakkinti Basket main store";
 

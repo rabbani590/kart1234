@@ -7,6 +7,8 @@ import { baseId } from "@/lib/shops";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { accountsPostgres, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge } from "./accounts-postgres";
 import { ACCOUNTS_SQL } from "./accounts-schema";
+import { deleteReferrals, OPS_SQL, opsPostgres } from "./ops-postgres";
+import { PARTNERS_SQL, partnersPostgres } from "./partners-postgres";
 import { RIDERS_SQL, ridersPostgres } from "./riders-postgres";
 import { SCHEMA_SQL } from "./schema";
 import { SAMPLE_TXN_ID, SAMPLE_USER_IDS, sampleFix } from "./sample";
@@ -75,7 +77,7 @@ function sql(): Sql {
 const SETUP_KEY = "setup";
 // The number goes up when setUp() itself changes.
 const setupVersion = () =>
-  createHash("sha256").update(JSON.stringify([2, SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, products.map((p) => p.id), SAMPLE_DATA])).digest("hex").slice(0, 16);
+  createHash("sha256").update(JSON.stringify([2, SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, PARTNERS_SQL, OPS_SQL, products.map((p) => p.id), SAMPLE_DATA])).digest("hex").slice(0, 16);
 
 async function isSetUp() {
   try {
@@ -97,6 +99,8 @@ async function setUp() {
     await tx.unsafe(SCHEMA_SQL);
     await tx.unsafe(ACCOUNTS_SQL);
     await tx.unsafe(RIDERS_SQL);
+    await tx.unsafe(PARTNERS_SQL);
+    await tx.unsafe(OPS_SQL);
     const [{ n }] = await tx`select count(*)::int as n from kart_stock`;
     if (n === 0) await seed(tx);
     else await addNewProducts(tx);
@@ -304,6 +308,8 @@ export const postgresStore: Store = {
   kind: "postgres",
   ...accountsPostgres(run),
   ...ridersPostgres(run),
+  ...partnersPostgres(run),
+  ...opsPostgres(run),
   counts: () =>
     run(async (db) => {
       const [r] = await db`select (select count(*) from kart_users)::int as users, (select count(*) from kart_orders)::int as orders`;
@@ -516,6 +522,7 @@ export const postgresStore: Store = {
         }
         await tx`delete from kart_wallet_txns where user_id = ${id}`;
         await deleteAccounts(tx, id);
+        await deleteReferrals(tx, id);
         await tx`delete from kart_devices where user_id = ${id}`;
         await tx`delete from kart_notifications where user_id = ${id}`;
         // Counter bills may carry the phone number the cashier typed in.
@@ -618,7 +625,7 @@ export const postgresStore: Store = {
     run(async (db) => {
       await db.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(735125)`;
-        await tx`truncate kart_counter_bills, kart_riders, kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_store_stock, kart_users cascade`;
+        await tx`truncate kart_changes, kart_referral_codes, kart_referrals, kart_applications, kart_files, kart_counter_bills, kart_riders, kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_store_stock, kart_users cascade`;
         await seed(tx);
       });
     }),

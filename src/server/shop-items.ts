@@ -5,6 +5,7 @@ import { discountOf, readyList, searchIn } from "@/lib/api";
 import { baseId, isCounted, isShopItem, itemId, kindInfo, MAX_ADDONS, MAX_SIZES, NOT_COUNTED, pickedItem, shopIdOf, usualSize, type ItemOption, type ShopItem, type ShopItemView } from "@/lib/shops";
 import type { Product } from "@/lib/types";
 import { branchesDoc, storeCatalog } from "./catalog";
+import { logChange, productChange } from "./changes";
 import { getStore } from "./db";
 import { ApiError, int, str } from "./http";
 import { storeById, isLocalShop, type LocalShop } from "./stores";
@@ -230,7 +231,7 @@ export function newItem(shop: LocalShop, body: Record<string, unknown>, by: By) 
     checkPrice(p);
     doc.next++;
     doc.items.push(p);
-    return { item: p, qty };
+    return { item: p, before: null, qty };
   };
 }
 
@@ -250,29 +251,34 @@ export function itemChange(shop: LocalShop, id: number, body: Record<string, unk
     // Renamed or described differently, it may be another medicine: ask for approval again.
     if (needsApproval(shop, by) && ["name", "description", "rx", "unit"].some((k) => k in f && f[k as "name"] !== old[k as "name"])) next.pending = !next.rx;
     doc.items[i] = next;
-    return { item: next, qty };
+    return { item: next, before: old, qty };
   };
 }
 
 export async function addShopItem(shop: LocalShop, body: Record<string, unknown>, by: By = "owner") {
   const { item, qty } = await changeItems(shop.id, newItem(shop, body, by));
   await getStore().setStock(item.id, qty, shop.id);
+  await logChange(productChange(null, item, shop.id));
   return ownerItem(item, { [item.id]: qty });
 }
 
 export async function editShopItem(shop: LocalShop, id: number, body: Record<string, unknown>, by: By = "owner") {
-  const { item, qty } = await changeItems(shop.id, itemChange(shop, id, body, by));
+  const { item, before, qty } = await changeItems(shop.id, itemChange(shop, id, body, by));
   if (qty !== undefined) await getStore().setStock(id, qty, shop.id);
+  await logChange(productChange(before, item, shop.id));
   return ownerItem(item, await getStore().stock([id], shop.id));
 }
 
 export async function deleteShopItem(shop: LocalShop, id: number) {
-  await changeItems(shop.id, (doc) => {
+  const gone = await changeItems(shop.id, (doc) => {
+    const old = doc.items.find((p) => p.id === id);
     const left = doc.items.filter((p) => p.id !== id);
     if (left.length === doc.items.length) throw new ApiError(404, "not_found", "Item not found.");
     doc.items = left;
+    return old!;
   });
   await getStore().setStock(id, 0, shop.id);
+  await logChange(productChange(gone, null, shop.id));
 }
 
 /** Common products a shop can copy from, so the owner only types the price. Our own list has made-up prices, so it sends none. */

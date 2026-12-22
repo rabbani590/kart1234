@@ -95,6 +95,11 @@ check("rider picks up", r.data.order?.stage === "picked" && r.data.order.storeSt
 await me("POST", "/api/rider/location", { lat: 16.366, lng: 80.843 });
 r = await shopper("GET", `/api/orders/${o1.id}/rider`);
 check("customer sees the real rider and location", r.data.assigned && r.data.location?.lat === 16.366 && r.data.rider.phone.startsWith("+91 90000"), r.data);
+check("no marked house: the map gets the village and an estimate", r.data.drop?.exact === false && r.data.pickup?.name && r.data.etaMinutes >= 1, r.data);
+check("another customer can't see the rider", (await anon("GET", `/api/orders/${o1.id}/rider`)).status === 401);
+r = await admin("GET", "/api/admin/deliveries");
+check("admin's map has the delivery", r.data.deliveries.some((d) => d.id === o1.id && d.stage === "picked" && d.location?.lat === 16.366 && d.rider.id === meId), r.data);
+check("only the admin gets that map", (await me("GET", "/api/admin/deliveries")).status === 401);
 r = await shopper("GET", `/api/orders/${o1.id}`);
 check("customer sees out for delivery, not the rider's pay", r.data.order.status === "out" && r.data.order.riderAssigned && !r.data.order.dispatch, r.data);
 r = await shopper("GET", "/api/me/notifications");
@@ -112,6 +117,10 @@ r = await act(me, o1.id, "deliver", { code: o1.deliveryCode, collected: "cash" }
 check("code locks after 5 wrong tries", err(r, 429, "code_locked"), r.data);
 r = await act(me, o1.id, "deliver", { noCodeReason: "Customer's phone is off", collected: "cash" });
 check("delivered with a reason instead", r.data.order?.stage === "delivered" && !r.data.order.customer, r.data);
+r = await shopper("GET", `/api/orders/${o1.id}/rider`);
+check("after delivery the customer no longer sees where the rider is", r.data.location === null && r.data.etaMinutes === null, r.data);
+r = await admin("GET", "/api/admin/deliveries");
+check("a finished delivery leaves the admin's map", !r.data.deliveries.some((d) => d.id === o1.id), r.data);
 r = await act(me, o1.id, "deliver", { code: o1.deliveryCode, collected: "cash" });
 check("can't deliver twice", err(r, 409, "order_closed"), r.data);
 r = await shopper("GET", `/api/orders/${o1.id}`);
@@ -160,6 +169,29 @@ await act(b, o3.id, "pickup");
 await act(b, o3.id, "fail", { reason: "Wrong address" });
 r = await admin("POST", `/api/admin/orders/${o3.id}/cancel`, { reason: "Could not deliver" });
 check("store cancels it with a refund", r.data.order?.cancel.refund === o3.total, r.data);
+
+// A house marked on the map
+const spot = { lat: 16.3701, lng: 80.8466 };
+const marked = await order("upi", { address: "Home · 1-2, Main Road, Vuyyuru", pincode: "521165", spot });
+await status(marked.id, "accepted");
+r = await admin("PUT", `/api/admin/orders/${marked.id}/rider`, { riderId: idA });
+r = await a("GET", `/api/rider/orders/${marked.id}`);
+check("rider gets the marked house and directions to it", r.data.order.drop.exact && r.data.order.drop.lat === spot.lat && r.data.order.mapsUrl.includes("16.3701"), r.data);
+r = await shopper("GET", `/api/orders/${marked.id}/rider`);
+check("no rider position before the bag is picked up", r.data.assigned && r.data.location === null && r.data.drop.exact, r.data);
+await act(a, marked.id, "pass");
+const wrongSpot = await order("upi", { address: "Home · 1-2, Main Road, Vuyyuru", pincode: "521165", spot: { lat: 17.385, lng: 78.4867 } });
+check("a mark far from the address is left out", !wrongSpot.spot, wrongSpot);
+r = await shopper("POST", "/api/orders", { items: { 1: 1 }, address: "Home · 1-2, Main Road, Vuyyuru", pincode: "521165", spot: { lat: "x" }, payment: { kind: "upi" } });
+check("a broken mark is refused", err(r, 400, "bad_field"), r.data);
+const addr = { label: "Home", name: "Test", phone: "9876543210", line1: "1-2", area: "Main Road", city: "Vuyyuru", pincode: "521165", spot };
+r = await shopper("POST", "/api/me/addresses", addr);
+check("address keeps the mark", r.data.address?.spot?.lat === spot.lat, r.data);
+const addrId = r.data.address.id;
+r = await shopper("PATCH", `/api/me/addresses/${addrId}`, { landmark: "Temple" });
+check("a small change keeps it", r.data.address?.spot?.lat === spot.lat, r.data);
+r = await shopper("PATCH", `/api/me/addresses/${addrId}`, { line1: "9-9" });
+check("a new house number drops it", r.data.address && !r.data.address.spot, r.data);
 
 // Pay beyond 5 km
 const far = await order("upi", { address: "Home · 3-4, Bandar Road, Kankipadu", pincode: "521151" });

@@ -1,6 +1,7 @@
 // Small helpers shared by every route handler in src/app/api.
 import { NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
+import { withActor } from "./actor";
 
 export class ApiError extends Error {
   constructor(
@@ -27,7 +28,7 @@ export function fail(e: unknown) {
 export function route<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
   return async (...args: A) => {
     try {
-      return await fn(...args);
+      return await withActor(() => fn(...args));
     } catch (e) {
       unstable_rethrow(e); // let Next.js's own signals (like "render this per request") through
       return fail(e);
