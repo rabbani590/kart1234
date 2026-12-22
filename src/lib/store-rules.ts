@@ -31,7 +31,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   autoSurge: true,
   lateFrom: 23,
   lateFee: 15,
-  zones: { kankipadu: { paused: false, fee: 15 }, pamarru: { paused: false, fee: 15 } },
+  // Free in Vuyyuru mandal, long-distance fee in the other three.
+  zones: Object.fromEntries(serviceAreas.filter((a) => a.city !== "Vuyyuru").map((a) => [a.id, { paused: false, fee: 15 }])),
   storePhone: SUPPORT_PHONE,
   whatsapp: SUPPORT_PHONE,
 };

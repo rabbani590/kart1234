@@ -1,3 +1,4 @@
+import { serviceAreas } from "@/lib/data/serviceability";
 import { teRecipes } from "@/lib/i18n/te-recipes";
 import { teLocal } from "@/lib/i18n/te-local";
 import { teEasy } from "@/lib/i18n/te-easy";
@@ -273,6 +274,9 @@ export const te: Record<string, string> = {
   "Vuyyuru": "ఉయ్యూరు",
   "Kankipadu": "కంకిపాడు",
   "Pamarru": "పామర్రు",
+  "Pamidimukkala": "పమిడిముక్కల",
+  "{mandal} mandal": "{mandal} మండలం",
+  "Velpuru (Kankipadu)": "వేల్పూరు (కంకిపాడు)",
   "Vuyyuru Town": "ఉయ్యూరు టౌన్",
   "KCP Colony": "KCP కాలనీ",
   "Bus Stand Area": "బస్ స్టాండ్ ఏరియా",
@@ -653,7 +657,7 @@ export const te: Record<string, string> = {
   "We deliver in": "మేము డెలివరీ చేసే ప్రాంతాలు",
   "We don't deliver here yet": "ఇక్కడ ఇంకా డెలివరీ లేదు",
   "We keep only the card brand, last 4 digits and expiry. CVV is asked at payment and never saved.": "కార్డ్ బ్రాండ్, చివరి 4 అంకెలు, గడువు మాత్రమే ఉంచుతాం. CVV చెల్లింపు సమయంలో అడుగుతాం, ఎప్పుడూ సేవ్ చేయం.",
-  "We're live in Vuyyuru, Kankipadu and Pamarru, and growing fast.": "మేము ఉయ్యూరు, కంకిపాడు, పామర్రులో ఉన్నాం, వేగంగా విస్తరిస్తున్నాం.",
+  "We deliver in every village of Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.": "ఉయ్యూరు, కంకిపాడు, పామర్రు, పమిడిముక్కల మండలాల్లోని అన్ని ఊళ్లకు డెలివరీ చేస్తాం.",
   "Yes, delete": "అవును, తొలగించు",
   "You're all caught up": "కొత్తవి ఏమీ లేవు",
   "Your wishlist is empty": "మీ విష్‌లిస్ట్ ఖాళీగా ఉంది",
@@ -927,4 +931,5 @@ export const te: Record<string, string> = {
   ...teRecipes,
   ...teLocal,
   ...teEasy,
+  ...Object.fromEntries(serviceAreas.flatMap((a) => a.villages)),
 };

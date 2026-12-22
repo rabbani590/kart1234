@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { checkCoordinates, checkPincode, searchServiceAreas } from "@/lib/api";
+import { notServedText, serviceMandals } from "@/lib/data/serviceability";
 import { useLocation } from "@/lib/store/location";
 import type { ServiceArea, Serviceability } from "@/lib/types";
 import { useT } from "@/lib/i18n";
@@ -56,6 +57,10 @@ export function LocationPicker() {
     setBusy(false);
     setLocating(false);
     if (res.serviceable) {
+      if (res.areas.every((a) => a.villagesOnly)) {
+        setHint(notServedText(res.area.pincode)); // part of the pincode only: let them pick, don't assume
+        return;
+      }
       if (res.areas.length > 1) {
         setHint(`We deliver to ${res.areas.length} areas in ${res.area.pincode}. Pick yours below.`);
         return;
@@ -192,26 +197,39 @@ export function LocationPicker() {
         <h3 className="mt-5 text-xs font-bold tracking-wide text-kart-muted uppercase">
           {t("We deliver in")}
         </h3>
-        <ul className="mt-2 divide-y divide-kart-line">
-          {results.map((a) => (
-            <li key={a.id}>
-              <button
-                type="button"
-                onClick={() => choose(a)}
-                className="flex w-full items-center justify-between gap-3 px-1 py-3 text-left hover:bg-kart-offwhite"
-              >
-                <span>
-                  <span className="block font-semibold">{t(a.name)}</span>
-                  <span className="block text-sm text-kart-muted">
-                    {t(a.city)}, {t("Andhra Pradesh")} {a.pincode}
-                  </span>
-                </span>
-                <span className="shrink-0 text-sm font-semibold text-kart-green-dark">
-                  {current.id === a.id ? `✓ ${t("Selected")}` : `${a.etaMinutes} ${t("min")}`}
-                </span>
-              </button>
-            </li>
-          ))}
+        <ul className="mt-2">
+          {serviceMandals.map((m) => {
+            const inMandal = results.filter((a) => a.city === m);
+            if (!inMandal.length) return null;
+            return (
+              <li key={m} className="mb-3">
+                <h4 className="rounded-lg bg-kart-mint px-3 py-1.5 text-sm font-bold text-kart-green-dark">{t("{mandal} mandal", { mandal: t(m) })}</h4>
+                <ul className="divide-y divide-kart-line">
+                  {inMandal.map((a) => (
+                    <li key={a.id}>
+                      <button
+                        type="button"
+                        onClick={() => choose(a)}
+                        className="flex w-full items-center justify-between gap-3 px-1 py-3 text-left hover:bg-kart-offwhite"
+                      >
+                        <span className="min-w-0">
+                          <span className="block font-semibold">
+                            {t(a.name)} <span className="font-normal text-kart-muted">{a.pincode}</span>
+                          </span>
+                          {a.villages.length > 1 && (
+                            <span className="block text-sm text-kart-muted">{a.villages.filter(([v]) => v !== a.name).map(([v]) => t(v)).join(", ")}</span>
+                          )}
+                        </span>
+                        <span className="shrink-0 text-sm font-semibold text-kart-green-dark">
+                          {current.id === a.id ? `✓ ${t("Selected")}` : `${a.etaMinutes} ${t("min")}`}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
           {results.length === 0 && (
             <li className="py-3 text-sm text-kart-muted">
               {t("No matching area. Enter your 6-digit pincode and press Check.")}

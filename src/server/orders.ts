@@ -9,7 +9,8 @@ import { computeTotals } from "@/lib/pricing";
 import { feesFor, storeState } from "@/lib/store-rules";
 import type { Address } from "@/lib/types";
 import { ApiError, int, str } from "./http";
-import { areaById, areasForPincode, catalog } from "./catalog";
+import { areaForAddress, notServedText, serviceAreas } from "@/lib/data/serviceability";
+import { areaById, catalog } from "./catalog";
 import { DEMO_RIDERS } from "./demo-riders";
 import { notifyOrder } from "./notify";
 import { notifyRiders } from "./rider-notify";
@@ -69,7 +70,7 @@ export type Quote = Awaited<ReturnType<typeof quote>>;
 
 export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string }, now = Date.now()) {
   const [{ byId }, settings] = await Promise.all([catalog(), getSettings()]);
-  const areaId = input.areaId && areaById(input.areaId) ? input.areaId : "vuyyuru";
+  const areaId = input.areaId && areaById(input.areaId) ? input.areaId : serviceAreas[0].id;
   const recent = await getStore().ordersSince(now - 3600_000);
   const fees = feesFor(settings, areaId, now, recent);
   const t = computeTotals(input.items, fees, (id) => byId.get(id));
@@ -171,11 +172,10 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
   const items = await parseItems(body.items);
   const address = resolveAddress(user, body);
 
-  // Delivery area: the one the app picked if it serves this pincode, else the pincode's own.
-  const areas = address.pincode ? areasForPincode(address.pincode) : [];
-  const picked = typeof body.areaId === "string" ? areaById(body.areaId) : null;
-  const area = picked && (!address.pincode || picked.pincode === address.pincode || !areas.length) ? picked : areas[0];
-  if (!area) throw new ApiError(400, "not_serviceable", "We don't deliver to this pincode yet.");
+  // Delivery area, from the pincode and village; the area the app picked settles the rest.
+  const picked = typeof body.areaId === "string" ? body.areaId : "";
+  const area = address.pincode ? areaForAddress(address.pincode, address.text, picked) : areaById(picked);
+  if (!area) throw new ApiError(400, "not_serviceable", notServedText(address.pincode));
 
   const pay = (body.payment ?? {}) as Record<string, unknown>;
   const kind = (typeof pay === "string" ? pay : pay.kind) as PaymentKind;

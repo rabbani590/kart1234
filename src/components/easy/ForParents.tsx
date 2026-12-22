@@ -29,7 +29,7 @@ export function ForParents() {
       <div className="rounded-3xl bg-gradient-to-br from-rose-100 to-orange-50 p-5 sm:p-6">
         <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">👵👴 {t("Order for your parents")}</h1>
         <p className="mt-1 text-[15px] text-kart-muted">
-          {t("Living away from home? Send groceries to your parents in Vuyyuru, Kankipadu or Pamarru. You order and pay, they just open the door.")}
+          {t("Living away from home? Send groceries to your parents in Vuyyuru, Katuru, Kankipadu, Pamarru or Pamidimukkala. You order and pay, they just open the door.")}
         </p>
       </div>
 

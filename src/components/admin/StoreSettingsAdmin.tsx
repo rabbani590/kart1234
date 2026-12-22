@@ -148,8 +148,9 @@ export function StoreSettingsAdmin() {
                   <div className="min-w-0 flex-1">
                     <b className="block">{a.name}</b>
                     <span className="text-xs text-kart-muted">
-                      {a.pincode} · {a.etaMinutes} min
+                      {a.city} mandal · {a.pincode} · {a.etaMinutes} min
                     </span>
+                    {a.villages.length > 1 && <span className="block text-xs text-kart-muted">{a.villages.map(([v]) => v).join(", ")}</span>}
                   </div>
                   <label className="flex items-center gap-1.5 text-xs font-semibold">
                     Extra ₹

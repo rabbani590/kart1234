@@ -33,7 +33,7 @@ function NotServiceableView({ params }: { params: URLSearchParams }) {
       <h1 className="mt-4 text-2xl font-extrabold">{t("We don't deliver here yet")}</h1>
       <p className="mt-2 text-kart-muted">
         {pincode ? t("Kart isn't available at {pin} yet.", { pin: pincode }) : t("Kart isn't available at your location yet.")}{" "}
-        {t("We're live in Vuyyuru, Kankipadu and Pamarru, and growing fast.")}
+        {t("We deliver in every village of Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}
       </p>
 
       {done ? (
