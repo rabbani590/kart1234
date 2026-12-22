@@ -5,6 +5,7 @@ import { SITE_URL } from "@/lib/site";
 import { COMPLAINT_TOPICS } from "@/lib/complaints";
 import { RELATIONS } from "@/lib/family";
 import { CUSTOMER_GROUPS, CUSTOMER_SORTS, QUIET_DAYS, REGULAR_ORDERS } from "./owner-crm";
+import { PAPERS, VEHICLES } from "@/lib/partners";
 import { SHOP_KINDS } from "@/lib/shops";
 import { OWNER_PRODUCT_FIELDS, OWNER_SETTINGS } from "./owner-powers";
 import { CHANGE_KINDS } from "./store/ops-types";
@@ -45,7 +46,7 @@ type Op = {
   sum: string;
   tag: string;
   about?: string;
-  auth?: "customer" | "staff" | "admin" | "owner" | "rider";
+  auth?: "customer" | "staff" | "admin" | "owner" | "rider" | "applicant";
   /** Query parameters. A key ending in "!" is required. */
   query?: Record<string, Schema>;
   body?: Schema;
@@ -155,6 +156,7 @@ const shopItem = {
   stock: d(I, "50000 or more: the shop doesn't count units"),
   "veg?": B,
   "rx?": d(B, "Needs a doctor's prescription. Never sent to customers."),
+  "photo?": d(S, "Photo id: the picture is at /photos/{id}. Without one show icon."),
   "pending?": d(B, "Medical shops: waits for the admin's approval. Never sent to customers."),
   "sizes?": d(list(obj({ id: I, ...itemOption })), "Pick one. Each has its full price; the item's own price is the cheapest one's. To order a size and add-ons, productId is id + 1000000000 x (size id + 100 x the sum of 2^(add-on id - 1))"),
   "addons?": d(list(obj({ id: I, ...itemOption })), "Pick any. The price is on top"),
@@ -353,6 +355,9 @@ const schemas: Record<string, Schema> = {
     name: S,
     kind: shopKind,
     icon: S,
+    logo: d(S, "Photo id, or blank: the picture is at /photos/{id}"),
+    photo: d(S, "The shop itself; a photo id, or blank"),
+    about: S,
     address: S,
     phone: S,
     areaName: d(S, "Where the shop is"),
@@ -387,6 +392,7 @@ const schemas: Record<string, Schema> = {
     "available?": d(B, "Instead of stock: true sells without counting, false is sold out"),
     "veg?": d(B, "Must be sent for a restaurant's items"),
     "rx?": d(B, "Needs a doctor's prescription, so customers can't order it. Must be sent for a medical shop's items."),
+    "photo?": d(S, "Photo id from POST /api/owner/photos. Blank takes the photo off."),
   }),
   Quote: obj({
     items: list(obj({ productId: I, name: S, unit: S, price: RS, mrp: RS, qty: I, lineTotal: RS })),
@@ -607,6 +613,32 @@ const partial = (name: string): Schema => ({ type: "object", properties: schemas
 
 const orderRes = obj({ order: ref("Order") });
 const productRes = obj({ product: ref("Product") });
+// ---------- Registration (partners.ts) ----------
+const paperKind = oneOf(...Object.keys(PAPERS));
+const payout = obj({ "upi?": S, "holder?": S, "account?": S, "ifsc?": S });
+const applicationDetails = obj({
+  "name?": S, "homeAreaId?": S, "payout?": payout,
+  "kind?": shopKind, "shopName?": S, "about?": S, "address?": S, "lat?": N, "lng?": N, "shopPhone?": S, "openHour?": I, "closeHour?": I, "licence?": S, "legalName?": S, "pharmacist?": S,
+  "vehicleType?": oneOf(...Object.keys(VEHICLES)), "vehicle?": S, "drivingLicence?": S,
+});
+const application = {
+  id: S,
+  phone: S,
+  role: oneOf("store", "rider"),
+  status: d(oneOf("draft", "submitted", "changes", "approved", "rejected"), "changes: the admin asked for a correction, see message"),
+  message: S,
+  details: applicationDetails,
+  papers: list(obj({ kind: paperKind, label: S, required: B, sent: B, version: d(S, "Changes when the photo is replaced") })),
+  missing: d(list(S), "What is still needed before it can be sent"),
+  submittedAt: orNull(MS),
+  draftDays: d(I, "A form that was not sent is deleted after this many days"),
+};
+const applicationRes = obj({ application: obj(application) });
+const applicantLoginRes = obj({ token: S, expiresIn: I, application: obj(application) });
+const adminApplicationSchema = obj({ ...application, phoneChecked: d(B, "false: login codes are shown on screen, so the number is not proven"), areaName: S, resultId: orNull(d(S, "The store or rider that was made")), consentAt: orNull(MS), log: list(obj({ at: MS, by: S, what: S })), createdAt: MS, updatedAt: MS });
+const photoRes = obj({ photo: d(S, "Photo id"), url: S });
+const photoBody = obj({ data: d(S, "JPG, PNG or WebP as base64, up to 2 MB") });
+
 const shopItemRes = obj({ product: ref("ShopItem") });
 const shopItemsRes = obj({ items: list(ref("ShopItem")), total: I, page: I, limit: I, sections: list(S), kind: obj({ id: shopKind, name: S, icon: S, licence: orNull(S), sections: list(S) }) });
 const khataRes = obj({ khata: { allOf: [ref("Khata"), obj({ deliveredOrders: I, trustedAt: d(I, "Delivered orders needed for approval at once") })] } });
@@ -764,7 +796,7 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
       tag: "Stores",
       auth: "admin",
       about: "active=false or a new owner phone signs the owner out. A turned-off store's areas go back to the main store.",
-      body: obj({ "name?": S, "address?": S, "phone?": S, "areaIds?": list(S), "active?": B, "kind?": shopKind, "homeAreaId?": S, "licence?": S, "openHour?": I, "closeHour?": I, "prepMinutes?": I, "legalName?": S, "gstin?": S, "pharmacist?": S, "lat?": orNull(N), "lng?": orNull(N), "checked?": d(B, "The admin has checked the licence"), "owner?": obj({ "name?": S, "phone?": S }) }),
+      body: obj({ "name?": S, "address?": S, "phone?": S, "areaIds?": list(S), "active?": B, "kind?": shopKind, "homeAreaId?": S, "licence?": S, "openHour?": I, "closeHour?": I, "prepMinutes?": I, "legalName?": S, "gstin?": S, "pharmacist?": S, "lat?": orNull(N), "lng?": orNull(N), "checked?": d(B, "The admin has checked the licence"), "logo?": d(S, "Photo id: the picture is at /photos/{id}"), "photo?": S, "about?": S, "owner?": obj({ "name?": S, "phone?": S }) }),
       res: obj({ store: storeRes }),
       errors: { 400: "bad_field, bad_phone, unknown_area", 404: "not_found", 409: "phone_taken, area_taken" },
     },
@@ -842,7 +874,7 @@ const only = (name: string, keys: string[]): Schema => ({
 const ownerSettingsRes = obj({
   settings: ref("StoreSettings"),
   store: ref("StoreNow"),
-  "shop?": d(obj({ id: S, name: S, kind: shopKind, address: S, phone: S, licence: S, licenceName: orNull(S), openHour: I, closeHour: I, prepMinutes: I, legalName: S, gstin: S, pharmacist: S, checked: B, lat: orNull(N), lng: orNull(N), areaIds: list(S), problems: d(list(S), "Why customers can't see the shop yet") }), "Local shops only"),
+  "shop?": d(obj({ id: S, name: S, kind: shopKind, address: S, phone: S, licence: S, licenceName: orNull(S), openHour: I, closeHour: I, prepMinutes: I, legalName: S, gstin: S, pharmacist: S, logo: S, photo: S, about: S, checked: B, lat: orNull(N), lng: orNull(N), areaIds: list(S), problems: d(list(S), "Why customers can't see the shop yet") }), "Local shops only"),
 });
 const ownerKhataRes = obj({ khata: ref("KhataForStore") });
 
@@ -880,6 +912,45 @@ const ownerLoginRes = obj({
 });
 
 const ownerEndpoints: Record<string, Record<string, Op>> = {
+  "/api/partner": {
+    get: { sum: "What the registration form offers", tag: "Registration", about: "open is false while registration is closed.", res: obj({ open: B, kinds: list(obj({ id: shopKind, name: S, icon: S, licenceName: orNull(S) })), vehicles: list(obj({ id: S, name: S, licence: B })), areas: list(obj({ id: S, name: S, mandal: S, nameTe: d(S, "Telugu"), mandalTe: S })) }) },
+  },
+  "/api/partner/register": {
+    post: { sum: "Start a registration", tag: "Registration", about: "Ask for the code with POST /api/auth/send-otp first. Riders choose a 6-digit PIN as the password. When codes go out by SMS, this also replaces a forgotten password.", body: obj({ role: oneOf("store", "rider"), phone: S, otp: S, otpToken: S, password: S }), status: 201, res: applicantLoginRes, errors: { 400: "weak_password, otp_wrong, otp_expired", 409: "already_partner, already_started", 503: "registration_closed" } },
+  },
+  "/api/partner/login": {
+    post: { sum: "Open a registration again", tag: "Registration", body: obj({ phone: S, password: S }), res: applicantLoginRes, errors: { 401: "bad_login", 429: "login_locked" } },
+  },
+  "/api/partner/me": {
+    get: { sum: "Your registration", tag: "Registration", auth: "applicant", res: applicationRes },
+    patch: { sum: "Save what is filled in so far", tag: "Registration", auth: "applicant", body: applicationDetails, res: applicationRes, errors: { 400: "bad_field, unknown_area", 409: "already_sent" } },
+    delete: { sum: "Delete your registration and its photos", tag: "Registration", auth: "applicant", res: okBody, errors: { 409: "already_approved" } },
+  },
+  "/api/partner/papers/{kind}": {
+    get: { sum: "One of your own photos", tag: "Registration", auth: "applicant", res: obj({ type: S, data: d(S, "base64") }), errors: { 404: "not_found" } },
+    put: { sum: "Add or replace a photo", tag: "Registration", auth: "applicant", about: "Private: only you and the admin can open it. The logo and the photo of the shop are shown to customers after approval.", body: photoBody, res: applicationRes, errors: { 400: "bad_photo", 409: "already_sent", 413: "photo_too_big", 507: "storage_full" } },
+    delete: { sum: "Remove a photo", tag: "Registration", auth: "applicant", res: applicationRes, errors: { 409: "already_sent" } },
+  },
+  "/api/partner/submit": {
+    post: { sum: "Send the registration to the admin", tag: "Registration", auth: "applicant", body: obj({ consent: B }), res: applicationRes, errors: { 400: "incomplete, consent_needed, bad_licence, bad_upi, bad_account, bad_ifsc", 409: "already_sent" } },
+  },
+  "/api/admin/partners": {
+    get: { sum: "Registrations to answer", tag: "Registration", auth: "admin", query: { status: oneOf("submitted", "changes", "approved", "rejected") }, res: obj({ applications: list(adminApplicationSchema), counts: map(I) }) },
+  },
+  "/api/admin/partners/{id}": {
+    get: { sum: "One registration", tag: "Registration", auth: "admin", res: obj({ application: adminApplicationSchema }), errors: { 404: "not_found" } },
+    delete: { sum: "Delete a registration with its papers and bank details", tag: "Registration", auth: "admin", about: "An approved store or rider keeps working.", res: okBody, errors: { 404: "not_found" } },
+  },
+  "/api/admin/partners/{id}/decision": {
+    post: { sum: "Approve, ask for a correction, or reject", tag: "Registration", auth: "admin", about: "Approving makes the store or rider, with the password or PIN the person chose.", body: obj({ action: oneOf("approve", "changes", "reject"), "message?": d(S, "Shown to the person; needed for changes and reject"), "areaIds?": d(list(S), "Stores: where it delivers"), "checked?": d(B, "Stores: the licence was checked"), "storeId?": d(S, "Riders: the store they deliver for") }), res: obj({ application: adminApplicationSchema }), errors: { 400: "missing_field, unknown_area", 404: "not_found", 409: "already_answered, busy, phone_taken" } },
+  },
+  "/api/admin/partners/{id}/papers/{kind}": {
+    get: { sum: "A private paper, as the picture itself", tag: "Registration", auth: "admin", res: d(S, "The image"), errors: { 404: "not_found" } },
+  },
+  "/api/admin/stores/{id}/photos": {
+    post: { sum: "Upload a picture for a local shop", tag: "Stores", auth: "admin", about: "Then send its id as an item's photo, or as the shop's logo or photo.", body: photoBody, status: 201, res: photoRes, errors: { 400: "bad_photo", 404: "not_found", 413: "photo_too_big" } },
+  },
+  "/api/owner/photos": { post: ownerOp({ sum: "Upload a picture for an item or the shop", about: "Local shops only. Then send its id as an item's photo, or as logo or photo in the settings.", body: photoBody, status: 201, res: photoRes, errors: { 400: "bad_photo", 403: "admin_only", 413: "photo_too_big" } }) },
   "/api/owner/login": {
     post: {
       sum: "Store owner login",
@@ -1057,7 +1128,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
     get: ownerOp({ sum: "Hours, areas and fees, and whether the store is open now", res: ownerSettingsRes }),
     patch: ownerOp({
       sum: "Open or close the store, change hours, pause an area, switch the surge fee",
-      about: "Fee amounts are the admin's, so only paused can be sent for a zone. Local shops send any of forceClosed, openHour, closeHour, prepMinutes, phone, address, licence, legalName, gstin, pharmacist, and lat with lng (where the shop is on the map).",
+      about: "Fee amounts are the admin's, so only paused can be sent for a zone. Local shops send any of forceClosed, openHour, closeHour, prepMinutes, phone, address, licence, legalName, gstin, pharmacist, about, logo and photo (photo ids from POST /api/owner/photos, blank to remove), and lat with lng (where the shop is on the map).",
       body: { type: "object", properties: { ...(only("StoreSettings", OWNER_SETTINGS).properties as object), zones: map(obj({ paused: B })) } },
       res: ownerSettingsRes,
       errors: { 400: "bad_field", 403: "admin_only" },
@@ -1787,7 +1858,7 @@ export function openApiSpec() {
         'Grocery delivery API for the Pakkinti Basket website and the iOS and Android apps.\n\nErrors always look like {"error": {"code": "otp_wrong", "message": "..."}}: check code in the app, show message to the user. Prices are whole rupees and times are milliseconds since 1970.',
     },
     servers: [{ url: SITE_URL }],
-    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Payments", "Wallet and khata", "Family", "Rider app", "Store team", "Stores", "Store owner"].map((name) => ({ name })),
+    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Payments", "Wallet and khata", "Family", "Rider app", "Store team", "Stores", "Store owner", "Registration"].map((name) => ({ name })),
     paths: Object.fromEntries(
       Object.entries(endpoints).map(([path, ops]) => [path, Object.fromEntries(Object.entries(ops).map(([m, o]) => [m, operation(m, path, o)]))]),
     ),
@@ -1796,6 +1867,7 @@ export function openApiSpec() {
         customerToken: { type: "http", scheme: "bearer", description: "token from POST /api/auth/verify-otp" },
         staffToken: { type: "http", scheme: "bearer", description: "token from POST /api/admin/login or /api/staff/login" },
         riderToken: { type: "http", scheme: "bearer", description: "token from POST /api/rider/login" },
+        applicantToken: { type: "http", scheme: "bearer", description: "token from POST /api/partner/register or /login" },
         ownerToken: { type: "http", scheme: "bearer", description: "token from POST /api/owner/login" },
       },
       schemas,

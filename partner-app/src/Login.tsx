@@ -3,10 +3,12 @@ import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLang, useT } from "./i18n";
 import { useNav } from "./nav";
-import { useSession, type Session } from "./session";
+import { Register } from "./apply/Register";
+import { useSession } from "./session";
 import { c } from "./theme";
 import { Button, ErrorText, Field, Note, Page, T, useAction } from "./ui";
 
+type Role = "rider" | "store";
 const digits = (s: string, max: number) => s.replace(/\D/g, "").slice(0, max);
 
 export function Login() {
@@ -14,13 +16,14 @@ export function Login() {
   const { lang, setLang } = useLang();
   const t = useT();
   const inset = useSafeAreaInsets();
-  const [role, setRole] = useState<Session["role"]>("rider");
+  const [role, setRole] = useState<Role>("rider");
   const [id, setId] = useState("");
   const [secret, setSecret] = useState("");
   const { error, setError, run } = useAction();
+  const nav = useNav();
   const rider = role === "rider";
 
-  const pick = (r: Session["role"]) => {
+  const pick = (r: Role) => {
     setRole(r);
     setId("");
     setSecret("");
@@ -40,12 +43,12 @@ export function Login() {
         <View style={{ backgroundColor: c.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: inset.bottom + 24, gap: 14, width: "100%", maxWidth: 520, alignSelf: "center" }}>
           <T bold size={18}>{t("Log in as")}</T>
           <View style={{ flexDirection: "row", gap: 12 }}>
-            <Role on={rider} icon="🛵" label={t("Rider")} onPress={() => pick("rider")} />
-            <Role on={!rider} icon="🏪" label={t("Store")} onPress={() => pick("store")} />
+            <RoleTile on={rider} icon="🛵" label={t("Rider")} onPress={() => pick("rider")} />
+            <RoleTile on={!rider} icon="🏪" label={t("Store")} onPress={() => pick("store")} />
           </View>
           {rider ? (
             <>
-              <Field key="rid" label={t("Rider ID")} placeholder="RD04" autoCapitalize="characters" autoCorrect={false} autoComplete="username" value={id} onChangeText={setId} />
+              <Field key="rid" label={t("Rider ID or phone number")} placeholder="RD04" autoCapitalize="characters" autoCorrect={false} autoComplete="username" value={id} onChangeText={setId} />
               <Field key="pin" label={t("PIN")} placeholder="••••" inputMode="numeric" secureTextEntry value={secret} onChangeText={(v) => setSecret(digits(v, 6))} onSubmitEditing={submit} />
             </>
           ) : (
@@ -56,7 +59,13 @@ export function Login() {
           )}
           <ErrorText text={error || notice} />
           <Button big label={t("Log in")} disabled={!id.trim() || !secret} onPress={submit} />
-          <T small muted center>{t(rider ? "The store gives you your rider ID and PIN." : "The Pakkinti Basket admin gives you your store login.")}</T>
+          <View style={{ backgroundColor: c.mint, borderRadius: 16, padding: 14, gap: 10 }}>
+            <T bold center>{t(rider ? "Want to deliver with us?" : "Want to sell with us?")}</T>
+            <Button kind="plain" label={t(rider ? "Register as a rider" : "Register your shop")} onPress={() => nav.open(<Register role={role} />)} />
+            <Pressable accessibilityRole="button" onPress={() => nav.open(<Register role={role} open />)} hitSlop={8}>
+              <T small bold center color={c.greenDark}>{t("Already registered? See your registration")}</T>
+            </Pressable>
+          </View>
           <Pressable accessibilityRole="button" onPress={() => setLang(lang === "te" ? "en" : "te")} hitSlop={10}>
             <T bold center color={c.greenDark}>{lang === "te" ? "English" : "తెలుగు"}</T>
           </Pressable>
@@ -66,7 +75,7 @@ export function Login() {
   );
 }
 
-function Role({ on, icon, label, onPress }: { on: boolean; icon: string; label: string; onPress: () => void }) {
+function RoleTile({ on, icon, label, onPress }: { on: boolean; icon: string; label: string; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="radio"

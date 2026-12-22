@@ -73,6 +73,7 @@ npm run test:api           # 26 end-to-end checks against http://localhost:3000
 npm run test:accounts      # 48 checks: wallet, khata, family, regular list
 npm run test:app-api       # 24 checks of the parts made for the iOS and Android apps
 npm run test:owner         # 58 checks of the store owner app API
+npm run test:partners      # 67 checks: registration, private papers, approval, photos
 npm run test:problems      # error list and the site watch
 npm run test:openapi       # is every route described in /api/openapi.json?
 npm run test:admin         # 40 store-side checks (admin, packers, statuses, catalogue, settings)
@@ -309,6 +310,27 @@ complaints, 30 messages a day and 40 photos per customer. Photos are base64 in t
 and private: only that customer and the admin can open them (a refund photo also the order's store, at
 `/api/owner/orders/:id/photos/:photoId`). Deleting the account deletes complaints and photos.
 Test: `npm run test:complaints`.
+
+## Registration of stores, restaurants and riders
+
+People register in the Partner app; the admin answers on `/admin/partners`. Logic in `src/server/partners.ts`.
+Test: `npm run test:partners`.
+
+1. `POST /api/auth/send-otp`, then `POST /api/partner/register` with the code, `role` (`store` or `rider`) and a password
+   they choose (riders: a 6-digit PIN). `POST /api/partner/login` opens it again.
+2. `PATCH /api/partner/me` saves the form, `PUT /api/partner/papers/:kind` a photo (base64), `POST /api/partner/submit` sends it.
+3. The admin approves, asks for a correction, or rejects (`POST /api/admin/partners/:id/decision`). Approving makes a local
+   shop or a rider, and the chosen password or PIN becomes the login. Riders can log in with their phone number or rider ID.
+
+**Private papers:** identity proof, licences and bank details are kept in the database (`kart_files`, `kart_applications`),
+never behind a public link. Only the person's own login and the admin login get them. While login codes are shown on screen
+(demo codes), a code alone does not open an existing registration, and the admin is told to call the number first.
+On a live site registration stays closed until `ADMIN_PASSWORD` is set, because the demo admin login is public.
+A form that was not sent is deleted after 14 days.
+
+**Photos:** `src/server/photos.ts`. Up to 2 MB each and 350 MB together, so orders still fit in Supabase's free 500 MB.
+Public ones (shop logo, shop, items) are at `/photos/:id`; upload with `POST /api/owner/photos` or
+`POST /api/admin/stores/:id/photos`, then send the id as `photo` or `logo`.
 
 ## Store side (admin and packers)
 

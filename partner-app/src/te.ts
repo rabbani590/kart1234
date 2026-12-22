@@ -1,11 +1,15 @@
 // Telugu for riders and the login screen.
+import { teApply } from "./te-apply";
+
 export const te: Record<string, string> = {
+  ...teApply,
   // Login
   "Partner app for riders and stores": "రైడర్లు, స్టోర్ల కోసం యాప్",
   "Log in as": "ఎలా లాగిన్ అవుతారు?",
   Rider: "రైడర్",
   Store: "స్టోర్",
   "Rider ID": "రైడర్ ID",
+  "Rider ID or phone number": "రైడర్ ID లేదా ఫోన్ నంబర్",
   PIN: "PIN",
   "Phone number": "ఫోన్ నంబర్",
   Password: "పాస్‌వర్డ్",

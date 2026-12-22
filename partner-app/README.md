@@ -5,6 +5,9 @@ One phone app (Android and iPhone) with two logins:
 - **Rider:** go online, accept orders, pick up, deliver with the customer's code, take cash, see pay. English and Telugu.
 - **Store:** orders, stock and prices, customers (CRM), riders, khata, refunds, sales, hours, and voice commands (the mic button). English.
 
+New partners tap **Register** on the login screen (`src/apply/`), send their details and photos of their papers, and can
+log in after the admin approves them on `/admin/partners`. English and Telugu.
+
 Built with Expo (React Native). It talks to the Pakkinti Basket server in this repository (`/api/rider/*` and
 `/api/owner/*`, see `../BACKEND.md`).
 

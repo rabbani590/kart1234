@@ -8,6 +8,7 @@ import { AreaPicker, digits, useStores, type AdminShop, type Area } from "@/comp
 import { apiFetch } from "@/lib/backend";
 import { kindInfo, LICENCE_NAME, SHOP_KINDS, type ShopKind } from "@/lib/shops";
 import { hourLabel } from "@/lib/store-rules";
+import { PhotoField } from "./PhotoField";
 import { btnGhost, btnPrimary, Card, inputCls, PageHead } from "./ui";
 
 export function LocalShopsAdmin() {
@@ -338,6 +339,12 @@ function ShopCard({ s, areas, reload, onNotice }: { s: AdminShop; areas: Area[];
             <button type="button" className={btnGhost} onClick={() => setView(null)}>Cancel</button>
           </div>
         </form>
+      )}
+      {view === "edit" && (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <PhotoField shopId={s.id} label="Logo" photo={s.logo} icon={k.icon} onPick={(logo) => patch({ logo }, logo ? "Logo saved." : "Logo removed.")} />
+          <PhotoField shopId={s.id} label="Photo of the shop" photo={s.photo} icon="🏪" onPick={(photo) => patch({ photo }, photo ? "Photo saved." : "Photo removed.")} />
+        </div>
       )}
       {view === "items" && <ShopItemsAdmin shop={s} onChanged={reload} />}
 

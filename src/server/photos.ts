@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { getStore } from "./db";
 import { ApiError } from "./http";
+import { setShopPicture } from "./stores";
 import type { StoredFile } from "./store/partners-types";
 
 const MAX_BYTES = 2_000_000;
@@ -59,6 +60,15 @@ export async function dropPhoto(storeId: string, id: string | undefined, now: st
   if (!id || id === now) return;
   const f = await getStore().fileMeta(id);
   if (f?.owner === ownerOf(storeId)) await getStore().deleteFiles([id]);
+}
+
+/** Sets or clears a shop's logo or photo (whichever is in `body`) and deletes the one it replaces. */
+export async function setShopPictures(storeId: string, body: Record<string, unknown>) {
+  for (const which of ["logo", "photo"] as const) {
+    if (body[which] === undefined) continue;
+    const id = await shopPhoto(storeId, body[which], which);
+    await dropPhoto(storeId, await setShopPicture(storeId, which, id), id);
+  }
 }
 
 export const giveToShop = (storeId: string, ids: string[]) => getStore().moveFiles(ids, { owner: ownerOf(storeId), public: true });

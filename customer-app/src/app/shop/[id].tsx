@@ -3,8 +3,8 @@ import { useCallback, useMemo, useState } from "react";
 import { Linking, RefreshControl, ScrollView, SectionList, View } from "react-native";
 import { CartBar } from "@/components/product";
 import { RatingText, ReviewList } from "@/components/reviews";
-import { ClosedNotice, OpenTag, ShopItemRow } from "@/components/shops";
-import { Btn, Card, Chip, Emoji, Empty, Field, Header, Loading, Notice, Txt } from "@/components/ui";
+import { ClosedNotice, OpenTag, Pic, ShopItemRow } from "@/components/shops";
+import { Btn, Card, Chip, Empty, Field, Header, Loading, Notice, Txt } from "@/components/ui";
 import { translate, useT } from "@/lib/i18n";
 import { useArea } from "@/lib/shop";
 import { useShops } from "@/lib/shops";
@@ -67,7 +67,7 @@ export default function ShopScreen() {
           <View style={{ gap: 12 }}>
             <Card>
               <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-                <View style={{ width: 62, height: 62, borderRadius: 16, backgroundColor: C.mint, alignItems: "center", justifyContent: "center" }}><Emoji size={36}>{s.icon}</Emoji></View>
+                <View style={{ width: 62, height: 62, borderRadius: 16, backgroundColor: C.mint, alignItems: "center", justifyContent: "center" }}><Pic photo={s.logo || s.photo} icon={s.icon} size={62} radius={16} /></View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Txt size={19} heavy>{s.name}</Txt>
                   <OpenTag shop={s} />
@@ -76,6 +76,7 @@ export default function ShopScreen() {
                 </View>
                 {s.phone ? <Btn small kind="soft" icon="call" title={t("Call")} onPress={() => void Linking.openURL(`tel:${s.phone.replace(/[^\d+]/g, "")}`)} /> : null}
               </View>
+              {s.about ? <Txt size={14}>{t(s.about)}</Txt> : null}
               {s.address ? <Txt size={13} color={C.muted}>📍 {s.address}</Txt> : null}
               {s.legalName ? <Txt size={12} color={C.muted}>{s.legalName}</Txt> : null}
               {s.gstin ? <Txt size={12} color={C.muted}>GSTIN: {s.gstin}</Txt> : null}
