@@ -92,6 +92,19 @@ export async function notifyOrder(o: OrderRecord, status: StoreStatus) {
   if (status === "delivered") await rewardFor(o).catch((e) => console.error(`[referrals] reward for #${o.id} failed`, e));
 }
 
+/** Tells the customer their complaint was answered. Never throws. */
+export async function notifyComplaint(userId: string, complaintId: string, answer: string) {
+  try {
+    const short = answer.length > 160 ? `${answer.slice(0, 157)}...` : answer;
+    const text: Text = { title: "Pakkinti Basket replied to you", body: short, titleTe: "పక్కింటి బాస్కెట్ మీకు సమాధానం ఇచ్చింది", bodyTe: short };
+    const n: AppNotification = { id: newId("ntf"), userId, at: Date.now(), kind: "help", ...text, complaintId, read: false };
+    await getStore().addNotification(n);
+    after(async () => pushAll(await getStore().devicesOf(userId), n, { kind: "help", complaintId, notificationId: n.id }, "orders"));
+  } catch (e) {
+    console.warn("[pakkinti-basket] notification failed", e);
+  }
+}
+
 /** Store admin's offer: every customer's inbox, and the phones that agreed to offers. */
 export async function sendOffer(body: Record<string, unknown>) {
   const text = offerText(body);
@@ -126,7 +139,7 @@ export async function listNotifications(user: UserRecord, q: { limit: number; be
   const [list, unread] = await Promise.all([store.notifications(user.id, q.limit, q.before), store.unreadCount(user.id)]);
   return {
     unread,
-    notifications: list.map((n) => ({ id: n.id, kind: n.kind, at: n.at, ...inLang(n, q.lang), orderId: n.orderId ?? null, read: n.read })),
+    notifications: list.map((n) => ({ id: n.id, kind: n.kind, at: n.at, ...inLang(n, q.lang), orderId: n.orderId ?? null, complaintId: n.complaintId ?? null, read: n.read })),
     nextBefore: list.length === q.limit ? list[list.length - 1].at : null,
   };
 }
