@@ -64,12 +64,45 @@ plan, which sleeps after 15 idle minutes, so the next visit is slow to open. Cha
 ```bash
 npm run dev
 npm run test:api           # 26 end-to-end checks against http://localhost:3000
+npm run test:app-api       # 24 checks of the parts made for the iOS and Android apps
+npm run test:openapi       # is every route described in /api/openapi.json?
 ```
 
 To run against Postgres locally, start the app with `DATABASE_URL=postgres://...`.
 
 Demo customers: `9876543210` (Ravi, has orders and ₹150 wallet) and `9123456789`.
 Any other valid number signs up a new customer. The OTP is always shown on screen.
+
+## For the iOS and Android apps
+
+The full API is described at **`/api/openapi.json`** (OpenAPI 3.0). Open it in Swagger or
+Postman, or generate Swift and Kotlin code from it. It is written in `src/server/openapi.ts`.
+
+What an app does, in order:
+
+1. **On open:** `GET /api/app/config?platform=android&version=1.0.0`. Show the update screen if
+   `update.required`, the maintenance screen if `maintenance.on`, and take fees, hours,
+   payment methods and delivery areas from here instead of fixing them in the app.
+2. **Login:** `send-otp`, then `verify-otp`. Keep `token` in secure storage and send it as
+   `Authorization: Bearer <token>`.
+3. **Push:** after login, and whenever Firebase gives a new token, `POST /api/me/devices`
+   `{token, platform, lang, offers, appVersion}`. `lang` is `en` or `te`. Send `offers: true` only
+   if the customer said yes to offers. Android needs notification channels `orders` and `offers`.
+4. **Inbox:** `GET /api/me/notifications?lang=te`, and `POST /api/me/notifications/read` `{ids}` or `{all: true}`.
+5. **Logout:** `DELETE /api/me/devices?token=...`, then forget the saved token.
+6. **Delete account:** `DELETE /api/me?confirm=true`. It is refused while an order is on the way or
+   khata money is due. If the wallet has money, the app must ask first and then add
+   `&forfeitWallet=true`. Personal data is erased; the store's sales records stay without the
+   customer's name, phone or address.
+
+The store admin sends an offer to everyone with `POST /api/admin/notifications` `{title, body, titleTe?, bodyTe?}`.
+
+**Turn on real push messages:** create a Firebase project, add the iOS and Android apps to it
+(for iPhone, also upload the Apple push key there), then fill in `FIREBASE_PROJECT_ID`,
+`FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`. While they are blank, pushes are only
+written to the server log; the inbox works either way.
+
+**Update prompt and maintenance:** the `APP_*` variables. All can stay blank.
 
 ## Endpoints
 
