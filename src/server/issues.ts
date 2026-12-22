@@ -2,7 +2,7 @@
 // Every refund waits for the store owner or the admin to approve it (answerRefund in owner-shop.ts).
 import { stepStartedAt, type Issue, type IssueKind } from "@/lib/orders";
 import { lineOf, lineRefund, notSent } from "@/lib/packer";
-import { MAX_ITEM_ID } from "@/lib/shops";
+import { MAX_LINE_ID } from "@/lib/shops";
 import { ApiError, int, str } from "./http";
 import { getStore, newId, type UserRecord } from "./db";
 import { toApiOrder } from "./orders";
@@ -12,7 +12,7 @@ export const REPORT_HOURS = 48;
 const KINDS: IssueKind[] = ["missing", "damaged", "wrong", "expired"];
 
 export async function reportIssue(user: UserRecord, orderId: string, body: Record<string, unknown>) {
-  const productId = int(body.productId, "productId", 1, MAX_ITEM_ID);
+  const productId = int(body.productId, "productId", 1, MAX_LINE_ID);
   const qty = int(body.qty, "qty", 1, 99, 1);
   const kind = str(body.kind, "kind", { max: 20 }) as IssueKind;
   if (!KINDS.includes(kind)) throw new ApiError(400, "bad_field", `kind must be one of: ${KINDS.join(", ")}.`);

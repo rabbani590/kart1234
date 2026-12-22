@@ -10,8 +10,10 @@ export type OrderLine = {
   slug: string;
   name: string;
   icon: string;
-  unit: string;
-  price: number; // price paid per unit (INR)
+  unit: string; // with the size and add-ons picked: "Full + Raita"
+  size?: string; // local shops: the size and add-ons by themselves
+  extras?: string[];
+  price: number; // price paid per unit (INR), add-ons included
   mrp: number;
   qty: number;
 };

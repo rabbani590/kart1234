@@ -7,7 +7,7 @@ import { getStore, type OrderRecord } from "./db";
 import { ApiError, int, str } from "./http";
 import { listKhatas } from "./khata";
 import { inShop, storeOrder, toApiOrder } from "./orders";
-import { MAX_ITEM_ID } from "@/lib/shops";
+import { MAX_ITEM_ID, plainUnit, sizeId } from "@/lib/shops";
 import { getSettings } from "./settings";
 import { productsOf } from "./shop-items";
 import { shopHours } from "./shops";
@@ -72,7 +72,7 @@ export async function updateStock(body: Record<string, unknown>, storeId: string
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 200) {
     throw new ApiError(400, "bad_field", "items must be a list of 1 to 200 products.");
   }
-  const byId = new Map((await productsOf(storeId)).map((p) => [p.id, p]));
+  const byId = new Map((await productsOf(storeId, true)).map((p) => [p.id, p]));
   const changes = (body.items as unknown[]).map((raw) => {
     const x = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
     const productId = int(x.productId, "productId", 1, MAX_ITEM_ID);
@@ -158,10 +158,11 @@ export async function sales(days: number, storeId?: string) {
       row.sales += o.total;
     }
     for (const l of o.lines) {
-      const t = byProduct.get(l.productId) ?? { productId: l.productId, name: l.name, unit: l.unit, qty: 0, sales: 0 };
+      const key = sizeId(l.productId);
+      const t = byProduct.get(key) ?? { productId: key, name: l.name, unit: plainUnit(l), qty: 0, sales: 0 };
       t.qty += l.qty;
       t.sales += l.qty * l.price;
-      byProduct.set(l.productId, t);
+      byProduct.set(key, t);
     }
   }
   return {

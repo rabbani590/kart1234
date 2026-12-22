@@ -11,7 +11,7 @@ import { feesFor, storeState } from "@/lib/store-rules";
 import type { Address } from "@/lib/types";
 import { ApiError, int, str } from "./http";
 import { areaForAddress, notServedText, serviceAreas } from "@/lib/data/serviceability";
-import { MAX_ITEM_ID, shopIdOf, shopOfItems } from "@/lib/shops";
+import { baseId, MAX_LINE_ID, shopIdOf, shopOfItems } from "@/lib/shops";
 import { areaById } from "./catalog";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { DEMO_RIDERS } from "./demo-riders";
@@ -55,7 +55,7 @@ export async function parseItems(raw: unknown): Promise<Record<number, number>> 
       : [];
   if (!pairs.length) throw new ApiError(400, "empty_cart", "Your cart is empty.");
   if (pairs.length > 60) throw new ApiError(400, "too_many_items", "Too many different items in one order (max 60).");
-  const find = await productLookup(pairs.map(([id]) => Number(id)).filter((id) => Number.isInteger(id) && id > 0 && id < MAX_ITEM_ID));
+  const find = await productLookup(pairs.map(([id]) => Number(id)).filter((id) => Number.isInteger(id) && id > 0 && id <= MAX_LINE_ID));
   const items: Record<number, number> = {};
   const unknown: unknown[] = [];
   for (const [id, qty] of pairs) {
@@ -75,8 +75,12 @@ export async function parseItems(raw: unknown): Promise<Record<number, number>> 
   const waiting = ids.map((id) => find(id)!).filter((p) => p.pending);
   if (waiting.length) throw new ApiError(400, "unknown_product", "Some items are no longer sold. Remove them and try again.", { productIds: waiting.map((p) => p.id) });
   if (rx.length) throw new ApiError(409, "needs_prescription", `${rx[0].name} needs a doctor's prescription, so it can't be ordered here. Please buy it at the shop.`, { productIds: rx.map((p) => p.id) });
+  const off = ids.map((id) => find(id)!).filter((p) => p.optionOff);
+  if (off.length) throw soldOut(off.map((p) => ({ productId: p.id, wanted: items[p.id], available: 0, name: p.name })));
   return items;
 }
+
+const soldOut = (items: { productId: number; wanted: number; available: number; name: string }[]) => new ApiError(409, "out_of_stock", "Some items sold out. Update your cart to continue.", { items });
 
 /** The delivery time picked at checkout; nothing means as soon as possible. */
 function parseSlot(v: unknown, now: number): OrderSlot | undefined {
@@ -115,9 +119,12 @@ const couponUsed = (code: string) => new ApiError(409, "coupon_used", `You have 
 export type Quote = Awaited<ReturnType<typeof quote>>;
 
 export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string; userId?: string }, now = Date.now()) {
-  const [find, settings] = await Promise.all([productLookup(Object.keys(input.items).map(Number)), getSettings()]);
   const areaId = input.areaId && areaById(input.areaId) ? input.areaId : serviceAreas[0].id;
-  const [recent, shop] = await Promise.all([getStore().ordersSince(now - 3600_000), sellerOf(input.items, areaId)]);
+  const ids = Object.keys(input.items).map(Number);
+  const [recent, shop, settings] = await Promise.all([getStore().ordersSince(now - 3600_000), sellerOf(input.items, areaId), getSettings()]);
+  const find = await productLookup(ids, shop.id); // a branch has its own prices and products
+  const elsewhere = ids.filter((id) => !find(id));
+  if (elsewhere.length) throw new ApiError(400, "unknown_product", "Some items are not sold in your area. Remove them and try again.", { productIds: elsewhere });
   const fees = feesFor(settings, areaId, now, recent);
   const t = computeTotals(input.items, fees, find);
   let couponCode: string | undefined;
@@ -271,8 +278,11 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
 
   try {
     // Stock is checked and taken in the same step, so two orders can't both get the last unit.
-    const find = await productLookup(Object.keys(items).map(Number));
-    const order = await getStore().createOrder(items, (id) => ({
+    const find = await productLookup(Object.keys(items).map(Number), shop.id);
+    // Half and full, with or without raita, come off the same shelf.
+    const units: Record<number, number> = {};
+    for (const [id, qty] of Object.entries(items)) units[baseId(Number(id))] = (units[baseId(Number(id))] ?? 0) + qty;
+    const order = await getStore().createOrder(units, (id) => ({
       id,
       userId: user.id,
       placedAt: now,
@@ -280,7 +290,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       statusHistory: [{ status: "new", at: now, by: "customer" }],
       lines: Object.entries(items).map(([pid, qty]): OrderLine => {
         const p = find(Number(pid))!;
-        return { productId: p.id, slug: p.slug, name: p.name, icon: p.icon, unit: p.unit, price: p.price, mrp: p.mrp, qty };
+        return { productId: p.id, slug: p.slug, name: p.name, icon: p.icon, unit: p.unit, ...(p.size ? { size: p.size } : {}), ...(p.extras ? { extras: p.extras } : {}), price: p.price, mrp: p.mrp, qty };
       }),
       subtotal: bill.subtotal,
       saved: bill.saved,
@@ -337,9 +347,10 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
     return toApiOrder(order, now);
   } catch (e) {
     if (e instanceof OutOfStock) {
-      const find = await productLookup(e.items.map((x) => x.productId));
-      const items = e.items.map((x) => ({ ...x, name: find(x.productId)?.name ?? "" }));
-      throw new ApiError(409, "out_of_stock", "Some items sold out. Update your cart to continue.", { items });
+      const ids = Object.keys(items).map(Number);
+      const find = await productLookup(ids, shop.id);
+      // Named by cart line, so the app can mark the right ones.
+      throw soldOut(e.items.flatMap((x) => ids.filter((id) => baseId(id) === x.productId).map((id) => ({ ...x, productId: id, name: find(id)?.name ?? "" }))));
     }
     throw e;
   }
