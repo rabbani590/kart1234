@@ -13,6 +13,8 @@ import { AddToCart } from "@/components/ui/AddToCart";
 import { boughtTogether } from "@/lib/ai/assistant";
 import { brandSlug, discountOf, getCategory, getProduct, getProducts, getSimilar, variantsOf } from "@/lib/api";
 import { SAMPLE_DATA } from "@/lib/sample-data";
+import { ReviewList } from "@/components/reviews/ReviewList";
+import { ProductRating } from "@/components/reviews/Stars";
 import { T } from "@/components/i18n/T";
 import { RecipeRow } from "@/components/recipes/RecipeCard";
 import { KITS } from "@/lib/data/recipes";
@@ -125,13 +127,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
               <T>{p.brand}</T>
             </Link>{" "}
             · <T unit>{p.unit}</T>
-            {p.ratingCount > 0 && (
-              <>
-                {" · "}
-                <span className="font-bold text-kart-green-dark">★ {p.rating.toFixed(1)}</span> (
-                <T vars={{ n: p.ratingCount.toLocaleString("en-IN") }}>{"{n} ratings"}</T>)
-              </>
-            )}
+            <ProductRating p={p} className="ml-2" />
           </p>
 
           {variantsOf(p).length > 1 && (
@@ -214,6 +210,8 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
           </section>
         </div>
       </div>
+
+      <ReviewList kind="product" id={p.id} />
 
       {cookWith.length > 0 && <RecipeRow title="Recipes with this item" kits={cookWith} href="/recipes" />}
       {together.length > 0 && <ProductRow title="Frequently bought together" products={together} />}

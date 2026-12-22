@@ -3,6 +3,7 @@
 import type { Order } from "@/lib/orders";
 import type { Address, GeoPoint } from "@/lib/types";
 import type { AccountsStore, KhataState, OrderCharge } from "./accounts-types";
+import type { ReviewsStore } from "./reviews-types";
 import type { ComplaintsStore } from "./complaints-types";
 import type { OpsStore } from "./ops-types";
 import type { PartnersStore } from "./partners-types";
@@ -115,7 +116,7 @@ export type CounterBill = {
   cashier: string;
 };
 
-export interface Store extends AccountsStore, RidersStore, PartnersStore, OpsStore, ComplaintsStore {
+export interface Store extends AccountsStore, RidersStore, PartnersStore, ReviewsStore, OpsStore, ComplaintsStore {
   readonly kind: "json" | "postgres";
   counts(): Promise<{ users: number; orders: number }>;
 
@@ -150,6 +151,8 @@ export interface Store extends AccountsStore, RidersStore, PartnersStore, OpsSto
   addStock(productId: number, units: number, storeId?: string): Promise<void>;
   /** Saves a counter bill and takes its units off the shelf (never below 0). `make` gets the next bill number. */
   createCounterBill(make: (id: string) => CounterBill): Promise<CounterBill>;
+  /** How often each coupon was used and what it gave away. Cancelled orders don't count. */
+  couponUses(): Promise<Record<string, { uses: number; discount: number }>>;
   counterBills(q: { since?: number; until?: number; limit: number }): Promise<CounterBill[]>;
 
   listUsers(q: { search?: string; limit: number; offset: number }): Promise<{ users: UserRecord[]; total: number }>;

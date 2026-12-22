@@ -220,5 +220,23 @@ check("someone else's contact card isn't accepted", r.type === "request_contact_
 r = await deliver({ type: "contacts", contacts: [{ origin: "contact_request", phones: [{ wa_id: `91${newPhone()}` }] }] }, { from: id });
 check("own shared number is accepted", /shopping list/.test(r.text) && r.to === id, r);
 
+// ---- A branch with its own price, for people in its area ----
+const as = (token) => async (method, path, body) =>
+  (await fetch(BASE + path, { method, headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body && JSON.stringify(body) })).json();
+const admin = as((await as()("POST", "/api/admin/login", { email: process.env.ADMIN_EMAIL || "admin@pakkintibasket.in", password: process.env.ADMIN_PASSWORD || "basket1234" })).token);
+await admin("PATCH", "/api/admin/settings", { openHour: 0, closeHour: 0, forceClosed: false });
+const made = await admin("POST", "/api/admin/stores", { name: "Kankipadu Store", areaIds: ["kankipadu"], owner: { name: "Owner", phone: "7" + newPhone().slice(1) } });
+const first = (await as()("POST", "/api/owner/login", { phone: made.store.owner.phone, password: made.password })).token;
+const owner = as((await as(first)("POST", "/api/owner/password", { current: made.password, next: "whatsapp-1" })).token);
+const sugar = (await owner("GET", "/api/owner/products?q=sugar&limit=200")).items;
+for (const x of sugar) await owner("PATCH", `/api/owner/products/${x.id}`, { price: 33, stock: 9 });
+phone = newPhone();
+await type("sugar 1 kg");
+await deliver({ type: "location", location: { latitude: 16.4352, longitude: 80.7686 } });
+r = await type("5-6 Main Road, near temple");
+check("the bill has the branch's price", /Sugar.*× 1 = ₹33/.test(r.text), r);
+r = await tap(pick(r, "cash:"));
+check("and the order goes through", /₹/.test(r.text) && (await owner("GET", "/api/owner/orders")).orders?.[0]?.lines[0].price === 33, r);
+
 console.log(`\nAll ${passed} checks passed against ${BASE}`);
 process.exit(0);

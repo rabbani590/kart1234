@@ -3,7 +3,6 @@
 // plain lists ("2 milk, bread and a dozen eggs"), reorders and checkout requests,
 // using simple rules over the catalogue. Swap `ask()` for a real model later
 // without changing the chat screen.
-import { COUPONS } from "@/lib/checkout/coupons";
 import { allProducts, discountOf, getDeals, onePerGroup, readyList, variantsOf } from "@/lib/api";
 import type { Product } from "@/lib/types";
 import { te } from "@/lib/i18n/te";
@@ -458,8 +457,7 @@ export function ask(input: string, ctx: Context, lang: Lang = "en"): Reply {
     };
   }
   if (/\b(coupon|code|promo)\b/.test(t)) {
-    if (!COUPONS.length) return { text: tr("There are no offers right now."), chips: CHIPS_START };
-    return { text: tr("Coupon codes you can use at checkout: WELCOME100 (₹100 off on ₹499+), VUYYURU50 (₹50 off on ₹249+), FRESH10 (10% off up to ₹75) and FREEDEL (free delivery)."), chips: CHIPS_START };
+    return { text: tr("Coupons that work today are on the Offers page and in the coupon box at checkout."), chips: CHIPS_START };
   }
 
   // Help / greeting

@@ -31,8 +31,8 @@ const cashLeft = (r: RiderRecord, collected: number) => collected - r.deposits.r
 
 const phoneText = (p: string) => `+91 ${p.slice(0, 5)} ${p.slice(5)}`;
 /** What the customer sees. */
-// Customers can't rate riders yet, so the live site shows no stars (0) instead of an invented number.
-const ratingOf = (r: RiderRecord) => (SAMPLE_DATA ? r.rating : 0);
+// Only stars customers gave. Nobody rated them yet: 0, which shows nothing (samples keep their invented number).
+const ratingOf = (r: RiderRecord) => r.stars?.rating ?? (SAMPLE_DATA ? r.rating : 0);
 export const riderCard = (r: RiderRecord): Rider => ({ name: r.name, phone: phoneText(r.phone), rating: ratingOf(r), vehicle: r.vehicle });
 
 const profile = (r: RiderRecord) => ({ id: r.id, name: r.name, phone: r.phone, vehicle: r.vehicle, rating: ratingOf(r), online: r.online });

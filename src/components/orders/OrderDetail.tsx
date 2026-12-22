@@ -5,6 +5,8 @@ import { useNow } from "@/lib/store/orders";
 import { formatOrderDate, itemCount, orderProgress } from "@/lib/orders";
 import { IssueList, ReportIssueButton } from "./OrderActions";
 import { BillDetails, LoadingCard, NotFoundCard, OrderLines, OrderShopCard, ReorderButton, StatusBadge, useOrder } from "./shared";
+import { RateOrderButton } from "@/components/reviews/RateOrder";
+import { ReceiptButton } from "./ReceiptButton";
 import { useT } from "@/lib/i18n";
 
 export function OrderDetail({ id }: { id: string }) {
@@ -43,6 +45,8 @@ export function OrderDetail({ id }: { id: string }) {
         ) : (
           <ReorderButton order={order} />
         )}
+        <RateOrderButton order={order} />
+        <ReceiptButton order={order} />
         <ReportIssueButton order={order} />
         <Link href="/help" className="rounded-xl border border-kart-line px-4 py-2.5 text-sm font-bold hover:bg-kart-mint">
           {t("Get help")}

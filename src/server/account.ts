@@ -1,4 +1,5 @@
 // Deleting a customer account from the app (Apple and Google both require this).
+import { setBlocked } from "./blocked";
 import { ApiError } from "./http";
 import { removeCustomerNotes } from "./customer-notes";
 import { getStore, type UserRecord } from "./db";
@@ -21,4 +22,5 @@ export async function deleteAccount(user: UserRecord, q: { confirm: boolean; for
     }
   });
   await removeCustomerNotes(user.id);
+  await setBlocked(user.id, null);
 }

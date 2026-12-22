@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { BackButton } from "@/components/layout/BackButton";
+import { ReviewList } from "@/components/reviews/ReviewList";
+import { RatingText } from "@/components/reviews/Stars";
 import { OptionsSheet } from "@/components/shops/OptionsSheet";
 import { ShopStatus } from "@/components/shops/ShopCard";
 import { VegMark } from "@/components/shops/VegMark";
@@ -66,6 +68,7 @@ export function ShopPageView({ id }: { id: string }) {
         <div className="min-w-0 flex-1">
           <h1 className="text-xl leading-tight font-extrabold sm:text-2xl">{shop.name}</h1>
           <p className="mt-0.5 text-sm"><ShopStatus shop={{ ...shop, etaMinutes: reach?.etaMinutes ?? shop.etaMinutes, paused: reach?.paused }} /></p>
+          <RatingText rating={shop.rating} count={shop.ratingCount} className="text-sm text-kart-muted" />
           <p className="text-[13px] text-kart-muted">🕘 {shop.allDay ? t("Open all day") : t("Open {from} to {to}", { from: shop.opensAt, to: shop.closesAt })}</p>
         </div>
       </header>
@@ -114,6 +117,8 @@ export function ShopPageView({ id }: { id: string }) {
         <p className="mt-6 rounded-2xl bg-amber-50 p-3.5 text-sm text-amber-900">💊 {t("Medicines that need a doctor's prescription are not sold here. Please buy them at the shop.")}</p>
       )}
 
+      <ReviewList kind="shop" id={shop.id} />
+
       <section className="mt-6 rounded-2xl border border-kart-line bg-white p-4 text-sm">
         <h2 className="mb-2 text-base font-bold">{t("About this shop")}</h2>
         <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -151,6 +156,7 @@ function ItemRow({ p }: { p: ShopItemView }) {
         <p className="text-[13px] text-kart-muted">{p.sizes?.length ? p.sizes.map((x) => `${unit(x.name)} ${rupee(x.price)}`).join(" · ") : unit(p.unit)}</p>
         {p.description && <p className="line-clamp-2 text-[13px] text-kart-muted">{t(p.description)}</p>}
         {!((p.sizes?.length ?? 0) > 1) && <PriceBlock price={p.price} mrp={p.mrp} />}
+        <RatingText rating={p.rating} count={p.ratingCount} className="text-xs text-kart-muted" />
       </div>
       {hasOptions(p) ? <ChooseAndAdd p={p} /> : <AddToCart id={p.id} />}
     </li>

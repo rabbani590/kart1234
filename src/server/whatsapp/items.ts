@@ -3,7 +3,7 @@
 import { onePerGroup, searchIn } from "@/lib/api";
 import { ask, readSpoken } from "@/lib/ai/assistant";
 import type { Product } from "@/lib/types";
-import { catalog } from "../catalog";
+import { storeCatalog } from "../catalog";
 
 export type ReadItems = {
   picks: { product: Product; qty: number; checkQty?: boolean }[];
@@ -21,8 +21,9 @@ export function cleanText(text: string) {
   return s;
 }
 
-export async function readItems(text: string): Promise<ReadItems> {
-  const { byId, doc } = await catalog();
+/** `storeId`: the store serving the customer, whose products and prices count. */
+export async function readItems(text: string, storeId?: string): Promise<ReadItems> {
+  const { byId, doc } = await storeCatalog(storeId);
   const out: ReadItems = { picks: [], unsure: [], missing: [] };
   const added = new Set(doc.added.map((p) => p.id));
   const live = (id: number) => byId.get(id);
