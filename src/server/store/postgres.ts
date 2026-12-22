@@ -33,7 +33,7 @@ type Tx = postgres.TransactionSql;
 
 export const databaseUrl = () => process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
 
-const g = globalThis as unknown as { __kartSql?: Sql; __kartReady?: Promise<void> };
+const g = globalThis as unknown as { __kartSql?: Sql; __kartReady?: Promise<void>; __kartUsedAt?: number };
 
 function sql(): Sql {
   if (!g.__kartSql) {
@@ -184,9 +184,47 @@ const toDevice = (r: Row): Device => ({
 
 const toOrder = (r: Row): OrderRecord => ({ ...(r.data as OrderRecord), userId: String(r.user_id) });
 
+// Vercel freezes a server copy between requests, and its connection can be dead when it wakes up.
+// A query on a dead connection gets no answer and no error, and everyone after it waits too.
+const PING_AFTER_MS = 5_000;
+const PING_MS = 2_500;
+const STUCK_MS = 20_000;
+
+function dropConnection(db: Sql) {
+  if (g.__kartSql === db) {
+    g.__kartSql = undefined;
+    g.__kartReady = undefined;
+  }
+  void db.end({ timeout: 0 }).catch(() => {});
+}
+
+/** Gives up on the connection when there is no answer in time, so the next request gets a new one. */
+async function inTime<T>(db: Sql, ms: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`database gave no answer in ${ms} ms`));
+      dropConnection(db);
+    }, ms);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function run<T>(fn: (db: Sql) => Promise<T>): Promise<T> {
-  await ready();
-  return fn(sql());
+  const old = g.__kartSql;
+  if (old && Date.now() - (g.__kartUsedAt ?? 0) > PING_AFTER_MS) {
+    g.__kartUsedAt = Date.now(); // one check is enough for requests that come together
+    await inTime(old, PING_MS, old`select 1`.then(() => undefined)).catch(() => dropConnection(old));
+  }
+  const db = sql();
+  await inTime(db, 40_000, ready());
+  const r = await inTime(db, STUCK_MS, fn(db));
+  g.__kartUsedAt = Date.now();
+  return r;
 }
 
 export const postgresStore: Store = {
