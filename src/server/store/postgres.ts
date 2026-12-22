@@ -31,9 +31,24 @@ import {
 type Sql = postgres.Sql;
 type Tx = postgres.TransactionSql;
 
-export const databaseUrl = () => process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
+/**
+ * On Vercel every server copy keeps its own connection, also while it is frozen. Supabase's
+ * session pooler (port 5432) runs out of places that way, so use its transaction pooler
+ * (same address and login, port 6543), which only holds a place during a query.
+ */
+export function databaseUrl() {
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
+  return process.env.VERCEL ? url.replace(/(\.pooler\.supabase\.com):5432\b/, "$1:6543") : url;
+}
 
-const g = globalThis as unknown as { __kartSql?: Sql; __kartReady?: Promise<void>; __kartUsedAt?: number };
+/** For /api/health: how the server connects and what last went wrong (no secrets). */
+export function databaseInfo() {
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
+  const port = /:(\d+)(?:\/|\?|$)/.exec(url.split("@").pop() ?? "")?.[1] ?? "5432";
+  return { via: /\.pooler\.supabase\.com/.test(url) ? "pooler" : "direct", port: Number(port), lastProblem: g.__kartProblem ?? null };
+}
+
+const g = globalThis as unknown as { __kartSql?: Sql; __kartReady?: Promise<void>; __kartUsedAt?: number; __kartProblem?: { at: string; code: string } };
 
 function sql(): Sql {
   if (!g.__kartSql) {
@@ -44,7 +59,7 @@ function sql(): Sql {
       prepare: false,
       max: process.env.VERCEL ? 1 : 5,
       idle_timeout: 20,
-      connect_timeout: 15,
+      connect_timeout: 5,
       ssl: local || /sslmode=disable/.test(url) ? false : "require",
       onnotice: () => {},
     });
@@ -194,6 +209,7 @@ function dropConnection(db: Sql) {
   if (g.__kartSql === db) {
     g.__kartSql = undefined;
     g.__kartReady = undefined;
+    g.__kartUsedAt = undefined;
   }
   void db.end({ timeout: 0 }).catch(() => {});
 }
@@ -214,13 +230,41 @@ async function inTime<T>(db: Sql, ms: number, work: Promise<T>): Promise<T> {
   }
 }
 
-async function run<T>(fn: (db: Sql) => Promise<T>): Promise<T> {
-  const old = g.__kartSql;
-  if (old && Date.now() - (g.__kartUsedAt ?? 0) > PING_AFTER_MS) {
-    g.__kartUsedAt = Date.now(); // one check is enough for requests that come together
-    await inTime(old, PING_MS, old`select 1`.then(() => undefined)).catch(() => dropConnection(old));
+function note(e: unknown) {
+  const code = (e as { code?: string }).code ?? (e instanceof Error && /no answer/.test(e.message) ? "NO_ANSWER" : "UNKNOWN");
+  g.__kartProblem = { at: new Date().toISOString(), code };
+}
+
+// A connection that answers. Only this check is tried again: it changes nothing in the database.
+const CONNECT_TRIES = 4;
+const CONNECT_MS = 5_500;
+
+async function connected(): Promise<Sql> {
+  for (let i = 1; ; i++) {
+    const db = sql();
+    const fresh = !g.__kartUsedAt;
+    try {
+      await inTime(db, fresh ? CONNECT_MS : PING_MS, db`select 1`.then(() => undefined));
+      return db;
+    } catch (e) {
+      note(e);
+      dropConnection(db);
+      if (i === CONNECT_TRIES) throw e;
+    }
   }
-  const db = sql();
+}
+
+let checking: Promise<Sql> | undefined;
+
+async function run<T>(fn: (db: Sql) => Promise<T>): Promise<T> {
+  let db = g.__kartSql;
+  if (!db || !g.__kartUsedAt || Date.now() - g.__kartUsedAt > PING_AFTER_MS) {
+    // One check is enough for requests that come together.
+    checking ??= connected()
+      .then((c) => ((g.__kartUsedAt = Date.now()), c))
+      .finally(() => (checking = undefined));
+    db = await checking;
+  }
   await inTime(db, 40_000, ready());
   const r = await inTime(db, STUCK_MS, fn(db));
   g.__kartUsedAt = Date.now();
