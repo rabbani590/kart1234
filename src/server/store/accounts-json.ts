@@ -9,7 +9,7 @@ export type AccountsData = {
   families?: FamilyRecord[];
   regularLists?: Record<string, RegularListRecord>;
 };
-type Data = AccountsData & { users: UserRecord[]; orders: OrderRecord[]; txns: (WalletTxn & { userId: string })[] };
+export type Data = AccountsData & { users: UserRecord[]; orders: OrderRecord[]; txns: (WalletTxn & { userId: string })[] };
 
 const copy = <T>(x: T): T => structuredClone(x);
 

@@ -3,6 +3,7 @@
 import { serviceAreas } from "@/lib/data/serviceability";
 import { realPhone } from "@/lib/data/help";
 import { DEFAULT_SETTINGS, type StoreSettings, type ZoneRule } from "@/lib/store-rules";
+import { diff, logChange } from "./changes";
 import { getStore } from "./db";
 import { ApiError } from "./http";
 
@@ -36,9 +37,12 @@ const bool = (v: unknown, f: string) => {
   return v;
 };
 
+const SHOWN = ["openHour", "closeHour", "forceClosed", "surgeOn", "surgeFee", "surgeReason", "autoSurge", "lateFrom", "lateFee", "storePhone", "whatsapp"] as const;
+
 /** Applies the fields given (others stay) and saves. */
 export async function updateSettings(body: Record<string, unknown>): Promise<StoreSettings> {
-  const s = { ...(await getSettings()) };
+  const before = await getSettings();
+  const s = { ...before };
   const has = (k: string) => body[k] !== undefined;
   if (has("openHour")) s.openHour = hour(body.openHour, "openHour");
   if (has("closeHour")) s.closeHour = hour(body.closeHour, "closeHour");
@@ -65,5 +69,15 @@ export async function updateSettings(body: Record<string, unknown>): Promise<Sto
   }
   await getStore().setDoc("settings", s);
   g.__kartSettings = { at: Date.now(), s };
+  const zoneIds = Object.keys(s.zones).filter((id) => s.zones[id] !== before.zones[id]);
+  await logChange([
+    { kind: "setting", what: "Hours, fees and phone numbers", fields: diff(before, s, SHOWN) },
+    ...zoneIds.map((id) => ({
+      kind: "setting" as const,
+      what: `Delivery to ${serviceAreas.find((a) => a.id === id)?.name ?? id}`,
+      ref: id,
+      fields: diff(before.zones[id] ?? { paused: false, fee: 0 }, s.zones[id], ["fee", "paused"]),
+    })),
+  ]);
   return s;
 }

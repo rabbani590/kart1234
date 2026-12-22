@@ -5,6 +5,7 @@ import { discountOf, readyList, searchIn } from "@/lib/api";
 import { isCounted, isShopItem, itemId, kindInfo, NOT_COUNTED, shopIdOf, type ShopItem, type ShopItemView } from "@/lib/shops";
 import type { Product } from "@/lib/types";
 import { catalog } from "./catalog";
+import { logChange, productChange } from "./changes";
 import { getStore } from "./db";
 import { ApiError, int, str } from "./http";
 import { dropPhoto, shopPhoto } from "./photos";
@@ -159,6 +160,7 @@ export async function addShopItem(shop: LocalShop, body: Record<string, unknown>
     return p;
   });
   await getStore().setStock(item.id, qty, shop.id);
+  await logChange(productChange(null, item, shop.id));
   return ownerItem(item, { [item.id]: qty });
 }
 
@@ -168,7 +170,6 @@ export async function editShopItem(shop: LocalShop, id: number, body: Record<str
   const f: Partial<ShopItem> = itemFields(shop, rest, false);
   if (approved !== undefined) f.pending = !approved;
   if (rest.photo !== undefined) f.photo = (await shopPhoto(shop.id, rest.photo)) || undefined;
-  let oldPhoto: string | undefined;
   const qty = stockField(rest);
   Object.assign(f, countingField(qty));
   const find = (items: ShopItem[]) => {
@@ -176,11 +177,11 @@ export async function editShopItem(shop: LocalShop, id: number, body: Record<str
     if (i < 0) throw new ApiError(404, "not_found", "Item not found.");
     return i;
   };
+  let before: ShopItem | undefined;
   const item = Object.keys(f).length
     ? await changeItems(shop.id, (doc) => {
         const i = find(doc.items);
-        const old = doc.items[i];
-        oldPhoto = old.photo;
+        const old = (before = doc.items[i]);
         // Without its own MRP the old one follows the price, as when the item was added.
         const next = { ...old, ...f, ...(f.price !== undefined && f.mrp === undefined && old.mrp === old.price ? { mrp: f.price } : {}) };
         checkPrice(next);
@@ -189,20 +190,23 @@ export async function editShopItem(shop: LocalShop, id: number, body: Record<str
         return (doc.items[i] = next);
       })
     : await shopItems(shop.id).then((items) => items[find(items)]);
-  if ("photo" in f) await dropPhoto(shop.id, oldPhoto, item.photo);
+  if ("photo" in f) await dropPhoto(shop.id, before?.photo, item.photo);
   if (qty !== undefined) await getStore().setStock(id, qty, shop.id);
+  if (before) await logChange(productChange(before, item, shop.id));
   return ownerItem(item, await getStore().stock([id], shop.id));
 }
 
 export async function deleteShopItem(shop: LocalShop, id: number) {
   const gone = await changeItems(shop.id, (doc) => {
-    const p = doc.items.find((x) => x.id === id);
-    if (!p) throw new ApiError(404, "not_found", "Item not found.");
-    doc.items = doc.items.filter((x) => x !== p);
-    return p;
+    const old = doc.items.find((p) => p.id === id);
+    const left = doc.items.filter((p) => p.id !== id);
+    if (left.length === doc.items.length) throw new ApiError(404, "not_found", "Item not found.");
+    doc.items = left;
+    return old!;
   });
   await dropPhoto(shop.id, gone.photo, undefined);
   await getStore().setStock(id, 0, shop.id);
+  await logChange(productChange(gone, null, shop.id));
 }
 
 /** Common products a shop can copy from, so the owner only types the price. Our own list has made-up prices, so it sends none. */

@@ -7,6 +7,7 @@ import { SITE_URL } from "@/lib/site";
 import type { Product } from "@/lib/types";
 import { AdminProductView, LiveName } from "@/components/catalog/LiveCatalog";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
+import { RecentlyViewed } from "@/components/catalog/RecentlyViewed";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { AddToCart } from "@/components/ui/AddToCart";
 import { boughtTogether } from "@/lib/ai/assistant";
@@ -217,6 +218,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
       {cookWith.length > 0 && <RecipeRow title="Recipes with this item" kits={cookWith} href="/recipes" />}
       {together.length > 0 && <ProductRow title="Frequently bought together" products={together} />}
       {similar.length > 0 && <ProductRow title="You might also like" products={similar} href={`/c/${p.category}`} />}
+      <RecentlyViewed current={p.id} />
 
       {facts}
     </>
