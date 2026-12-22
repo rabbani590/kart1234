@@ -5,7 +5,7 @@ import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useState } from "react";
 import { products } from "@/lib/data/products";
 import { itemCount, type Order } from "@/lib/orders";
-import { mmss, packStage, pickCounts, PACK_TARGET_SECONDS, type PackStage, type Staff } from "@/lib/packer";
+import { mmss, packStage, pickCounts, PACK_TARGET_SECONDS, type PackStage, type Staff, waitText } from "@/lib/packer";
 import { useNow, useOrders } from "@/lib/store/orders";
 
 const TABS: { key: PackStage; label: string }[] = [
@@ -127,7 +127,7 @@ function OrderCard({ order, now, onOpen }: { order: Order; now: number; onOpen: 
             late ? "bg-amber-50 text-amber-700" : "bg-kart-mint text-kart-green-dark"
           }`}
         >
-          {stage === "new" && `Waiting ${mmss(waited)}`}
+          {stage === "new" && `Waiting ${waitText(waited)}`}
           {stage === "picking" && `Packing ${mmss(packing)}`}
           {stage === "packed" && `${f.bags ?? 1} bag${(f.bags ?? 1) > 1 ? "s" : ""} ready`}
           {stage === "handed" && `Out ${new Date(f.handedAt!).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}`}
@@ -135,7 +135,7 @@ function OrderCard({ order, now, onOpen }: { order: Order; now: number; onOpen: 
       </div>
       {order.slot && <p className="mt-1 text-sm font-bold text-sky-900">🗓 Deliver {orderSlotLabel(order.slot, now)}</p>}
       <p className="mt-1 text-sm text-kart-muted">
-        {itemCount(order)} {itemCount(order) === 1 ? "item" : "items"} · {order.lines.length} products{stage === "picking" ? ` · ${done}/${total} picked` : ""}
+        {itemCount(order)} {itemCount(order) === 1 ? "item" : "items"} · {order.lines.length} {order.lines.length === 1 ? "product" : "products"}{stage === "picking" ? ` · ${done}/${total} picked` : ""}
         {f.packer ? ` · ${f.packer}` : ""}
       </p>
       <div className="mt-3 flex gap-1.5 overflow-hidden text-2xl" aria-hidden>

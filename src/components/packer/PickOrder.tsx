@@ -123,7 +123,7 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
           <div className="h-full rounded-full bg-kart-green transition-all" style={{ width: `${(done / total) * 100}%` }} />
         </div>
         <p className="mt-1.5 text-sm font-semibold">
-          {done} of {total} products done
+          {done} of {total} {total === 1 ? "product" : "products"} done
           {refund > 0 && <span className="text-red-700"> · refund {rupee(refund)}</span>}
         </p>
       </section>

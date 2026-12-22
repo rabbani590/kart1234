@@ -114,7 +114,7 @@ export function OrdersAdmin() {
 
       {shown.length === 0 ? (
         <Card>
-          <p className="py-10 text-center text-kart-muted">No orders here. Orders placed on the shop in this browser show up here.</p>
+          <p className="py-10 text-center text-kart-muted">No orders here. New orders show up here as customers place them.</p>
         </Card>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -149,7 +149,7 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
         <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
           <p className="font-extrabold">
             #{o.id} <span className="font-normal text-kart-muted">· {timeAgo(o.placedAt, now)}</span>
-            {o.slot && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-900">🗓 {orderSlotLabel(o.slot, now)}</span>}
+            {o.slot && <span className="ml-2 inline-block rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-900">🗓 {orderSlotLabel(o.slot, now)}</span>}
             {waitingMin >= 3 && !o.slot && (
               <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">Waiting {waitingMin} min</span>
             )}

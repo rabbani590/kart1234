@@ -99,6 +99,15 @@ export function packStage(order: Order): PackStage {
   return "new";
 }
 
+/** How long an order has waited: "3:28", then "2 hr 5 min", then "4 days". */
+export function waitText(totalSeconds: number) {
+  if (totalSeconds < 3600) return mmss(totalSeconds);
+  const min = Math.floor(totalSeconds / 60);
+  if (min < 1440) return `${Math.floor(min / 60)} hr ${min % 60} min`;
+  const days = Math.floor(min / 1440);
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
 export function mmss(totalSeconds: number) {
   const s = Math.max(0, Math.floor(totalSeconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
