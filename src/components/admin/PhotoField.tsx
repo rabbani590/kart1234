@@ -14,12 +14,12 @@ export function PhotoField({ shopId, label, photo, icon, onPick }: { shopId: str
   const upload = async (file: File) => {
     setBusy(true);
     setError("");
-    try {
-      const r = await apiFetch<{ photo: string }>(`/api/admin/stores/${shopId}/photos`, { body: { data: await shrinkPhoto(file) } });
+    const data = await shrinkPhoto(file, 1000);
+    if (!data) setError("This file is not a photo we can open. Use a JPG or PNG.");
+    else {
+      const r = await apiFetch<{ photo: string }>(`/api/admin/stores/${shopId}/photos`, { body: { data } });
       if (r.ok) await onPick(r.data.photo);
       else setError(r.error);
-    } catch (e) {
-      setError((e as Error).message);
     }
     setBusy(false);
   };

@@ -19,7 +19,7 @@ export type WalletTxn = { id: string; label: string; amount: number; at: string 
 
 export type AppNotification = {
   id: string;
-  kind: "order" | "offer" | "wallet" | "system";
+  kind: "order" | "offer" | "wallet" | "system" | "help";
   title: string;
   body: string;
   at: string;
