@@ -322,7 +322,7 @@ export function advanced(o: OrderRecord, next: StoreStatus, by: string, now: num
   const order: OrderRecord = { ...o, storeStatus: next, statusHistory: [...(o.statusHistory ?? []), { status: next, at: now, by }], fulfilment: f };
   if (next === "delivered" && isCod(o) && o.dispatch?.pickedAt && !o.dispatch.failed) {
     // Marked delivered by the store: the rider still took the cash.
-    order.dispatch = { ...o.dispatch, collected: o.dispatch.collected ?? { method: "cash", amount: o.total, at: now } };
+    order.dispatch = { ...o.dispatch, collected: o.dispatch.collected ?? { method: "cash", amount: o.total - (o.packRefund ?? 0), at: now } };
     order.paid = true;
   }
   return order;
