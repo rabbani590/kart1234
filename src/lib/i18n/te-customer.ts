@@ -90,6 +90,7 @@ export const teCustomer: Record<string, string> = {
   "The store is packing your order": "స్టోర్ మీ ఆర్డర్‌ను ప్యాక్ చేస్తోంది",
   "Ready to collect": "తీసుకెళ్ళడానికి సిద్ధం",
   "Come to the store and show your code": "స్టోర్‌కు వచ్చి మీ కోడ్ చూపించండి",
+  "Collected on {date}": "తీసుకున్నారు: {date}",
   "Collected": "తీసుకున్నారు",
   "Thank you for shopping with us!": "మా దగ్గర కొన్నందుకు ధన్యవాదాలు!",
   "This order can't be collected from the store right now. Please choose delivery.": "ఈ ఆర్డర్‌ను ఇప్పుడు స్టోర్‌లో తీసుకోలేరు. డెలివరీ ఎంచుకోండి.",

@@ -134,6 +134,11 @@ export function BillDetails({ order }: { order: Order }) {
           {rupee(f.amount)}
         </Row>
       ))}
+      {order.discount ? (
+        <Row label={t("Coupon ({code})", { code: order.coupon ?? "" })}>
+          <span className="font-bold text-kart-green">−{rupee(order.discount)}</span>
+        </Row>
+      ) : null}
       {order.tip ? <Row label={t("Delivery partner tip")}>{rupee(order.tip)}</Row> : null}
       <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
         <span>{t(order.payment === PAY_AT_STORE ? "Total (pay at the store)" : paysLater(order) ? "Total (pay on delivery)" : /khata/i.test(order.payment) ? "Total (on khata)" : "Total paid")}</span>

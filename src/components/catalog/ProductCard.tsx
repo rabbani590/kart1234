@@ -4,6 +4,7 @@ import Link from "next/link";
 import { WishlistButton } from "@/components/account/WishlistButton";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { ProductAction } from "@/components/catalog/ProductAction";
+import { ProductRating } from "@/components/reviews/Stars";
 import { discountOf, variantsOf } from "@/lib/api";
 import type { Product } from "@/lib/types";
 import { T } from "@/components/i18n/T";
@@ -54,10 +55,7 @@ function Card({ p }: { p: Product }) {
             </>
           )}
         </p>
-        {p.ratingCount > 0 && <p className="mt-1.5 text-xs whitespace-nowrap text-kart-muted">
-          <span className="font-bold text-kart-green-dark">★ {p.rating.toFixed(1)}</span>{" "}
-          ({p.ratingCount >= 1000 ? `${(p.ratingCount / 1000).toFixed(1)}k` : p.ratingCount})
-        </p>}
+        <ProductRating p={p} className="mt-1.5 text-xs text-kart-muted" />
       </Link>
     </article>
   );

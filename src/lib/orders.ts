@@ -49,6 +49,8 @@ export type Order = {
   pickup?: PickupPlace; // the customer collects it: no rider and no delivery charge
   areaId?: string; // delivery zone (src/lib/data/serviceability.ts)
   tip?: number;
+  coupon?: string;
+  discount?: number; // what the coupon took off
   platformFee?: { amount: number; paidBy: "customer" | "shop" }; // what Pakkinti Basket earns; in the total only when the customer pays
   fees?: Fee[]; // extra charges: platform fee, surge, late night, far zone
   cancel?: { reason: string; by: "customer" | "store"; refund: number; refundTo?: "wallet" | "source" | "none" };

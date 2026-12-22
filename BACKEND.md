@@ -245,7 +245,8 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | GET | `/api/products` | | `q, category, subcategory, brand, tag, sort, inStock, page, limit` |
 | GET | `/api/products/:idOrSlug` | | one product with stock and pack sizes |
 | GET | `/api/serviceability` | | `?pincode=521165` or `?lat=&lng=` |
-| GET | `/api/coupons` | | all coupons; logged in: `used: true` on the ones this customer has used |
+| GET | `/api/coupons` | | the coupons that work now (the admin makes them); logged in: `used: true` on the ones this customer has used |
+| GET | `/api/products/:id/reviews`, `/api/shops/:id/reviews` | | average, stars and comments; first names only |
 | GET | `/api/mandi` | | wholesale vegetable rates the store typed, today and yesterday |
 | GET | `/api/store` | | `?areaId=` open now?, hours, fees right now, zone paused?, phone numbers |
 | GET | `/api/catalog` | | the admin's catalogue changes and stock (the web shop applies these) |
@@ -254,6 +255,8 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | GET | `/api/orders/:id` | ✓ | one order with live status |
 | POST | `/api/orders/:id/cancel` | ✓ | cancel before packing; paid orders refund to wallet |
 | POST | `/api/orders/:id/replacements/:productId` | ✓ | `{approve}`: answer a replacement the packer offered |
+| GET / PUT | `/api/orders/:id/review` | ✓ | rate a delivered order: `{products?: [{productId, stars, text?}], store?: {stars, text?}, rider?: {stars, text?}}` |
+| GET / POST | `/api/orders/:id/receipt` | ✓ | the receipt as a PDF (`?lang=te`) / a link to it that opens without a login for 10 minutes |
 | POST | `/api/orders/:id/issues` | ✓ | `{productId, qty?, kind, note?, photos?}` report a missing, damaged, wrong or expired item within 48 h; every refund waits for the store owner or admin to approve it |
 | GET | `/api/admin/khata` | admin | every khata, requests first |
 | PATCH | `/api/admin/khata/:userId` | admin | `{action?: "approve"\|"pause"\|"resume"\|"close", limit?}` |
@@ -335,8 +338,12 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 | PUT | `/api/staff/orders/:id/packing` | staff | picked, missing and replacement items; replacements wait for the customer |
 | GET / POST | `/api/admin/counter-bills` | admin | walk-in counter bills (catalogue prices, stock comes off) |
 | GET | `/api/admin/reports/sales` | admin | `?date=YYYY-MM-DD`: online orders and counter bills, by payment, items sold |
-| GET | `/api/admin/customers` | admin | `?q=<phone or name>` |
-| GET | `/api/admin/customers/:id` | admin | profile, addresses and orders |
+| GET | `/api/admin/customers` | admin | `?q=<phone, name or note>&group=all\|new\|regular\|quiet\|khata&sort=recent\|spent\|orders` |
+| GET / PATCH | `/api/admin/customers/:id` | admin | profile, addresses, orders and ratings / `{note?, blocked?, reason?}` |
+| GET / POST | `/api/admin/coupons` | admin | coupons with their use / make one |
+| PATCH / DELETE | `/api/admin/coupons/:code` | admin | change, switch on or off / delete |
+| GET | `/api/admin/reviews` | admin | `?kind=product\|store\|rider&maxStars=3`; a shop owner has `/api/owner/reviews` for its own orders |
+| PATCH | `/api/admin/reviews/:id` | admin | `{hidden}` hides the comment from customers; its stars still count |
 
 **Order statuses** go `new → accepted → picking → packed → out → delivered` (or `cancelled`).
 The customer's tracking follows them: `placed` (new, accepted), `packed` (picking, packed),
@@ -350,6 +357,19 @@ The web admin panel (`/admin`) and the packer screen (`/packer`) sign in through
 routes, load every customer's orders every 15 seconds and send their changes here.
 Catalogue changes, stock counts and store settings are saved on the server and every
 shop loads them.
+
+## Ratings, receipts, coupons and blocked customers
+
+- **Ratings** can only be given for a delivered order, for what really arrived. A customer has one
+  rating per product and per shop (a new one replaces it); riders are rated once per delivery. The
+  averages take the place of `rating` and `ratingCount` everywhere; without ratings both are 0 and
+  nothing is shown. In `/api/orders` a delivered order has `review: "open"` or `"done"`.
+- **Receipts** are made from the order when asked for (`src/server/receipt.ts`, English or Telugu).
+  They show the licence of the local shop that sold the order, and no tax number: Pakkinti Basket has no GST.
+- **Coupons** are kept in the `coupons` document. A live site starts without any. A coupon works once
+  per customer, never on local shops' orders, and can have dates, a limit on uses and "first order only".
+- **Blocked customers** get 403 `account_blocked` when they order, also on WhatsApp.
+- Check it all with `npm run test:reviews`.
 
 ## Ordering on WhatsApp
 

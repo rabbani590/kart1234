@@ -5,6 +5,7 @@ import { useNow, useOrders, useOrdersHydrated } from "@/lib/store/orders";
 import { formatOrderDate, itemCount, orderProgress } from "@/lib/orders";
 import { rupee } from "@/lib/format";
 import { LoadingCard, ReorderButton, StatusBadge } from "./shared";
+import { RateOrderButton } from "@/components/reviews/RateOrder";
 import { useT } from "@/lib/i18n";
 
 export function OrdersList() {
@@ -78,6 +79,7 @@ export function OrdersList() {
               ) : (
                 <ReorderButton order={o} />
               )}
+              <RateOrderButton order={o} />
               <Link
                 href={`/account/orders/${o.id}`}
                 className="rounded-xl border border-kart-line px-4 py-2.5 text-sm font-bold hover:bg-kart-mint"

@@ -21,7 +21,7 @@ export function InvoiceView() {
   if (order) {
     receipt = (
       <Receipt
-        title="Tax invoice · home delivery"
+        title="Receipt · home delivery"
         number={order.id}
         at={order.placedAt}
         to={order.address}
@@ -31,6 +31,7 @@ export function InvoiceView() {
           ["Delivery", order.delivery ? rupee(order.delivery) : "Free"],
           ...(order.handling ? ([["Handling", rupee(order.handling)]] as [string, string][]) : []),
           ...(order.fees ?? []).map((f) => [f.label, rupee(f.amount)] as [string, string]),
+          ...(order.discount ? ([[`Coupon ${order.coupon ?? ""}`, `− ${rupee(order.discount)}`]] as [string, string][]) : []),
           ...(order.tip ? ([["Rider tip", rupee(order.tip)]] as [string, string][]) : []),
           ...(order.cancelledAt ? ([["Status", "CANCELLED"]] as [string, string][]) : []),
         ]}
