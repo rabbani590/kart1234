@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Kit } from "@/lib/data/recipes";
-import { kitItems, itemsTotal } from "@/lib/recipes";
+import { kitGaps, kitItems, itemsTotal } from "@/lib/recipes";
 import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
-import { useCatalogVersion } from "@/lib/store/catalog-admin";
+import { useProducts } from "@/components/catalog/LiveShop";
 import { useAddKit } from "@/components/recipes/useAddKit";
 import { RECIPE_VIDEOS } from "@/lib/data/recipe-videos";
 
@@ -36,12 +36,13 @@ export const kitBg = (k: Kit) => BG[k.collection];
 
 // Recipe kit tile: picture, name, time and price, and a one-tap "Add kit" button.
 export function RecipeCard({ kit }: { kit: Kit }) {
-  useCatalogVersion(); // re-price when the store's edits load
+  const all = useProducts(); // follows the store's products and prices
   const t = useT();
   const addKit = useAddKit();
   const [done, setDone] = useState<string | null>(null);
-  const items = kitItems(kit).filter((i) => !i.optional);
+  const items = kitItems(kit, kit.serves, all).filter((i) => !i.optional);
   const total = itemsTotal(items);
+  const { missing } = kitGaps(kit, all);
 
   const onAdd = () => {
     const r = addKit(items);
@@ -67,10 +68,10 @@ export function RecipeCard({ kit }: { kit: Kit }) {
         <Link href={`/recipes/${kit.slug}`} className="flex-1">
           <h3 className="line-clamp-2 text-sm leading-snug font-bold">{t(kit.name)}</h3>
           <p className="mt-0.5 text-xs text-kart-muted">
-            {t("{n} items", { n: items.length })} · {t("Serves {n}", { n: kit.serves })}
+            {missing.length ? t("{n} of {m} items in our shop", { n: items.length, m: items.length + missing.length }) : t("{n} items", { n: items.length })} · {t("Serves {n}", { n: kit.serves })}
           </p>
         </Link>
-        <div className="mt-2 flex items-center justify-between gap-2">
+        {items.length > 0 && <div className="mt-2 flex items-center justify-between gap-2">
           <span className="text-sm font-extrabold">{rupee(total)}</span>
           <button
             type="button"
@@ -79,7 +80,7 @@ export function RecipeCard({ kit }: { kit: Kit }) {
           >
             {t("ADD KIT")}
           </button>
-        </div>
+        </div>}
         <p aria-live="polite" className={`text-[11px] font-semibold text-kart-green-dark ${done ? "mt-1" : "h-0 overflow-hidden"}`}>
           {done ? `✓ ${done}` : ""}
         </p>
@@ -90,6 +91,9 @@ export function RecipeCard({ kit }: { kit: Kit }) {
 
 export function RecipeRow({ title, kits, href, subtitle }: { title: string; kits: Kit[]; href?: string; subtitle?: string }) {
   const t = useT();
+  const all = useProducts();
+  kits = kits.filter((k) => kitGaps(k, all).enough);
+  if (!kits.length) return null;
   return (
     <section className="mt-9">
       <div className="mb-3.5 flex items-end justify-between gap-2">

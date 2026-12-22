@@ -1,4 +1,5 @@
-// Mock coupons. Will come from the offers API later.
+// Sample coupons, on test copies only: the live site has none until the store decides its own.
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { CartTotals } from "@/lib/pricing";
 
 export type Coupon = {
@@ -11,7 +12,7 @@ export type Coupon = {
   maxDiscount?: number;
 };
 
-export const COUPONS: Coupon[] = [
+export const COUPONS: Coupon[] = !SAMPLE_DATA ? [] : [
   {
     code: "WELCOME100",
     title: "₹100 off your first order",

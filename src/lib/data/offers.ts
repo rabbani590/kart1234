@@ -2,7 +2,8 @@ import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { BankOffer, Coupon } from "@/lib/types-extras";
 
 // Same codes as checkout (src/lib/checkout/coupons.ts), so every code shown here works in the cart.
-export const coupons: Coupon[] = [
+// The live site has none until the store decides its own offers.
+export const coupons: Coupon[] = !SAMPLE_DATA ? [] : [
   {
     code: "WELCOME100",
     title: "₹100 off your first order",

@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { COLLECTIONS, KITS, type Kit } from "@/lib/data/recipes";
-import { itemsMrp, itemsTotal, kitItems, pairedProducts } from "@/lib/recipes";
+import { itemsMrp, itemsTotal, kitGaps, kitItems, pairedProducts } from "@/lib/recipes";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
-import { useCatalogVersion, useShopStock } from "@/lib/store/catalog-admin";
+import { useShopStock } from "@/lib/store/catalog-admin";
 import { useCart } from "@/lib/store/cart";
+import { SoonNote, useProducts } from "@/components/catalog/LiveShop";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { RecipeRow, VegMark, kitBg } from "@/components/recipes/RecipeCard";
 import { useAddKit } from "@/components/recipes/useAddKit";
@@ -17,28 +18,28 @@ import type { Product } from "@/lib/types";
 
 // One recipe kit: pick how many people, untick what you already have, add the rest in one tap.
 export function RecipeKitView({ slug }: { slug: string }) {
-  useCatalogVersion();
+  const all = useProducts();
   const kit = KITS.find((k) => k.slug === slug) as Kit;
   const t = useT();
   const router = useRouter();
   const addKit = useAddKit();
   const [people, setPeople] = useState(kit.serves);
-  const base = useMemo(() => kitItems(kit, people), [kit, people]);
+  const base = useMemo(() => kitItems(kit, people, all), [kit, people, all]);
+  const { missing } = kitGaps(kit, all);
   // User changes on top of the scaled list: ticked state and quantity tweaks.
-  const [unticked, setUnticked] = useState<Record<number, boolean>>(() =>
-    Object.fromEntries(kitItems(kit).filter((i) => i.optional).map((i) => [i.id, true])),
-  );
+  const [unticked, setUnticked] = useState<Record<number, boolean>>({});
+  const isOff = (i: { id: number; optional: boolean }) => unticked[i.id] ?? i.optional; // optional ones start unticked
   const [extra, setExtra] = useState<Record<number, number>>({});
   const [added, setAdded] = useState<string | null>(null);
   const inCart = useCart((s) => Object.values(s.items).reduce((a, b) => a + b, 0));
 
   const items = base.map((i) => ({ ...i, qty: Math.max(1, i.qty + (extra[i.id] ?? 0)) }));
-  const chosen = items.filter((i) => !unticked[i.id]);
+  const chosen = items.filter((i) => !isOff(i));
   const total = itemsTotal(chosen);
   const saved = itemsMrp(chosen) - total;
   const col = COLLECTIONS.find((c) => c.id === kit.collection);
   const more = KITS.filter((k) => k.collection === kit.collection && k.slug !== kit.slug);
-  const pairs = pairedProducts(kit);
+  const pairs = pairedProducts(kit, all);
 
   const onPeople = (n: number) => {
     setPeople(Math.min(20, Math.max(1, n)));
@@ -102,13 +103,15 @@ export function RecipeKitView({ slug }: { slug: string }) {
             </div>
           </div>
 
+          <SoonNote />
+          {items.length > 0 && <>
           <div className="mt-4 flex items-baseline justify-between">
             <h2 className="text-lg font-bold">{t("Ingredients")} <span className="text-sm text-kart-muted">({chosen.length}/{items.length})</span></h2>
             <button
               type="button"
               className="text-sm font-semibold text-kart-green"
               onClick={() =>
-                setUnticked(chosen.length === items.length ? Object.fromEntries(items.map((i) => [i.id, true])) : {})
+                setUnticked(Object.fromEntries(items.map((i) => [i.id, chosen.length === items.length])))
               }
             >
               {t(chosen.length === items.length ? "Untick all" : "Select all")}
@@ -123,14 +126,21 @@ export function RecipeKitView({ slug }: { slug: string }) {
                 p={i.product}
                 qty={i.qty}
                 optional={i.optional}
-                on={!unticked[i.id]}
-                toggle={() => setUnticked((u) => ({ ...u, [i.id]: !u[i.id] }))}
+                on={!isOff(i)}
+                toggle={() => setUnticked((u) => ({ ...u, [i.id]: !isOff(i) }))}
                 change={(d) => setExtra((e) => ({ ...e, [i.id]: (e[i.id] ?? 0) + d }))}
               />
             ))}
           </ul>
+          </>}
 
-          <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 border-t border-kart-line bg-white p-3 md:static md:mt-4 md:rounded-2xl md:border md:p-4">
+          {missing.length > 0 && (
+            <p className="mt-3 rounded-2xl bg-kart-offwhite p-3.5 text-sm text-kart-muted">
+              <b className="text-kart-ink">{t("Not in our shop yet:")}</b> {missing.map((m) => t(m)).join(", ")}
+            </p>
+          )}
+
+          {items.length > 0 && <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 border-t border-kart-line bg-white p-3 md:static md:mt-4 md:rounded-2xl md:border md:p-4">
             {added && (
               <p aria-live="polite" className="mb-2 text-sm font-semibold text-kart-green-dark">
                 ✓ {added}{" "}
@@ -172,7 +182,7 @@ export function RecipeKitView({ slug }: { slug: string }) {
                 {t("Add & view cart")}
               </button>
             </div>
-          </div>
+          </div>}
 
           {kit.tip && (
             <p className="mt-4 rounded-2xl bg-kart-mint p-3.5 text-sm">

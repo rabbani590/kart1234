@@ -2,7 +2,7 @@
 // - App code, fonts and icons (/_next/static, /icons): served from the phone after the first visit.
 // - Pages: always tried online first; if the network is down or too slow (6 s),
 //   the last copy saved on the phone is shown instead.
-const VERSION = "kart-v2";
+const VERSION = "kart-v3";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const MAX_PAGES = 40;

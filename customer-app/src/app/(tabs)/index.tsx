@@ -16,8 +16,8 @@ import { C } from "@/lib/theme";
 import type { Product } from "@/lib/types";
 
 const BANNERS = [
-  { title: "₹100 off your first order", text: "Use code WELCOME100 on orders above ₹499", icon: "🎁", colors: ["#0E9F4F", "#0A7A3C"], to: "/coupons" },
-  { title: "₹50 off in Vuyyuru", text: "Use code VUYYURU50 on orders above ₹249", icon: "🛵", colors: ["#F08A24", "#C95F0A"], to: "/coupons" },
+  { title: "Order by voice", text: "Say what you need in Telugu or English.", icon: "🎙️", colors: ["#0E9F4F", "#0A7A3C"], to: "/voice" },
+  { title: "Shop by pictures", text: "Tap a picture to hear its name and price.", icon: "🖼️", colors: ["#F08A24", "#C95F0A"], to: "/pictures" },
   { title: "Cook in one tap", text: "Every ingredient for biryani, pappu and more", icon: "🍛", colors: ["#7A3E9D", "#552470"], to: "/recipes" },
 ] as const;
 
@@ -45,7 +45,7 @@ export default function Home() {
   const t = useT();
   const top = useSafeAreaInsets().top;
   const { width } = useWindowDimensions();
-  const { categories, config, loading, error, load } = useShop();
+  const { categories, config, loading, loadedAt, error, load } = useShop();
   const { list, byId } = useProducts();
   const area = useArea();
   const picked = useShop((s) => s.areaId);
@@ -120,7 +120,10 @@ export default function Home() {
           setRefreshing(false);
         }} />}
       >
-        {!list.length && (loading || !error) && <Loading />}
+        {!list.length && !error && (loading || !loadedAt) && <Loading />}
+        {!list.length && !error && !loading && loadedAt > 0 && (
+          <Empty icon="🧺" title={t("Products are coming soon")} text={t("We're filling our shelves. Please check again soon.")} action={t("Try again")} onAction={() => void load(true)} />
+        )}
         {!list.length && !loading && error && (
           <Empty icon="📶" title={t("Can't load the shop")} text={t(error)} action={t("Try again")} onAction={() => void load(true)} />
         )}
@@ -142,7 +145,7 @@ export default function Home() {
                     <View style={{ flex: 1, gap: 4 }}>
                       <Txt size={20} heavy color={C.white}>{t(b.title)}</Txt>
                       <Txt size={13} color={C.white}>{t(b.text)}</Txt>
-                      <View style={h.bannerBtn}><Txt size={13} bold>{t("Shop now")}</Txt></View>
+                      <View style={h.bannerBtn}><Txt size={13} bold>{t("Open")}</Txt></View>
                     </View>
                     <Emoji size={58}>{b.icon}</Emoji>
                   </LinearGradient>

@@ -2,15 +2,24 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useT } from "@/lib/i18n";
 import { useLiteMode } from "@/components/easy/LiteMode";
 
-const SLIDES = [
+const OFFERS = [
   { title: "₹100 off your first order", sub: "Use code WELCOME100 on orders above ₹499", art: "🎁", href: "/offers", bg: "bg-gradient-to-br from-kart-green to-kart-green-dark text-white" },
   { title: "Vuyyuru launch offer", sub: "₹50 off with VUYYURU50 on ₹249+", art: "🎉", href: "/offers", bg: "bg-kart-green-deep text-white" },
   { title: "Fresh fruits, up to 30% off", sub: "Picked this morning, at your door in minutes", art: "🍉", href: "/c/fruits-vegetables", bg: "bg-kart-mint text-kart-green-deep" },
   { title: "Free delivery today", sub: "Code FREEDEL, no minimum order", art: "🛵", href: "/offers", bg: "bg-kart-lime text-kart-green-deep" },
 ];
+
+// The live site promises no offers until the store decides its own.
+const WAYS_TO_SHOP = [
+  { title: "Order by voice", sub: "Say what you need in Telugu or English.", art: "🎙️", href: "/voice", bg: OFFERS[0].bg, go: "Start speaking" },
+  { title: "Shop by pictures", sub: "Tap a picture to hear its name and price.", art: "🖼️", href: "/pictures", bg: OFFERS[2].bg, go: "See pictures" },
+  { title: "My regular list", sub: "Save your monthly groceries once. Next month, add them all in one tap.", art: "🗒️", href: "/regular-list", bg: OFFERS[1].bg, go: "Open list" },
+];
+const SLIDES: (typeof OFFERS[number] & { go?: string })[] = SAMPLE_DATA ? OFFERS : WAYS_TO_SHOP;
 
 // Auto-sliding offer banners. Pauses on hover or touch, and when reduced motion is on.
 export function OfferCarousel() {
@@ -55,7 +64,7 @@ export function OfferCarousel() {
           >
             <h2 className="max-w-[70%] text-xl font-extrabold sm:text-2xl">{t(s.title)}</h2>
             <p className="mt-1 max-w-[70%] text-sm opacity-90 sm:text-base">{t(s.sub)}</p>
-            <span className="mt-3 self-start rounded-lg bg-white/95 px-3.5 py-2 text-sm font-bold text-kart-green-dark">{t("Shop now")}</span>
+            <span className="mt-3 self-start rounded-lg bg-white/95 px-3.5 py-2 text-sm font-bold text-kart-green-dark">{t(s.go ?? "Shop now")}</span>
             <span className="absolute right-6 bottom-3 text-6xl sm:text-7xl" aria-hidden>
               {s.art}
             </span>

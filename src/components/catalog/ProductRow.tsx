@@ -15,6 +15,7 @@ export function ProductRow({
   href?: string;
   extra?: React.ReactNode;
 }) {
+  if (!products.length) return null;
   return (
     <section className="mt-9">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">

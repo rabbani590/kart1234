@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { ScrollView, View } from "react-native";
-import { FestivalBanner, Hero, KitRow, kitsOf } from "@/components/local";
+import { FestivalBanner, Hero, KitRow, kitsOf, Soon } from "@/components/local";
 import { CartBar, ProductRow } from "@/components/product";
 import { Chip, Page } from "@/components/ui";
 import { useT } from "@/lib/i18n";
@@ -25,6 +25,7 @@ export default function Pooja() {
             </ScrollView>
           </Hero>
         </View>
+        <Soon />
         <FestivalBanner />
         <ProductRow title={t("Temple visit basket")} products={TEMPLE.map((g) => productForGroup(groups, g)).filter((p): p is Product => !!p)} />
         <KitRow title={t("Vratham & festival pooja kits")} sub={t("All the pooja items and the prasadam in one tap")} kits={kitsOf(KITS)} onAll={() => router.push("/festivals")} />

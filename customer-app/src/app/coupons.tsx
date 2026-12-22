@@ -28,11 +28,11 @@ export default function Coupons() {
   return (
     <Page title={t("Coupons")}>
       <Card>
-        <Field label={t("Have a code?")} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} placeholder="FRESH10" />
+        <Field label={t("Have a code?")} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} />
         <Btn small title={t("Apply")} disabled={!code.trim()} onPress={() => use(code)} />
       </Card>
       <Txt size={13} color={C.muted}>{t("Each coupon works once.")}</Txt>
-      {error ? <Notice kind="error">{t(error)}</Notice> : !list ? <Loading /> : list.map((c) => {
+      {error ? <Notice kind="error">{t(error)}</Notice> : !list ? <Loading /> : !list.length ? <Txt color={C.muted}>{t("There are no offers right now.")}</Txt> : list.map((c) => {
         const more = c.minOrder - subtotal;
         return (
           <Card key={c.code}>

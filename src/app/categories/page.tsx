@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getCategories, getProducts } from "@/lib/api";
+import { getCategories, subcategoryIcon } from "@/lib/api";
 import { T } from "@/components/i18n/T";
 import { ExtraCategories } from "@/components/catalog/LiveCatalog";
 
@@ -8,14 +8,7 @@ export const metadata: Metadata = { title: "All categories" };
 
 export default async function CategoriesPage() {
   const cats = await getCategories();
-  const withIcons = await Promise.all(
-    cats.map(async (c) => {
-      const items = await getProducts(c.slug);
-      // Icon for each sub-category: its first product's picture.
-      const subs = c.subcategories.map((s) => ({ name: s, icon: items.find((p) => p.subcategory === s)?.icon ?? c.icon }));
-      return { ...c, subs };
-    }),
-  );
+  const withIcons = cats.map((c) => ({ ...c, subs: c.subcategories.map((name) => ({ name, icon: subcategoryIcon(c, name) })) }));
   return (
     <div className="mt-5">
       <h1 className="mb-5 text-2xl font-extrabold"><T>All categories</T></h1>

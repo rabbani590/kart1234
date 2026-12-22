@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { FestivalHero, Hero, KitRow, kitsOf, useFestivalWhen } from "@/components/local";
+import { FestivalHero, Hero, KitRow, kitsOf, Soon, useFestivalWhen } from "@/components/local";
 import { CartBar, ProductRow } from "@/components/product";
 import { Btn, Emoji, Empty, Page, Txt } from "@/components/ui";
 import { useLang, useT } from "@/lib/i18n";
@@ -52,6 +52,7 @@ export default function Festivals() {
                 </View>
               </FestivalHero>
             </View>
+            <Soon />
             <KitRow title={t("Ready kits for the festival")} sub={t("Everything in one tap. Change the number of people inside.")} kits={kitsOf(chosen.festival.kits)} />
             <ProductRow title={t("Festival shopping")} products={products} />
           </>
