@@ -1,7 +1,7 @@
 import type { Slot } from "../format";
 
 export type Status = "new" | "accepted" | "picking" | "packed" | "out" | "delivered" | "cancelled";
-export type Line = { productId: number; name: string; icon: string; unit: string; price: number; qty: number };
+export type Line = { productId: number; name: string; icon: string; unit: string; price: number; qty: number; size?: string; extras?: string[] };
 export type Order = {
   id: string;
   userId?: string;
@@ -38,7 +38,11 @@ export type Home = {
   lowStock: { total: number; items: { productId: number; name: string; unit: string; stock: number }[] };
   waiting: { newOrders: number; refundRequests: number; khataRequests: number };
 };
-export type Product = { id: number; name: string; brand: string; category: string; unit: string; price: number; mrp: number; icon: string; stock: number };
+// The last three are for a branch: own = only this store sells it, hidden = this store doesn't sell it,
+// shared = every store's price, when this one has its own.
+export type Product = { id: number; name: string; brand: string; category: string; unit: string; price: number; mrp: number; icon: string; stock: number; own?: boolean; hidden?: boolean; shared?: { price: number; mrp: number } };
+/** A size ("Half") or an add-on ("Raita") of a shop's item. off = sold out. */
+export type ItemOption = { id: number; name: string; price: number; veg?: boolean; off?: boolean };
 export type Category = { slug: string; name: string; icon: string; subcategories: string[] };
 export type Group = "new" | "regular" | "quiet" | "khata";
 export type Customer = { id: string; name: string | null; phone: string; orders: number; spent: number; lastOrderAt: number | null; khataDue: number; groups: Group[]; note: string | null };
@@ -81,7 +85,7 @@ export type Sales = {
 };
 // A local shop's own item. subcategory is the section it is listed under ("Biryani").
 // counted false = the owner only switches it between available and sold out.
-export type ShopItem = Product & { subcategory: string; counted: boolean; available: boolean; description?: string; photo?: string; veg?: boolean; rx?: boolean; pending?: boolean };
+export type ShopItem = Product & { subcategory: string; counted: boolean; available: boolean; description?: string; photo?: string; veg?: boolean; rx?: boolean; pending?: boolean; sizes?: ItemOption[]; addons?: ItemOption[] };
 export type ShopItems = { items: ShopItem[]; total: number; sections: string[]; kind: { id: string; name: string; icon: string; sections: string[] } };
 export type ReadyItem = { name: string; unit: string; icon: string };
 export type ShopDetails = {
