@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { ApiError, str } from "./http";
 import { getStore, newId, type OrderRecord, type UserRecord } from "./db";
+import { rewardFor } from "./referrals";
 import { pushMode, sendPush } from "./push";
 import type { AppNotification, Device, Lang, StoreStatus } from "./store/types";
 
@@ -87,6 +88,8 @@ export async function notifyOrder(o: OrderRecord, status: StoreStatus) {
   } catch (e) {
     console.warn("[pakkinti-basket] notification failed", e);
   }
+  // Every way of delivering an order (rider, store, admin) comes through here.
+  if (status === "delivered") await rewardFor(o).catch((e) => console.error(`[referrals] reward for #${o.id} failed`, e));
 }
 
 /** Tells the customer their complaint was answered. Never throws. */
@@ -104,18 +107,23 @@ export async function notifyComplaint(userId: string, complaintId: string, answe
 
 /** Store admin's offer: every customer's inbox, and the phones that agreed to offers. */
 export async function sendOffer(body: Record<string, unknown>) {
+  const text = offerText(body);
+  const customers = await getStore().addNotificationToAll({ ...text, at: Date.now(), kind: "offer" });
+  const devices = await getStore().offerDevices();
+  after(() => pushAll(devices, text, { kind: "offer" }, "offers"));
+  return { customers, devices: devices.length, push: pushMode() };
+}
+
+/** Checks a message the admin typed. */
+export function offerText(body: Record<string, unknown>): Text {
   const titleTe = str(body.titleTe, "titleTe", { max: 80, required: false });
   const bodyTe = str(body.bodyTe, "bodyTe", { max: 300, required: false });
-  const text: Text = {
+  return {
     title: str(body.title, "title", { max: 80 }),
     body: str(body.body, "body", { max: 300 }),
     ...(titleTe ? { titleTe } : {}),
     ...(bodyTe ? { bodyTe } : {}),
   };
-  const customers = await getStore().addNotificationToAll({ ...text, at: Date.now(), kind: "offer" });
-  const devices = await getStore().offerDevices();
-  after(() => pushAll(devices, text, { kind: "offer" }, "offers"));
-  return { customers, devices: devices.length, push: pushMode() };
 }
 
 // ---------- The app's inbox ----------

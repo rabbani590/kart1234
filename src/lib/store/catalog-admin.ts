@@ -14,7 +14,8 @@ import type { Order } from "@/lib/orders";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useOrders, useOrdersHydrated } from "@/lib/store/orders";
 import { pullCatalog, pushProduct } from "@/lib/store-sync";
-import { isShopItem } from "@/lib/shops";
+import { baseId, isShopItem } from "@/lib/shops";
+import { useCart } from "@/lib/store/cart";
 import { useShopItem } from "@/lib/store/shops";
 import type { Category, Product } from "@/lib/types";
 
@@ -296,7 +297,9 @@ export function useShopStock(id: number): number | null {
   const orders = useOrders((s) => s.orders);
   const ordersReady = useOrdersHydrated();
   const shopItem = useShopItem(id);
-  if (isShopItem(id)) return shopItem?.stock ?? null; // a local shop's stock comes with its page
+  // A local shop's stock comes with its page. Other sizes of the dish in the cart use it up too.
+  const others = useCart((s) => (isShopItem(id) ? Object.entries(s.items).reduce((n, [x, q]) => (Number(x) !== id && baseId(Number(x)) === baseId(id) ? n + q : n), 0) : 0));
+  if (isShopItem(id)) return shopItem ? Math.max(0, ((productById(id) as { stock?: number } | undefined)?.stock ?? shopItem.stock) - others) : null;
   if (!ready || !ordersReady) return null;
   if (deleted) return 0;
   return availableStock(id, entry ? { [id]: entry } : {}, orders);
@@ -310,6 +313,7 @@ export function useStockIssues(items: Record<number, number>) {
   const deleted = useCatalogAdmin((s) => s.deleted);
   const orders = useOrders((s) => s.orders);
   if (!ready || !ordersReady) return [];
+  const units = (item: number) => Object.entries(items).reduce((n, [x, q]) => (baseId(Number(x)) === item ? n + q : n), 0);
   return Object.entries(items).flatMap(([id, qty]) => {
     const pid = Number(id);
     const p = productById(pid);
@@ -318,6 +322,7 @@ export function useStockIssues(items: Record<number, number>) {
       : deleted.includes(pid)
         ? 0
         : availableStock(pid, stock, orders);
+    if (isShopItem(pid) && left > 0 && units(baseId(pid)) > left) return [{ id: pid, name: p?.name ?? "An item", left }];
     return qty > left ? [{ id: pid, name: p?.name ?? "An item", left }] : [];
   });
 }

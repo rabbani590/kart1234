@@ -3,6 +3,8 @@ import { request } from "./api";
 import { SESSION_KEY, type Session } from "./session";
 import { secret } from "./storage";
 
+export type Place = { lat: number; lng: number };
+
 const EVERY_MS = 15_000;
 let watch: number | null = null;
 let sentAt = 0;
@@ -34,6 +36,12 @@ export async function stopSharing() {
   watch = null;
 }
 
-export function whereAmI(): Promise<{ lat: number; lng: number }> {
+export function whereAmI(): Promise<Place> {
   return new Promise((yes, no) => navigator.geolocation.getCurrentPosition(({ coords }) => yes({ lat: coords.latitude, lng: coords.longitude }), no, { enableHighAccuracy: true, timeout: 20_000 }));
+}
+
+export function watchMe(onMove: (p: Place) => void): () => void {
+  if (!("geolocation" in navigator)) return () => {};
+  const id = navigator.geolocation.watchPosition(({ coords }) => onMove({ lat: coords.latitude, lng: coords.longitude }), () => {}, { enableHighAccuracy: true });
+  return () => navigator.geolocation.clearWatch(id);
 }

@@ -7,6 +7,7 @@ import { productIndex, useProducts } from "./shop";
 import { shopOf, useShops } from "./shops";
 import { appStorage } from "./storage";
 import type { Product } from "./types";
+import { baseId } from "./website";
 
 export const MAX_QTY = 20; // the server's limit for one item
 
@@ -27,7 +28,11 @@ type Cart = {
   clear: () => void;
 };
 
-const most = (id: number) => Math.min(MAX_QTY, productIndex().byId.get(id)?.stock ?? 0);
+/** How many are in the cart of one item, whatever the size and add-ons: they share its stock. */
+const taken = (items: Record<number, number>, id: number) => Object.entries(items).reduce((n, [x, q]) => (baseId(Number(x)) === baseId(id) ? n + q : n), 0);
+/** The most the cart can hold of this line, next to what it holds already. */
+const most = (id: number, items: Record<number, number>) =>
+  Math.max(0, Math.min(MAX_QTY, (productIndex().byId.get(id)?.stock ?? 0) - taken(items, id) + (items[id] ?? 0)));
 
 /** The shop the cart's items are from: null for Pakkinti Basket, undefined for an empty cart. */
 export const cartShop = (items: Record<number, number>) => {
@@ -56,7 +61,7 @@ export const useCart = create<Cart>()(
         set((s) => {
           const items = { ...s.items };
           // Taking away always works, even when the item has sold out.
-          const n = qty > (items[id] ?? 0) ? Math.min(qty, Math.max(most(id), items[id] ?? 0)) : qty;
+          const n = qty > (items[id] ?? 0) ? Math.min(qty, Math.max(most(id, items), items[id] ?? 0)) : qty;
           if (n > 0) items[id] = n;
           else delete items[id];
           return { items };
@@ -65,12 +70,12 @@ export const useCart = create<Cart>()(
       addMany: (list) => {
         if (list[0] && fromElsewhere(get().items, list[0].id)) {
           set({ ask: list });
-          return list.filter((x) => most(x.id) > 0).length;
+          return list.filter((x) => most(x.id, {}) > 0).length;
         }
         const items = { ...get().items };
         let added = 0;
         for (const { id, qty } of list) {
-          const n = Math.min((items[id] ?? 0) + qty, most(id));
+          const n = Math.min((items[id] ?? 0) + qty, most(id, items));
           if (n > (items[id] ?? 0)) {
             items[id] = n;
             added++;
@@ -103,7 +108,7 @@ export function useCartLines() {
       count: lines.reduce((n, l) => n + l.qty, 0),
       subtotal: lines.reduce((n, l) => n + l.qty * l.product.price, 0),
       saved: lines.reduce((n, l) => n + l.qty * (l.product.mrp - l.product.price), 0),
-      short: lines.filter((l) => l.qty > l.product.stock),
+      short: lines.filter((l) => taken(items, l.product.id) > l.product.stock),
     };
   }, [items, byId]);
 }

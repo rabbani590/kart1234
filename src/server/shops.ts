@@ -8,6 +8,7 @@ import { areaById } from "./catalog";
 import { getStore } from "./db";
 import { ApiError } from "./http";
 import { getSettings } from "./settings";
+import { ratingsOf, type Rating } from "./reviews";
 import { itemView, sectionsOf, shopItems } from "./shop-items";
 import { allStores, isLocalShop, localShops, type LocalShop } from "./stores";
 
@@ -43,7 +44,7 @@ function rideMinutes(shop: LocalShop, area: ServiceArea | null) {
 
 const etaOf = (s: LocalShop, area: ServiceArea | null) => (s.prepMinutes ?? kindInfo(s.kind)!.prepMinutes) + rideMinutes(s, area);
 
-function view(s: LocalShop, items: ShopItem[], area: ServiceArea | null, paused: boolean, now: number): ShopView & { paused: boolean } {
+function view(s: LocalShop, items: ShopItem[], area: ServiceArea | null, paused: boolean, now: number, stars?: Rating): ShopView & { paused: boolean } {
   const k = kindInfo(s.kind)!;
   const h = shopHours(s, now);
   return {
@@ -68,6 +69,8 @@ function view(s: LocalShop, items: ShopItem[], area: ServiceArea | null, paused:
     allDay: h.allDay,
     etaMinutes: etaOf(s, area),
     paused,
+    rating: stars?.rating ?? 0,
+    ratingCount: stars?.ratingCount ?? 0,
     itemCount: items.length,
     sample: items.slice(0, 3).map((p) => p.name),
   };
@@ -76,7 +79,7 @@ function view(s: LocalShop, items: ShopItem[], area: ServiceArea | null, paused:
 export async function shopList(q: { areaId?: string | null; kind?: string | null; search?: string | null }) {
   const now = Date.now();
   const area = q.areaId ? areaById(q.areaId) : null;
-  const [stores, settings] = await Promise.all([allStores(), getSettings()]);
+  const [stores, settings, stars] = await Promise.all([allStores(), getSettings(), ratingsOf("store")]);
   const near = localShops(stores).filter((s) => s.active && (!area || s.areaIds.includes(area.id)));
   const live = (await Promise.all(near.map(async (s) => ({ s, items: await shopItems(s.id) })))).flatMap(({ s, items }) => (shopProblems(s, items).length ? [] : [{ s, items: items.filter(forCustomers) }]));
   const text = q.search?.trim().toLowerCase();
@@ -89,7 +92,7 @@ export async function shopList(q: { areaId?: string | null; kind?: string | null
     shops: live
       .filter(({ s }) => !q.kind || s.kind === q.kind)
       .flatMap(({ s, items }) => {
-        const v = view(s, items, area, paused, now);
+        const v = view(s, items, area, paused, now, stars(s.id));
         if (!text || s.name.toLowerCase().includes(text)) return [v];
         const hits = items.filter((p) => p.name.toLowerCase().includes(text) || p.subcategory.toLowerCase().includes(text));
         return hits.length ? [{ ...v, sample: hits.slice(0, 3).map((p) => p.name) }] : [];
@@ -111,9 +114,9 @@ export async function shopPage(id: string, areaId?: string | null) {
   if (!found) throw new ApiError(404, "not_found", "This shop is not on Pakkinti Basket right now.");
   const { s, items } = found;
   const area = areaId ? areaById(areaId) : null;
-  const [settings, stock] = await Promise.all([getSettings(), getStore().stock(undefined, s.id)]);
+  const [settings, stock, stars] = await Promise.all([getSettings(), getStore().stock(undefined, s.id), ratingsOf("store")]);
   return {
-    shop: view(s, items, area, !!area && !!settings.zones[area.id]?.paused, Date.now()),
+    shop: view(s, items, area, !!area && !!settings.zones[area.id]?.paused, Date.now(), stars(s.id)),
     delivers: !area || s.areaIds.includes(area.id),
     sections: sectionsOf(s.kind, items),
     items: items.map((p) => itemView(p, stock)),

@@ -7,6 +7,8 @@ export const BASE = Platform.OS === "web" ? "" : (process.env.EXPO_PUBLIC_API_UR
 // shows a parking page there, so the app then uses this one until it is closed.
 const BACKUP = Platform.OS === "web" || process.env.EXPO_PUBLIC_API_URL ? null : "https://kart1234.vercel.app";
 let base = BASE;
+/** The address in use now, for showing one of the site's pages. */
+export const serverBase = () => base;
 
 /** Where a public photo (shop logo, item) is. */
 export const photoSrc = (id: string | undefined) => (id ? `${base}/photos/${id}` : undefined);

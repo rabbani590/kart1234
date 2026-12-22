@@ -14,6 +14,8 @@ import { apiFetch } from "@/lib/backend";
 import { deliveryPoints, type DeliveryPlaces } from "@/lib/live-map";
 import { LiveMap } from "@/components/map/LiveMap";
 import { BillDetails, LoadingCard, NotFoundCard, OrderLines, OrderShopCard, ReorderButton, StatusBadge, useOrder } from "./shared";
+import { RateOrderButton } from "@/components/reviews/RateOrder";
+import { ReceiptButton } from "./ReceiptButton";
 import { useT } from "@/lib/i18n";
 import { ShareWithParents } from "@/components/easy/ShareWithParents";
 
@@ -212,6 +214,8 @@ function Tracking({ order, now }: { order: Order; now: number }) {
 
       <div className="mt-5 flex flex-wrap gap-3">
         {canCancel(p) && <CancelButton order={order} />}
+        <RateOrderButton order={order} />
+        <ReceiptButton order={order} />
         <ReportIssueButton order={order} />
         {!live && <ReorderButton order={order} />}
         <Link

@@ -5,9 +5,10 @@ import { persist } from "zustand/middleware";
 import { api } from "./api";
 import { appStorage } from "./storage";
 import type { Product } from "./types";
+import { shopIdOf } from "./website";
 
 /** The shop an item belongs to (3000001 is from ST03), or null for Pakkinti Basket's own products. */
-export const shopOf = (id: number) => (id >= 1_000_000 ? `ST${String(Math.floor(id / 1_000_000)).padStart(2, "0")}` : null);
+export const shopOf = shopIdOf;
 
 export type ShopKind = { id: string; name: string; icon: string; count: number };
 export type LocalShop = {

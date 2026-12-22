@@ -1,4 +1,6 @@
 // Shapes of the Pakkinti Basket API (see /api/openapi.json on the website). Money is whole rupees, times are ms.
+/** A size ("Half") or an add-on ("Raita") of a local shop's item. */
+export type ItemOption = { id: number; name: string; price: number; veg?: boolean; off?: boolean };
 export type Product = {
   id: number;
   slug: string;
@@ -20,6 +22,8 @@ export type Product = {
   discount: number;
   photo?: string; // photo id of a local shop's item
   veg?: boolean; // food from a local shop
+  sizes?: ItemOption[];
+  addons?: ItemOption[];
 };
 
 export type Category = { slug: string; name: string; icon: string; subcategories: string[]; productCount: number };

@@ -6,7 +6,8 @@ export type RiderRecord = {
   name: string;
   phone: string; // 10 digits, shown to the customer
   vehicle: string;
-  rating: number;
+  rating: number; // sample riders only; real ones have stars
+  stars?: { rating: number; ratingCount: number }; // what customers gave
   pinHash: string;
   pinVersion: number; // goes up when the PIN changes, which ends old logins
   active: boolean; // false = can't log in

@@ -1,6 +1,6 @@
 // Types of website.js, the code shared with the website (made by scripts/sync-from-website.mjs).
 import type { Lang } from "./i18n";
-import type { Product } from "./types";
+import type { ItemOption, Product } from "./types";
 
 export function setProducts(list: Product[]): void;
 
@@ -43,3 +43,13 @@ export type OrderSlot = { date: string; window: string }; // "2026-12-23", "5 â€
 export function slotDate(now: number, daysLater?: number): string;
 export function openWindows(date: string, now: number): string[];
 export function orderSlotLabel(s: OrderSlot, now: number, t?: (en: string) => string): string;
+
+// Sizes and add-ons of local shops. A choice ("Full + Raita") has its own number, made from the item's.
+export function baseId(id: number): number;
+export function lineId(item: number, size: number | null, addons: number[]): number;
+export function hasOptions(p: Product): boolean;
+/** The size someone gets without picking one: the cheapest on sale. */
+export function usualSize(p: Product): ItemOption | undefined;
+/** The item with a choice's price and name; undefined when the shop no longer offers that choice. */
+export function pickedItem(p: Product, id: number): (Product & { optionOff?: boolean }) | undefined;
+export function shopIdOf(id: number): string | null;

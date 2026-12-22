@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Pic } from "@/components/ui/Pic";
+import { RatingText } from "@/components/reviews/Stars";
 import type { ShopView } from "@/lib/shops";
 import { useT } from "@/lib/i18n";
 
@@ -28,7 +29,7 @@ export function ShopCard({ shop }: { shop: ShopView }) {
       <Pic photo={shop.logo || shop.photo} icon={shop.icon} className="size-16 rounded-xl bg-kart-mint text-4xl" />
       <span className="min-w-0 flex-1">
         <b className="block truncate text-base">{shop.name}</b>
-        <span className="block text-sm"><ShopStatus shop={shop} /></span>
+        <span className="block text-sm"><ShopStatus shop={shop} /> <RatingText rating={shop.rating} count={shop.ratingCount} className="text-kart-muted" /></span>
         <span className="block truncate text-[13px] text-kart-muted">{shop.sample.map((n) => t(n)).join(", ")}</span>
         {shop.areaName && <span className="block truncate text-[13px] text-kart-muted">📍 {t(shop.areaName)}</span>}
       </span>

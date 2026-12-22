@@ -144,6 +144,7 @@ function Checkout() {
         useUser.getState().forget();
         useUser.getState().setLoginOpen(true);
       }
+      if (server.code.includes("coupon")) setCoupon(null); // it ended or was used meanwhile: show the bill without it
       setError(tr(server.error));
       return;
     }
@@ -158,6 +159,7 @@ function Checkout() {
       totals: { ...t, grand },
       areaId,
       tip,
+      ...(discount ? { coupon: coupon!.code, discount } : {}),
       orderedBy,
       forOther,
       slot: orderSlot,
@@ -247,13 +249,13 @@ function Checkout() {
               {rupee(t.subtotal)}
             </Row>
             <Row label={tr("Delivery charge")}>
-              {t.delivery && !(coupon?.kind === "free-delivery" && discount) ? (
+              {t.delivery ? (
                 rupee(t.delivery)
               ) : (
                 <span className="font-bold text-kart-green">{tr("FREE")}</span>
               )}
             </Row>
-            {discount > 0 && coupon?.kind !== "free-delivery" && (
+            {discount > 0 && (
               <Row label={`${tr("Coupon")} (${coupon?.code})`}>
                 <span className="font-bold text-kart-green">−{rupee(discount)}</span>
               </Row>
