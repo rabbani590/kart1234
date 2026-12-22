@@ -12,6 +12,7 @@ import { deleteReferrals, opsJson, type OpsData } from "./ops-json";
 import { partnersJson, type PartnersData } from "./partners-json";
 import { ridersJson, type RidersData } from "./riders-json";
 import { seedData } from "./seed";
+import { triesJson } from "./tries-json";
 import {
   isOpen,
   newId,
@@ -119,6 +120,7 @@ export const jsonStore: Store = {
   ...partnersJson(load, write),
   ...complaintsJson(load, write),
   ...opsJson(load, write),
+  ...triesJson(),
   async counts() {
     const d = load();
     return { users: d.users.length, orders: d.orders.length };
@@ -164,6 +166,9 @@ export const jsonStore: Store = {
     const s = shelf(load(), storeId);
     if (!ids) return { ...s };
     return Object.fromEntries(ids.map((id) => [id, s[id] ?? 0]));
+  },
+  async recentOrderTimes(since, limit) {
+    return load().orders.filter((o) => o.placedAt >= since && !o.cancelledAt).map((o) => o.placedAt).sort((a, b) => b - a).slice(0, limit);
   },
   async ordersSince(ms) {
     return copy(load().orders.filter((o) => o.placedAt >= ms));

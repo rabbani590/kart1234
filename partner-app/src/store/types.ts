@@ -17,6 +17,7 @@ export type Order = {
   total: number;
   packRefund?: number;
   address: string;
+  pickup?: { name: string; address: string }; // the customer collects it: no rider
   payment: string;
   paid?: boolean;
   via?: string;
@@ -69,7 +70,7 @@ export type CustomerPage = {
 };
 type Pay = { deliveries: number; pay: number; tips: number; total: number };
 export type Rider = { id: string; name: string; phone: string; vehicle: string; online: boolean; active: boolean; openOrders: string[]; cashInHand: number; today: Pay; week: Pay };
-export type Refund = { orderId: string; userId: string; item: string; payment: string; issue: { id: string; qty: number; kind: string; note?: string; at: number; refund: number } };
+export type Refund = { orderId: string; userId: string; item: string; payment: string; issue: { id: string; qty: number; kind: string; note?: string; at: number; refund: number; photos?: string[] } };
 export type Settings = { openHour: number; closeHour: number; forceClosed: boolean; surgeOn: boolean; surgeFee: number; surgeReason: string; zones: Record<string, { paused: boolean; fee: number }> };
 export type Sales = {
   orders: number;

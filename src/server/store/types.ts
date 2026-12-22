@@ -9,6 +9,7 @@ import type { ComplaintsStore } from "./complaints-types";
 import type { OpsStore } from "./ops-types";
 import type { PartnersStore } from "./partners-types";
 import type { RidersStore } from "./rider-types";
+import type { TriesStore } from "./tries-types";
 
 export type WalletTxn = { id: string; at: number; amount: number; note: string };
 
@@ -118,7 +119,7 @@ export type CounterBill = {
   cashier: string;
 };
 
-export interface Store extends AccountsStore, RidersStore, PaymentsStore, PartnersStore, ReviewsStore, OpsStore, ComplaintsStore {
+export interface Store extends AccountsStore, RidersStore, PaymentsStore, PartnersStore, ReviewsStore, OpsStore, ComplaintsStore, TriesStore {
   readonly kind: "json" | "postgres";
   counts(): Promise<{ users: number; orders: number }>;
 
@@ -134,6 +135,8 @@ export interface Store extends AccountsStore, RidersStore, PaymentsStore, Partne
   stock(ids?: number[], storeId?: string): Promise<Record<number, number>>;
 
   ordersSince(ms: number): Promise<OrderRecord[]>;
+  /** When the newest orders came in that were not cancelled; much lighter than the orders themselves. */
+  recentOrderTimes(since: number, limit: number): Promise<number[]>;
   listOrders(userId: string, limit: number): Promise<OrderRecord[]>;
   getOrder(userId: string, id: string): Promise<OrderRecord | null>;
   /** Store team: any customer's order. */

@@ -3,6 +3,7 @@ import { useNav } from "../nav";
 import { useSession } from "../session";
 import { Button, Card, Empty, ErrorText, Loading, Page, Row, T, useAction } from "../ui";
 import { useLoad } from "../usePoll";
+import { PrivatePhotos } from "../PrivatePhotos";
 import { OrderPage } from "./Orders";
 import type { Refund } from "./types";
 
@@ -33,6 +34,7 @@ function RefundCard({ r, onChange }: { r: Refund; onChange: () => Promise<void> 
       <T bold size={17}>{r.item}: {r.issue.kind}</T>
       <T>{plural(r.issue.qty, "unit")} · {rupee(r.issue.refund)} · {ago(r.issue.at)}</T>
       {r.issue.note && <T muted>“{r.issue.note}”</T>}
+      <PrivatePhotos paths={(r.issue.photos ?? []).map((id) => `/api/owner/orders/${r.orderId}/photos/${id}`)} />
       <ErrorText text={error} />
       <Row>
         <Button kind="danger" style={{ flex: 1 }} label="Decline" onPress={() => answer("decline")} />

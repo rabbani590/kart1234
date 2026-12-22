@@ -17,6 +17,7 @@ export const STATUS: Record<Status, { label: string; tone: Tone }> = {
   delivered: { label: "Delivered", tone: "quiet" },
   cancelled: { label: "Cancelled", tone: "bad" },
 };
+const PICKUP_LABEL: Partial<Record<Status, string>> = { packed: "Ready to collect", delivered: "Collected" };
 const NEXT: Partial<Record<Status, { to: Status; label: string }>> = {
   new: { to: "accepted", label: "Accept order" },
   accepted: { to: "picking", label: "Start picking" },
@@ -24,8 +25,10 @@ const NEXT: Partial<Record<Status, { to: Status; label: string }>> = {
   packed: { to: "out", label: "Hand to rider" },
   out: { to: "delivered", label: "Mark delivered" },
 };
+/** Packed and waiting for the customer, who collects it: <HandOver /> asks for the code. */
+const toCollect = (o: Order) => !!o.pickup && o.storeStatus === "packed";
 /** With a rider on the order, picking up and delivering are the rider's to mark. */
-const nextStep = (o: Order) => (o.riderAssigned && !o.dispatch?.failed && (o.storeStatus === "packed" || o.storeStatus === "out") ? undefined : NEXT[o.storeStatus]);
+const nextStep = (o: Order) => (toCollect(o) ? undefined : o.riderAssigned && !o.dispatch?.failed && (o.storeStatus === "packed" || o.storeStatus === "out") ? undefined : NEXT[o.storeStatus]);
 const items = (o: Order) => plural(o.lines.reduce((n, l) => n + l.qty, 0), "item");
 
 type Filter = "open" | Status | "all";
@@ -81,8 +84,8 @@ export function OrderCard({ o, onChange }: { o: Order; onChange: () => Promise<v
           <T bold>#{o.id}</T>
           <Pill {...pill(o)} />
         </Row>
-        {o.slot && <Pill tone="warn" text={`🕒 Deliver: ${slotLabel(o.slot)}`} />}
-        <T lines={1}>{o.address}</T>
+        {o.slot && <Pill tone="warn" text={`🕒 ${o.pickup ? "Collects" : "Deliver"}: ${slotLabel(o.slot)}`} />}
+        <T lines={1}>{o.pickup ? "🏪 Customer collects" : o.address}</T>
         <Row style={{ justifyContent: "space-between" }}>
           <T small muted style={{ flex: 1 }}>{ago(o.placedAt)} · {items(o)} · {o.payment}</T>
           <T bold>{rupee(o.total)}</T>
@@ -99,10 +102,11 @@ export function OrderCard({ o, onChange }: { o: Order; onChange: () => Promise<v
           }}
         />
       )}
+      {toCollect(o) && <Button label="Hand to customer" onPress={() => nav.open(<OrderPage id={o.id} onChange={onChange} />)} />}
     </Card>
   );
 }
-const pill = (o: Order) => (o.dispatch?.failed && o.storeStatus === "out" ? { text: "Not delivered", tone: "bad" as const } : { text: STATUS[o.storeStatus].label, tone: STATUS[o.storeStatus].tone });
+const pill = (o: Order) => (o.dispatch?.failed && o.storeStatus === "out" ? { text: "Not delivered", tone: "bad" as const } : { text: o.pickup ? (PICKUP_LABEL[o.storeStatus] ?? STATUS[o.storeStatus].label) : STATUS[o.storeStatus].label, tone: STATUS[o.storeStatus].tone });
 
 export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promise<void> }) {
   const { call } = useSession();
@@ -132,7 +136,8 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
         <Pill {...pill(o)} />
         <T small muted>{dateTime(o.placedAt)}{o.via === "whatsapp" ? " · WhatsApp" : ""}</T>
       </Row>
-      {open && o.slot && <Note tone="warn">🕒 Deliver: {slotLabel(o.slot)}</Note>}
+      {open && o.slot && <Note tone="warn">🕒 {o.pickup ? "Collects" : "Deliver"}: {slotLabel(o.slot)}</Note>}
+      {toCollect(o) && <HandOver o={o} give={(code) => act("POST", "status", { status: "delivered", ...(code ? { code } : {}) })} />}
       {failed && <Note tone="warn">The rider could not deliver: {failed.reason}. Choose another rider or cancel the order.</Note>}
       {o.dispatch?.noCodeReason && <Note tone="warn">Delivered without the customer's code: {o.dispatch.noCodeReason}</Note>}
       {o.cancel && <Note tone="warn">Cancelled by {o.cancel.by}: {o.cancel.reason}{o.cancel.refund ? `. ${rupee(o.cancel.refund)} refunded.` : ""}</Note>}
@@ -141,7 +146,7 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
         <T small muted bold>CUSTOMER</T>
         <T bold size={17}>{buyer?.name || "Customer"}</T>
         {o.forOther && <T small muted>Ordered by {data.customer?.name || "family"} for {o.forOther.name}{o.forOther.hidePrices ? ". Don't put a bill in the bag." : ""}</T>}
-        <T>{o.address}</T>
+        {o.pickup ? <T bold>🏪 Collects from the store</T> : <T>{o.address}</T>}
         {o.note ? <Note>📝 {o.note}</Note> : null}
         {buyer && (
           <Row>
@@ -151,7 +156,7 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
         )}
       </Card>
 
-      <Card>
+      {!o.pickup && <Card>
         <T small muted bold>RIDER</T>
         {o.riderAssigned && !failed ? (
           <Row style={{ justifyContent: "space-between" }}>
@@ -165,7 +170,7 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
           <T muted>{open ? (o.storeStatus === "new" ? "Riders see the order once you accept it." : "Waiting for a rider to accept.") : "No rider from the app."}</T>
         )}
         {canAssign && <Button kind="plain" label={o.riderAssigned && !failed ? "Change rider" : "Choose a rider"} onPress={() => setSheet("rider")} />}
-      </Card>
+      </Card>}
 
       <Heading>{items(o)}</Heading>
       <Card>
@@ -182,7 +187,7 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
         ))}
         <View style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 8 }}>
           <Line k="Items" v={rupee(o.subtotal)} />
-          <Line k="Delivery and handling" v={rupee(o.delivery + o.handling)} />
+          <Line k={o.pickup ? "Handling" : "Delivery and handling"} v={rupee(o.delivery + o.handling)} />
           {o.fees?.map((f) => <Line key={f.key} k={f.label} v={rupee(f.amount)} />)}
           {!!o.discount && <Line k="Coupon" v={`− ${rupee(o.discount)}`} />}
           {!!o.tip && <Line k="Tip for the rider" v={rupee(o.tip)} />}
@@ -195,7 +200,7 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
       {!!o.statusHistory?.length && (
         <Card>
           <T small muted bold>HISTORY</T>
-          {o.statusHistory.map((h, i) => <Line key={i} k={STATUS[h.status].label} v={dateTime(h.at)} />)}
+          {o.statusHistory.map((h, i) => <Line key={i} k={(o.pickup && PICKUP_LABEL[h.status]) || STATUS[h.status].label} v={dateTime(h.at)} />)}
         </Card>
       )}
       {canCancel && <Button kind="danger" label="Cancel order" onPress={() => setSheet("cancel")} />}
@@ -224,6 +229,20 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
         />
       </Sheet>
     </Page>
+  );
+}
+
+/** The customer is at the counter: check their code and give them the bag. */
+function HandOver({ o, give }: { o: Order; give: (code?: string) => Promise<unknown> }) {
+  const [code, setCode] = useState("");
+  return (
+    <Card>
+      <T bold size={17}>🏪 The customer collects this order</T>
+      {!o.paid && !/khata/i.test(o.payment) && <Note tone="warn">Take {rupee(o.total - (o.packRefund ?? 0))} from the customer.</Note>}
+      <Field label="Customer's code (4 digits)" value={code} onChangeText={(x) => setCode(x.replace(/\D/g, ""))} keyboardType="number-pad" maxLength={4} />
+      <Button label="Hand over" disabled={code.length !== 4} onPress={() => give(code)} />
+      <Button kind="plain" label="No code, hand over" onPress={() => give()} />
+    </Card>
   );
 }
 
