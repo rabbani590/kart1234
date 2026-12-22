@@ -15,7 +15,7 @@ export function OrderRider({ order: o }: { order: AdminOrder }) {
   const canAssign = o.riderAssigned !== undefined && isOpenStatus(o.status) && (!d?.pickedAt || !!d.failed);
   return (
     <div className="mt-1 text-xs text-kart-muted">
-      <p>{real ? `Rider: ${o.rider.name} · ${o.rider.vehicle}` : "No rider yet"}</p>
+      <p>{real ? `Rider: ${[o.rider.name, o.rider.vehicle].filter(Boolean).join(" · ")}` : "No rider yet"}</p>
       {d?.failed && <p className="mt-1 rounded-lg bg-red-50 px-2 py-1 font-semibold text-red-700">Not delivered: {d.failed.reason}. Pick another rider or cancel the order.</p>}
       {d?.noCodeReason && <p className="font-semibold text-amber-700">Delivered without the code: {d.noCodeReason}</p>}
       {canAssign && <Assign order={o} />}
