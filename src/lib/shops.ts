@@ -165,6 +165,8 @@ export type ShopView = {
   closesAt: string;
   allDay: boolean;
   etaMinutes: number; // getting the order ready, then the ride
+  rating: number; // from customers; 0 until someone rates the shop
+  ratingCount: number;
   itemCount: number;
   sample: string[]; // a few item names, for the shop's card
 };

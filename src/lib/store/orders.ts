@@ -20,6 +20,8 @@ export type PlaceOrderInput = {
   totals?: CartTotals;
   areaId?: string;
   tip?: number;
+  coupon?: string;
+  discount?: number;
   orderedBy?: { id: string; name: string };
   forOther?: Order["forOther"];
   slot?: Order["slot"];
@@ -93,7 +95,7 @@ export const useOrders = create<OrdersState>()(
   persist(
     (set, get) => ({
       orders: seedOrders,
-      placeOrder: ({ id, waitForStore, items, address, payment, totals, areaId, tip, orderedBy, forOther, slot, note, shop }) => {
+      placeOrder: ({ id, waitForStore, items, address, payment, totals, areaId, tip, coupon, discount, orderedBy, forOther, slot, note, shop }) => {
         ensureLoaded();
         const lines: OrderLine[] = [];
         for (const [id, qty] of Object.entries(items)) {
@@ -121,6 +123,7 @@ export const useOrders = create<OrdersState>()(
           ...(SAMPLE_DATA ? {} : { riderAssigned: false }),
           ...(areaId ? { areaId } : {}),
           ...(tip ? { tip } : {}),
+          ...(discount ? { coupon, discount } : {}),
           ...(orderedBy ? { orderedBy } : {}),
           ...(forOther ? { forOther } : {}),
           ...(slot ? { slot } : {}),
@@ -140,7 +143,7 @@ export const useOrders = create<OrdersState>()(
           for (const raw of incoming) {
             // Drop the API-only fields (live status is worked out on the device).
             const o = { ...raw } as Order & Record<string, unknown>;
-            for (const k of ["status", "progress", "canCancel", "storeStatus", "statusHistory", "userId", "paymentKind", "paid", "coupon", "discount"]) delete o[k];
+            for (const k of ["status", "progress", "canCancel", "storeStatus", "statusHistory", "userId", "paymentKind", "paid"]) delete o[k];
             const waits = !!(raw as { storeStatus?: string }).storeStatus; // the store sets this order's status
             const mine = byId.get(o.id);
             if (!mine) {
@@ -155,6 +158,7 @@ export const useOrders = create<OrdersState>()(
             if (riderAssigned !== undefined && (riderAssigned !== next.riderAssigned || o.rider.phone !== next.rider.phone || JSON.stringify(dispatch) !== JSON.stringify(next.dispatch))) {
               next = { ...next, riderAssigned, rider: o.rider, dispatch };
             }
+            if (o.discount && !next.discount) next = { ...next, coupon: o.coupon, discount: o.discount };
             // Refund requests and the store's answers to them.
             if (o.issues && JSON.stringify(o.issues) !== JSON.stringify(next.issues)) next = { ...next, issues: o.issues };
             if (deliveryCode && deliveryCode !== next.deliveryCode) next = { ...next, deliveryCode };

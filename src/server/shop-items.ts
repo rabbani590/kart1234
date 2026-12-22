@@ -8,6 +8,7 @@ import { branchesDoc, storeCatalog } from "./catalog";
 import { logChange, productChange } from "./changes";
 import { getStore } from "./db";
 import { ApiError, int, str } from "./http";
+import { ratingsOf } from "./reviews";
 import { storeById, isLocalShop, type LocalShop } from "./stores";
 
 export type ItemsDoc = { next: number; items: ShopItem[]; sections?: string[] }; // next: numbers are never used twice, so old orders keep their meaning. sections: made before they have an item
@@ -20,11 +21,17 @@ const g = globalThis as unknown as { __kartShopItems?: Map<string, { at: number;
 const cache = (g.__kartShopItems ??= new Map());
 const CACHE_MS = 5000; // other server copies pick up a shop's changes within 5 s
 
+/** With the average customers gave. */
+async function rated(items: ShopItem[]) {
+  const of = await ratingsOf("product");
+  return items.map((p) => ({ ...p, ...of(p.id) }));
+}
+
 export async function shopItems(shopId: string): Promise<ShopItem[]> {
   const c = cache.get(shopId);
   if (c && Date.now() - c.at < CACHE_MS) return c.items;
   const doc = await getStore().getDoc<ItemsDoc>(KEY(shopId));
-  const items = doc?.items ?? [];
+  const items = await rated(doc?.items ?? []);
   cache.set(shopId, { at: Date.now(), items, sections: doc?.sections ?? [] });
   return items;
 }
@@ -40,7 +47,7 @@ export async function changeItems<R>(shopId: string, change: (doc: ItemsDoc) => 
     const result = change(doc);
     return { value: doc, result: { items: doc.items, sections: doc.sections ?? [], result } };
   });
-  cache.set(shopId, { at: Date.now(), items, sections });
+  cache.set(shopId, { at: Date.now(), items: await rated(items), sections });
   return result;
 }
 

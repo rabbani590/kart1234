@@ -6,6 +6,7 @@ import { categories as baseCategories } from "@/lib/data/categories";
 import { serviceAreas } from "@/lib/data/serviceability";
 import type { Category, Product, SortKey } from "@/lib/types";
 import { getStore } from "./db";
+import { productRatings } from "./reviews";
 import { MAIN_STORE } from "./store/types";
 
 export type ProductEdit = Partial<Pick<Product, "name" | "brand" | "category" | "subcategory" | "unit" | "price" | "mrp" | "icon" | "description" | "tags">>;
@@ -24,8 +25,13 @@ type Live = { at: number; doc: CatalogDoc; products: Product[]; byId: Map<number
 const g = globalThis as unknown as { __kartCatalog?: Live };
 const CACHE_MS = 5000; // other server copies pick up admin changes within 5 s
 
-function build(doc: CatalogDoc): Live {
-  const products = applyOverlay(doc);
+async function productsOf(doc: CatalogDoc) {
+  const ratings = await productRatings();
+  return applyOverlay(doc).map((p) => (ratings[p.id] ? { ...p, rating: ratings[p.id][0], ratingCount: ratings[p.id][1] } : p));
+}
+
+async function build(doc: CatalogDoc): Promise<Live> {
+  const products = await productsOf(doc);
   setCatalogOverlay(doc); // the list reader (WhatsApp) looks products up there
   return {
     at: Date.now(),
@@ -43,13 +49,12 @@ export async function catalog(): Promise<Live> {
   const c = g.__kartCatalog;
   if (c && Date.now() - c.at < CACHE_MS) return c;
   const doc = { ...EMPTY_CATALOG, ...((await getStore().getDoc<CatalogDoc>("catalog")) ?? {}) };
-  g.__kartCatalog = build(doc);
-  return g.__kartCatalog;
+  return (g.__kartCatalog = await build(doc));
 }
 
 export async function saveCatalog(doc: CatalogDoc) {
   await getStore().setDoc("catalog", doc);
-  g.__kartCatalog = build(doc);
+  g.__kartCatalog = await build(doc);
 }
 
 /** Changes the saved catalogue in one step, so two changes at the same time both stay. */
@@ -58,7 +63,7 @@ export async function changeCatalog(change: (doc: CatalogDoc) => CatalogDoc) {
     const value = change({ ...EMPTY_CATALOG, ...(now ?? {}) });
     return { value, result: value };
   });
-  g.__kartCatalog = build(doc);
+  g.__kartCatalog = await build(doc);
 }
 
 // ---------- Branches ----------
@@ -97,7 +102,7 @@ export async function storeCatalog(storeId?: string, showHidden = false): Promis
   const b = storeId && storeId !== MAIN_STORE ? (await branchesDoc()).stores[storeId] : undefined;
   if (!b) return live;
   const doc = withBranch(live.doc, b, showHidden);
-  const products = applyOverlay(doc);
+  const products = await productsOf(doc);
   return { doc, products, byId: new Map(products.map((p) => [p.id, p])) };
 }
 

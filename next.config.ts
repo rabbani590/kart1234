@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "X-Robots-Tag", value: "noindex" }] },
     ];
   },
+  // Receipts (src/server/receipt.ts) read their fonts from disk, so the server needs those files too.
+  serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: { "/api/orders/[id]/receipt": ["./src/server/fonts/*.ttf"] },
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,

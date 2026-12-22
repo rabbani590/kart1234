@@ -1,4 +1,5 @@
-// Sample coupons, on test copies only: the live site has none until the store decides its own.
+// Coupon maths, shared by checkout and the server. The coupons themselves come from the store admin
+// (src/server/coupons.ts, GET /api/coupons).
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { CartTotals } from "@/lib/pricing";
 
@@ -10,9 +11,12 @@ export type Coupon = {
   kind: "flat" | "percent" | "free-delivery";
   value: number; // rupees for flat, percent for percent
   maxDiscount?: number;
+  until?: string; // last day, YYYY-MM-DD in India
+  firstOrder?: boolean; // only for a customer without an earlier order
 };
 
-export const COUPONS: Coupon[] = !SAMPLE_DATA ? [] : [
+/** Test copies start with these; the live site starts with none. */
+export const SAMPLE_COUPONS: Coupon[] = !SAMPLE_DATA ? [] : [
   {
     code: "WELCOME100",
     title: "₹100 off your first order",
@@ -47,9 +51,6 @@ export const COUPONS: Coupon[] = !SAMPLE_DATA ? [] : [
     value: 0,
   },
 ];
-
-export const findCoupon = (code: string) =>
-  COUPONS.find((c) => c.code === code.trim().toUpperCase()) ?? null;
 
 export function couponError(c: Coupon, t: CartTotals): string | null {
   if (t.subtotal < c.minOrder) return `Add ₹${c.minOrder - t.subtotal} more to use ${c.code}`;
