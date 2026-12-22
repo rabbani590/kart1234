@@ -33,6 +33,9 @@ import {
   scrubOrder,
 } from "./types";
 
+/** Every table. A backup carries this along, so it can be put back into an empty database. */
+const TABLES_SQL = [SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, REVIEWS_SQL, PARTNERS_SQL, COMPLAINTS_SQL, OPS_SQL];
+
 type Sql = postgres.Sql;
 type Tx = postgres.TransactionSql;
 
@@ -57,21 +60,33 @@ const g = globalThis as unknown as { __kartSql?: Sql; __kartReady?: Promise<void
 
 const MAX_CONNECTIONS = process.env.VERCEL ? 3 : 5;
 
+function options(url: string) {
+  const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
+  return {
+    // Supabase's transaction pooler (port 6543) can't keep prepared statements.
+    prepare: false,
+    max: MAX_CONNECTIONS,
+    idle_timeout: 20,
+    connect_timeout: 5,
+    ssl: local || /sslmode=disable/.test(url) ? false : "require",
+    onnotice: () => {},
+  } satisfies postgres.Options<Record<string, never>>;
+}
+
 function sql(): Sql {
   if (!g.__kartSql) {
     const url = databaseUrl();
-    const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
-    g.__kartSql = postgres(url, {
-      // Supabase's transaction pooler (port 6543) can't keep prepared statements.
-      prepare: false,
-      max: MAX_CONNECTIONS,
-      idle_timeout: 20,
-      connect_timeout: 5,
-      ssl: local || /sslmode=disable/.test(url) ? false : "require",
-      onnotice: () => {},
-    });
+    g.__kartSql = postgres(url, options(url));
   }
   return g.__kartSql;
+}
+
+/** For a backup: the tables to make, and a connection of its own, so a long read never holds up customers. Close it when done. */
+export async function backupConnection() {
+  await work(async () => undefined); // makes sure the tables are there
+  const url = databaseUrl();
+  const db = postgres(url, { ...options(url), max: 1 });
+  return { db, tables: TABLES_SQL };
 }
 
 // What setUp() leaves behind. It is noted in the database once done, so later server copies
@@ -79,7 +94,7 @@ function sql(): Sql {
 const SETUP_KEY = "setup";
 // The number goes up when setUp() itself changes.
 const setupVersion = () =>
-  createHash("sha256").update(JSON.stringify([3, SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, PARTNERS_SQL, REVIEWS_SQL, OPS_SQL, COMPLAINTS_SQL, products.map((p) => p.id), SAMPLE_DATA])).digest("hex").slice(0, 16);
+  createHash("sha256").update(JSON.stringify([3, ...TABLES_SQL, products.map((p) => p.id), SAMPLE_DATA])).digest("hex").slice(0, 16);
 
 async function isSetUp() {
   try {
@@ -98,13 +113,7 @@ async function setUp() {
     await tx`set local idle_in_transaction_session_timeout = '15s'`;
     await tx`set local lock_timeout = '20s'`;
     await tx`select pg_advisory_xact_lock(735125)`;
-    await tx.unsafe(SCHEMA_SQL);
-    await tx.unsafe(ACCOUNTS_SQL);
-    await tx.unsafe(RIDERS_SQL);
-    await tx.unsafe(REVIEWS_SQL);
-    await tx.unsafe(PARTNERS_SQL);
-    await tx.unsafe(COMPLAINTS_SQL);
-    await tx.unsafe(OPS_SQL);
+    for (const tables of TABLES_SQL) await tx.unsafe(tables);
     const [{ n }] = await tx`select count(*)::int as n from kart_stock`;
     if (n === 0) await seed(tx);
     else await addNewProducts(tx);

@@ -759,6 +759,8 @@ export const te: Record<string, string> = {
   "Min {amount}": "కనీసం {amount}",
   "Offers are subject to change. Pakkinti Basket may cancel discounts on orders that look like misuse.": "ఆఫర్లు మారవచ్చు. దుర్వినియోగంలా కనిపించే ఆర్డర్లపై పక్కింటి బాస్కెట్ తగ్గింపులు రద్దు చేయవచ్చు.",
   "Page not found": "పేజీ దొరకలేదు",
+  "Something went wrong": "ఏదో తప్పు జరిగింది",
+  "Your cart is safe. Please try again.": "మీ కార్ట్ అలాగే ఉంది. మళ్లీ ప్రయత్నించండి.",
   "Still need help?": "ఇంకా సహాయం కావాలా?",
   "This aisle is empty. Let's get you back to shopping.": "ఈ వరుస ఖాళీగా ఉంది. మళ్లీ షాపింగ్‌కు వెళ్దాం.",
   "Till {date}": "{date} వరకు",
