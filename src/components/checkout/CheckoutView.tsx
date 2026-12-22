@@ -131,6 +131,7 @@ function Checkout() {
     // Hand the order to tracking (/order/[id]) and keep a detailed receipt for the placed page.
     const tracked = useOrders.getState().placeOrder({
       id: server.ok ? server.data.order.id : undefined,
+      waitForStore: server.ok, // tracking follows the status the store sets
       items,
       address: `${address.label} · ${formatAddress(address)}`,
       payment: describePayment(payment),

@@ -7,10 +7,12 @@ import { productById } from "@/lib/api";
 import { computeTotals, type CartTotals } from "@/lib/store/cart";
 import { refreshMoney } from "@/lib/account-sync";
 import { apiFetch } from "@/lib/backend";
+import { pushStatus, pushStoreCancel, stampedStatuses } from "@/lib/store-sync";
 import { canCancel, orderProgress, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine } from "@/lib/orders";
 
 export type PlaceOrderInput = {
   id?: string; // order number from the server, when it was placed through the API
+  waitForStore?: boolean; // the store sets its status (orders placed through the server)
   items: Record<number, number>; // productId -> quantity (the cart's shape)
   address?: string;
   payment?: string;
@@ -69,7 +71,7 @@ export const useOrders = create<OrdersState>()(
   persist(
     (set, get) => ({
       orders: seedOrders,
-      placeOrder: ({ id, items, address, payment, totals, areaId, tip, orderedBy, forOther }) => {
+      placeOrder: ({ id, waitForStore, items, address, payment, totals, areaId, tip, orderedBy, forOther }) => {
         ensureLoaded();
         const lines: OrderLine[] = [];
         for (const [id, qty] of Object.entries(items)) {
@@ -99,7 +101,7 @@ export const useOrders = create<OrdersState>()(
           ...(orderedBy ? { orderedBy } : {}),
           ...(forOther ? { forOther } : {}),
           ...(fees ? { fees } : {}),
-          ...(packerOnShift() ? { fulfilment: { lines: {} } } : {}),
+          ...(waitForStore || packerOnShift() ? { fulfilment: { lines: {} } } : {}),
         };
         set((s) => ({ orders: [order, ...s.orders] }));
         return order;
@@ -111,16 +113,33 @@ export const useOrders = create<OrdersState>()(
           let changed = false;
           for (const raw of incoming) {
             // Drop the API-only fields (live status is worked out on the device).
-            const o = { ...raw } as Order & { status?: unknown; progress?: unknown; canCancel?: unknown };
-            delete o.status;
-            delete o.progress;
-            delete o.canCancel;
+            const o = { ...raw } as Order & Record<string, unknown>;
+            for (const k of ["status", "progress", "canCancel", "storeStatus", "statusHistory", "userId", "paymentKind", "paid", "coupon", "discount"]) delete o[k];
+            const waits = !!(raw as { storeStatus?: string }).storeStatus; // the store sets this order's status
             const mine = byId.get(o.id);
             if (!mine) {
-              byId.set(o.id, o);
+              byId.set(o.id, waits ? { ...o, fulfilment: { lines: {}, ...o.fulfilment } } : o);
               changed = true;
-            } else if (o.cancelledAt && !mine.cancelledAt) {
-              byId.set(o.id, { ...mine, cancelledAt: o.cancelledAt, cancel: o.cancel });
+              continue;
+            }
+            let next = mine;
+            if (o.cancelledAt && !mine.cancelledAt) next = { ...next, cancelledAt: o.cancelledAt, cancel: o.cancel };
+            if (waits) {
+              // Take the store's progress stamps; keep this device's picking details.
+              const f = o.fulfilment ?? { lines: {} };
+              const local = next.fulfilment ?? { lines: {} };
+              const merged = {
+                ...local,
+                ...(f.packer && !local.packer ? { packer: f.packer } : {}),
+                ...(f.startedAt && !local.startedAt ? { startedAt: f.startedAt } : {}),
+                ...(f.packedAt && !local.packedAt ? { packedAt: f.packedAt } : {}),
+                ...(f.handedAt && !local.handedAt ? { handedAt: f.handedAt } : {}),
+                ...(f.deliveredAt && !local.deliveredAt ? { deliveredAt: f.deliveredAt } : {}),
+              };
+              if (!next.fulfilment || JSON.stringify(merged) !== JSON.stringify(next.fulfilment)) next = { ...next, fulfilment: merged };
+            }
+            if (next !== mine) {
+              byId.set(o.id, next);
               changed = true;
             }
           }
@@ -146,6 +165,7 @@ export const useOrders = create<OrdersState>()(
         }));
         // The server cancels it too and pays the refund (orders it doesn't know just get a 404).
         if (by === "customer") void apiFetch(`/api/orders/${encodeURIComponent(id)}/cancel`, { body: { reason } }).then(refreshMoney);
+        else pushStoreCancel(id, reason);
       },
       updateOrder: (id, change) => {
         ensureLoaded();
@@ -153,9 +173,13 @@ export const useOrders = create<OrdersState>()(
       },
       updateFulfilment: (id, change) => {
         ensureLoaded();
+        const before = get().orders.find((o) => o.id === id)?.fulfilment;
         set((s) => ({
           orders: s.orders.map((o) => (o.id === id ? { ...o, fulfilment: change(o.fulfilment ?? { lines: {} }) } : o)),
         }));
+        // Packer or admin moved the order on: tell the server, which the customer's phone follows.
+        const after = get().orders.find((o) => o.id === id)?.fulfilment;
+        if (after) for (const st of stampedStatuses(before, after)) pushStatus(id, st);
       },
     }),
     {

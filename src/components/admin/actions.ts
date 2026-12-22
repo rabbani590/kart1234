@@ -2,6 +2,7 @@
 
 // Order actions shared by the orders page, the dashboard and bulk buttons.
 import { useOrders } from "@/lib/store/orders";
+import { pushStatus } from "@/lib/store-sync";
 import { isOpenStatus, storeStatusOf, STORE_STATUSES, useOrderStatus, type StoreStatus } from "@/lib/store/order-status";
 
 const currentStatus = (orderId: string) => {
@@ -25,6 +26,7 @@ export function advanceOrder(orderId: string, to: StoreStatus, staff: string): b
     return g;
   });
   useOrderStatus.getState().setStatus(orderId, to, staff);
+  if (to === "accepted") pushStatus(orderId, "accepted"); // later steps are sent by updateFulfilment
   return true;
 }
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useStaff } from "@/lib/store/staff";
+import { useStoreOrdersSync } from "@/lib/store-sync";
 import { useOrdersHydrated } from "@/lib/store/orders";
 import { PackerLogin } from "./PackerLogin";
 import { PackerQueue } from "./PackerQueue";
@@ -17,6 +18,7 @@ export function PackerApp() {
   const ready = useSyncExternalStore(subscribeStaff, staffLoaded, () => false);
   const ordersReady = useOrdersHydrated();
   const staff = useStaff((s) => s.staff);
+  useStoreOrdersSync(!!staff); // every customer's orders, from the server
   const signOut = useStaff((s) => s.signOut);
   const [openId, setOpenId] = useState<string | null>(null);
 

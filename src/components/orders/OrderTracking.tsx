@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { BackButton } from "@/components/layout/BackButton";
 import { useNow } from "@/lib/store/orders";
+import { useUser } from "@/lib/store/user";
+import { useServerOrder } from "@/lib/store-sync";
 import { CancelButton, CancelledNote, IssueList, ReportIssueButton, SubstitutionApprovals } from "./OrderActions";
 import { canCancel, formatOrderDate, itemCount, orderProgress, ORDER_STEPS, stepStartedAt, type Order } from "@/lib/orders";
 import { rupee } from "@/lib/format";
@@ -13,6 +15,9 @@ import { ShareWithParents } from "@/components/easy/ShareWithParents";
 export function OrderTracking({ id }: { id: string }) {
   const order = useOrder(id);
   const now = useNow();
+  const loggedIn = useUser((s) => !!s.user);
+  // Orders the store handles: keep the status in step with what the store sets.
+  useServerOrder(id, loggedIn && !!order?.fulfilment && !order.cancelledAt && !order.fulfilment.deliveredAt);
   if (order === undefined || !now) return <LoadingCard />;
   if (order === null) return <NotFoundCard />;
   return <Tracking order={order} now={now} />;
