@@ -8,6 +8,7 @@
 // and stock, the admin on every store's. The demo packers PK01-PK03 (PIN 1234) are public, so
 // they stop working once ADMIN_PASSWORD is set, like the demo owner and rider logins.
 import { cookies } from "next/headers";
+import { setActor } from "./actor";
 import { sameText, sign, verify } from "./crypto";
 import { ApiError } from "./http";
 import { guardLogin } from "./login-guard";
@@ -91,6 +92,7 @@ export async function currentStaff(req: Request): Promise<StaffSession | null> {
 export async function requireStaff(req: Request): Promise<StaffSession> {
   const s = await currentStaff(req);
   if (!s) throw new ApiError(401, "unauthorized", "Please log in to the store panel.");
+  setActor({ role: s.role, id: s.sub, name: s.name });
   return s;
 }
 

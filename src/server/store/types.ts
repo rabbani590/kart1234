@@ -3,6 +3,7 @@
 import type { Order } from "@/lib/orders";
 import type { Address, GeoPoint } from "@/lib/types";
 import type { AccountsStore, KhataState, OrderCharge } from "./accounts-types";
+import type { OpsStore } from "./ops-types";
 import type { PartnersStore } from "./partners-types";
 import type { RidersStore } from "./rider-types";
 
@@ -112,7 +113,7 @@ export type CounterBill = {
   cashier: string;
 };
 
-export interface Store extends AccountsStore, RidersStore, PartnersStore {
+export interface Store extends AccountsStore, RidersStore, PartnersStore, OpsStore {
   readonly kind: "json" | "postgres";
   counts(): Promise<{ users: number; orders: number }>;
 
