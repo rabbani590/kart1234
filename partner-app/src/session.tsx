@@ -8,7 +8,7 @@ export type Session = {
   role: "rider" | "store";
   token: string;
   name: string;
-  /** Set for the other Pakkinti Basket stores: the Pakkinti Basket admin runs prices, products, khata and hours for them. */
+  /** Set for the other Pakkinti Basket stores: they have their own stock, prices and extra products. The admin runs khata and hours for them. */
   branch?: boolean;
   /** Set for a local shop (restaurant, medical...): it has its own items, prices and hours. */
   kind?: string;
