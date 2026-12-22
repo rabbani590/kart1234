@@ -23,7 +23,10 @@
     "test:reviews": "node scripts/reviews-test.mjs",
     "test:menu": "node scripts/menu-test.mjs",
     "test:voice": "node scripts/voice-test.mjs",
-    "test:ops": "node scripts/ops-test.mjs"
+    "test:ops": "node scripts/ops-test.mjs",
+    "test:backup": "node scripts/backup-test.mjs",
+    "test:problems": "node scripts/problems-test.mjs",
+    "test:load": "node scripts/load-test.mjs"
   },
   "dependencies": {
     "maplibre-gl": "^6.23.1",
