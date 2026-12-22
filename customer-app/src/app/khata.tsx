@@ -6,13 +6,17 @@ import { Btn, Card, Empty, Field, Loading, Notice, Page, Txt } from "@/component
 import { api } from "@/lib/api";
 import { date, rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { payMode, usePay } from "@/lib/pay";
 import { useSession } from "@/lib/session";
+import { useShop } from "@/lib/shop";
 import { C } from "@/lib/theme";
 import type { Khata } from "@/lib/types";
 
 export default function KhataScreen() {
   const t = useT();
   const { loggedIn, user } = useSession();
+  const mode = payMode(useShop((s) => s.config));
+  const paid = usePay((s) => s.payment?.status); // the money may just have come
   const [k, setK] = useState<Khata | null>(null);
   const [name, setName] = useState(user?.name ?? "");
   const [error, setError] = useState("");
@@ -22,7 +26,7 @@ export default function KhataScreen() {
     if (r.ok) setK(r.data.khata);
     setError(r.ok ? "" : r.error);
   }, []);
-  useFocusEffect(useCallback(() => { if (loggedIn) void load(); }, [loggedIn, load]));
+  useFocusEffect(useCallback(() => { if (loggedIn) void load(); }, [loggedIn, load, paid]));
   if (!loggedIn) return <NeedLogin title={t("Khata")} />;
 
   async function send(path: string, body: object) {
@@ -32,6 +36,14 @@ export default function KhataScreen() {
     setBusy(false);
     if (r.ok) setK(r.data.khata);
     else setError(r.error);
+  }
+  async function pay(amount: number) {
+    if (mode === "demo") return send("/api/me/khata/pay", { amount, method: "UPI" });
+    setBusy(true);
+    setError("");
+    const r = await usePay.getState().start({ purpose: "khata", amount });
+    setBusy(false);
+    if (!r.ok) setError(r.error);
   }
   const history = k && [
     ...k.purchases.map((p) => ({ id: p.id, at: p.placedAt, amount: p.total, bought: true, text: `${t("Order")} #${p.id}` })),
@@ -61,11 +73,12 @@ export default function KhataScreen() {
             <Txt size={13} color={C.white}>{k.due ? t("Pay by {date}", { date: date(k.dueBy) }) : t("Nothing to pay")} · {t("{amount} left to spend", { amount: rupee(k.available) })}</Txt>
           </View>
           {k.overdue > 0 && <Notice kind="warn">{t("{amount} is from earlier months. Please pay it soon.", { amount: rupee(k.overdue) })}</Notice>}
-          {k.due > 0 && (
+          {k.due > 0 && mode === "off" && <Notice>💵 {t("To pay, give cash at the store. They will add it to your khata.")}</Notice>}
+          {k.due > 0 && mode !== "off" && (
             <Card>
-              <Notice>{t("Test mode: online payment is not connected yet, so no money is taken.")}</Notice>
+              {mode === "demo" && <Notice>{t("Test mode: online payment is not connected yet, so no money is taken.")}</Notice>}
               {error ? <Notice kind="error">{t(error)}</Notice> : null}
-              <Btn title={t("Pay {amount} by UPI", { amount: rupee(k.due) })} busy={busy} onPress={() => void send("/api/me/khata/pay", { amount: k.due, method: "UPI" })} />
+              <Btn title={t(mode === "demo" ? "Pay {amount} by UPI" : "Pay {amount}", { amount: rupee(k.due) })} busy={busy} onPress={() => void pay(k.due)} />
               <Txt size={12} color={C.muted} center>{t("You can also pay cash at the store.")}</Txt>
             </Card>
           )}
