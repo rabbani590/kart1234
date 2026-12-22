@@ -2,7 +2,7 @@
 // uses EXPO_PUBLIC_API_URL, or the live site when that is blank.
 import { Platform } from "react-native";
 
-export const BASE = Platform.OS === "web" ? "" : (process.env.EXPO_PUBLIC_API_URL || "https://kart1234.vercel.app").replace(/\/$/, "");
+export const BASE = Platform.OS === "web" ? "" : (process.env.EXPO_PUBLIC_API_URL || "https://www.pakkintibasket.in").replace(/\/$/, "");
 
 export class ApiFail extends Error {
   constructor(

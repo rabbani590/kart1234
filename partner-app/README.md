@@ -24,7 +24,7 @@ npm run typecheck
 npm run build:web    # updates ../public/partner; run it after a change and commit the result
 ```
 
-The phone app uses `https://kart1234.vercel.app`. For another server set `EXPO_PUBLIC_API_URL`
+The phone app uses `https://www.pakkintibasket.in`. For another server set `EXPO_PUBLIC_API_URL`
 before building; in GitHub it is the repository variable `KART_API_URL`.
 
 ## Before the Play Store
