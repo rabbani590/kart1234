@@ -64,6 +64,7 @@ plan, which sleeps after 15 idle minutes, so the next visit is slow to open. Cha
 ```bash
 npm run dev
 npm run test:api           # 26 end-to-end checks against http://localhost:3000
+npm run test:accounts      # 48 checks: wallet, khata, family, regular list
 ```
 
 To run against Postgres locally, start the app with `DATABASE_URL=postgres://...`.
@@ -83,7 +84,16 @@ Any other valid number signs up a new customer. The OTP is always shown on scree
 | GET / PATCH | `/api/me` | ✓ | profile (`name`, `email`) and addresses |
 | GET / POST | `/api/me/addresses` | ✓ | list / add address |
 | PATCH / DELETE | `/api/me/addresses/:id` | ✓ | edit / remove address |
-| GET | `/api/me/wallet` | ✓ | Kart wallet balance and history |
+| GET | `/api/me/wallet` | ✓ | Kart wallet balance and history (the family's wallet when in a family) |
+| POST | `/api/me/wallet/topup` | ✓ | `{amount, method?}` add money (demo) |
+| GET / POST | `/api/me/khata` | ✓ | credit book: status, limit, dues, purchases, payments / ask for one |
+| POST | `/api/me/khata/pay` | ✓ | `{amount}` pay by UPI (demo). Cash is recorded by the store |
+| GET / PUT | `/api/me/regular-list` | ✓ | monthly list / save it: `{items?: {"12": 2}, addedToCart?: true}` |
+| GET / POST / PATCH | `/api/family` | ✓ | your family / create `{name, myName?, members?}` / owner edits `{name?, homeAddress?, newCode?}` |
+| POST | `/api/family/join` | ✓ | `{code}`; the owner must have added your phone number first |
+| POST | `/api/family/leave` | ✓ | leave; when the owner leaves, the family is deleted |
+| POST, PATCH / DELETE | `/api/family/members`, `/api/family/members/:id` | owner | add, edit (`limit` = ₹ a month) or remove a member |
+| GET | `/api/family/orders` | ✓ | owner: everyone's orders; members: their own |
 | GET | `/api/categories` | | categories with product counts |
 | GET | `/api/products` | | `q, category, subcategory, brand, tag, sort, inStock, page, limit` |
 | GET | `/api/products/:idOrSlug` | | one product with stock and pack sizes |
@@ -94,6 +104,10 @@ Any other valid number signs up a new customer. The OTP is always shown on scree
 | GET / POST | `/api/orders` | ✓ | your orders / place an order |
 | GET | `/api/orders/:id` | ✓ | one order with live status |
 | POST | `/api/orders/:id/cancel` | ✓ | cancel before packing; paid orders refund to wallet |
+| POST | `/api/orders/:id/issues` | ✓ | `{productId, qty?, kind, note?, photo?}` report a missing, damaged, wrong or expired item within 48 h; up to ₹200 per order is refunded at once |
+| GET | `/api/admin/khata` | admin | every khata, requests first |
+| PATCH | `/api/admin/khata/:userId` | admin | `{action?: "approve"\|"pause"\|"resume"\|"close", limit?}` |
+| POST | `/api/admin/khata/:userId/payments` | admin | `{amount}` cash received at the store |
 | POST | `/api/dev/reset` | | back to dummy data (needs `x-reset-key: $KART_RESET_KEY`) |
 
 Errors always look like `{"error": {"code": "otp_wrong", "message": "Incorrect OTP. Tries left: 4"}}`.
@@ -113,7 +127,10 @@ POST /api/orders
 
 `items` can also be `[{"productId": 11, "qty": 2}]`. Instead of `addressId` you can
 send `address` (text) and `pincode`. `payment.kind` is one of
-`upi, card, netbanking, wallet, cod, khata`. If `expectedTotal` doesn't match the
+`upi, card, netbanking, wallet, kart_wallet, cod, khata` (`wallet` is Paytm, PhonePe and so on;
+`kart_wallet` takes the money from the Kart wallet). A family owner can add
+`"orderedBy": {"id": "<member id>"}`; members always order as themselves. An order over a limit gets
+`409` with code `wallet_low`, `khata_not_active`, `khata_limit` or `family_limit`. If `expectedTotal` doesn't match the
 server's bill you get `409 price_changed` with the new quote.
 
 ## Settings (environment variables)
@@ -125,6 +142,7 @@ server's bill you get `409 price_changed` with the new quote.
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
 | `STAFF_PINS` | demo PIN | Packer logins as `ID:PIN`, comma separated |
+| `PAYMENTS_MODE` | demo | `live` turns off pretend wallet top-ups and khata UPI payments. **Set it before real customers use the site**, until a payment gateway is connected. |
 | `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |
 | `KART_RESET_KEY` | unset | Turns on `POST /api/dev/reset`, which **erases all data**. Leave unset on a live site. |
 | `NEXT_PUBLIC_SITE_URL` | the Render address on Render, else the Vercel one | Public address for the sitemap and share previews. Read at build time, so redeploy after changing it. |

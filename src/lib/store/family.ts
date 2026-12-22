@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { apiFetch } from "@/lib/backend";
+import { accountFetch } from "@/lib/account-fetch";
 import type { Relation } from "@/lib/family";
 import { hydrationHook } from "@/lib/store/hydrate";
 import type { Address } from "@/lib/types";
@@ -82,7 +82,7 @@ export const useFamily = create<FamilyState>()(
         });
       };
       const call = async (path: string, method = "GET", body?: unknown): Result => {
-        const r = await apiFetch<{ family: ServerFamily | null }>(path, { method, body });
+        const r = await accountFetch<{ family: ServerFamily | null }>(path, { method, body });
         if (r.ok) show(r.data.family);
         return r.ok ? null : r.error;
       };
@@ -90,7 +90,7 @@ export const useFamily = create<FamilyState>()(
         ...EMPTY,
         synced: false,
         load: async () => {
-          const r = await apiFetch<{ family: ServerFamily | null }>("/api/family");
+          const r = await accountFetch<{ family: ServerFamily | null }>("/api/family");
           if (!r.ok) return;
           const local = get();
           if (!r.data.family && !local.synced && local.name) {

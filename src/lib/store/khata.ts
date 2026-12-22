@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { apiFetch } from "@/lib/backend";
+import { accountFetch } from "@/lib/account-fetch";
 import { KHATA_DEFAULT_LIMIT, KHATA_TRUSTED_ORDERS, type KhataPayment, type KhataPurchase, type KhataStatus } from "@/lib/khata";
 import { hydrationHook } from "@/lib/store/hydrate";
 
@@ -22,7 +22,11 @@ export type KhataInfo = {
   overdue: number;
   available: number;
   dueBy: number;
+  spent: number;
   paid: number;
+  advance: number; // paid more than bought
+  appliedAt: number | null;
+  approvedAt: number | null;
   purchases: KhataPurchase[];
   payments: KhataPayment[];
 };
@@ -46,7 +50,11 @@ const EMPTY = {
   overdue: 0,
   available: 0,
   dueBy: 0,
+  spent: 0,
   paid: 0,
+  advance: 0,
+  appliedAt: null,
+  approvedAt: null,
   purchases: [],
   payments: [],
   deliveredOrders: 0,
@@ -57,7 +65,7 @@ export const useKhata = create<KhataState>()(
   persist(
     (set) => {
       const call = async (path: string, body?: unknown) => {
-        const r = await apiFetch<{ khata: Partial<KhataState> }>(path, { body });
+        const r = await accountFetch<{ khata: Partial<KhataState> }>(path, { body });
         if (r.ok) set(r.data.khata);
         return r.ok ? null : r.error;
       };

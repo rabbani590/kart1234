@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { apiFetch } from "@/lib/backend";
+import { accountFetch } from "@/lib/account-fetch";
 import type { WalletTxn } from "@/lib/types-extras";
 
 // The Kart wallet as the server last sent it (src/server/wallet.ts). Refunds, top-ups and
@@ -32,7 +32,7 @@ export const useWallet = create<WalletState>()(
   persist(
     (set) => {
       const call = async (path: string, body?: unknown) => {
-        const r = await apiFetch<ServerWallet>(path, { body });
+        const r = await accountFetch<ServerWallet>(path, { body });
         if (!r.ok) return r.error;
         set({
           balance: r.data.balance,

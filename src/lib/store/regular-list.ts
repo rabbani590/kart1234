@@ -5,7 +5,7 @@
 // every change is also saved on the server so other devices have it.
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { apiFetch } from "@/lib/backend";
+import { accountFetch } from "@/lib/account-fetch";
 import { hydrationHook } from "@/lib/store/hydrate";
 import { useUser } from "@/lib/store/user";
 
@@ -41,7 +41,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 async function save() {
   const { items, dirty } = useRegularList.getState();
   if (!dirty || !useUser.getState().user) return;
-  const r = await apiFetch<{ list: ServerList }>("/api/me/regular-list", { method: "PUT", body: { items } });
+  const r = await accountFetch<{ list: ServerList }>("/api/me/regular-list", { method: "PUT", body: { items } });
   // Changed again while saving: that change has its own save on the way.
   if (r.ok && useRegularList.getState().items === items) useRegularList.setState({ dirty: false, synced: true });
 }
@@ -65,11 +65,11 @@ export const useRegularList = create<RegularListState>()(
         merge: (more) => change(mergeItems(get().items, more)),
         markAdded: () => {
           set({ lastAddedAt: Date.now() });
-          if (useUser.getState().user) void apiFetch("/api/me/regular-list", { method: "PUT", body: { addedToCart: true } });
+          if (useUser.getState().user) void accountFetch("/api/me/regular-list", { method: "PUT", body: { addedToCart: true } });
         },
         clear: () => change({}),
         load: async () => {
-          const r = await apiFetch<{ list: ServerList }>("/api/me/regular-list");
+          const r = await accountFetch<{ list: ServerList }>("/api/me/regular-list");
           if (!r.ok) return;
           const mine = get();
           if (mine.synced && mine.dirty) return save();
