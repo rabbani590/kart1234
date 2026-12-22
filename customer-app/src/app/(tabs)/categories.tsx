@@ -11,7 +11,8 @@ export default function Categories() {
   const t = useT();
   const top = useSafeAreaInsets().top;
   const { width } = useWindowDimensions();
-  const { categories, error, load } = useShop();
+  const { categories, error, load, loadedAt } = useShop();
+  const filled = categories.filter((c) => c.productCount > 0);
   const w = (width - 32 - 24) / 3;
   return (
     <View style={{ flex: 1, backgroundColor: C.offwhite }}>
@@ -23,8 +24,8 @@ export default function Categories() {
         <Btn small kind="soft" title={`🍛 ${t("Recipes")}: ${t("What are you cooking today?")}`} onPress={() => router.push("/recipes")} />
       </View>
       <ScrollView contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 12, padding: 16, paddingBottom: 110 }}>
-        {!categories.length && <View style={{ flex: 1 }}>{error ? <Empty icon="📶" title={t("Can't load the shop")} text={t(error)} action={t("Try again")} onAction={() => void load(true)} /> : <Loading />}</View>}
-        {categories.filter((c) => c.productCount > 0).map((c) => (
+        {!filled.length && <View style={{ flex: 1 }}>{error ? <Empty icon="📶" title={t("Can't load the shop")} text={t(error)} action={t("Try again")} onAction={() => void load(true)} /> : loadedAt ? <Empty icon="🧺" title={t("Products are coming soon")} text={t("We're filling our shelves. Please check again soon.")} action={t("Shops near you")} onAction={() => router.push("/shops")} /> : <Loading />}</View>}
+        {filled.map((c) => (
           <Pressable key={c.slug} onPress={() => router.push(`/category/${c.slug}`)} accessibilityRole="button"
             style={({ pressed }) => ({ width: w, backgroundColor: C.white, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 10, gap: 6, alignItems: "center", opacity: pressed ? 0.7 : 1 })}>
             <View style={{ width: "100%", height: 74, borderRadius: 14, backgroundColor: C.mint, alignItems: "center", justifyContent: "center" }}><Emoji size={42}>{c.icon}</Emoji></View>

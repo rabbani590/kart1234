@@ -1,10 +1,10 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Bill } from "@/components/bill";
 import { AddButton, ProductRow } from "@/components/product";
 import { Btn, Card, Chip, Emoji, Empty, Icon, Notice, Page, Txt } from "@/components/ui";
-import { MAX_QTY, useCart, useCartLines } from "@/lib/cart";
+import { MAX_QTY, refreshCartShop, useCart, useCartLines, useCartShop } from "@/lib/cart";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
 import { useQuote } from "@/lib/quote";
@@ -26,6 +26,8 @@ export default function CartScreen() {
   const { coupon, setCoupon, tip, setTip, setQty } = useCart();
   const loggedIn = useSession((s) => s.loggedIn);
   const q = useQuote(area?.id);
+  const shop = useCartShop(); // a local shop, or undefined for our own products
+  useFocusEffect(useCallback(() => void refreshCartShop(area?.id), [area?.id]));
 
   const regular = useRegular();
   const [saved, setSaved] = useState(false);
@@ -44,14 +46,14 @@ export default function CartScreen() {
     );
   }
   const inCart = new Set(lines.map((l) => l.product.group));
-  const extras = onePerGroup(list.filter((p) => p.price < 60 && p.inStock && !inCart.has(p.group)));
+  const extras = shop ? [] : onePerGroup(list.filter((p) => p.price < 60 && p.inStock && !inCart.has(p.group)));
   const quote = q.quote;
-  const blocked = short.length > 0 || (quote && (!quote.store.open || quote.store.zonePaused));
+  const blocked = short.length > 0 || (quote && (!quote.store.open || quote.store.zonePaused || quote.store.delivers === false));
 
   return (
     <Page
       title={t("Your cart")}
-      sub={`${t(count === 1 ? "1 item" : "{n} items", { n: count })} · ${t("{n} minutes", { n: area?.etaMinutes ?? 10 })}`}
+      sub={`${t(count === 1 ? "1 item" : "{n} items", { n: count })} · ${t("{n} minutes", { n: shop?.etaMinutes ?? area?.etaMinutes ?? 10 })}`}
       footer={
         <Btn title={quote ? `${t("Continue")} · ${rupee(quote.total)}` : t("Continue")} busy={q.loading && !quote} disabled={!quote || !!blocked}
           onPress={() => router.push(loggedIn ? "/checkout" : "/login?next=/checkout")} />
@@ -67,9 +69,20 @@ export default function CartScreen() {
           <Txt bold color={C.green}>{t("Change")}</Txt>
         </Card>
       </Pressable>
+      {shop && (
+        <Card onPress={() => router.push(`/shop/${shop.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Emoji size={28}>{shop.icon}</Emoji>
+          <View style={{ flex: 1 }}>
+            <Txt size={12} color={C.muted}>{t("Ordering from")}</Txt>
+            <Txt bold>{shop.name}</Txt>
+          </View>
+          <Txt bold color={C.green}>{t("Add more")}</Txt>
+        </Card>
+      )}
       {missed ? <Notice kind="warn">{t("Some items from that order are sold out, so they were left out.")}</Notice> : null}
       {short.length > 0 && <Notice kind="error">{t("Some items sold out. Update your cart to continue.")}</Notice>}
-      {quote && !quote.store.open && <Notice kind="warn">{t("The store is closed now. We open at {time}.", { time: quote.store.opensAt })}</Notice>}
+      {quote && !quote.store.open && <Notice kind="warn">{shop ? t("{shop} is closed now. It opens at {time}.", { shop: shop.name, time: quote.store.opensAt }) : t("The store is closed now. We open at {time}.", { time: quote.store.opensAt })}</Notice>}
+      {shop && quote?.store.delivers === false && <Notice kind="warn">{t("{shop} doesn't deliver to {area}.", { shop: shop.name, area: t(area?.name ?? "") })}</Notice>}
       {quote?.store.zonePaused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area?.name ?? "") })}</Notice>}
 
       <Card style={{ gap: 14 }}>
@@ -93,7 +106,7 @@ export default function CartScreen() {
 
       <View style={{ marginHorizontal: -16, marginTop: -14 }}><ProductRow title={t("Did you forget something?")} products={extras} /></View>
 
-      <Card onPress={() => router.push("/coupons")} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      {!shop && <Card onPress={() => router.push("/coupons")} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Icon name="pricetag" color={C.green} />
         <View style={{ flex: 1 }}>
           <Txt bold>{coupon && !q.couponError ? t("{code} applied", { code: coupon }) : t("Use a coupon")}</Txt>
@@ -103,7 +116,7 @@ export default function CartScreen() {
         {coupon ? (
           <Pressable onPress={() => setCoupon(null)} hitSlop={10} accessibilityRole="button"><Txt bold color={C.red}>{t("Remove")}</Txt></Pressable>
         ) : <Icon name="chevron-forward" size={18} color={C.muted} />}
-      </Card>
+      </Card>}
 
       <Card>
         <Txt bold>{t("Tip your delivery partner")}</Txt>
@@ -113,7 +126,7 @@ export default function CartScreen() {
         </View>
       </Card>
 
-      {loggedIn && (
+      {loggedIn && !shop && (
         <Card style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFFBEB" }}>
           <Emoji size={26}>🗒️</Emoji>
           <View style={{ flex: 1 }}>

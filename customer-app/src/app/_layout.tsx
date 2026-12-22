@@ -4,7 +4,9 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AppState, Linking, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { NewCartSheet } from "@/components/shops";
 import { Btn, Empty } from "@/components/ui";
+import { refreshCartShop } from "@/lib/cart";
 import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { useShop } from "@/lib/shop";
@@ -19,7 +21,10 @@ export default function Root() {
   useEffect(() => {
     void useSession.getState().start();
     // Load once the area saved on this phone is known; again whenever the app comes back.
-    const load = () => void useShop.getState().load();
+    const load = () => {
+      void useShop.getState().load();
+      void refreshCartShop(useShop.getState().areaId ?? undefined);
+    };
     const off = useShop.persist.hasHydrated() ? (load(), undefined) : useShop.persist.onFinishHydration(load);
     const sub = AppState.addEventListener("change", (state) => {
       if (state !== "active") return;
@@ -47,6 +52,7 @@ export default function Root() {
           <Stack.Screen name="location" options={{ presentation: "modal" }} />
         </Stack>
       )}
+      <NewCartSheet />
     </SafeAreaProvider>
   );
 }

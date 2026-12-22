@@ -18,6 +18,7 @@ export type Product = {
   stock: number;
   inStock: boolean;
   discount: number;
+  veg?: boolean; // food from a local shop
 };
 
 export type Category = { slug: string; name: string; icon: string; subcategories: string[]; productCount: number };
@@ -71,7 +72,7 @@ export type Quote = {
   total: number;
   toFreeDelivery: number;
   areaId: string;
-  store: { open: boolean; opensAt: string; closesAt: string; zonePaused?: boolean };
+  store: { open: boolean; opensAt: string; closesAt: string; zonePaused?: boolean; id?: string; name?: string; local?: boolean; delivers?: boolean };
 };
 
 export type OrderLine = { productId: number; slug: string; name: string; icon: string; unit: string; price: number; mrp: number; qty: number };
@@ -104,6 +105,7 @@ export type Order = {
   total: number;
   address: string;
   areaId?: string;
+  shop?: { id: string; name: string; kind: string; icon: string; phone: string; address: string } | null; // the local shop it was bought from
   payment: string;
   paymentKind?: PaymentKind;
   paid?: boolean;

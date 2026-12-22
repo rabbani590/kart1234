@@ -1,12 +1,13 @@
 // The exact bill from the server, refreshed whenever the cart, coupon, tip or area changes.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
-import { useCart, useCartLines } from "./cart";
+import { cartShop, useCart, useCartLines } from "./cart";
 import type { Quote } from "./types";
 
 export function useQuote(areaId: string | undefined) {
   const { lines } = useCartLines();
-  const { coupon, tip } = useCart();
+  const tip = useCart((s) => s.tip);
+  const coupon = useCart((s) => (cartShop(s.items) ? null : s.coupon)); // coupons are for Pakkinti Basket's own items
   const [state, setState] = useState<{ quote: Quote | null; error: string | null; couponError: string | null; loading: boolean }>({ quote: null, error: null, couponError: null, loading: true });
   const [tries, setTries] = useState(0);
   const run = useRef(0);

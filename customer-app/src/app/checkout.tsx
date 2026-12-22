@@ -6,7 +6,7 @@ import { Bill } from "@/components/bill";
 import { OrderingFor, overLimit, ParentsOptions } from "@/components/others";
 import { Btn, Card, Empty, Icon, Notice, Page, Radio, Txt, type IconName } from "@/components/ui";
 import { api } from "@/lib/api";
-import { useCart, useCartLines } from "@/lib/cart";
+import { refreshCartShop, useCart, useCartLines, useCartShop } from "@/lib/cart";
 import { isForParents, useCheckout } from "@/lib/checkout";
 import { useBuyer, useFamily } from "@/lib/family";
 import { addressText, rupee } from "@/lib/format";
@@ -43,6 +43,7 @@ export default function Checkout() {
   const area = address && config ? areaFor(config.serviceAreas, address, areaId) : undefined;
   const q = useQuote(area?.id ?? areaId ?? undefined);
   const total = q.quote?.total ?? 0;
+  const shop = useCartShop();
 
   useFocusEffect(useCallback(() => {
     if (!loggedIn) return;
@@ -74,7 +75,7 @@ export default function Checkout() {
     return { text: t(hint) };
   }
 
-  const methods = [...(config?.payments.methods ?? [])].sort((a, b) => Number(b.kind === "cod") - Number(a.kind === "cod"));
+  const methods = (config?.payments.methods ?? []).filter((m) => !shop || m.kind !== "khata").sort((a, b) => Number(b.kind === "cod") - Number(a.kind === "cod"));
   const payOff = methods.find((m) => m.kind === pay) ? payNote(pay, "").off : true;
 
   async function place() {
@@ -96,6 +97,7 @@ export default function Checkout() {
       useOrders.getState().put(r.data.order);
       setChosen(null); // the next order goes to the usual address again
       void load(true); // stock went down
+      if (shop) void refreshCartShop(area?.id);
       router.dismissTo("/");
       router.push(`/order/${r.data.order.id}?placed=1`);
       clear();
@@ -118,6 +120,7 @@ export default function Checkout() {
     if (r.code.includes("coupon")) setCoupon(null); // the bill is worked out again without it
     if (r.code === "price_changed" || r.code === "out_of_stock") {
       void load(true);
+      void refreshCartShop(area?.id);
       q.retry();
     }
   }
@@ -129,7 +132,7 @@ export default function Checkout() {
         <>
           {error ? <Notice kind="error">{t(error)}</Notice> : null}
           <Btn title={q.quote ? `${t("Place order")} · ${rupee(total)}` : t("Place order")} busy={busy || (q.loading && !q.quote)}
-            disabled={!address || !area || !q.quote || payOff || overLimit(buyer, total) || !q.quote.store.open || q.quote.store.zonePaused} onPress={() => void place()} />
+            disabled={!address || !area || !q.quote || payOff || overLimit(buyer, total) || !q.quote.store.open || q.quote.store.zonePaused || q.quote.store.delivers === false} onPress={() => void place()} />
         </>
       }
     >
@@ -147,7 +150,7 @@ export default function Checkout() {
         ))}
         <Btn small kind="soft" icon="add" title={t("Add a new address")} onPress={() => router.push("/address")} />
         {address && config && !area && <Notice kind="warn">{t("We don't deliver there yet. Pakkinti Basket is in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}</Notice>}
-        {area && <Txt size={13} bold color={C.greenDark}>⚡ {t("About {n} minutes", { n: area.etaMinutes })}</Txt>}
+        {area && <Txt size={13} bold color={C.greenDark}>⚡ {t("About {n} minutes", { n: shop?.etaMinutes ?? area.etaMinutes })}</Txt>}
         {address && isForParents(address) && <ParentsOptions name={address.name} phone={address.phone} />}
       </Card>
 
@@ -172,7 +175,9 @@ export default function Checkout() {
         {SIMULATED.includes(pay) && <Notice>{t("Test mode: online payment is not connected yet, so no money is taken.")}</Notice>}
       </Card>
 
-      {q.quote && !q.quote.store.open && <Notice kind="warn">{t("The store is closed now. We open at {time}.", { time: q.quote.store.opensAt })}</Notice>}
+      {shop && <Card onPress={() => router.push(`/shop/${shop.id}`)}><Txt bold>{shop.icon} {t("Ordering from {shop}", { shop: shop.name })}</Txt></Card>}
+      {q.quote && !q.quote.store.open && <Notice kind="warn">{shop ? t("{shop} is closed now. It opens at {time}.", { shop: shop.name, time: q.quote.store.opensAt }) : t("The store is closed now. We open at {time}.", { time: q.quote.store.opensAt })}</Notice>}
+      {shop && q.quote?.store.delivers === false && <Notice kind="warn">{t("{shop} doesn't deliver to {area}.", { shop: shop.name, area: t(area?.name ?? "") })}</Notice>}
       {q.quote?.store.zonePaused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area?.name ?? "") })}</Notice>}
       {q.couponError ? <Notice kind="warn">{t(q.couponError)}</Notice> : null}
       {q.quote && <Bill bill={q.quote} />}

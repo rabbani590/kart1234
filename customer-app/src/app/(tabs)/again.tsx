@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 import { useOrders } from "@/lib/orders";
 import { useSession } from "@/lib/session";
 import { onePerGroup, useProducts } from "@/lib/shop";
+import { shopOf } from "@/lib/shops";
 import { C } from "@/lib/theme";
 import type { Product } from "@/lib/types";
 
@@ -22,7 +23,7 @@ export default function Again() {
 
   const often = useMemo(() => {
     const times = new Map<number, number>();
-    for (const o of orders ?? []) if (o.status !== "cancelled") for (const l of o.lines) times.set(l.productId, (times.get(l.productId) ?? 0) + 1);
+    for (const o of orders ?? []) if (o.status !== "cancelled") for (const l of o.lines) if (!shopOf(l.productId)) times.set(l.productId, (times.get(l.productId) ?? 0) + 1);
     return [...times].sort((a, b) => b[1] - a[1]).map(([id]) => byId.get(id)).filter((p): p is Product => !!p);
   }, [orders, byId]);
   const pairs = Array.from({ length: Math.ceil(Math.min(often.length, 12) / 2) }, (_, i) => often.slice(i * 2, i * 2 + 2));
