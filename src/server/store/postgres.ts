@@ -76,7 +76,7 @@ function sql(): Sql {
 const SETUP_KEY = "setup";
 // The number goes up when setUp() itself changes.
 const setupVersion = () =>
-  createHash("sha256").update(JSON.stringify([2, SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, PARTNERS_SQL, OPS_SQL, products.map((p) => p.id), SAMPLE_DATA])).digest("hex").slice(0, 16);
+  createHash("sha256").update(JSON.stringify([3, SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, PARTNERS_SQL, OPS_SQL, products.map((p) => p.id), SAMPLE_DATA])).digest("hex").slice(0, 16);
 
 async function isSetUp() {
   try {
@@ -104,6 +104,8 @@ async function setUp() {
     if (n === 0) await seed(tx);
     else await addNewProducts(tx);
     if (!SAMPLE_DATA) await removeSamples(tx);
+    // Accounts deleted on 2026-12-22 could leave the map point of the house in their old orders.
+    await tx`update kart_orders set data = data - 'spot' where data->>'address' = 'Deleted customer' and data ? 'spot'`;
     await tx`insert into kart_docs (key, value, updated_at) values (${SETUP_KEY}, ${tx.json(setupVersion())}, ${Date.now()})
       on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at`;
   });
