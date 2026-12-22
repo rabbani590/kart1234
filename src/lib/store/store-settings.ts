@@ -2,7 +2,7 @@
 
 // Store running rules set in the admin panel (/admin/store): opening hours, delivery
 // zones and the extra fees quick-commerce apps charge (surge, late night, far zones).
-// Kept in this browser until the backend exists, like the rest of the admin data.
+// Saved on the server (GET /api/store, PATCH /api/admin/settings) and cached in this browser.
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -13,6 +13,7 @@ export { BUSY_FEE, BUSY_ORDERS, BUSY_WINDOW_MIN, DEFAULT_SETTINGS, busy, feesFor
 export type { StoreSettings, StoreState, ZoneRule };
 import { useNow, useOrders } from "@/lib/store/orders";
 import { useLocation } from "@/lib/store/location";
+import { pullSettings, pushSettings } from "@/lib/store-sync";
 
 type SettingsState = StoreSettings & {
   update: (change: Partial<StoreSettings>) => void;
@@ -24,10 +25,19 @@ export const useStoreSettings = create<SettingsState>()(
   persist(
     (set) => ({
       ...DEFAULT_SETTINGS,
-      update: (change) => set(change),
-      setZone: (id, change) =>
-        set((s) => ({ zones: { ...s.zones, [id]: { ...(s.zones[id] ?? { paused: false, fee: 0 }), ...change } } })),
-      reset: () => set(DEFAULT_SETTINGS),
+      // Admin changes are saved on the server too (every bill is worked out there).
+      update: (change) => {
+        set(change);
+        pushSettings();
+      },
+      setZone: (id, change) => {
+        set((s) => ({ zones: { ...s.zones, [id]: { ...(s.zones[id] ?? { paused: false, fee: 0 }), ...change } } }));
+        pushSettings();
+      },
+      reset: () => {
+        set(DEFAULT_SETTINGS);
+        pushSettings();
+      },
     }),
     {
       name: "kart-store-settings",
@@ -65,6 +75,9 @@ function subscribe(cb: () => void) {
       .finally(() => {
         done = true;
         listeners.forEach((l) => l());
+        // Then the store's current settings from the server (and every minute after).
+        void pullSettings();
+        setInterval(() => void pullSettings(), 60_000);
       });
   }
   return () => listeners.delete(cb);

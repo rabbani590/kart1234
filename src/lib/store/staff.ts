@@ -2,13 +2,14 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { apiFetch } from "@/lib/backend";
 import { STAFF, type Staff } from "@/lib/packer";
 
-// Mock store-staff sign-in for the packer screen. The orders store reads the
+// Packer sign-in, checked by the server (POST /api/staff/login). The orders store reads the
 // saved key ("kart-staff") to know a packer is on shift on this device.
 type StaffState = {
   staff: Staff | null;
-  signIn: (id: string, pin: string) => boolean;
+  signIn: (id: string, pin: string) => Promise<boolean>;
   signOut: () => void;
 };
 
@@ -16,13 +17,17 @@ export const useStaff = create<StaffState>()(
   persist(
     (set) => ({
       staff: null,
-      signIn: (id, pin) => {
-        const s = STAFF.find((x) => x.id === id.trim().toUpperCase());
-        if (!s || pin !== s.pin) return false;
-        set({ staff: s });
+      signIn: async (id, pin) => {
+        const r = await apiFetch<{ staff: { id: string; name: string } }>("/api/staff/login", { body: { staffId: id.trim(), pin } });
+        if (!r.ok) return false;
+        const s = STAFF.find((x) => x.id === r.data.staff.id);
+        set({ staff: { id: r.data.staff.id, name: r.data.staff.name, pin: s?.pin ?? "" } });
         return true;
       },
-      signOut: () => set({ staff: null }),
+      signOut: () => {
+        void apiFetch("/api/admin/logout", { body: {} });
+        set({ staff: null });
+      },
     }),
     { name: "kart-staff", skipHydration: true },
   ),

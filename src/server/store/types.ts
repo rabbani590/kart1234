@@ -2,6 +2,7 @@
 // backend only talks to this interface, through getStore() in ../db.ts.
 import type { Order } from "@/lib/orders";
 import type { Address } from "@/lib/types";
+import type { AccountsStore, KhataState, OrderCharge } from "./accounts-types";
 
 export type WalletTxn = { id: string; at: number; amount: number; note: string };
 
@@ -29,6 +30,7 @@ export type OrderRecord = Order & {
   discount?: number;
   paymentKind?: string;
   paid?: boolean;
+  walletUserId?: string; // whose Kart wallet refunds go to, when that isn't the customer (family owner)
 };
 
 export type StockShort = { productId: number; wanted: number; available: number };
@@ -62,10 +64,13 @@ export type AppNotification = {
   read: boolean;
 };
 
-/** What a change to one order decided: the new order, money back to the wallet, stock back on the shelf. */
-export type OrderChange = { order: OrderRecord; refund?: number; restock?: boolean };
+/**
+ * What a change to one order decided: the new order, money back, stock back on the shelf.
+ * Refunds go to the Kart wallet, or come off the khata when refundTo is "khata".
+ */
+export type OrderChange = { order: OrderRecord; refund?: number; refundTo?: "wallet" | "khata"; refundNote?: string; restock?: boolean };
 
-export interface Store {
+export interface Store extends AccountsStore {
   readonly kind: "json" | "postgres";
   counts(): Promise<{ users: number; orders: number }>;
 
@@ -85,8 +90,9 @@ export interface Store {
   getOrder(userId: string, id: string): Promise<OrderRecord | null>;
   /** Store team: any customer's order. */
   findOrder(id: string): Promise<OrderRecord | null>;
-  /** Takes the stock and saves the order in one step. Throws OutOfStock. `make` gets a free order id. */
-  createOrder(items: Record<number, number>, make: (id: string) => OrderRecord): Promise<OrderRecord>;
+  /** Takes the stock and saves the order in one step. Throws OutOfStock. `make` gets a free order id.
+   * `charge` also checks the wallet, khata and family limit, and takes the wallet money. */
+  createOrder(items: Record<number, number>, make: (id: string) => OrderRecord, charge?: OrderCharge): Promise<OrderRecord>;
   /**
    * Changes one order in one step (status, cancel). `decide` throws to refuse. Pass userId
    * to limit it to that customer's orders, or null for the store team.
@@ -102,10 +108,10 @@ export interface Store {
    * Deletes a customer's personal data in one step: profile, addresses, wallet, devices and
    * notifications. The store's sales records stay, with the customer's details removed, so an
    * empty row is kept for them to point to ("on delete cascade" does not run: remove new kinds
-   * of customer data here too). `check` gets the customer's orders and throws to refuse.
+   * of customer data here too). `check` gets the customer's orders and khata and throws to refuse.
    * The same phone number can sign up again as a new customer.
    */
-  deleteUser(id: string, check?: (u: UserRecord, orders: OrderRecord[]) => void): Promise<void>;
+  deleteUser(id: string, check?: (u: UserRecord, orders: OrderRecord[], khata: KhataState) => void): Promise<void>;
 
   /** Small shared documents: store settings, catalogue changes. */
   getDoc<T>(key: string): Promise<T | null>;

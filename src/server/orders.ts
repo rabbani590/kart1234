@@ -3,25 +3,29 @@
 import { couponDiscount, couponError, findCoupon } from "@/lib/checkout/coupons";
 import { COD_LIMIT } from "@/lib/checkout/payments";
 import { canCancel, ORDER_STEPS, orderProgress, type Order, type OrderLine, type Rider } from "@/lib/orders";
+import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
 import { computeTotals } from "@/lib/pricing";
 import { feesFor, storeState } from "@/lib/store-rules";
 import type { Address } from "@/lib/types";
 import { ApiError, int, str } from "./http";
 import { areaById, areasForPincode, catalog } from "./catalog";
 import { notifyOrder } from "./notify";
+import { summaryOf } from "./khata";
 import { getSettings } from "./settings";
 import { isOpen, STORE_STATUSES, statusOf, type StoreStatus } from "./store/types";
 import { getStore, OutOfStock, type OrderRecord, type UserRecord } from "./db";
 
-const PAYMENT_KINDS = ["upi", "card", "netbanking", "wallet", "cod", "khata"] as const;
+// "wallet" is another company's wallet (Paytm, PhonePe); "kart_wallet" is the balance kept with Kart.
+const PAYMENT_KINDS = ["upi", "card", "netbanking", "wallet", "kart_wallet", "cod", "khata"] as const;
 type PaymentKind = (typeof PAYMENT_KINDS)[number];
 const PAYMENT_LABELS: Record<PaymentKind, string> = {
   upi: "UPI",
   card: "Card",
   netbanking: "Net banking",
   wallet: "Wallet",
+  kart_wallet: "Kart Wallet",
   cod: "Cash on delivery",
-  khata: "Kart Khata · pay by month end",
+  khata: KHATA_PAYMENT,
 };
 const unpaid = (kind: string) => kind === "cod" || kind === "khata";
 
@@ -120,6 +124,7 @@ export const customerCanCancel = (o: OrderRecord) => {
 
 export function toApiOrder(o: OrderRecord, now = Date.now(), forStore = false) {
   const rest: Omit<OrderRecord, "userId"> & { userId?: string } = { ...o };
+  delete rest.walletUserId;
   if (!forStore) delete rest.userId;
   if (!o.storeStatus) {
     // Sample orders from before the store set statuses: the old demo timer.
@@ -172,7 +177,8 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
   const pay = (body.payment ?? {}) as Record<string, unknown>;
   const kind = (typeof pay === "string" ? pay : pay.kind) as PaymentKind;
   if (!PAYMENT_KINDS.includes(kind)) throw new ApiError(400, "bad_payment", `payment.kind must be one of: ${PAYMENT_KINDS.join(", ")}.`);
-  const payLabel = str(pay.label, "payment.label", { max: 80, required: false }) || PAYMENT_LABELS[kind];
+  const fixedLabel = kind === "khata" || kind === "kart_wallet"; // the shop reads these labels
+  const payLabel = (!fixedLabel && str(pay.label, "payment.label", { max: 80, required: false })) || PAYMENT_LABELS[kind];
 
   const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id }, now);
   if (bill.store.zonePaused) throw new ApiError(409, "zone_paused", `Deliveries to ${area.name} are paused right now. Please try again later.`);
@@ -183,7 +189,12 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
   }
 
   const forOther = body.forOther as Order["forOther"] | undefined;
-  const orderedBy = body.orderedBy as Order["orderedBy"] | undefined;
+
+  // Family account: the owner can order for anyone in it, everyone else only as themselves.
+  const family = await getStore().familyOf(user.id);
+  const me = family?.members.find((m) => m.userId === user.id);
+  const wanted = (body.orderedBy as { id?: unknown } | undefined)?.id;
+  const buyer = (me?.owner && family!.members.find((m) => m.id === wanted)) || me;
 
   try {
     // Stock is checked and taken in the same step, so two orders can't both get the last unit.
@@ -215,10 +226,29 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       ...(forOther && typeof forOther.name === "string" && typeof forOther.phone === "string"
         ? { forOther: { name: forOther.name.slice(0, 60), phone: forOther.phone.slice(0, 15), hidePrices: !!forOther.hidePrices } }
         : {}),
-      ...(orderedBy && typeof orderedBy.id === "string" && typeof orderedBy.name === "string"
-        ? { orderedBy: { id: orderedBy.id.slice(0, 40), name: orderedBy.name.slice(0, 60) } }
-        : {}),
-    }));
+      ...(buyer ? { orderedBy: { id: buyer.id, name: buyer.name } } : {}),
+      ...(family && family.ownerId !== user.id ? { walletUserId: family.ownerId } : {}),
+    }), {
+      userId: user.id,
+      walletUserId: family?.ownerId ?? user.id,
+      walletAmount: kind === "kart_wallet" ? bill.total : 0,
+      khata: kind === "khata",
+      member: buyer?.limit ? { id: buyer.id, since: startOfMonthIST(now) } : undefined,
+      check: ({ balance, khata, memberSpent = 0 }) => {
+        if (buyer?.limit && memberSpent + bill.total > buyer.limit) {
+          const left = Math.max(0, buyer.limit - memberSpent);
+          throw new ApiError(409, "family_limit", `${buyer.name} can spend ₹${buyer.limit} a month on the family account. ₹${left} is left.`, { limit: buyer.limit, spent: memberSpent, left });
+        }
+        if (kind === "kart_wallet" && balance < bill.total) {
+          throw new ApiError(409, "wallet_low", `Your Kart wallet has ₹${balance}. Add money or choose another payment method.`, { balance });
+        }
+        if (khata) {
+          if (khata.account?.status !== "approved") throw new ApiError(409, "khata_not_active", "Your khata is not active yet. Choose another payment method.");
+          const { available } = summaryOf(khata, now);
+          if (bill.total > available) throw new ApiError(409, "khata_limit", `Only ₹${available} left on your khata this month`, { available });
+        }
+      },
+    });
     await notifyOrder(order, "new");
     return toApiOrder(order, now);
   } catch (e) {

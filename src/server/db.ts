@@ -8,6 +8,7 @@ import type { Store } from "./store/types";
 
 export type { OrderRecord, UserRecord, WalletTxn } from "./store/types";
 export { newId, OutOfStock } from "./store/types";
+export { AlreadyInFamily } from "./store/accounts-types";
 
 export function getStore(): Store {
   return databaseUrl() ? postgresStore : jsonStore;
