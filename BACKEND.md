@@ -98,6 +98,7 @@ What an app does, in order:
    khata money is due. If the wallet has money, the app must ask first and then add
    `&forfeitWallet=true`. Personal data is erased; the store's sales records stay without the
    customer's name, phone or address.
+   The same thing without the app is the public page `/delete-account`; give Google Play that link.
 
 The store admin sends an offer to everyone with `POST /api/admin/notifications` `{title, body, titleTe?, bodyTe?}`.
 

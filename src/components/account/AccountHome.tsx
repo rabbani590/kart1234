@@ -243,6 +243,7 @@ export function AccountHome() {
         <Row href="/about" icon="ℹ️" label="About Kart" />
         <Row href="/privacy" icon="🔒" label="Privacy policy" />
         <Row href="/terms" icon="📄" label="Terms of use" />
+        <Row href="/delete-account" icon="🗑️" label="Delete account" />
       </Group>
 
       {user && (

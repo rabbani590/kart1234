@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { DeleteAccount } from "@/components/account/DeleteAccount";
+import { Loading } from "@/components/account/ui";
+import { PageTitle } from "@/components/content/PageTitle";
+import { T } from "@/components/i18n/T";
+
+// Public page that Google Play asks for: customers can delete their account without the app.
+export const metadata: Metadata = {
+  title: "Delete your Kart account",
+  description: "How to delete your Kart account and what happens to your data.",
+};
+
+const LISTS = [
+  {
+    title: "What is deleted",
+    items: [
+      "Your name, mobile number, email and saved addresses",
+      "Your Kart wallet and its history. Any money left in it is lost.",
+      "Your khata, regular list and notifications",
+      "Your place in a family account. If you are the owner, the family account closes for everyone.",
+    ],
+  },
+  {
+    title: "What we keep",
+    items: ["Records of past orders (items, amounts and dates), because the store needs them for its accounts. Your name, phone number and address are removed from them."],
+  },
+  {
+    title: "Before you delete",
+    items: ["Wait until any order on the way is delivered or cancelled.", "Pay any money due on your khata."],
+  },
+];
+
+export default function DeleteAccountPage() {
+  return (
+    <div className="mx-auto max-w-2xl pb-8">
+      <PageTitle title="Delete your Kart account" sub="Your account is deleted as soon as you confirm. This can't be undone." />
+      <Suspense fallback={<Loading />}>
+        <DeleteAccount />
+      </Suspense>
+      {LISTS.map((l) => (
+        <section key={l.title} className="mt-6">
+          <h2 className="mb-2 text-lg font-bold">
+            <T>{l.title}</T>
+          </h2>
+          <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-kart-ink/85">
+            {l.items.map((i) => (
+              <li key={i}>
+                <T>{i}</T>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p className="mt-6 flex gap-5 font-semibold text-kart-green-dark">
+        <Link href="/privacy" className="hover:underline"><T>Privacy policy</T></Link>
+        <Link href="/help" className="hover:underline"><T>Need help?</T></Link>
+      </p>
+    </div>
+  );
+}
