@@ -236,6 +236,7 @@ const riderIncentive = { id: S, per: payPeriod, trips: d(I, "Deliveries needed i
 const riderPayment = { id: S, at: MS, amount: RS, method: oneOf("cash", "upi", "bank"), note: S };
 const riderPayRes = obj({
   rider: obj({ id: S, name: S, phone: S, active: B }),
+  payTo: orNull(d(obj({ "upi?": S, "holder?": S, "account?": S, "ifsc?": S }), "Where the rider wants to be paid, if they registered in the app")),
   earned: d(RS, "Everything earned since the first trip"),
   paid: RS,
   due: d(RS, "earned minus paid"),
