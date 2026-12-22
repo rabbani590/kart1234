@@ -47,6 +47,13 @@ export function ridersPostgres(run: <T>(fn: (db: Sql) => Promise<T>) => Promise<
                 order by (data->'fulfilment'->>'deliveredAt')::bigint desc limit ${limit} offset ${offset}`;
         return rows.map(toOrder);
       }),
+    riderTrips: (riderId) =>
+      run(async (db) => {
+        const rows = await db`select data->'fulfilment'->>'deliveredAt' as at, data->'dispatch'->>'payout' as pay, data->>'tip' as tip, data->'dispatch'->>'km' as km
+          from kart_orders where data->'dispatch'->>'riderId' = ${riderId} and cancelled_at is null and data->>'storeStatus' = 'delivered'
+          order by (data->'fulfilment'->>'deliveredAt')::bigint`;
+        return rows.map((r) => ({ at: Number(r.at), pay: Number(r.pay), tip: Number(r.tip ?? 0), km: Number(r.km) }));
+      }),
     riderCash: (riderId) =>
       run(async (db) => {
         const [r] = await db`select coalesce(sum((data->'dispatch'->'collected'->>'amount')::int), 0)::int as n from kart_orders

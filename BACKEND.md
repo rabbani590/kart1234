@@ -367,10 +367,17 @@ Demo riders `RD01` to `RD03` (PIN `1234`) work only while `ADMIN_PASSWORD` is no
 | POST | `/api/rider/orders/:id/at-store`, `/pickup`, `/arrived` | steps; pickup needs a packed order |
 | POST | `/api/rider/orders/:id/deliver` | `{code, collected?: "cash" or "upi"}`; `noCodeReason` instead of the code is shown to the admin |
 | POST | `/api/rider/orders/:id/fail` | `{reason}`; the admin then reassigns or cancels with refund |
-| GET | `/api/rider/earnings`, `/api/rider/history` | pay, tips, last 7 days / delivered orders |
+| GET | `/api/rider/earnings`, `/api/rider/history` | today, last 7 days, months, incentives and pay owed / delivered orders |
+| GET | `/api/rider/earnings/2026-12` | one month day by day |
+| GET | `/api/rider/payments` | pay received from the store |
 | GET / POST | `/api/admin/riders` | admin: list / add `{name, phone, vehicle?, pin}` |
 | PATCH | `/api/admin/riders/:id` | admin: `{name, phone, vehicle, pin, active}` |
 | POST | `/api/admin/riders/:id/deposits` | admin: `{amount}` cash handed in |
+| GET | `/api/admin/riders/:id/pay?month=2026-12` | admin: months, payments and what is owed |
+| POST | `/api/admin/riders/:id/payments` | admin: `{amount, method: cash, upi or bank, note?}` records pay given; no money moves |
+| DELETE | `/api/admin/riders/:id/payments/:paymentId` | admin: cancel a payment recorded by mistake |
+| GET / POST | `/api/admin/rider-incentives` | admin: trip targets / add `{per: day, week or month, trips, amount}` |
+| DELETE | `/api/admin/rider-incentives/:id` | admin: end a target |
 | PUT | `/api/admin/orders/:id/rider` | admin: `{riderId}`, or `null` to put it back on offer |
 | GET | `/api/orders/:id/rider` | customer: the rider, live location (only while the bag is on its way), `pickup`, `drop`, `etaMinutes` (a rough estimate) |
 | GET | `/api/admin/deliveries` | admin: orders riders have now, with live positions, for `/admin/map` |
@@ -379,6 +386,13 @@ Riders see an order once the store accepts it, and the customer's name, phone an
 between accepting and delivering. The customer gets a 4-digit `deliveryCode` in the order and in
 the "Out for delivery" message. Trip pay is ₹25 for up to 5 km,
 plus ₹6 for each km beyond 5, plus the tip (`tripPay` in `src/server/rider-orders.ts`).
+
+Incentives and payments are in `src/server/rider-pay.ts`. There are no incentives until the admin
+adds one on the Riders page. A target counts trips in one day, week (from Monday) or month, India
+time, including the one it was added in. Only the highest target reached in a period pays. Ending a
+target keeps what riders already earned, except within 10 minutes of adding it (a typing mistake).
+Pay owed is everything earned since the first trip minus the payments recorded, so pay given
+before this existed has to be recorded once.
 Test with `npm run test:rider`.
 
 ### Live map

@@ -41,6 +41,12 @@ export function ridersJson(load: () => Data, write: <T>(fn: (d: Data) => T) => T
           : mine.filter((o) => statusOf(o) === "delivered" && deliveredAt(o) >= since).sort((a, b) => deliveredAt(b) - deliveredAt(a));
       return copy(list.slice(offset, offset + limit));
     },
+    async riderTrips(riderId) {
+      return load()
+        .orders.filter((o) => o.dispatch?.riderId === riderId && statusOf(o) === "delivered")
+        .map((o) => ({ at: deliveredAt(o), pay: o.dispatch!.payout, tip: o.tip ?? 0, km: o.dispatch!.km }))
+        .sort((a, b) => a.at - b.at);
+    },
     async riderCash(riderId) {
       return load().orders.reduce((n, o) => n + (o.dispatch?.riderId === riderId && o.dispatch.collected?.method === "cash" ? o.dispatch.collected.amount : 0), 0);
     },

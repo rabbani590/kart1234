@@ -11,7 +11,7 @@ import { ApiError, str } from "./http";
 import { notifyOrder } from "./notify";
 import { advanced, isCod, toApiOrder } from "./orders";
 import { notifyRider } from "./rider-notify";
-import { riderCard, riderProfile } from "./riders";
+import { riderCard } from "./riders";
 import type { Dispatch, RiderRecord } from "./store/rider-types";
 import { isOpen, MAIN_STORE, statusOf, storeIdOf } from "./store/types";
 
@@ -258,43 +258,6 @@ export async function failDelivery(r: RiderRecord, id: string, reason: unknown) 
       return { ...o, dispatch: { ...d, failed: { at: now, reason: why } } };
     }),
   );
-}
-
-// ---------- Money ----------
-
-const IST = 5.5 * 3600_000;
-const DAY = 86400_000;
-const startOfDay = (now: number) => now - ((now + IST) % DAY);
-const PAGE = 500;
-
-function sum(orders: OrderRecord[]) {
-  const t = { deliveries: orders.length, pay: 0, tips: 0, km: 0, total: 0 };
-  for (const o of orders) {
-    t.pay += o.dispatch!.payout;
-    t.tips += o.tip ?? 0;
-    t.km += o.dispatch!.km;
-  }
-  t.km = Math.round(t.km * 10) / 10;
-  t.total = t.pay + t.tips;
-  return t;
-}
-
-/** Today and each of the last 7 days (India time), plus store cash the rider still holds. */
-export async function earnings(r: RiderRecord) {
-  const today = startOfDay(Date.now());
-  const since = today - 6 * DAY;
-  const list: OrderRecord[] = [];
-  for (let offset = 0; ; offset += PAGE) {
-    const page = await getStore().riderOrders(r.id, { state: "delivered", since, limit: PAGE, offset });
-    list.push(...page);
-    if (page.length < PAGE) break;
-  }
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const from = today - i * DAY;
-    const mine = list.filter((o) => o.fulfilment!.deliveredAt! >= from && o.fulfilment!.deliveredAt! < from + DAY);
-    return { date: new Date(from + IST).toISOString().slice(0, 10), ...sum(mine) };
-  });
-  return { today: days[0], week: sum(list), days, cashInHand: (await riderProfile(r)).cashInHand, rates: { base: BASE_PAY, baseKm: BASE_KM, perKm: PER_KM_PAY } };
 }
 
 export async function history(r: RiderRecord, q: { limit: number; offset: number }) {
