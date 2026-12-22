@@ -347,7 +347,7 @@ class Bot {
     const te = (en: string) => translate(this.chat.lang, en);
     const rows: Choice[] = areas
       ? areas.slice(0, 10).map((a) => ({ id: `area:${a.id}`, title: te(a.name), description: `${a.villages.map(([v]) => te(v)).join(", ") || te(a.city)} ${a.pincode}`.slice(0, 72) }))
-      : serviceMandals.map((m) => ({ id: `mandal:${m}`, title: te(m), description: serviceAreas.filter((a) => a.city === m).map((a) => te(a.name)).join(", ").slice(0, 72) }));
+      : serviceMandals.slice(0, 10).map((m) => ({ id: `mandal:${m}`, title: te(m), description: serviceAreas.filter((a) => a.city === m).map((a) => te(a.name)).join(", ").slice(0, 72) }));
     return { button: this.t("chooseArea"), title: this.t("chooseArea"), rows };
   }
 

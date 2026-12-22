@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { checkCoordinates, checkPincode, searchServiceAreas } from "@/lib/api";
 import { notServedText, serviceMandals } from "@/lib/data/serviceability";
+import { useAreas } from "@/lib/store/areas";
 import { useLocation } from "@/lib/store/location";
 import type { ServiceArea, Serviceability } from "@/lib/types";
 import { useT } from "@/lib/i18n";
@@ -15,6 +16,7 @@ export function LocationPicker() {
   const setOpen = useLocation((s) => s.setOpen);
   const current = useLocation((s) => s.area);
   const setArea = useLocation((s) => s.setArea);
+  useAreas((s) => s.added); // the list below grows when the admin adds a town
   const t = useT();
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,6 +29,7 @@ export function LocationPicker() {
 
   useEffect(() => {
     useLocation.persist.rehydrate();
+    void useAreas.persist.rehydrate();
   }, []);
 
   useEffect(() => {
