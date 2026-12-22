@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { KitRow, LocalFacts } from "@/components/local";
 import { AddButton, CartBar, ProductRow } from "@/components/product";
+import { ReviewList } from "@/components/reviews";
 import { Card, Emoji, Empty, Header, Icon, Page, Txt } from "@/components/ui";
 import { useCartLines } from "@/lib/cart";
 import { rupee } from "@/lib/format";
@@ -49,7 +50,7 @@ export default function ProductScreen() {
           <Txt size={22} heavy>{t(p.name)}</Txt>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
             <Pressable onPress={() => router.push(`/brand/${encodeURIComponent(p.brand)}`)} hitSlop={8} accessibilityRole="link"><Txt bold color={C.green}>{t(p.brand)}</Txt></Pressable>
-            <Txt color={C.muted}>· {unit(p.unit)}{p.ratingCount > 0 && ` · ★ ${p.rating.toFixed(1)} (${t("{n} ratings", { n: p.ratingCount.toLocaleString("en-IN") })})`}</Txt>
+            <Txt color={C.muted}>· {unit(p.unit)}{p.ratingCount > 0 && ` · ★ ${p.rating.toFixed(1)} (${t(p.ratingCount === 1 ? "{n} rating" : "{n} ratings", { n: p.ratingCount.toLocaleString("en-IN") })})`}</Txt>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <View style={{ flex: 1, flexDirection: "row", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
@@ -89,6 +90,7 @@ export default function ProductScreen() {
             <Icon name="shield-checkmark-outline" color={C.green} />
             <Txt size={13} style={{ flex: 1 }}>{t("Missing or damaged? Tell us within 48 hours. The store checks it and refunds you.")}</Txt>
           </Card>
+          <ReviewList kind="product" id={p.id} />
         </View>
         <KitRow title={t("Recipes with this item")} kits={KITS.filter((k) => k.lines.some((l) => l.group === p.group)).slice(0, 10)} />
         <ProductRow title={t("Frequently bought together")} products={together} />

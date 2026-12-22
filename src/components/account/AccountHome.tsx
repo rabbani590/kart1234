@@ -7,6 +7,7 @@ import { useUser } from "@/lib/store/user";
 import { useWallet } from "@/lib/store/wallet";
 import { useRehydrate } from "@/lib/store/wishlist";
 import { useLang, useT } from "@/lib/i18n";
+import { usePromotions } from "@/lib/promotions";
 import { rupee } from "@/lib/format";
 import { Field, GhostButton, Loading, PrimaryButton } from "@/components/account/ui";
 import { LiteSwitch } from "@/components/easy/LiteMode";
@@ -148,6 +149,7 @@ export function AccountHome() {
   const logout = useUser((s) => s.logout);
   const balance = useWallet((s) => s.balance);
   const [editing, setEditing] = useState(false);
+  const invite = usePromotions().data?.referral;
   const t = useT();
   if (!hydrated) return <Loading />;
 
@@ -231,6 +233,7 @@ export function AccountHome() {
         <Row href="/wishlist" icon="❤️" label="Wishlist" />
         <Row href="/notifications" icon="🔔" label="Notifications" />
         <Row href="/offers" icon="🏷️" label="Offers & coupons" />
+        {invite && <Row href="/invite" icon="🎁" label="Invite friends" hint={invite.referrerReward ? t("Get {amount} for each friend", { amount: rupee(invite.referrerReward) }) : t("Share your code")} />}
       </Group>
 
       <Group title="Preferences">

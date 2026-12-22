@@ -126,6 +126,7 @@ export type Order = {
   orderedBy?: { id: string; name: string };
   cancel?: { reason: string; by: "customer" | "store"; refund: number };
   issues?: Issue[];
+  review?: "open" | "done"; // a delivered order: not rated yet, or rated (it can be changed)
   fulfilment?: { deliveredAt?: number; lines: Record<string, PackLine> };
 };
 
