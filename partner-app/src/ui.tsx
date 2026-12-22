@@ -169,7 +169,7 @@ export function Page({ title, back, right, onRefresh, children, footer, top }: {
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: 16, paddingBottom: 32 + (back && !footer ? inset.bottom : 0) }}
+          contentContainerStyle={{ padding: 16, paddingBottom: back ? 32 + (footer ? 0 : inset.bottom) : 96 }} // tab pages: room for the store's mic button
           refreshControl={
             onRefresh ? (
               <RefreshControl

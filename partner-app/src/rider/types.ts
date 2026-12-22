@@ -33,6 +33,21 @@ export type RiderOrder = Offer & {
   items?: { name: string; unit: string; icon: string; qty: number }[];
 };
 export type Home = { online: boolean; active: RiderOrder[]; available: Offer[] };
-type Pay = { deliveries: number; pay: number; tips: number; km: number; total: number };
-export type Earnings = { today: Pay; week: Pay; days: (Pay & { date: string })[]; cashInHand: number; rates: { base: number; baseKm: number; perKm: number } };
+export type Pay = { deliveries: number; pay: number; tips: number; bonus: number; km: number; total: number };
+export type Per = "day" | "week" | "month";
+export type Incentive = { id: string; per: Per; trips: number; amount: number; done: number };
+export type Earnings = {
+  today: Pay;
+  week: Pay;
+  days: (Pay & { date: string })[];
+  month: Pay & { month: string };
+  months: (Pay & { month: string })[];
+  incentives: Incentive[];
+  paid: number;
+  due: number; // earned but not paid yet
+  cashInHand: number;
+  rates: { base: number; baseKm: number; perKm: number };
+};
+export type Month = Pay & { month: string; days: (Pay & { date: string })[]; incentives: { at: number; per: Per; trips: number; amount: number }[] };
+export type Payment = { id: string; at: number; amount: number; method: "cash" | "upi" | "bank"; note: string };
 export type Profile = { id: string; name: string; phone: string; vehicle: string; cashInHand: number };
