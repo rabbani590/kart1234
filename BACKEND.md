@@ -94,6 +94,7 @@ Any other valid number signs up a new customer. The OTP is always shown on scree
 | GET / POST | `/api/orders` | ✓ | your orders / place an order |
 | GET | `/api/orders/:id` | ✓ | one order with live status |
 | POST | `/api/orders/:id/cancel` | ✓ | cancel before packing; paid orders refund to wallet |
+| GET / POST | `/api/whatsapp/webhook` | | called by Meta: verification and customers' messages |
 | POST | `/api/dev/reset` | | back to dummy data (needs `x-reset-key: $KART_RESET_KEY`) |
 
 Errors always look like `{"error": {"code": "otp_wrong", "message": "Incorrect OTP. Tries left: 4"}}`.
@@ -116,6 +117,40 @@ send `address` (text) and `pincode`. `payment.kind` is one of
 `upi, card, netbanking, wallet, cod, khata`. If `expectedTotal` doesn't match the
 server's bill you get `409 price_changed` with the new quote.
 
+## Ordering on WhatsApp
+
+A customer messages the store's WhatsApp number with a list ("2 kg onion, palu 2", in
+English, Telugu script or Telugu in English letters). The reply is the bill. The first time
+it also asks for the address (typed, or a shared location). The customer taps cash or UPI
+on delivery and a real order is placed, on the same account as the app (matched by phone
+number) and marked `"via": "whatsapp"`. They can also send `same as last time`,
+`remove milk`, `milk = 3`, `change address`, `status`, `cancel order`, `telugu` or `english`.
+
+The code is in `src/server/whatsapp/`. It stays off until the settings below are filled in.
+
+To connect it:
+
+1. On [developers.facebook.com](https://developers.facebook.com) create a Business app and
+   add **WhatsApp**. Meta gives a free test number; later add the store's own number (it
+   can't be in use in the normal WhatsApp app at the same time, unless you link the two).
+2. On your host (Render or Vercel, under Environment) add:
+   - `WHATSAPP_TOKEN`: a permanent token. Meta Business settings > System users > Generate
+     token, with the `whatsapp_business_messaging` permission.
+   - `WHATSAPP_PHONE_NUMBER_ID`: on the app's WhatsApp > API setup page. It is not the phone number.
+   - `WHATSAPP_APP_SECRET`: App settings > Basic > App secret.
+   - `WHATSAPP_VERIFY_TOKEN`: any text you make up.
+3. Redeploy, then in the Meta app open WhatsApp > Configuration > Webhook. Callback URL:
+   `https://YOUR-SITE/api/whatsapp/webhook`, verify token: the text from step 2. Save, then
+   subscribe to the **messages** field.
+4. Send "Hi" to the number. Then set the same number as the store's WhatsApp number in the
+   store settings, so the site's WhatsApp button opens this chat.
+
+`DATABASE_URL` should be set too: without it chats and orders are lost on restart.
+WhatsApp charges businesses in India for replies after a free monthly amount, so check
+Meta's current rates and add a payment method there.
+
+Test without Meta: the top of `scripts/whatsapp-test.mjs` shows how (`npm run test:whatsapp`).
+
 ## Settings (environment variables)
 
 | Name | Default | Meaning |
@@ -125,6 +160,8 @@ server's bill you get `409 price_changed` with the new quote.
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
 | `STAFF_PINS` | demo PIN | Packer logins as `ID:PIN`, comma separated |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | unset | Ordering on WhatsApp (see above) |
+| `WHATSAPP_API_VERSION` | `v26.0` | Meta API version |
 | `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |
 | `KART_RESET_KEY` | unset | Turns on `POST /api/dev/reset`, which **erases all data**. Leave unset on a live site. |
 | `NEXT_PUBLIC_SITE_URL` | the Render address on Render, else the Vercel one | Public address for the sitemap and share previews. Read at build time, so redeploy after changing it. |

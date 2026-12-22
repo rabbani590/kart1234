@@ -16,6 +16,7 @@ import {
   type OrderRecord,
   type Store,
   type UserRecord,
+  type WaChat,
   type WalletTxn,
   deletedPhone,
   isDeleted,
@@ -27,6 +28,7 @@ type Data = AccountsData & {
   docs?: Record<string, unknown>;
   devices?: Device[];
   notifications?: AppNotification[]; // newest first
+  waChats?: Record<string, { chat: WaChat | null; busyUntil: number }>;
   users: UserRecord[];
   orders: OrderRecord[]; // newest first
   txns: (WalletTxn & { userId: string })[]; // newest first
@@ -259,6 +261,20 @@ export const jsonStore: Store = {
   async markRead(userId, ids) {
     write((d) => {
       for (const n of d.notifications ?? []) if (n.userId === userId && (ids === "all" || ids.includes(n.id))) n.read = true;
+    });
+  },
+  async claimChat(id, lease) {
+    return write((d) => {
+      const c = ((d.waChats ??= {})[id] ??= { chat: null, busyUntil: 0 });
+      if (c.busyUntil >= Date.now()) return "busy" as const;
+      c.busyUntil = lease;
+      return { chat: copy(c.chat) };
+    });
+  },
+  async saveChat(id, lease, chat, release) {
+    write((d) => {
+      const c = d.waChats?.[id];
+      if (c?.busyUntil === lease) d.waChats![id] = { chat: copy(chat), busyUntil: release ? 0 : lease };
     });
   },
   async reset() {
