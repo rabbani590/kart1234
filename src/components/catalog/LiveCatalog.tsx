@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CategoryView } from "@/components/catalog/CategoryView";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { AddToCart } from "@/components/ui/AddToCart";
+import { RecentlyViewed } from "@/components/catalog/RecentlyViewed";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { SoonNote } from "@/components/catalog/LiveShop";
 import { RecipeRow } from "@/components/recipes/RecipeCard";
@@ -97,6 +98,7 @@ export function AdminProductView({ slug }: { slug: string }) {
     </div>
     <RecipeRow title="Recipes with this item" kits={cookWith} href="/recipes" />
     <ProductRow title="You might also like" products={similar} href={`/c/${p.category}`} />
+    <RecentlyViewed current={p.id} />
     </>
   );
 }
