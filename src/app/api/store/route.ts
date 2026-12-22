@@ -21,6 +21,7 @@ export const GET = route(async (req: NextRequest) => {
     addedAreas: await addedAreas(), // towns the admin added to the ones in the app
     storePhone: s.storePhone,
     whatsapp: s.whatsapp,
+    pickup: { on: s.pickup, address: s.pickupAddress },
     settings: { openHour: s.openHour, closeHour: s.closeHour, lateFrom: s.lateFrom, lateFee: s.lateFee, surgeOn: s.surgeOn, surgeFee: s.surgeFee, surgeReason: s.surgeReason, autoSurge: s.autoSurge, zones: s.zones, forceClosed: s.forceClosed },
   });
 });

@@ -5,7 +5,7 @@
 import { pushReplacementAnswer } from "@/lib/store-sync";
 import { useState } from "react";
 import { rupee } from "@/lib/format";
-import { orderProgress, stepStartedAt, type Issue, type IssueKind, type Order } from "@/lib/orders";
+import { orderProgress, paysLater, stepStartedAt, type Issue, type IssueKind, type Order } from "@/lib/orders";
 import { SUB_REPLY_SECONDS } from "@/lib/packer";
 import { useNow, useOrders } from "@/lib/store/orders";
 import { refreshMoney } from "@/lib/account-sync";
@@ -107,7 +107,7 @@ export function CancelButton({ order }: { order: Order }) {
   const [reason, setReason] = useState(CANCEL_REASONS[0]);
   const cancel = useOrders((s) => s.cancelOrder);
   const t = useT();
-  const paid = !/on delivery/i.test(order.payment);
+  const paid = !paysLater(order);
   return (
     <>
       <button

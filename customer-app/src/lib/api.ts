@@ -10,6 +10,8 @@ const BACKUP_URL = Platform.OS === "web" || process.env.EXPO_PUBLIC_API_URL ? nu
 let base = API_URL;
 /** Where the photo of a shop or item is. */
 export const photoSrc = (id: string) => `${base}/photos/${id}`;
+/** The website address that works on this network, for the pages shown inside the app. */
+export const siteUrl = () => base;
 export const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 export const PLATFORM = Platform.OS === "ios" ? "ios" : "android";
 

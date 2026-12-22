@@ -11,6 +11,7 @@ import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useAdminAuth } from "@/lib/store/admin-auth";
 import { isOpenStatus, NEXT_STATUS, STATUS_LABEL, STORE_STATUSES, type StoreStatus } from "@/lib/store/order-status";
 import { advanceOrder, cancelOrder } from "./actions";
+import { HandOver } from "./HandOver";
 import { OrderRider } from "./OrderRider";
 import { RefundAnswer } from "./RefundAnswer";
 import { useNow, useOrders } from "@/lib/store/orders";
@@ -133,7 +134,8 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
   const staff = useAdminAuth((s) => s.name) ?? "Admin";
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelError, setCancelError] = useState("");
-  const next = NEXT_STATUS[o.status];
+  const handOver = !!o.pickup && o.status === "packed"; // the customer comes for it, no rider
+  const next = handOver ? undefined : NEXT_STATUS[o.status];
   const canCancel = o.status !== "out" && isOpenStatus(o.status);
   const advance = (to: StoreStatus) => advanceOrder(o.id, to, staff);
   const cancel = () => {
@@ -149,6 +151,7 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
         <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
           <p className="font-extrabold">
             #{o.id} <span className="font-normal text-kart-muted">· {timeAgo(o.placedAt, now)}</span>
+            {o.pickup && <span className="ml-2 inline-block rounded-full bg-kart-mint px-2 py-0.5 text-xs font-bold text-kart-green-dark">🏪 Store pickup</span>}
             {o.slot && <span className="ml-2 inline-block rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-900">🗓 {orderSlotLabel(o.slot, now)}</span>}
             {waitingMin >= 3 && !o.slot && (
               <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">Waiting {waitingMin} min</span>
@@ -192,7 +195,7 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
             </ul>
             <dl className="mt-2 space-y-1 border-t border-kart-line pt-2 text-sm">
               <Row k="Items" v={rupee(o.subtotal)} />
-              <Row k="Delivery" v={o.delivery ? rupee(o.delivery) : "Free"} />
+              {!o.pickup && <Row k="Delivery" v={o.delivery ? rupee(o.delivery) : "Free"} />}
               {o.handling > 0 && <Row k="Handling" v={rupee(o.handling)} />}
               {o.fees?.map((f) => <Row key={f.key} k={f.label} v={rupee(f.amount)} />)}
               {o.tip ? <Row k="Tip" v={rupee(o.tip)} /> : null}
@@ -213,7 +216,7 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
                 </p>
               )}
               <p className="text-xs text-kart-muted">Placed {formatOrderDate(o.placedAt)}</p>
-              <OrderRider order={o} />
+              {!o.pickup && <OrderRider order={o} />}
             </div>
             {o.cancel && (
               <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
@@ -256,6 +259,7 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
                 </ol>
               </div>
             )}
+            {handOver && <HandOver order={o} by={staff} />}
             <div className="flex flex-wrap gap-2">
               <Link href={`/admin/invoice?order=${o.id}`} className={`${btnGhost} grid place-items-center`}>
                 🖨 Print bill

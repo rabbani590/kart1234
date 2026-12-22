@@ -43,13 +43,14 @@ export function OrdersList() {
                 <Link href={`/account/orders/${o.id}`} className="font-bold hover:text-kart-green">
                   {t("Order #{id}", { id: o.id })}
                 </Link>
+                {o.pickup && <p className="text-sm font-semibold">🏪 {t("Store pickup")}</p>}
                 {o.shop && <p className="text-sm font-semibold">{o.shop.icon} {o.shop.name}</p>}
                 <p className="text-sm text-kart-muted">
                   {formatOrderDate(o.placedAt)} · {t(itemCount(o) > 1 ? "{n} items" : "{n} item", { n: itemCount(o) })} · {rupee(o.total)}
                   {o.orderedBy && <> · 👤 {o.orderedBy.name}</>}
                 </p>
               </div>
-              <StatusBadge progress={p} />
+              <StatusBadge progress={p} order={o} />
             </div>
             <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar">
               {o.lines.slice(0, 6).map((l) => (

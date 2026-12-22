@@ -11,7 +11,7 @@ import { useNow, useOrders } from "@/lib/store/orders";
 const TABS: { key: PackStage; label: string }[] = [
   { key: "new", label: "New" },
   { key: "picking", label: "Picking" },
-  { key: "packed", label: "Ready for rider" },
+  { key: "packed", label: "Ready" },
   { key: "handed", label: "Handed over" },
 ];
 
@@ -110,7 +110,7 @@ function OrderCard({ order, now, onOpen }: { order: Order; now: number; onOpen: 
   const waited = now ? (now - order.placedAt) / 1000 : 0;
   const packing = f.startedAt && now ? (now - f.startedAt) / 1000 : 0;
   const late = stage === "new" ? waited > 60 : stage === "picking" && packing > PACK_TARGET_SECONDS;
-  const action = { new: "Start picking", picking: "Continue", packed: "Hand to rider", handed: "View" }[stage];
+  const action = { new: "Start picking", picking: "Continue", packed: order.pickup ? "Hand to customer" : "Hand to rider", handed: "View" }[stage];
 
   return (
     <button
@@ -130,10 +130,11 @@ function OrderCard({ order, now, onOpen }: { order: Order; now: number; onOpen: 
           {stage === "new" && `Waiting ${waitText(waited)}`}
           {stage === "picking" && `Packing ${mmss(packing)}`}
           {stage === "packed" && `${f.bags ?? 1} bag${(f.bags ?? 1) > 1 ? "s" : ""} ready`}
-          {stage === "handed" && `Out ${new Date(f.handedAt!).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}`}
+          {stage === "handed" && `${order.pickup ? "Collected" : "Out"} ${new Date(f.handedAt!).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}`}
         </span>
       </div>
-      {order.slot && <p className="mt-1 text-sm font-bold text-sky-900">🗓 Deliver {orderSlotLabel(order.slot, now)}</p>}
+      {order.pickup && <p className="mt-1 text-sm font-bold text-kart-green-dark">🏪 Customer collects it</p>}
+      {order.slot && <p className="mt-1 text-sm font-bold text-sky-900">🗓 {order.pickup ? "Collects" : "Deliver"} {orderSlotLabel(order.slot, now)}</p>}
       <p className="mt-1 text-sm text-kart-muted">
         {itemCount(order)} {itemCount(order) === 1 ? "item" : "items"} · {order.lines.length} {order.lines.length === 1 ? "product" : "products"}{stage === "picking" ? ` · ${done}/${total} picked` : ""}
         {f.packer ? ` · ${f.packer}` : ""}

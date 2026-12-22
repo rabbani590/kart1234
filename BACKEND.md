@@ -289,6 +289,16 @@ send `address` (text) and `pincode`. `payment.kind` is one of
 `409` with code `wallet_low`, `khata_not_active`, `khata_limit` or `family_limit`. If `expectedTotal` doesn't match the
 server's bill you get `409 price_changed` with the new quote.
 
+### Store pickup
+
+The quote answers `pickup: {name, address, phone, lat?, lng?}` when the customer can collect the order themselves, else
+`null` (`src/server/pickup.ts`). Send `pickup: true` with the quote and the order: no address, no tip, no delivery,
+distance, busy-hour or late-night charge; the platform fee stays. `areaId` picks the store. Cash orders say "Pay at the
+store" and count as paid when handed over. Riders never see these orders. When the store marks it `packed` the customer's
+step is `ready` and they get their code (`deliveryCode`); the store then posts `{status: "delivered", code?}` (packers may
+too; `out` means the same here). The admin switches pickup on or off and sets the main store's address under Hours, zones &
+fees; branches and local shops use their own address. Test: `npm run test:pickup`.
+
 ### Complaints
 
 Customers write from Account, Help or an order, with up to 3 photos a message; the admin answers on
@@ -482,6 +492,9 @@ The phone apps show the page `/live-map?lang=en|te` in a web view (or a frame in
 - The page posts `{"listening":true}`, then `{"ready":true}` or `{"failed":true}` once it has points to draw.
 - After `listening`, and whenever something moves, the app posts JSON
   `{location, pickup, drop, view?}`, the same fields as `/api/orders/:id/rider`. `view: "rider"` is for the rider's own screen.
+- To mark a house, the app posts `{view: "pick", center, spot, mark?}`: the middle of the delivery area, the place marked
+  so far (or null) and, for "I'm here now", the phone's own place. The page answers `{"pick":{lat,lng}}` or
+  `{"tooFar":true}`; the app then posts the new `spot`.
 - A frame must be on the same site; other senders are ignored.
 
 ## Settings (environment variables)

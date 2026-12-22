@@ -62,18 +62,18 @@ export function FeeRows({ fees }: { fees: Fee[] }) {
 }
 
 // Why the shopper cannot order right now, or null.
-export function useOrderBlocker(addressArea?: ServiceArea | null): string | null {
+export function useOrderBlocker(addressArea?: ServiceArea | null, pickup = false): string | null {
   const { state, zonePaused, area } = useStoreNow(addressArea);
   const local = useCartShop(addressArea?.id);
   const t = useT();
   if (!state) return null;
   if (local?.gone) return t("This shop is not on Pakkinti Basket right now. Empty your cart to order from another shop.");
-  if (local?.shop && local.reach && !local.reach.delivers) return t("{shop} doesn't deliver to {area}.", { shop: local.shop.name, area: t(area.name) });
+  if (!pickup && local?.shop && local.reach && !local.reach.delivers) return t("{shop} doesn't deliver to {area}.", { shop: local.shop.name, area: t(area.name) });
   if (local?.shop && !local.shop.open) return t(shopClosedText(local.shop), { shop: local.shop.name, time: local.shop.opensAt });
   if (!local && !state.open)
     return state.why === "admin"
       ? t("The store is closed right now. Please check back soon.")
       : t("The store is closed. We open at {time}.", { time: state.opensAt });
-  if (zonePaused) return t("Delivery to {area} is paused for now. Try again in a while.", { area: t(area.name) });
+  if (zonePaused && !pickup) return t("Delivery to {area} is paused for now. Try again in a while.", { area: t(area.name) });
   return null;
 }

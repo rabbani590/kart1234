@@ -43,9 +43,12 @@ export type Address = {
   state: string;
   pincode: string;
   isDefault?: boolean;
+  spot?: GeoPoint | null; // the house on the map, when it was marked
 };
 
-export type Area = { id: string; name: string; city: string; pincode: string; etaMinutes: number; villages: string[]; paused: boolean };
+export type GeoPoint = { lat: number; lng: number };
+
+export type Area = { id: string; name: string; city: string; pincode: string; etaMinutes: number; lat?: number; lng?: number; villages: string[]; paused: boolean };
 
 export type AppConfig = {
   update: { required: boolean; available: boolean; storeUrl: string | null };
