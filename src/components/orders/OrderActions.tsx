@@ -369,7 +369,7 @@ export function IssueList({ order }: { order: Order }) {
                 {l?.icon} {t(l?.name ?? "Item")} × {i.qty} · {t(issueLabel(i.kind))}
               </span>
               <span className={`shrink-0 font-bold ${i.status === "refunded" ? "text-kart-green-dark" : "text-amber-700"}`}>
-                {i.status === "refunded" ? t("{amount} refunded", { amount: rupee(i.refund) }) : t("Under review")}
+                {i.status === "refunded" ? t("{amount} refunded", { amount: rupee(i.refund) }) : i.status === "declined" ? t("Not refunded") : t("Under review")}
               </span>
             </li>
           );

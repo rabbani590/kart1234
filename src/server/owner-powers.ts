@@ -1,0 +1,26 @@
+// What the store owner may change, compared with the admin. This file is the one place
+// to edit when that split changes.
+//
+// Owner: orders, stock, prices and product details, new products, opening and closing,
+//        hours, pausing areas, the surge switch, khata, refund requests, sales reports.
+// Admin only: removing products, categories, replacing the catalogue, fee amounts,
+//        the customer list, offers to every customer.
+import { ApiError } from "./http";
+
+export const OWNER_PRODUCT_FIELDS = ["price", "mrp", "stock", "name", "brand", "unit", "description", "icon"];
+export const OWNER_SETTINGS = ["forceClosed", "openHour", "closeHour", "surgeOn", "surgeReason", "zones", "storePhone", "whatsapp"];
+export const OWNER_ZONE_FIELDS = ["paused"]; // the area's extra fee is the admin's
+
+export function onlyAllowed(body: Record<string, unknown>, allowed: string[]) {
+  const extra = Object.keys(body).filter((k) => !allowed.includes(k));
+  if (extra.length) throw new ApiError(403, "admin_only", `Only the store admin can change: ${extra.join(", ")}.`, { fields: extra });
+  return body;
+}
+
+export function ownerSettingsBody(body: Record<string, unknown>) {
+  onlyAllowed(body, OWNER_SETTINGS);
+  if (body.zones && typeof body.zones === "object") {
+    for (const z of Object.values(body.zones)) if (z && typeof z === "object") onlyAllowed(z as Record<string, unknown>, OWNER_ZONE_FIELDS);
+  }
+  return body;
+}
