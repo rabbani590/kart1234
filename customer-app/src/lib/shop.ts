@@ -7,6 +7,7 @@ import { persist } from "zustand/middleware";
 import { api, APP_VERSION, PLATFORM } from "./api";
 import { appStorage } from "./storage";
 import type { AppConfig, Area, Category, Product } from "./types";
+import { setProducts } from "./website";
 
 type Shop = {
   config: AppConfig | null;
@@ -85,6 +86,11 @@ export const useShop = create<Shop>()(
   ),
 );
 
+// Kart AI and the list readers match against the same products.
+useShop.subscribe((s, was) => {
+  if (s.products !== was.products) setProducts(s.products);
+});
+
 /** The picked delivery area; the first one until the customer picks. */
 export function useArea(): Area | undefined {
   const areas = useShop((s) => s.config?.serviceAreas);
@@ -110,6 +116,12 @@ function makeIndex(products: Product[]) {
   return { list: products, byId, groups };
 }
 export const productIndex = () => index(useShop.getState().products);
+
+/** The size to offer for a kind of item: the cheapest one in stock. */
+export function productForGroup(groups: ReturnType<typeof makeIndex>["groups"], group: string) {
+  const sizes = groups.get(group) ?? [];
+  return sizes.find((p) => p.inStock) ?? sizes[0];
+}
 
 /** One card per item: pack sizes share a card. Shows a size that is in stock when there is one. */
 export function onePerGroup(list: Product[]) {

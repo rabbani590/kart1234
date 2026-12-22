@@ -39,7 +39,7 @@ export default function RecipeScreen() {
       <Card style={{ alignItems: "center" }}>
         <Emoji size={84}>{kit.icon}</Emoji>
         <Txt center>{t(kit.desc)}</Txt>
-        <Txt size={13} color={C.muted}>{kit.veg ? `🟢 ${t("Veg")}` : `🔴 ${t("Non-veg")}`} · {t("{n} min", { n: kit.minutes })}</Txt>
+        <Txt size={13} color={C.muted}>{kit.veg ? `🟢 ${t("Veg")}` : `🔴 ${t("Non-veg")}`}{kit.minutes ? ` · ${t("{n} min", { n: kit.minutes })}` : ""}</Txt>
         {kit.video && (
           <Btn small kind="plain" icon="logo-youtube" title={t("Watch the video")} onPress={() => void Linking.openURL(`https://www.youtube.com/watch?v=${kit.video!.id}`)} />
         )}
@@ -70,6 +70,7 @@ export default function RecipeScreen() {
           );
         })}
       </Card>
+      <Btn kind="soft" icon="sparkles" title={t("Ask Kart AI to fit this in a budget")} onPress={() => router.push(`/assistant?q=${encodeURIComponent(`${kit.name} for ${people} under ₹${Math.max(100, Math.round((total * 0.8) / 50) * 50)}`)}`)} />
       <Card style={{ gap: 12 }}>
         <Txt size={16} heavy>{t("How to cook")}</Txt>
         {kit.steps.map((step, i) => (

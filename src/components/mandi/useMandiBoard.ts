@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect } from "react";
 import { istDate, MANDI_GROUPS, perKg, sampleMandiRate } from "@/lib/data/mandi";
 import { productForGroup } from "@/lib/recipes";
 import { useCatalogVersion } from "@/lib/store/catalog-admin";
 import { useMandi, useMandiHydrated } from "@/lib/store/mandi";
 import { useNow } from "@/lib/store/orders";
+import { pullMandi } from "@/lib/store-sync";
 import type { Product } from "@/lib/types";
 
 export type MandiRow = {
@@ -22,6 +24,9 @@ export function useMandiBoard() {
   const days = useMandi((s) => s.days);
   const now = useNow();
   useCatalogVersion();
+  useEffect(() => {
+    if (ready) void pullMandi();
+  }, [ready]);
   if (!ready || !now) return { ready: false as const, rows: [] as MandiRow[], day: "" };
   const day = istDate(now);
   const prev = istDate(now, -1);

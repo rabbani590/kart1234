@@ -59,16 +59,24 @@ export default function Account() {
           {loggedIn && (
             <Card style={list}>
               <LinkRow icon="list-outline" title={t("My regular list")} sub={t("Things you buy every month")} onPress={() => router.push("/regular")} />
+              <LinkRow icon="people-outline" title={t("Family account")} sub={t("One shared wallet, with limits for each person")} onPress={() => router.push("/family")} />
               <LinkRow icon="location-outline" title={t("Saved addresses")} onPress={() => router.push("/addresses")} />
               <LinkRow icon="notifications-outline" title={t("Notifications")} sub={unread ? t("{n} new", { n: unread }) : undefined} onPress={() => router.push("/notifications")} />
             </Card>
           )}
+          <Card style={list}>
+            <LinkRow icon="gift-outline" title={t("Order for your parents")} onPress={() => router.push("/for-parents")} />
+            <LinkRow icon="heart-outline" title={t("Wishlist")} onPress={() => router.push("/wishlist")} />
+            <LinkRow icon="pricetags-outline" title={t("Offers & coupons")} onPress={() => router.push("/coupons")} />
+            <LinkRow icon="sunny-outline" title={t("Easy shopping help")} onPress={() => router.push("/easy")} />
+          </Card>
           <Card style={list}>
             <LinkRow icon="language-outline" title={t("Language")} sub={lang === "en" ? "English" : "తెలుగు"} onPress={() => setLang(lang === "en" ? "te" : "en")}
               right={<Txt bold color={C.green}>{lang === "en" ? "తెలుగు" : "English"}</Txt>} />
             <LinkRow icon="call-outline" title={t("Help and contact")} sub={t("Call or WhatsApp the store")} onPress={() => router.push("/help")} />
           </Card>
           <Card style={list}>
+            <LinkRow icon="information-circle-outline" title={t("About Kart")} onPress={() => void Linking.openURL(`${API_URL}/about`)} />
             <LinkRow icon="document-text-outline" title={t("Terms of use")} onPress={() => void Linking.openURL(links?.terms ?? `${API_URL}/terms`)} />
             <LinkRow icon="lock-closed-outline" title={t("Privacy policy")} onPress={() => void Linking.openURL(links?.privacy ?? `${API_URL}/privacy`)} />
           </Card>

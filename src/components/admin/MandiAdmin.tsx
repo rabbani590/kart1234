@@ -5,12 +5,18 @@ import { rupee } from "@/lib/format";
 import { istDate } from "@/lib/data/mandi";
 import { useMandi } from "@/lib/store/mandi";
 import { useNow } from "@/lib/store/orders";
+import { pushMandi } from "@/lib/store-sync";
 import { btnGhost, Card, inputCls, PageHead } from "./ui";
 
 // Store owner types this morning's market rates; the shop's price board shows them.
 export function MandiAdmin() {
   const { ready, rows, day } = useMandiBoard();
-  const setRate = useMandi((s) => s.setRate);
+  const saveRate = useMandi((s) => s.setRate);
+  const setRate = (day: string, group: string, rate: number | null) => {
+    const whole = rate && rate > 0 ? Math.min(10_000, Math.max(1, Math.round(rate))) : null;
+    saveRate(day, group, whole);
+    pushMandi(group, whole);
+  };
   const days = useMandi((s) => s.days);
   const now = useNow();
   if (!ready || !now) return <p className="p-10 text-center text-kart-muted">Loading…</p>;

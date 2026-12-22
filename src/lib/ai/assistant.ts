@@ -21,9 +21,14 @@ export type Reply = {
   actions?: Action[];
   chips?: string[]; // follow-up suggestions
   run?: Action; // an action to perform right away (e.g. go to checkout)
+  about?: About; // the dish or basket this reply is for
 };
 
+export type About = { name: string; people: number; budget: number | null };
+
 export type Context = {
+  about?: About; // from the last reply that had one, so "Make it for 6" and "Under ₹500" work
+
   cart: Record<number, number>;
   pastOrders: { productId: number; qty: number }[][]; // newest first
 };
@@ -450,13 +455,15 @@ export function ask(input: string, ctx: Context, lang: Lang = "en"): Reply {
     return { text: tr("Here are a few ideas. Tap one and I'll add everything you need:"), chips: ["Chicken biryani for 4", "Sambar and rice", "Paneer butter masala", "Egg curry", "Veg biryani for 3"] };
   }
 
-  const budget = parseBudget(t);
+  // "Make it for 6", "Under ₹500": a change to the dish asked for just before.
+  const change = ctx.about && /^(make it |now |and |ok )*(for \S+( people)?|(under|below|within) \S+)$/.test(t) && !findRecipe(t) ? ctx.about : null;
+  const budget = parseBudget(t) ?? change?.budget ?? null;
 
   // Recipe or basket (a comma or line separated list is always treated as a list)
   const looksLikeList = /,|\n/.test(t);
-  const recipe = looksLikeList ? null : findRecipe(t);
+  const recipe = change ? (RECIPES.find((r) => r.name === change.name) ?? null) : looksLikeList ? null : findRecipe(t);
   if (recipe) {
-    const people = parsePeople(t) ?? recipe.serves ?? 4;
+    const people = parsePeople(t) ?? change?.people ?? recipe.serves ?? 4;
     let picks = recipePicks(recipe, people);
     let dropped: string[] = [];
     if (budget) ({ picks, dropped } = fitBudget(picks, budget));
@@ -478,6 +485,7 @@ export function ask(input: string, ctx: Context, lang: Lang = "en"): Reply {
       skipped: dropped.length ? dropped.map((d) => tr("{name} (left out to fit budget)", { name: tr(d) })) : undefined,
       actions: ["add-all", "checkout"],
       chips: ["Place my order", "Make it for 6", "Under ₹500"],
+      about: { name: recipe.name, people, budget },
     };
   }
 

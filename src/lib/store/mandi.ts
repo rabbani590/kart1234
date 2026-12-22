@@ -5,6 +5,7 @@ import { persist } from "zustand/middleware";
 import { hydrationHook } from "@/lib/store/hydrate";
 
 // Mandi rates the store owner typed in /admin/mandi, per day (YYYY-MM-DD, IST).
+// The server keeps them (src/server/mandi.ts); this is the last copy it sent.
 type MandiState = {
   days: Record<string, Record<string, number>>; // date -> product group -> ₹ per kg
   setRate: (day: string, group: string, rate: number | null) => void;

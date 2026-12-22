@@ -1045,6 +1045,12 @@ const endpoints: Record<string, Record<string, Op>> = {
     get: { sum: "All catalogue changes", tag: "Store team", auth: "admin", res: obj({ catalog: ref("CatalogChanges") }) },
     put: { sum: "Replace all catalogue changes", tag: "Store team", auth: "admin", about: "Used by the web admin panel.", body: ref("CatalogChanges"), res: obj({ catalog: ref("CatalogChanges") }), errors: { 400: "bad_catalog", 413: "too_big" } },
   },
+  "/api/mandi": {
+    get: { sum: "Wholesale vegetable rates the store typed, today and yesterday (rupees per kg)", tag: "Shop", res: obj({ day: S, days: { type: "object", additionalProperties: { type: "object", additionalProperties: N } } }) },
+  },
+  "/api/admin/mandi": {
+    patch: { sum: "Type today's wholesale rates; null clears one", tag: "Store team", auth: "admin", body: obj({ rates: { type: "object" } }), res: obj({ day: S, days: { type: "object" } }), errors: { 400: "bad_field" } },
+  },
   "/api/admin/settings": {
     get: { sum: "Store hours, fees, zones and phone numbers", tag: "Store team", auth: "admin", res: obj({ settings: ref("StoreSettings") }) },
     patch: { sum: "Change store settings", tag: "Store team", auth: "admin", body: partial("StoreSettings"), res: obj({ settings: ref("StoreSettings") }), errors: { 400: "bad_field" } },

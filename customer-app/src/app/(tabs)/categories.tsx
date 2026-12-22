@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CartBar } from "@/components/product";
-import { Emoji, Empty, Icon, Loading, Txt } from "@/components/ui";
+import { Btn, Emoji, Empty, Icon, Loading, Txt } from "@/components/ui";
 import { useT } from "@/lib/i18n";
 import { useShop } from "@/lib/shop";
 import { C } from "@/lib/theme";
@@ -18,6 +18,9 @@ export default function Categories() {
       <View style={{ paddingTop: top + 12, padding: 16, flexDirection: "row", alignItems: "center", backgroundColor: C.white }}>
         <Txt size={24} heavy style={{ flex: 1 }} accessibilityRole="header">{t("All categories")}</Txt>
         <Pressable onPress={() => router.push("/search")} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Search")}><Icon name="search" size={24} /></Pressable>
+      </View>
+      <View style={{ paddingHorizontal: 16, paddingBottom: 12, backgroundColor: C.white }}>
+        <Btn small kind="soft" title={`🍛 ${t("Recipes")}: ${t("What are you cooking today?")}`} onPress={() => router.push("/recipes")} />
       </View>
       <ScrollView contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 12, padding: 16, paddingBottom: 110 }}>
         {!categories.length && <View style={{ flex: 1 }}>{error ? <Empty icon="📶" title={t("Can't load the shop")} text={t(error)} action={t("Try again")} onAction={() => void load(true)} /> : <Loading />}</View>}

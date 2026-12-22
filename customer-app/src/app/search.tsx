@@ -1,9 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CartBar, ProductCard, ProductRow } from "@/components/product";
-import { Chip, Empty, goBack, Icon, Loading, Txt } from "@/components/ui";
+import { Btn, Chip, Empty, goBack, Icon, Loading, Txt } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLang, useT, translate } from "@/lib/i18n";
 import { onePerGroup, useProducts, useShop } from "@/lib/shop";
@@ -76,6 +77,10 @@ export default function Search() {
       </View>
       {!text ? (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: 16, paddingBottom: 110, gap: 10 }}>
+          <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16 }}>
+            <Btn small kind="soft" icon="mic-outline" style={{ flex: 1 }} title={t("Order by voice")} onPress={() => router.push("/voice")} />
+            <Btn small kind="soft" icon="camera-outline" style={{ flex: 1 }} title={t("Photo of a list")} onPress={() => router.push("/scan-list")} />
+          </View>
           {recent.length > 0 && <Suggest title={t("Recent searches")} items={recent} onPick={setQ} />}
           <Suggest title={t("Try searching for")} items={IDEAS} onPick={setQ} />
           <ProductRow title={t("Bestsellers")} products={onePerGroup(list.filter((p) => p.tags?.includes("bestseller")))} />
@@ -94,7 +99,7 @@ export default function Search() {
               {index === shown.length - 1 && index % 2 === 0 && <View style={{ flex: 1 }} />}
             </>
           )}
-          ListEmptyComponent={done ? <Empty icon="🔍" title={t("Nothing found for “{q}”", { q: text })} text={t("Check the spelling, or try another name.")} /> : <Loading />}
+          ListEmptyComponent={done ? <Empty icon="🔍" title={t("Nothing found for “{q}”", { q: text })} text={t("Check the spelling, or try another name.")} action={t("Ask Kart AI")} onAction={() => router.push(`/assistant?q=${encodeURIComponent(text)}`)} /> : <Loading />}
         />
       )}
       <CartBar />

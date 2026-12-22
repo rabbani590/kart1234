@@ -1,0 +1,1270 @@
+// Made by `npm run sync` from the website's code. Don't edit; types are in website.d.ts.
+
+// scripts/website-shim.ts
+import kits from "../data/recipes.json";
+import dictionary from "../data/telugu.json";
+var te = dictionary;
+var KITS = kits.kits;
+var products = [];
+var setProducts = (list) => {
+  products = list;
+};
+var discountOf = (p) => p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 100) : 0;
+function variantsOf(p) {
+  const all = products.filter((x) => x.group === p.group).sort((a, b) => a.price - b.price);
+  const left = all.filter((x) => x.inStock);
+  return left.length ? left : all;
+}
+function onePerGroup(list) {
+  const seen = /* @__PURE__ */ new Set();
+  return list.filter((p) => !seen.has(p.group) && seen.add(p.group));
+}
+var getDeals = (minOff = 20) => onePerGroup(products.filter((p) => p.inStock && discountOf(p) >= minOff));
+
+// ../src/lib/search/local-names.ts
+var LOCAL_NAMES = {
+  // local farm-fresh, pooja and festival items
+  beerakaya: "ridge-gourd-beerakaya",
+  beerakayalu: "ridge-gourd-beerakaya",
+  turai: "ridge-gourd-beerakaya",
+  thotakura: "thotakura-amaranth",
+  totakura: "thotakura-amaranth",
+  amaranth: "thotakura-amaranth",
+  menthikura: "menthi-kura-methi",
+  methi: "menthi-kura-methi",
+  aratikaya: "raw-banana-aratikaya",
+  aratikayalu: "raw-banana-aratikaya",
+  karpuram: "camphor-karpooram",
+  karpura: "karpura-banana",
+  banti: "marigold-garland-banti",
+  bantipoolu: "marigold-garland-banti",
+  marigold: "marigold-garland-banti",
+  garland: "marigold-garland-banti",
+  dandalu: "marigold-garland-banti",
+  malle: "jasmine-flowers-malle-poolu",
+  mallepoolu: "jasmine-flowers-malle-poolu",
+  jasmine: "jasmine-flowers-malle-poolu",
+  poolu: "jasmine-flowers-malle-poolu",
+  flowers: "jasmine-flowers-malle-poolu",
+  gulabi: "rose-petals",
+  tamara: "lotus-flower",
+  lotus: "lotus-flower",
+  mamidaku: "mango-leaves-toranam",
+  mamidakulu: "mango-leaves-toranam",
+  toranam: "mango-leaves-toranam",
+  aritaku: "banana-leaves",
+  aritakulu: "banana-leaves",
+  tamalapaku: "betel-leaves-tamalapaku",
+  tamalapakulu: "betel-leaves-tamalapaku",
+  paan: "betel-leaves-tamalapaku",
+  betel: "betel-leaves-tamalapaku",
+  kumkum: "kumkum",
+  kumkuma: "kumkum",
+  gandham: "sandalwood-paste-gandham",
+  chandanam: "sandalwood-paste-gandham",
+  vattulu: "cotton-wicks-vattulu",
+  wicks: "cotton-wicks-vattulu",
+  pramidalu: "clay-diyas",
+  pramida: "clay-diyas",
+  diya: "clay-diyas",
+  diyas: "clay-diyas",
+  kundhi: "brass-diya",
+  vinayaka: "clay-ganesh-idol-eco",
+  ganesh: "clay-ganesh-idol-eco",
+  ganesha: "clay-ganesh-idol-eco",
+  muggulu: "rangoli-colours",
+  rangoli: "rangoli-colours",
+  galipatam: "paper-kites",
+  galipatalu: "paper-kites",
+  kites: "paper-kites",
+  kite: "paper-kites",
+  gulal: "herbal-holi-colours",
+  kharjuram: "dates-kharjura",
+  karjuram: "dates-kharjura",
+  khajur: "dates-kharjura",
+  dates: "dates-kharjura",
+  miriyalu: "black-pepper",
+  pepper: "black-pepper",
+  biyyampindi: "rice-flour",
+  biyyappindi: "rice-flour",
+  cake: "plum-cake",
+  milk: "toned-fresh-milk",
+  pala: "toned-fresh-milk",
+  paalu: "toned-fresh-milk",
+  palu: "toned-fresh-milk",
+  doodh: "toned-fresh-milk",
+  dudh: "toned-fresh-milk",
+  egg: "farm-eggs",
+  eggs: "farm-eggs",
+  guddu: "farm-eggs",
+  gudlu: "farm-eggs",
+  kodiguddu: "farm-eggs",
+  anda: "farm-eggs",
+  ande: "farm-eggs",
+  bread: "whole-wheat-bread",
+  tomato: "hybrid-tomato",
+  tomatoes: "hybrid-tomato",
+  tamata: "hybrid-tomato",
+  tamatar: "hybrid-tomato",
+  tomatalu: "hybrid-tomato",
+  onion: "onion",
+  onions: "onion",
+  ullipaya: "onion",
+  ullipayalu: "onion",
+  ulli: "onion",
+  pyaz: "onion",
+  pyaaz: "onion",
+  potato: "potato",
+  potatoes: "potato",
+  aloo: "potato",
+  alu: "potato",
+  bangaladumpa: "potato",
+  bangaladumpalu: "potato",
+  curd: "thick-curd",
+  perugu: "thick-curd",
+  dahi: "thick-curd",
+  yogurt: "thick-curd",
+  rice: "sona-masoori-rice",
+  biyyam: "sona-masoori-rice",
+  chawal: "sona-masoori-rice",
+  basmati: "basmati-rice",
+  atta: "whole-wheat-atta",
+  wheat: "whole-wheat-atta",
+  godhuma: "whole-wheat-atta",
+  godhumapindi: "whole-wheat-atta",
+  gehun: "whole-wheat-atta",
+  dal: "toor-dal",
+  pappu: "toor-dal",
+  kandi: "toor-dal",
+  kandipappu: "toor-dal",
+  kandulu: "toor-dal",
+  toor: "toor-dal",
+  tur: "toor-dal",
+  tuvar: "toor-dal",
+  arhar: "toor-dal",
+  moong: "moong-dal",
+  pesara: "moong-dal",
+  pesarapappu: "moong-dal",
+  pesalu: "moong-dal",
+  mung: "moong-dal",
+  oil: "sunflower-oil",
+  nune: "sunflower-oil",
+  noone: "sunflower-oil",
+  tel: "sunflower-oil",
+  ghee: "desi-ghee",
+  neyyi: "desi-ghee",
+  nei: "desi-ghee",
+  salt: "iodised-salt",
+  uppu: "iodised-salt",
+  namak: "iodised-salt",
+  sugar: "sugar",
+  chakkera: "sugar",
+  panchadara: "sugar",
+  cheeni: "sugar",
+  chini: "sugar",
+  jaggery: "jaggery",
+  bellam: "jaggery",
+  gud: "jaggery",
+  gur: "jaggery",
+  tea: "tea-powder",
+  chai: "tea-powder",
+  teapodi: "tea-powder",
+  coffee: "filter-coffee-powder",
+  kaapi: "filter-coffee-powder",
+  kapi: "filter-coffee-powder",
+  chicken: "chicken-curry-cut",
+  kodi: "chicken-curry-cut",
+  kodimamsam: "chicken-curry-cut",
+  murgi: "chicken-curry-cut",
+  mutton: "mutton-curry-cut",
+  mamsam: "mutton-curry-cut",
+  meka: "mutton-curry-cut",
+  fish: "fresh-rohu-fish",
+  chepa: "fresh-rohu-fish",
+  chepalu: "fresh-rohu-fish",
+  machli: "fresh-rohu-fish",
+  banana: "banana-robusta",
+  bananas: "banana-robusta",
+  arati: "banana-robusta",
+  aratipandu: "banana-robusta",
+  aratipallu: "banana-robusta",
+  kela: "banana-robusta",
+  apple: "shimla-apple",
+  apples: "shimla-apple",
+  seb: "shimla-apple",
+  chilli: "green-chilli",
+  chillies: "green-chilli",
+  mirchi: "green-chilli",
+  mirapakaya: "green-chilli",
+  mirapakayalu: "green-chilli",
+  pachimirchi: "green-chilli",
+  coriander: "coriander-leaves",
+  kothimeera: "coriander-leaves",
+  kottimeera: "coriander-leaves",
+  dhaniya: "coriander-leaves",
+  dhania: "coriander-leaves",
+  ginger: "ginger",
+  allam: "ginger",
+  adrak: "ginger",
+  garlic: "garlic",
+  vellulli: "garlic",
+  vellullipaya: "garlic",
+  lehsun: "garlic",
+  lasun: "garlic",
+  lemon: "lemon",
+  nimmakaya: "lemon",
+  nimmakayalu: "lemon",
+  nimbu: "lemon",
+  mint: "mint-leaves",
+  pudina: "mint-leaves",
+  turmeric: "turmeric-powder",
+  pasupu: "turmeric-powder",
+  haldi: "turmeric-powder",
+  chips: "classic-salted-chips",
+  butter: "salted-butter",
+  venna: "salted-butter",
+  makhan: "salted-butter",
+  paneer: "fresh-paneer",
+  cheese: "cheese-slices",
+  soap: "neem-soap",
+  sabbu: "neem-soap",
+  toothpaste: "toothpaste",
+  shampoo: "herbal-shampoo",
+  detergent: "detergent-powder",
+  surf: "detergent-powder",
+  diapers: "baby-diapers-m",
+  rava: "bombay-rava-sooji",
+  ravva: "bombay-rava-sooji",
+  upmaravva: "bombay-rava-sooji",
+  sooji: "bombay-rava-sooji",
+  suji: "bombay-rava-sooji",
+  besan: "besan",
+  senagapindi: "besan",
+  noodles: "instant-noodles",
+  // added with recipe kits
+  brinjal: "brinjal-vankaya",
+  vankaya: "brinjal-vankaya",
+  baingan: "brinjal-vankaya",
+  bhindi: "lady-finger-bhindi",
+  okra: "lady-finger-bhindi",
+  bendakaya: "lady-finger-bhindi",
+  drumstick: "drumstick",
+  munagakaya: "drumstick",
+  gongura: "gongura-leaves",
+  coconut: "fresh-coconut",
+  kobbari: "fresh-coconut",
+  prawns: "fresh-prawns",
+  prawn: "fresh-prawns",
+  royyalu: "fresh-prawns",
+  sorakaya: "bottle-gourd",
+  cream: "fresh-cream",
+  batter: "idli-dosa-batter",
+  cashew: "cashew-nuts",
+  cashews: "cashew-nuts",
+  jeedipappu: "cashew-nuts",
+  kismis: "raisins",
+  raisins: "raisins",
+  elaichi: "cardamom-elaichi",
+  yalakulu: "cardamom-elaichi",
+  pickle: "mango-pickle-avakaya",
+  avakaya: "mango-pickle-avakaya",
+  papad: "appadalu-papad",
+  appadalu: "appadalu-papad",
+  poha: "poha-atukulu",
+  atukulu: "poha-atukulu",
+  semiya: "vermicelli-semiya",
+  vermicelli: "vermicelli-semiya",
+  peanuts: "groundnuts",
+  palli: "groundnuts",
+  murukku: "murukku",
+  mixture: "spicy-mixture",
+  cola: "cola",
+  coke: "cola",
+  pepsi: "cola",
+  sprite: "lemon-soda",
+  soda: "soda-water",
+  fanta: "orange-fizz",
+  water: "packaged-drinking-water",
+  neellu: "packaged-drinking-water",
+  ice: "ice-cubes",
+  buttermilk: "masala-buttermilk",
+  majjiga: "masala-buttermilk",
+  lassi: "sweet-lassi",
+  icecream: "vanilla-ice-cream",
+  kulfi: "mango-kulfi",
+  maaza: "mango-drink",
+  frooti: "mango-drink",
+  plates: "paper-plates",
+  cups: "paper-cups",
+  agarbatti: "agarbatti",
+  camphor: "camphor-karpooram",
+  karpooram: "camphor-karpooram"
+};
+var VOWELS = {
+  అ: "a",
+  ఆ: "aa",
+  ఇ: "i",
+  ఈ: "ii",
+  ఉ: "u",
+  ఊ: "uu",
+  ఋ: "ru",
+  ఎ: "e",
+  ఏ: "ee",
+  ఐ: "ai",
+  ఒ: "o",
+  ఓ: "oo",
+  ఔ: "au"
+};
+var SIGNS = {
+  "ా": "aa",
+  "ి": "i",
+  "ీ": "ii",
+  "ు": "u",
+  "ూ": "uu",
+  "ృ": "ru",
+  "ె": "e",
+  "ే": "ee",
+  "ై": "ai",
+  "ొ": "o",
+  "ో": "oo",
+  "ౌ": "au"
+};
+var CONSONANTS = {
+  క: "k",
+  ఖ: "kh",
+  గ: "g",
+  ఘ: "gh",
+  ఙ: "n",
+  చ: "ch",
+  ఛ: "chh",
+  జ: "j",
+  ఝ: "jh",
+  ఞ: "n",
+  ట: "t",
+  ఠ: "th",
+  డ: "d",
+  ఢ: "dh",
+  ణ: "n",
+  త: "t",
+  థ: "th",
+  ద: "d",
+  ధ: "dh",
+  న: "n",
+  ప: "p",
+  ఫ: "ph",
+  బ: "b",
+  భ: "bh",
+  మ: "m",
+  య: "y",
+  ర: "r",
+  ఱ: "r",
+  ల: "l",
+  ళ: "l",
+  వ: "v",
+  శ: "sh",
+  ష: "sh",
+  స: "s",
+  హ: "h"
+};
+function teluguToLatin(text) {
+  let out = "";
+  const chars = [...text];
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    const next = chars[i + 1];
+    if (CONSONANTS[c]) {
+      out += CONSONANTS[c];
+      if (next === "్")
+        i++;
+      else if (next && SIGNS[next]) {
+        out += SIGNS[next];
+        i++;
+      } else out += "a";
+    } else if (VOWELS[c]) out += VOWELS[c];
+    else if (SIGNS[c]) out += SIGNS[c];
+    else if (c === "ం" || c === "ఁ") out += "m";
+    else if (c === "ః") out += "h";
+    else out += c;
+  }
+  return out;
+}
+function looseSpelling(s) {
+  return s.toLowerCase().replace(/[^a-z]/g, "").replace(/m(?=[^aeioumpby])/g, "n").replace(/(ph|f)/g, "p").replace(/([kgcjtdpbs])h/g, "$1").replace(/ee|ii/g, "i").replace(/oo|uu/g, "u").replace(/w/g, "v").replace(/z/g, "j").replace(/(.)\1+/g, "$1");
+}
+var keyCache = /* @__PURE__ */ new Map();
+function looseKeys(p, withSection = true) {
+  const id = `${p.name}|${p.subcategory}|${p.group}|${withSection}`;
+  let keys = keyCache.get(id);
+  if (!keys) {
+    const names = withSection ? [p.name, p.subcategory] : [p.name];
+    const forms = [...names];
+    for (const en of names)
+      if (te[en]) forms.push(teluguToLatin(te[en]));
+    for (const [word, group] of Object.entries(LOCAL_NAMES))
+      if (group === p.group) forms.push(word);
+    const all = forms.flatMap((f) => [f, ...f.split(/[\s,&()/-]+/)]).map(looseSpelling).filter(Boolean);
+    keys = [...new Set(all)];
+    keyCache.set(id, keys);
+  }
+  return keys;
+}
+function groupForWord(word, catalogue) {
+  if (LOCAL_NAMES[word]) return LOCAL_NAMES[word];
+  const l = looseSpelling(word);
+  if (l.length < 4) return void 0;
+  return catalogue.find((p) => looseKeys(p).includes(l))?.group;
+}
+function distance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      best = Math.min(best, cur[j]);
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function fuzzyGroupForWord(word, catalogue) {
+  const l = looseSpelling(word);
+  if (l.length < 4) return void 0;
+  const max = l.length >= 7 ? 2 : 1;
+  let best;
+  for (const p of catalogue)
+    for (const k of looseKeys(p, false)) {
+      if (k.length < 4) continue;
+      const d = distance(l, k, max);
+      if (d <= max && (!best || d < best.d)) best = { group: p.group, d };
+    }
+  return best?.group;
+}
+
+// ../src/lib/i18n/translate.ts
+function fill(s, vars) {
+  if (!vars) return s;
+  return s.replace(/\{(\w+)\}/g, (m, k) => k in vars ? String(vars[k]) : m);
+}
+var patterns = null;
+function byPattern(en) {
+  patterns ??= Object.entries(te).filter(([k]) => k.includes("{")).map(([k, v]) => {
+    const names = [];
+    const src = k.split(/(\{\w+\})/).map((part) => {
+      const m = /^\{(\w+)\}$/.exec(part);
+      if (m) {
+        names.push(m[1]);
+        return "(.+?)";
+      }
+      return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }).join("");
+    return { re: new RegExp(`^${src}$`), names, te: v };
+  });
+  for (const p of patterns) {
+    const m = p.re.exec(en);
+    if (m) return fill(p.te, Object.fromEntries(p.names.map((n, i) => [n, te[m[i + 1]] ?? m[i + 1]])));
+  }
+  return void 0;
+}
+function translate(lang, en, vars) {
+  if (lang === "en") return fill(en, vars);
+  const hit = te[en];
+  if (hit !== void 0) return fill(hit, vars);
+  return !vars && byPattern(en) || fill(en, vars);
+}
+
+// ../src/lib/ai/assistant.ts
+var L = (group, qty = 1, opts = {}) => ({ group, qty, ...opts });
+var KIT_RECIPES = KITS.map((k) => ({
+  name: k.name,
+  keys: [.../* @__PURE__ */ new Set([k.name.toLowerCase().replace(/\s*\(.*?\)/g, ""), ...k.keys])],
+  serves: k.serves,
+  lines: k.lines,
+  tip: k.tip
+}));
+var BASKETS = [
+  {
+    name: "Breakfast",
+    keys: ["breakfast", "bread omelette", "omelette"],
+    lines: [L("whole-wheat-bread"), L("farm-eggs"), L("salted-butter", 1, { fixed: true }), L("toned-fresh-milk"), L("banana-robusta")]
+  },
+  {
+    name: "Fruit salad",
+    keys: ["fruit salad", "fruits", "healthy"],
+    lines: [L("banana-robusta"), L("shimla-apple"), L("pomegranate"), L("cucumber"), L("lemon", 1, { fixed: true })]
+  },
+  {
+    name: "Weekly groceries",
+    keys: ["weekly", "week", "this week", "weekly groceries", "groceries"],
+    lines: [
+      L("toned-fresh-milk", 4),
+      L("farm-eggs"),
+      L("whole-wheat-bread"),
+      L("onion"),
+      L("hybrid-tomato", 2),
+      L("potato"),
+      L("banana-robusta"),
+      L("thick-curd", 2),
+      L("coriander-leaves", 2),
+      L("green-chilli", 1),
+      L("carrot-ooty"),
+      L("toor-dal", 1, { fixed: true, optional: true }),
+      L("tea-powder", 1, { fixed: true, optional: true }),
+      L("classic-salted-chips", 1, { optional: true })
+    ]
+  },
+  {
+    name: "Monthly kitchen restock",
+    keys: ["monthly", "month", "restock", "kirana"],
+    lines: [
+      L("sona-masoori-rice", 2),
+      L("whole-wheat-atta"),
+      L("toor-dal", 2),
+      L("moong-dal"),
+      L("sunflower-oil", 3),
+      L("iodised-salt", 1, { fixed: true }),
+      L("sugar", 2),
+      L("tea-powder"),
+      L("turmeric-powder", 1, { fixed: true }),
+      L("red-chilli-powder", 1, { fixed: true }),
+      L("mustard-seeds", 1, { fixed: true }),
+      L("cumin-seeds-jeera", 1, { fixed: true }),
+      L("tamarind", 1, { fixed: true }),
+      L("detergent-powder", 1, { fixed: true }),
+      L("dishwash-liquid", 1, { fixed: true }),
+      L("toothpaste", 1),
+      L("neem-soap", 1, { fixed: true }),
+      L("desi-ghee", 1, { fixed: true, optional: true })
+    ]
+  },
+  {
+    name: "Cleaning kit",
+    keys: ["cleaning", "clean the house", "laundry"],
+    lines: [L("detergent-powder", 1, { fixed: true }), L("dishwash-liquid", 1, { fixed: true }), L("floor-cleaner", 1, { fixed: true })]
+  },
+  {
+    name: "Baby essentials",
+    keys: ["baby", "diaper", "diapers"],
+    lines: [L("baby-diapers-m", 1, { fixed: true }), L("baby-wipes", 1, { fixed: true }), L("banana-robusta", 1, { fixed: true })]
+  }
+];
+var RECIPES = [...KIT_RECIPES, ...BASKETS];
+var SYNONYMS = LOCAL_NAMES;
+var NUMBER_WORDS = {
+  a: 1,
+  an: 1,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  dozen: 12
+};
+var TELUGU = [
+  [/(\d+)\s*(?:మందికి|మంది|మనుషులకు)/g, "for $1 people"],
+  // Spoken quantities: "అర కిలో", "పావు కిలో", "ఒక కిలో", "రెండు లీటర్లు"
+  [/అర\s*(?=కిలో|కేజీ|కేజి|లీటర్)/g, " 0.5 "],
+  [/పావు\s*(?=కిలో|కేజీ|కేజి|లీటర్)/g, " 0.25 "],
+  [/(^|\s)(?:ఒక|ఒకటి|ఓ)(?=\s|$)/g, "$1 1 "],
+  [/(^|\s)రెండు(?=\s|$)/g, "$1 2 "],
+  [/(^|\s)మూడు(?=\s|$)/g, "$1 3 "],
+  [/(^|\s)నాలుగు(?=\s|$)/g, "$1 4 "],
+  [/(^|\s)ఐదు(?=\s|$)/g, "$1 5 "],
+  [/(^|\s)ఆరు(?=\s|$)/g, "$1 6 "],
+  [/(^|\s)ఏడు(?=\s|$)/g, "$1 7 "],
+  [/(^|\s)ఎనిమిది(?=\s|$)/g, "$1 8 "],
+  [/(^|\s)తొమ్మిది(?=\s|$)/g, "$1 9 "],
+  [/(^|\s)పది(?=\s|$)/g, "$1 10 "],
+  [/(^|\s)పన్నెండు(?=\s|$)/g, "$1 12 "],
+  [/₹?\s*(\d+)\s*(?:లోపు|లోపల|కంటే తక్కువ)/g, "under $1"],
+  ["చెక్అవుట్", "checkout"],
+  ["ఆర్డర్ చేయండి", "place order"],
+  ["ఇప్పుడే ఆర్డర్", "order now"],
+  ["కార్ట్ ఖాళీ", "clear cart"],
+  ["కార్ట్ చూపించు", "show cart"],
+  ["నా కార్ట్", "show cart"],
+  ["చివరి ఆర్డర్", "last order"],
+  ["మళ్లీ ఆర్డర్", "reorder"],
+  ["ఎప్పుడూ కొనేవి", "my usuals"],
+  ["డీల్స్", "deals"],
+  ["ఆఫర్లు", "offers"],
+  ["తగ్గింపు", "discount"],
+  ["కూపన్", "coupon"],
+  ["నమస్కారం", "namaskaram"],
+  ["నమస్తే", "namaste"],
+  ["హలో", "hello"],
+  ["సహాయం", "help"],
+  ["చికెన్ బిర్యానీ", "chicken biryani"],
+  ["మటన్ బిర్యానీ", "mutton biryani"],
+  ["వెజ్ బిర్యానీ", "veg biryani"],
+  ["బిర్యానీ", "biryani"],
+  ["సాంబార్", "sambar"],
+  ["పప్పు అన్నం", "dal rice"],
+  ["కోడి కూర", "chicken curry"],
+  ["చికెన్ కర్రీ", "chicken curry"],
+  ["గుడ్డు కూర", "egg curry"],
+  ["ఎగ్ కర్రీ", "egg curry"],
+  ["పనీర్ బటర్ మసాలా", "paneer butter masala"],
+  ["ఉప్మా", "upma"],
+  ["పకోడీ", "pakodi"],
+  ["బజ్జీ", "bajji"],
+  ["చాయ్", "chai"],
+  ["టీ టైమ్", "tea time"],
+  ["అల్పాహారం", "breakfast"],
+  ["పార్టీ", "party"],
+  ["ఫ్రూట్ సలాడ్", "fruit salad"],
+  ["వారపు సరుకులు", "weekly groceries"],
+  ["వారానికి", "weekly"],
+  ["నెల సరుకులు", "monthly"],
+  ["నెలకు", "monthly"],
+  ["శుభ్రపరిచే", "cleaning"],
+  ["పిల్లల", "baby"],
+  ["టమాటాలు", "tomato"],
+  ["టమాటా", "tomato"],
+  ["టమాట", "tomato"],
+  ["ఉల్లిపాయలు", "onion"],
+  ["ఉల్లిపాయ", "onion"],
+  ["ఉల్లి", "onion"],
+  ["ఆలుగడ్డ", "potato"],
+  ["బంగాళదుంప", "potato"],
+  ["అరటిపండ్లు", "banana"],
+  ["అరటి", "banana"],
+  ["నూనె", "oil"],
+  ["ఉప్పు", "salt"],
+  ["చక్కెర", "sugar"],
+  ["పెరుగు", "curd"],
+  ["నెయ్యి", "ghee"],
+  ["చేపలు", "fish"],
+  ["చేప", "fish"],
+  ["మిర్చి", "chilli"],
+  ["పప్పు", "dal"],
+  ["బియ్యం", "rice"],
+  ["గుడ్లు", "eggs"],
+  ["పాలు", "milk"],
+  ["సరుకులు", "groceries"],
+  ["డజను", "dozen"],
+  ["కిలోలు", "kg"],
+  ["కిలో", "kg"],
+  ["కేజీలు", "kg"],
+  ["కేజీ", "kg"],
+  ["కేజి", "kg"],
+  ["కిలోల", "kg"],
+  ["లీటర్ల", "l"],
+  ["ప్యాకెట్ల", "pack"],
+  ["ఇవ్వండి", ""],
+  ["పంపండి", ""],
+  ["తీసుకురండి", ""],
+  ["గ్రాములు", "g"],
+  ["గ్రాం", "g"],
+  ["లీటర్లు", "l"],
+  ["ప్యాకెట్లు", "pack"],
+  ["లీటర్", "l"],
+  ["ప్యాకెట్", "pack"],
+  [" మరియు ", " and "],
+  [" ఇంకా ", " and "],
+  ["కావాలి", ""],
+  ["కి ", " "]
+];
+var teNames = null;
+function fromTelugu(input, reorder = true) {
+  if (!/[\u0C00-\u0C7F]/.test(input)) return input;
+  let s = input.replace(/[౦-౯]/g, (d) => String(d.charCodeAt(0) - 3174));
+  for (const [from, to] of TELUGU) if (typeof from !== "string") s = s.replace(from, to);
+  const words = TELUGU.filter((e) => typeof e[0] === "string").sort((a, b) => b[0].length - a[0].length);
+  for (const [from, to] of words) s = s.split(from).join(` ${to} `);
+  const known = /* @__PURE__ */ new Set([...products.flatMap((p) => [p.name, p.subcategory]), ...KITS.map((k) => k.name)]);
+  teNames ??= Object.entries(te).filter(([en]) => known.has(en)).map(([en, tel]) => [tel.replace(/\s*\(.*?\)\s*/g, " ").trim(), en.toLowerCase()]).filter(([tel]) => tel.length > 1).sort((a, b) => b[0].length - a[0].length);
+  for (const [tel, en] of teNames) if (s.includes(tel)) s = s.split(tel).join(` ${en} `);
+  if (reorder) s = s.replace(/([a-z][a-z ()]*?)\s+(\d+(?:\.\d+)?)\s*(kg|l|g|ml)\b/g, "$2 $3 $1");
+  return s.replace(/\s+/g, " ").trim();
+}
+var byGroup = (g) => variantsOf(products.find((p) => p.group === g))?.[0];
+var allGroups = () => onePerGroup(products);
+var price = (picks) => picks.reduce((s, p) => s + (products.find((x) => x.id === p.id)?.price ?? 0) * p.qty, 0);
+var picksTotal = price;
+function parsePeople(t) {
+  const m = t.match(/(?:for|serves?|feed)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b/) ?? t.match(/(\d+)\s*(?:people|persons|members|guests|pax)/);
+  if (!m) return null;
+  const n = Number(m[1]) || NUMBER_WORDS[m[1]];
+  return n > 0 && n <= 50 ? n : null;
+}
+function parseBudget(t) {
+  const m = t.match(/(?:under|below|within|less than|budget(?: of)?|max(?:imum)?|upto|up to)\s*(?:rs\.?|₹|inr)?\s*(\d{2,6})/) ?? t.match(/(?:₹|rs\.?)\s*(\d{2,6})\s*(?:budget|only|max)/);
+  return m ? Number(m[1]) : null;
+}
+function findRecipe(t) {
+  let best = null;
+  for (const r of RECIPES)
+    for (const k of r.keys)
+      if (new RegExp(`\\b${k}\\b`).test(t) && (!best || k.length > best.len)) best = { r, len: k.length };
+  return best?.r ?? null;
+}
+function recipePicks(r, people) {
+  const scale = people / (r.serves ?? 4);
+  const picks = [];
+  for (const line of r.lines) {
+    const p = byGroup(line.group);
+    if (!p) continue;
+    const qty = line.fixed ? line.qty : Math.max(1, Math.round(line.qty * scale));
+    picks.push({ id: p.id, qty, note: line.optional ? "optional" : void 0 });
+  }
+  return picks;
+}
+function fitBudget(picks, budget) {
+  const out = picks.map((p) => ({ ...p }));
+  const dropped = [];
+  const name = (id) => products.find((x) => x.id === id)?.name ?? "";
+  while (price(out) > budget) {
+    const opt = out.findLastIndex((p) => p.note === "optional");
+    if (opt >= 0) {
+      dropped.push(name(out[opt].id));
+      out.splice(opt, 1);
+      continue;
+    }
+    const many = out.findLastIndex((p) => p.qty > 1);
+    if (many >= 0) {
+      out[many].qty--;
+      continue;
+    }
+    if (!out.length) break;
+    dropped.push(name(out[out.length - 1].id));
+    out.pop();
+  }
+  return { picks: out, dropped };
+}
+var packSize = (unit) => {
+  const m = unit.toLowerCase().match(/([\d.]+)\s*(kg|g|l|ml)\b/);
+  if (!m) return NaN;
+  return Number(m[1]) * (m[2] === "g" || m[2] === "ml" ? 1e-3 : 1);
+};
+function parseListItem(raw, fuzzy = false) {
+  let t = raw.trim().replace(/^(and|also|plus|some|get|add|buy|i need|need|want|please)\s+/g, "").trim();
+  if (!t) return {};
+  let qty = 1;
+  let unit = null;
+  const m = t.match(/^(\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|seven|eight|nine|ten|dozen|a dozen)\s*(kg|g|gm|grams?|l|ltr|litres?|liters?|ml|pcs|pieces?|packs?|packets?|dozen)?\s+(?:of\s+)?(.+)$/);
+  if (m) {
+    const n = m[1] === "a dozen" ? 12 : Number(m[1]) || NUMBER_WORDS[m[1]] || 1;
+    qty = m[2] === "dozen" ? n * 12 : n;
+    unit = m[2] ?? null;
+    t = m[3];
+    if (unit && /^(g|gm|grams?|ml)$/.test(unit)) {
+      qty = qty / 1e3;
+      unit = unit === "ml" ? "l" : "kg";
+    }
+  }
+  if (/[\u0C00-\u0C7F]/.test(t)) t = teluguToLatin(t);
+  const words = t.toLowerCase().replace(/ice ?creams?/g, "icecream").replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);
+  let group;
+  const hits = words.filter((w) => SYNONYMS[w]);
+  if (hits.length) {
+    const nameOf = (g2) => products.find((p) => p.group === g2)?.name.toLowerCase() ?? "";
+    const fits = hits.find((h) => hits.every((o) => o === h || nameOf(SYNONYMS[h]).includes(o)));
+    group = SYNONYMS[fits ?? hits[hits.length - 1]];
+  }
+  if (!group) for (const w of words) group ??= groupForWord(w, products);
+  if (!group) {
+    let best = 0;
+    for (const p of allGroups()) {
+      const hay = `${p.name} ${p.brand} ${p.subcategory}`.toLowerCase();
+      const score = fuzzy ? words.filter((w) => w.length >= 4 && hay.split(/[^a-z]+/).some((h) => h === w || h === w.replace(/s$/, ""))).length : words.filter((w) => w.length > 2 && hay.includes(w.replace(/s$/, ""))).length;
+      if (score > best) {
+        best = score;
+        group = p.group;
+      }
+    }
+  }
+  let guess = false;
+  if (!group && fuzzy)
+    for (const w of words) {
+      group ??= fuzzyGroupForWord(w, products);
+      if (group) guess = true;
+    }
+  if (!group) return { miss: raw.trim() };
+  const g = (r) => guess ? { ...r, guess } : r;
+  const variants = variantsOf(products.find((p) => p.group === group));
+  if (/egg/.test(group) && (!unit || /^(dozen|pcs|pieces?)$/.test(unit)) && qty >= 6) {
+    const exact = variants.find((v) => parseInt(v.unit) === qty);
+    if (exact) return g({ pick: { id: exact.id, qty: 1 } });
+    return g({ pick: { id: variants[0].id, qty: Math.max(1, Math.round(qty / 12)) } });
+  }
+  if (unit && /^(kg|l|ltr|litre|litres|liter|liters)$/.test(unit)) {
+    const sized = variants.filter((v) => packSize(v.unit) > 0);
+    const exact = sized.find((v) => Math.abs(packSize(v.unit) - qty) < 1e-6);
+    if (exact) return g({ pick: { id: exact.id, qty: 1 } });
+    if (sized.length) {
+      const fits = [...sized].sort((a, b) => packSize(b.unit) - packSize(a.unit)).find((v) => packSize(v.unit) <= qty) ?? sized[0];
+      return g({ pick: { id: fits.id, qty: Math.max(1, Math.round(qty / packSize(fits.unit))) } });
+    }
+    return g({ pick: { id: variants[0].id, qty: Math.max(1, Math.round(qty)) } });
+  }
+  if (fuzzy && !unit && qty > 10) return { pick: { id: variants[0].id, qty: 1 }, guess: true };
+  return g({ pick: { id: variants[0].id, qty: Math.max(1, Math.min(Math.round(qty), 20)) } });
+}
+function readListLine(raw) {
+  const read = raw.replace(/\s+/g, " ").trim();
+  let t = teluguToLatin(fromTelugu(read)).toLowerCase().replace(/(^|\s)[|!il](?=\s*(?:kg|kgs|g|gm|l|ltr|ml|pcs|pack|packet|dozen)\b)/g, "$11").replace(/½/g, "0.5").replace(/¼/g, "0.25").replace(/¾/g, "0.75").replace(/\b1\s*\/\s*2\b/g, "0.5").replace(/\b1\s*\/\s*4\b/g, "0.25").replace(/\b3\s*\/\s*4\b/g, "0.75").replace(/^\s*(?:\d{1,2}\s*[.)](?!\d)|[-*•·>~]+|[☐□✓✔]+)\s*/, "").replace(/(\d),(\d)/g, "$1.$2").replace(/(\d)\s*(?:kgs|kilos?|kilograms?)\b/g, "$1 kg").replace(/(\d)\s*(?:pkts?|packets?)\b/g, "$1 pack").replace(/(\d)\s*(?:nos?|pcs?)\b\.?/g, "$1 pcs").replace(/\b[a-z0-9]*[a-z][a-z0-9]*\b/g, (w) => /^\d+(\.\d+)?(kg|g|gm|l|ml|pcs|pack)$/.test(w) ? w : w.replace(/0/g, "o").replace(/1/g, "l").replace(/5/g, "s")).replace(/[|_=:;"“”'’()[\]{}]/g, " ").replace(/\s+[-–—]+\s*|\s*[-–—]+\s+/g, " ").replace(/\s+/g, " ").trim();
+  const after = t.match(/^(.*?[a-z].*?)\s*(?:x|×|\*)?\s*(\d+(?:\.\d+)?)\s*(kg|g|gm|grams?|l|ltr|ml|pcs|pack|packs|dozen)?$/);
+  if (after && !/^\d/.test(t)) t = `${after[2]}${after[3] ? ` ${after[3]}` : ""} ${after[1]}`;
+  t = t.replace(/^(\d+(?:\.\d+)?)\s*(?:x|×|\*)\s*/, "$1 ").replace(/^(\d+(?:\.\d+)?)(kg|g|gm|l|ml|pcs|pack)\b/, "$1 $2");
+  if (!/[a-z]{2}/.test(t)) return { read };
+  const r = parseListItem(t, true);
+  return r.pick ? { read, pick: r.pick, guess: r.guess } : { read };
+}
+function readList(text) {
+  return text.split(/\n|,|;/).map((l) => l.trim()).filter((l) => /[a-zA-Z\u0C00-\u0C7F]{2}/.test(l)).map(readListLine);
+}
+function mergePicks(picks) {
+  const map = /* @__PURE__ */ new Map();
+  for (const p of picks) {
+    const e = map.get(p.id);
+    if (e) e.qty += p.qty;
+    else map.set(p.id, { ...p });
+  }
+  return [...map.values()];
+}
+var CHIPS_START = ["Chicken biryani for 4", "Weekly groceries under ₹800", "2 milk, bread and a dozen eggs", "Reorder my last order", "Today's best deals"];
+var SPOKEN_NUMBERS = { ...NUMBER_WORDS, twelve: 12, twenty: 20 };
+function readSpoken(text) {
+  const s = fromTelugu(text, false).toLowerCase().replace(/\bhalf\s+(?:a\s+)?(?=kg|kilo|litre|liter|l\b)/g, "0.5 ").replace(/\b(?:a\s+)?quarter\s+(?:kg|kilo)\b/g, "0.25 kg").replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty)\b/g, (w) => String(SPOKEN_NUMBERS[w])).replace(/(\d)\s*(?:kilos?|kgs?|kilograms?)\b/g, "$1 kg").replace(/(\d)\s*(?:litres?|liters?|ltrs?)\b/g, "$1 l").replace(/(\d)\s*(?:packets?|pkts?)\b/g, "$1 pack");
+  const parts = [];
+  const chunks = s.split(new RegExp("\\s*(?:[,;]|(?<!\\d)\\.|\\.(?!\\d)|\\band\\b|\\balso\\b|\\bthen\\b|\\n)\\s*"));
+  const items = chunks.flatMap(
+    (c) => /^\s*\d/.test(c) ? c.split(/\s+(?=\d)/) : c.split(new RegExp("(?<=\\d\\s*(?:kg|g|l|ml|pack|pcs|dozen))\\s+(?=[a-z\\u0C00-\\u0C7F])|(?<=\\d)\\s+(?!(?:kg|g|l|ml|pack|pcs|dozen)\\b)(?=[a-z\\u0C00-\\u0C7F])"))
+  );
+  for (const raw of items) {
+    const part = raw.trim();
+    if (!part) continue;
+    if (/^\d+(?:\.\d+)?\s*(?:kg|g|l|ml|pack|pcs|dozen)?$/.test(part) && parts.length && !/\d/.test(parts[parts.length - 1])) {
+      parts[parts.length - 1] += ` ${part}`;
+      continue;
+    }
+    parts.push(part);
+  }
+  return parts.filter((p) => /[a-z\u0C00-\u0C7F]{2}/.test(p)).map(readListLine);
+}
+function welcome(lang = "en") {
+  return {
+    text: translate(lang, "Hi! I'm Kart AI 👋 Tell me what you're cooking or what you need, and I'll fill your cart. You can type, or tap the mic and speak."),
+    chips: CHIPS_START
+  };
+}
+function ask(input, ctx, lang = "en") {
+  const tr = (en, vars) => translate(lang, en, vars);
+  const items = (n) => tr(n > 1 ? "{n} items" : "{n} item", { n });
+  const t = fromTelugu(input).toLowerCase().replace(/[’']/g, "").replace(/\s+/g, " ").trim();
+  if (!t) return welcome(lang);
+  if (/\b(checkout|check out|place (the |my )?order|order now|confirm( order)?|pay now|buy now|proceed)\b/.test(t)) {
+    const count = Object.values(ctx.cart).reduce((a, b) => a + b, 0);
+    if (!count) return { text: tr("Your cart is empty right now. Tell me what you need first, for example “weekly groceries”."), chips: CHIPS_START };
+    return { text: tr("Great, taking you to checkout with {items}. Pick your address and payment there and you're done.", { items: items(count) }), run: "checkout" };
+  }
+  if (/\b(clear|empty|remove all|reset)\b.*\bcart\b/.test(t)) {
+    return { text: tr("Done, I've emptied your cart."), run: "clear-cart", chips: CHIPS_START };
+  }
+  if (/\b(what('?s| is) in|show|view|see)\b.*\bcart\b|^cart$/.test(t)) {
+    const picks2 = Object.entries(ctx.cart).map(([id, qty]) => ({ id: Number(id), qty }));
+    if (!picks2.length) return { text: tr("Your cart is empty."), chips: CHIPS_START };
+    return { text: tr("Here's your cart: {items}, ₹{total}.", { items: items(picks2.length), total: price(picks2) }), picks: picks2, actions: ["checkout"], chips: ["Place my order", "Clear my cart"] };
+  }
+  if (/\b(reorder|re-order|order again|last order|previous order|same as last|my usual|usuals|repeat)\b/.test(t)) {
+    const last = ctx.pastOrders[0];
+    if (/\busual/.test(t) && ctx.pastOrders.length > 1) {
+      const freq = /* @__PURE__ */ new Map();
+      for (const o of ctx.pastOrders) for (const l of o) freq.set(l.productId, (freq.get(l.productId) ?? 0) + 1);
+      const picks3 = [...freq.entries()].filter(([, n]) => n >= 2).map(([id]) => ({ id, qty: 1 }));
+      if (picks3.length) return { text: tr("These are the things you buy most often (₹{total}).", { total: price(picks3) }), picks: picks3, actions: ["add-all", "checkout"] };
+    }
+    if (!last?.length) return { text: tr("I couldn't find a past order yet. Once you order, I can repeat it in one tap."), chips: CHIPS_START };
+    const picks2 = last.map((l) => ({ id: l.productId, qty: l.qty }));
+    return { text: tr("Here's your last order again, ₹{total} at today's prices.", { total: price(picks2) }), picks: picks2, actions: ["add-all", "checkout"], chips: ["Show my usuals", "Place my order"] };
+  }
+  if (/\b(deal|deals|offer|offers|discount|cheap|sale)\b/.test(t)) {
+    const deals = getDeals(20).sort((a, b) => discountOf(b) - discountOf(a)).slice(0, 8);
+    return {
+      text: tr("Today's best deals, up to {n}% off:", { n: discountOf(deals[0]) }),
+      picks: deals.map((p) => ({ id: p.id, qty: 1, note: `${discountOf(p)}% ${tr("off")}` })),
+      actions: ["add-all"],
+      chips: ["Use coupon codes", "Weekly groceries under ₹800"]
+    };
+  }
+  if (/\b(coupon|code|promo)\b/.test(t)) {
+    return { text: tr("Coupon codes you can use at checkout: WELCOME100 (₹100 off on ₹499+), VUYYURU50 (₹50 off on ₹249+), FRESH10 (10% off up to ₹75) and FREEDEL (free delivery)."), chips: CHIPS_START };
+  }
+  if (/^(hi|hello|hey|namaste|namaskaram|help|what can you do)\b/.test(t)) return welcome(lang);
+  if (/\b(dinner|lunch|cook|idea|ideas|what should i)\b/.test(t) && !findRecipe(t)) {
+    return { text: tr("Here are a few ideas. Tap one and I'll add everything you need:"), chips: ["Chicken biryani for 4", "Sambar and rice", "Paneer butter masala", "Egg curry", "Veg biryani for 3"] };
+  }
+  const change = ctx.about && /^(make it |now |and |ok )*(for \S+( people)?|(under|below|within) \S+)$/.test(t) && !findRecipe(t) ? ctx.about : null;
+  const budget = parseBudget(t) ?? change?.budget ?? null;
+  const looksLikeList = /,|\n/.test(t);
+  const recipe = change ? RECIPES.find((r) => r.name === change.name) ?? null : looksLikeList ? null : findRecipe(t);
+  if (recipe) {
+    const people = parsePeople(t) ?? change?.people ?? recipe.serves ?? 4;
+    let picks2 = recipePicks(recipe, people);
+    let dropped = [];
+    if (budget) ({ picks: picks2, dropped } = fitBudget(picks2, budget));
+    const name = tr(recipe.name);
+    const serving = /weekly|monthly|kit|essentials|snacks|pack|coolers/i.test(recipe.name) ? name : tr("{name} for {n}", { name, n: people });
+    let text = tr("{what}: here's everything you need, ₹{total}.", { what: serving, total: price(picks2) });
+    if (budget)
+      text += " " + (price(picks2) <= budget ? tr("That fits your ₹{budget} budget.", { budget }) : tr("That's the closest I can get to ₹{budget}.", { budget }));
+    if (recipe.tip) text += ` ${tr("Tip:")} ${tr(recipe.tip)}`;
+    return {
+      text,
+      picks: picks2,
+      skipped: dropped.length ? dropped.map((d) => tr("{name} (left out to fit budget)", { name: tr(d) })) : void 0,
+      actions: ["add-all", "checkout"],
+      chips: ["Place my order", "Make it for 6", "Under ₹500"],
+      about: { name: recipe.name, people, budget }
+    };
+  }
+  const parts = t.replace(/\b(i need|i want|please|get me|add|buy|order|send)\b/g, ",").split(/,|\band\b|\n|;|\+|&/).map((s) => s.trim()).filter((s) => s.length > 1);
+  const picks = [];
+  const misses = [];
+  for (const part of parts) {
+    const r = parseListItem(part);
+    if (r.pick) picks.push(r.pick);
+    else if (r.miss) misses.push(r.miss);
+  }
+  if (picks.length) {
+    let merged = mergePicks(picks);
+    let dropped = [];
+    if (budget) ({ picks: merged, dropped } = fitBudget(merged, budget));
+    return {
+      text: tr("Got it, I found {items} for ₹{total}. Adjust the quantities if you like, then add them to your cart.", {
+        items: items(merged.length),
+        total: price(merged)
+      }),
+      picks: merged,
+      skipped: [
+        ...misses.map((m) => tr("“{name}” (not found)", { name: m })),
+        ...dropped.map((d) => tr("{name} (left out to fit budget)", { name: tr(d) }))
+      ],
+      actions: ["add-all", "checkout"],
+      chips: ["Place my order", "Today's best deals"]
+    };
+  }
+  return {
+    text: tr("Sorry, I didn't catch that. Try a dish (“chicken biryani for 4”), a list (“2 milk, bread, eggs”) or a plan (“weekly groceries under ₹800”)."),
+    chips: CHIPS_START
+  };
+}
+function boughtTogether(p, limit = 6) {
+  const score = /* @__PURE__ */ new Map();
+  for (const r of RECIPES) {
+    if (!r.lines.some((l) => l.group === p.group)) continue;
+    for (const l of r.lines) if (l.group !== p.group) score.set(l.group, (score.get(l.group) ?? 0) + 1);
+  }
+  return [...score.entries()].sort((a, b) => b[1] - a[1]).map(([g]) => byGroup(g)).filter((x) => Boolean(x)).slice(0, limit);
+}
+
+// ../src/lib/data/festivals.ts
+var FESTIVALS = [
+  {
+    id: "christmas-2026",
+    name: "Christmas",
+    icon: "🎄",
+    start: "2026-12-25",
+    kits: ["christmas", "cool-drinks-party", "party-snacks"],
+    groups: ["plum-cake", "vanilla-ice-cream", "cola", "paper-plates", "paper-cups"],
+    wish: "Merry Christmas! Cake, biryani and drinks delivered in minutes.",
+    tint: "from-red-100 to-emerald-50",
+    lead: 14
+  },
+  {
+    id: "sankranti-2027",
+    name: "Sankranti",
+    icon: "🪁",
+    start: "2027-01-14",
+    end: "2027-01-16",
+    kits: ["sankranti-festival", "pooja-essentials", "sudden-guests"],
+    groups: ["rangoli-colours", "paper-kites", "jaggery", "desi-ghee", "marigold-garland-banti", "mango-leaves-toranam", "murukku"],
+    wish: "Bhogi, Sankranti and Kanuma: muggulu colours, kites and pongali items, all in one place.",
+    tint: "from-amber-100 to-orange-50"
+  },
+  {
+    id: "shivaratri-2027",
+    name: "Maha Shivaratri",
+    icon: "🔱",
+    start: "2027-03-06",
+    kits: ["maha-shivaratri"],
+    groups: ["toned-fresh-milk", "banana-robusta", "dates-kharjura", "deepam-oil", "cotton-wicks-vattulu"],
+    wish: "Milk for abhishekam and fruits for your upavasam.",
+    tint: "from-sky-100 to-indigo-50",
+    lead: 10
+  },
+  {
+    id: "ramzan-2027",
+    name: "Ramzan",
+    icon: "🌙",
+    start: "2027-03-10",
+    kits: ["ramzan-sheer-khurma", "mutton-biryani"],
+    groups: ["dates-kharjura", "vermicelli-semiya", "cashew-nuts", "mutton-curry-cut", "full-cream-milk"],
+    wish: "Eid Mubarak! Sheer khurma, dates and biryani essentials.",
+    tint: "from-emerald-100 to-teal-50",
+    lead: 30
+  },
+  {
+    id: "holi-2027",
+    name: "Holi",
+    icon: "🌈",
+    start: "2027-03-22",
+    kits: ["holi"],
+    groups: ["herbal-holi-colours", "sweet-lassi", "spicy-mixture"],
+    wish: "Play safe with herbal colours, then cool down with lassi.",
+    tint: "from-pink-100 to-yellow-50",
+    lead: 10
+  },
+  {
+    id: "ugadi-2027",
+    name: "Ugadi",
+    icon: "🌼",
+    start: "2027-04-07",
+    kits: ["ugadi-pachadi", "pooja-essentials", "pulihora"],
+    groups: ["raw-mango", "jaggery", "tamarind", "mango-leaves-toranam", "marigold-garland-banti"],
+    wish: "Happy new year! Six tastes for Ugadi pachadi and a toranam for the door.",
+    tint: "from-lime-100 to-yellow-50"
+  },
+  {
+    id: "rama-navami-2027",
+    name: "Sri Rama Navami",
+    icon: "🏹",
+    start: "2027-04-15",
+    kits: ["sri-rama-navami"],
+    groups: ["jaggery", "black-pepper", "moong-dal", "betel-leaves-tamalapaku"],
+    wish: "Panakam and vadapappu for Sri Rama Navami.",
+    tint: "from-orange-100 to-amber-50",
+    lead: 10
+  },
+  {
+    id: "bakrid-2027",
+    name: "Bakrid",
+    icon: "🌙",
+    start: "2027-05-17",
+    kits: ["mutton-biryani", "mutton-curry", "ramzan-sheer-khurma"],
+    groups: ["mutton-curry-cut", "basmati-rice", "biryani-masala", "dates-kharjura"],
+    wish: "Eid al-Adha Mubarak! Mutton, biryani rice and masalas.",
+    tint: "from-emerald-100 to-lime-50",
+    lead: 10
+  },
+  {
+    id: "varalakshmi-2027",
+    name: "Varalakshmi Vratham",
+    icon: "🪷",
+    start: "2027-08-13",
+    kits: ["varalakshmi-vratham", "pooja-essentials"],
+    groups: ["varalakshmi-vratham-kit", "lotus-flower", "jasmine-flowers-malle-poolu", "betel-leaves-tamalapaku", "fresh-coconut"],
+    wish: "Vratham kit, lotus and jasmine for Varalakshmi Ammavaru.",
+    tint: "from-pink-100 to-amber-50",
+    lead: 14
+  },
+  {
+    id: "krishnashtami-2027",
+    name: "Krishnashtami",
+    icon: "🪈",
+    start: "2027-08-24",
+    kits: ["krishnashtami"],
+    groups: ["salted-butter", "thick-curd", "poha-atukulu", "jaggery"],
+    wish: "Butter, curd and atukulu for little Krishna.",
+    tint: "from-sky-100 to-yellow-50",
+    lead: 10
+  },
+  {
+    id: "vinayaka-chavithi-2027",
+    name: "Vinayaka Chavithi",
+    icon: "🐘",
+    start: "2027-09-04",
+    kits: ["vinayaka-chavithi", "pooja-essentials"],
+    groups: ["clay-ganesh-idol-eco", "rice-flour", "marigold-garland-banti", "mango-leaves-toranam", "fresh-coconut"],
+    wish: "Book your eco clay Ganesha early, with everything for kudumulu.",
+    tint: "from-orange-100 to-rose-50"
+  },
+  {
+    id: "dasara-2027",
+    name: "Dasara",
+    icon: "🏵️",
+    start: "2027-10-07",
+    end: "2027-10-09",
+    kits: ["dasara", "pooja-essentials", "sudden-guests"],
+    groups: ["marigold-garland-banti", "lemon", "fresh-coconut", "kumkum", "pasupu-pooja-turmeric"],
+    wish: "Durgashtami and Vijayadasami: flowers, lemons and coconuts for ayudha pooja.",
+    tint: "from-yellow-100 to-red-50"
+  },
+  {
+    id: "deepavali-2027",
+    name: "Deepavali",
+    icon: "🪔",
+    start: "2027-10-29",
+    kits: ["deepavali", "gulab-jamun", "sudden-guests"],
+    groups: ["clay-diyas", "deepam-oil", "cotton-wicks-vattulu", "rangoli-colours", "gulab-jamun-mix"],
+    wish: "Diyas, rangoli and sweets for a bright Deepavali.",
+    tint: "from-amber-100 to-fuchsia-50"
+  },
+  {
+    id: "karthika-2027",
+    name: "Karthika Pournami",
+    icon: "🪔",
+    start: "2027-11-13",
+    kits: ["karthika-deepam"],
+    groups: ["clay-diyas", "cotton-wicks-vattulu", "deepam-oil", "banana-leaves"],
+    wish: "Diyas and wicks for Karthika deepalu.",
+    tint: "from-amber-100 to-sky-50",
+    lead: 10
+  },
+  {
+    id: "christmas-2027",
+    name: "Christmas",
+    icon: "🎄",
+    start: "2027-12-25",
+    kits: ["christmas", "cool-drinks-party", "party-snacks"],
+    groups: ["plum-cake", "vanilla-ice-cream", "cola", "paper-plates"],
+    wish: "Merry Christmas! Cake, biryani and drinks delivered in minutes.",
+    tint: "from-red-100 to-emerald-50",
+    lead: 14
+  }
+];
+var DAY = 864e5;
+var istDay = (ms) => Math.floor((ms + 5.5 * 36e5) / DAY);
+var dayOf = (ymd) => Math.floor(Date.parse(`${ymd}T00:00:00Z`) / DAY);
+function festivalStatus(f, now) {
+  const today = istDay(now);
+  const start = dayOf(f.start);
+  const end = dayOf(f.end ?? f.start);
+  if (today > end) return null;
+  return { festival: f, daysLeft: Math.max(0, start - today), today: today >= start };
+}
+function upcomingFestivals(now) {
+  return FESTIVALS.map((f) => festivalStatus(f, now)).filter((s) => !!s && s.daysLeft <= (s.festival.lead ?? 21)).sort((a, b) => a.daysLeft - b.daysLeft);
+}
+function festivalCalendar(now) {
+  return FESTIVALS.map((f) => festivalStatus(f, now)).filter((s) => !!s);
+}
+function festivalDateLabel(f, lang = "en") {
+  const fmt = (ymd) => (/* @__PURE__ */ new Date(`${ymd}T00:00:00Z`)).toLocaleDateString(lang === "te" ? "te-IN" : "en-IN", { day: "numeric", month: "short", weekday: "short", timeZone: "UTC" });
+  return f.end ? `${fmt(f.start)} – ${fmt(f.end)}` : fmt(f.start);
+}
+
+// ../src/lib/data/mandi.ts
+var MANDI_GROUPS = [
+  "hybrid-tomato",
+  "country-tomato-natu",
+  "onion",
+  "potato",
+  "brinjal-vankaya",
+  "farm-brinjal-gutti",
+  "lady-finger-bhindi",
+  "ridge-gourd-beerakaya",
+  "green-chilli",
+  "carrot-ooty",
+  "capsicum",
+  "cucumber",
+  "drumstick",
+  "raw-mango",
+  "ginger",
+  "garlic",
+  "coriander-leaves",
+  "spinach-palak"
+];
+function packKg(unit) {
+  const m = unit.match(/(\d+(?:\.\d+)?)\s*(kg|g)\b/i);
+  if (!m) return null;
+  return m[2].toLowerCase() === "kg" ? Number(m[1]) : Number(m[1]) / 1e3;
+}
+var perKg = (p) => {
+  const kg = packKg(p.unit);
+  return kg ? Math.round(p.price / kg) : null;
+};
+var hash = (s) => {
+  let h = 2166136261;
+  for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return h;
+};
+function sampleMandiRate(group, kartPerKg, day) {
+  const wobble = (hash(group + day) % 17 - 8) / 100;
+  return Math.max(1, Math.round(kartPerKg * (0.7 + wobble)));
+}
+function istDate(now, offsetDays = 0) {
+  return new Date(now + 5.5 * 36e5 + offsetDays * 864e5).toISOString().slice(0, 10);
+}
+
+// ../src/lib/data/farms.ts
+var FARMS = [
+  {
+    brand: "Ramana Rao Farm",
+    farmer: "Ramana Rao",
+    village: "Katur",
+    km: 6,
+    icon: "👨‍🌾",
+    grows: "Natu tomatoes, brinjal and ridge gourd on 3 acres, with cow-dung manure.",
+    since: 2026,
+    picked: "Picked at 5 AM"
+  },
+  {
+    brand: "Satyavathi Greens",
+    farmer: "Satyavathi",
+    village: "Gandigunta",
+    km: 4,
+    icon: "👩‍🌾",
+    grows: "Leafy greens: thotakura, menthi kura and palakura, grown without chemical sprays.",
+    since: 2026,
+    picked: "Cut at sunrise"
+  },
+  {
+    brand: "Akunuru Banana Garden",
+    farmer: "Srinivas",
+    village: "Akunuru",
+    km: 8,
+    icon: "👨‍🌾",
+    grows: "Karpura and cooking bananas from a family garden on the Krishna canal.",
+    since: 2026,
+    picked: "Ripened naturally, no carbide"
+  },
+  {
+    brand: "Venkateswara Dairy",
+    farmer: "Venkateswarlu",
+    village: "Kalavapamula",
+    km: 5,
+    icon: "🐃",
+    grows: "Twelve murrah buffaloes, milked twice a day. Curd is set in clay pots.",
+    since: 2026,
+    picked: "Milked at 5 AM"
+  },
+  {
+    brand: "Nagamani Poultry",
+    farmer: "Nagamani",
+    village: "Vallurupalem",
+    km: 9,
+    icon: "👩‍🌾",
+    grows: "Free-range natu kodi hens in a backyard farm.",
+    since: 2026,
+    picked: "Collected every morning"
+  }
+];
+var farmByBrand = (brand) => FARMS.find((f) => f.brand === brand);
+export {
+  FARMS,
+  MANDI_GROUPS,
+  ask,
+  boughtTogether,
+  farmByBrand,
+  festivalCalendar,
+  festivalDateLabel,
+  istDate,
+  perKg,
+  picksTotal,
+  readList,
+  readListLine,
+  readSpoken,
+  sampleMandiRate,
+  setProducts,
+  upcomingFestivals,
+  welcome
+};

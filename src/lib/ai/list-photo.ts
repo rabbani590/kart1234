@@ -35,8 +35,9 @@ async function prepare(file: Blob): Promise<HTMLCanvasElement> {
     for (let v = 0; v < 256; v++) if ((n += hist[v]) >= w * h * p) return v;
     return 255;
   };
-  const lo = cut(0.02);
-  const hi = Math.max(lo + 1, cut(0.98));
+  // A short list is nearly all paper: keep a wide range, or the paper itself would turn black.
+  const hi = Math.max(120, cut(0.98));
+  const lo = Math.min(hi - 120, cut(0.02));
   for (let i = 0, j = 0; i < d.length; i += 4, j++) {
     const v = ((grey[j] - lo) * 255) / (hi - lo);
     d[i] = d[i + 1] = d[i + 2] = v;

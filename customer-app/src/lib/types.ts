@@ -111,6 +111,8 @@ export type Order = {
   riderAssigned?: boolean;
   deliveryCode?: string;
   rider: { name: string; phone: string; rating: number; vehicle: string };
+  forOther?: { name: string; phone: string; hidePrices: boolean };
+  orderedBy?: { id: string; name: string };
   cancel?: { reason: string; by: "customer" | "store"; refund: number };
   issues?: Issue[];
   fulfilment?: { deliveredAt?: number; lines: Record<string, PackLine> };

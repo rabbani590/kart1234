@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { NeedLogin, StatusTag, useReorder } from "@/components/account";
 import { Bill } from "@/components/bill";
+import { ShareWithParents } from "@/components/others";
 import { ReportSheet, REPORT_KINDS } from "@/components/report";
 import { Btn, Card, Emoji, Empty, Icon, Loading, Notice, Page, Radio, Sheet, Txt } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -106,6 +107,8 @@ export default function OrderScreen() {
         <Emoji size={46}>{p.cancelled ? "🚫" : p.delivered ? "🏠" : p.step >= 2 ? "🛵" : "🛍️"}</Emoji>
       </View>
 
+      {o.forOther && !p.cancelled && <ShareWithParents to={o.forOther} orderId={o.id} />}
+
       {live && o.deliveryCode && (
         <View style={{ borderWidth: 1.5, borderColor: C.green, backgroundColor: C.mint, borderRadius: 16, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View style={{ flex: 1 }}>
@@ -189,6 +192,7 @@ export default function OrderScreen() {
         <Txt size={13} color={C.muted}>{o.address}</Txt>
         <Txt bold style={{ marginTop: 6 }}>{t("Payment")}</Txt>
         <Txt size={13} color={C.muted}>{t(o.payment)}</Txt>
+        {o.orderedBy && <Txt size={13} color={C.muted}>👤 {t("Ordered by {name}", { name: o.orderedBy.name })}</Txt>}
       </Card>
 
       {!!o.issues?.length && (

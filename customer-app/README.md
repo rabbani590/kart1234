@@ -21,7 +21,7 @@ npm install
 npm start               # then open it in Expo Go or a simulator
 npm run typecheck
 npm run check:telugu    # lists texts that have no Telugu yet (add them to src/data/telugu-app.json)
-npm run sync            # copies recipes and Telugu texts from the website after they change there
+npm run sync            # copies recipes, Telugu texts, Kart AI and the list readers from the website after they change there
 npm run build:web       # updates ../public/app; run it after a change and commit the result
 ```
 

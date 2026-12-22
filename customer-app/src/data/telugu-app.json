@@ -156,5 +156,18 @@
  "Ask for {amount} back": "{amount} తిరిగి అడగండి",
  "Thanks. The store will check this. Once approved, {amount} goes to your {place}.": "ధన్యవాదాలు. స్టోర్ పరిశీలిస్తుంది. ఆమోదించాక {amount} మీ {place} కు వస్తుంది.",
  "Used": "వాడారు",
- "Each coupon works once.": "ప్రతి కూపన్ ఒక్కసారే పనిచేస్తుంది."
+ "Each coupon works once.": "ప్రతి కూపన్ ఒక్కసారే పనిచేస్తుంది.",
+ "Add your parents' address": "మీ అమ్మానాన్నల చిరునామా చేర్చండి",
+ "Family orders": "కుటుంబం ఆర్డర్లు",
+ "Open your cart and press “Use a coupon”. One coupon per order, and each coupon only once.": "కార్ట్ తెరిచి “కూపన్ వాడండి” నొక్కండి. ఒక ఆర్డర్‌కు ఒకే కూపన్, ఒక్కో కూపన్ ఒక్కసారి మాత్రమే.",
+ "Money kept in your Kart account. Refunds land there, and you can pay for orders with it.": "మీ Kart ఖాతాలో ఉండే డబ్బు. రీఫండ్‌లు అందులోకి వస్తాయి, దానితో ఆర్డర్లకు చెల్లించవచ్చు.",
+ "Open Account, press your name, then “Delete my account”. Your details are erased at once.": "ఖాతా తెరిచి, మీ పేరు నొక్కి, “నా ఖాతా తొలగించండి” నొక్కండి. మీ వివరాలు వెంటనే తొలగిపోతాయి.",
+ "Allow the camera for Kart in your phone's settings, or pick a photo from the gallery.": "ఫోన్ సెట్టింగ్స్‌లో Kart కు కెమెరా అనుమతి ఇవ్వండి, లేదా గ్యాలరీ నుండి ఫోటో ఎంచుకోండి.",
+ "We couldn't open that photo. Please try another one.": "ఆ ఫోటో తెరవలేకపోయాం. మరొకటి ప్రయత్నించండి.",
+ "Photo of a list": "లిస్ట్ ఫోటో",
+ "This phone can't listen. Please type your order below.": "ఈ ఫోన్‌లో వాయిస్ పనిచేయదు. దయచేసి మీ ఆర్డర్ కింద టైప్ చేయండి.",
+ "Allow the microphone for Kart in your phone's settings to order by voice.": "వాయిస్‌తో ఆర్డర్ చేయడానికి ఫోన్ సెట్టింగ్స్‌లో Kart కు మైక్ అనుమతి ఇవ్వండి.",
+ "One shared wallet, with limits for each person": "అందరికీ ఒకే వాలెట్, ఒక్కొక్కరికి పరిమితి",
+ "Add to wishlist": "విష్‌లిస్ట్‌లో చేర్చండి",
+ "Market rate vs our price, per kg": "మార్కెట్ ధర, మా ధర (కిలోకు)"
 }

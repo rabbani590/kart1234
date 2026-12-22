@@ -26,6 +26,8 @@ const config: ExpoConfig = {
     "expo-router",
     "expo-secure-store",
     ["expo-splash-screen", { backgroundColor: GREEN, image: "./assets/splash.png", imageWidth: 140 }],
+    "expo-speech-recognition",
+    ["expo-image-picker", { cameraPermission: "Kart uses the camera to read a photo of your shopping list.", photosPermission: "Kart opens the photo of your shopping list that you pick.", microphonePermission: false }],
     ["expo-location", { locationWhenInUsePermission: "Kart uses your location to check that we deliver to you." }],
   ],
   // The browser version is served by the Kart website at /app.

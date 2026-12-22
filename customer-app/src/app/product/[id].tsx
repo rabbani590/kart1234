@@ -1,13 +1,17 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
+import { KitRow, LocalFacts } from "@/components/local";
 import { AddButton, CartBar, ProductRow } from "@/components/product";
 import { Card, Emoji, Empty, Header, Icon, Page, Txt } from "@/components/ui";
 import { useCartLines } from "@/lib/cart";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
+import { KITS } from "@/lib/recipes";
 import { onePerGroup, useArea, useProducts, useShop } from "@/lib/shop";
 import { C } from "@/lib/theme";
+import { boughtTogether } from "@/lib/website";
+import { useWishlist } from "@/lib/wishlist";
 
 export default function ProductScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,6 +26,7 @@ export default function ProductScreen() {
     () => (p ? onePerGroup(list.filter((x) => x.category === p.category && x.group !== p.group && x.inStock)).sort((a, b) => Number(b.subcategory === p.subcategory) - Number(a.subcategory === p.subcategory)) : []),
     [list, p],
   );
+  const together = useMemo(() => (p ? boughtTogether(p) : []), [p]);
   if (!p) {
     return (
       <View style={{ flex: 1, backgroundColor: C.white }}>
@@ -33,7 +38,7 @@ export default function ProductScreen() {
   const sizes = groups.get(p.group) ?? [p];
   return (
     <View style={{ flex: 1 }}>
-      <Page title={t(p.name)} sub={t(catName.find((c) => c.slug === p.category)?.name ?? "")} pad={0} bg={C.white}>
+      <Page title={t(p.name)} right={<Heart id={p.id} />} sub={t(catName.find((c) => c.slug === p.category)?.name ?? "")} pad={0} bg={C.white}>
         <View style={{ height: 230, backgroundColor: C.offwhite, alignItems: "center", justifyContent: "center", opacity: p.inStock ? 1 : 0.5 }}>
           <Emoji size={130}>{p.icon}</Emoji>
         </View>
@@ -42,7 +47,10 @@ export default function ProductScreen() {
             <Txt size={12} bold color={C.greenDark}>⚡ {t("{n} minutes", { n: area?.etaMinutes ?? 10 })}</Txt>
           </View>
           <Txt size={22} heavy>{t(p.name)}</Txt>
-          <Txt color={C.muted}>{t(p.brand)} · {unit(p.unit)}</Txt>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
+            <Pressable onPress={() => router.push(`/brand/${encodeURIComponent(p.brand)}`)} hitSlop={8} accessibilityRole="link"><Txt bold color={C.green}>{t(p.brand)}</Txt></Pressable>
+            <Txt color={C.muted}>· {unit(p.unit)} · ★ {p.rating.toFixed(1)} ({t("{n} ratings", { n: p.ratingCount.toLocaleString("en-IN") })})</Txt>
+          </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <View style={{ flex: 1, flexDirection: "row", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
               <Txt size={26} heavy>{rupee(p.price)}</Txt>
@@ -72,6 +80,7 @@ export default function ProductScreen() {
             </View>
           )}
 
+          <LocalFacts product={p} />
           <Card style={{ marginTop: 4 }}>
             <Txt size={16} heavy>{t("About this item")}</Txt>
             <Txt style={{ lineHeight: 21 }}>{t(p.description)}</Txt>
@@ -81,10 +90,23 @@ export default function ProductScreen() {
             <Txt size={13} style={{ flex: 1 }}>{t("Missing or damaged? Tell us within 48 hours. The store checks it and refunds you.")}</Txt>
           </Card>
         </View>
+        <KitRow title={t("Recipes with this item")} kits={KITS.filter((k) => k.lines.some((l) => l.group === p.group)).slice(0, 10)} />
+        <ProductRow title={t("Frequently bought together")} products={together} />
         <ProductRow title={t("You may also like")} products={similar} />
         {count > 0 && <View style={{ height: 70 }} />}
       </Page>
       <CartBar />
     </View>
+  );
+}
+
+function Heart({ id }: { id: number }) {
+  const t = useT();
+  const on = useWishlist((s) => s.ids.includes(id));
+  const toggle = useWishlist((s) => s.toggle);
+  return (
+    <Pressable onPress={() => toggle(id)} hitSlop={10} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={t(on ? "Remove from wishlist" : "Add to wishlist")} style={{ padding: 6 }}>
+      <Icon name={on ? "heart" : "heart-outline"} size={25} color={on ? "#E53935" : C.ink} />
+    </Pressable>
   );
 }

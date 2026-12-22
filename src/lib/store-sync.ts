@@ -185,6 +185,29 @@ export async function pullSettings() {
   useStoreSettings.setState({ ...r.data.settings, storePhone: r.data.storePhone, whatsapp: r.data.whatsapp } as never);
 }
 
+/** The board shows the rates the store typed, on every phone. */
+export async function pullMandi() {
+  const r = await apiFetch<{ days: Record<string, Record<string, number>> }>("/api/mandi");
+  if (!r.ok || mandiTimer) return; // the admin is still typing; their own numbers win
+  const { useMandi } = await import("@/lib/store/mandi");
+  useMandi.setState({ days: r.data.days });
+}
+
+let mandiTimer: ReturnType<typeof setTimeout> | null = null;
+let mandiChanged: Record<string, number | null> = {};
+
+/** Admin typed a rate: send it (batched) to the server. */
+export function pushMandi(group: string, rate: number | null) {
+  mandiChanged[group] = rate;
+  if (mandiTimer) clearTimeout(mandiTimer);
+  mandiTimer = setTimeout(() => {
+    mandiTimer = null;
+    const rates = mandiChanged;
+    mandiChanged = {};
+    void apiFetch("/api/admin/mandi", { method: "PATCH", body: { rates } });
+  }, 600);
+}
+
 let settingsTimer: ReturnType<typeof setTimeout> | null = null;
 let changed: Record<string, unknown> = {};
 

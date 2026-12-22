@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import { NeedLogin } from "@/components/account";
 import { Btn, Card, Chip, Field, goBack, Icon, Notice, Page, Txt } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useCheckout } from "@/lib/checkout";
 import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { areaFor, useArea, useShop } from "@/lib/shop";
@@ -13,15 +14,16 @@ import type { Address, AddressLabel } from "@/lib/types";
 const LABELS: [AddressLabel, string][] = [["Home", "🏠"], ["Work", "🏢"], ["Parents", "👵"], ["Other", "📍"]];
 
 export default function AddressScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, label } = useLocalSearchParams<{ id?: string; label?: string }>();
+  const forParents = label === "Parents";
   const t = useT();
   const { loggedIn, addresses, user, refresh } = useSession();
   const config = useShop((s) => s.config);
   const area = useArea();
   const old = addresses.find((a) => a.id === id);
   const [f, setF] = useState<Omit<Address, "id">>(() => old ?? {
-    label: "Home", name: user?.name ?? "", phone: user?.phone ?? "", line1: "", area: "", landmark: "",
-    city: area?.city ?? "Vuyyuru", state: "Andhra Pradesh", pincode: area?.pincode ?? "521165", isDefault: !addresses.length,
+    label: forParents ? "Parents" : "Home", name: forParents ? "" : user?.name ?? "", phone: forParents ? "" : user?.phone ?? "", line1: "", area: "", landmark: "",
+    city: area?.city ?? "Vuyyuru", state: "Andhra Pradesh", pincode: area?.pincode ?? "521165", isDefault: !addresses.length && !forParents,
   });
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,9 +47,10 @@ export default function AddressScreen() {
     if (Object.values(errors).some(Boolean)) return;
     setBusy(true);
     setError("");
-    const r = await api(id ? `/api/me/addresses/${id}` : "/api/me/addresses", { method: id ? "PATCH" : "POST", body: { ...f, landmark: f.landmark?.trim() ?? "" } });
+    const r = await api<{ address: Address }>(id ? `/api/me/addresses/${id}` : "/api/me/addresses", { method: id ? "PATCH" : "POST", body: { ...f, landmark: f.landmark?.trim() ?? "" } });
     if (r.ok) {
       await refresh();
+      if (!id) useCheckout.getState().pickAddress(r.data.address.id); // the order goes to the address just added
       return goBack();
     }
     setBusy(false);
@@ -66,7 +69,7 @@ export default function AddressScreen() {
   }
 
   return (
-    <Page title={t(id ? "Edit address" : "Add a new address")} footer={
+    <Page title={t(id ? "Edit address" : forParents ? "Add your parents' address" : "Add a new address")} footer={
       <>
         {error ? <Notice kind="error">{t(error)}</Notice> : null}
         <Btn title={t("Save address")} busy={busy} onPress={() => void save()} />

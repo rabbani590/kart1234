@@ -45,6 +45,11 @@
    "collection": "curries",
    "veg": false,
    "minutes": 45,
+   "keys": [
+    "chicken curry",
+    "kodi kura",
+    "andhra chicken curry"
+   ],
    "desc": "Spicy home-style kodi kura with onion, tomato and Guntur chilli.",
    "lines": [
     {
@@ -133,6 +138,10 @@
    "collection": "curries",
    "veg": false,
    "minutes": 50,
+   "keys": [
+    "gongura chicken",
+    "gongura kodi"
+   ],
    "desc": "Tangy sorrel leaves cooked down with chicken, an Andhra classic.",
    "lines": [
     {
@@ -215,6 +224,11 @@
    "collection": "curries",
    "veg": false,
    "minutes": 35,
+   "keys": [
+    "chicken fry",
+    "kodi vepudu",
+    "chicken 65"
+   ],
    "desc": "Dry, spicy Andhra chicken fry with curry leaves.",
    "lines": [
     {
@@ -296,6 +310,11 @@
    "collection": "curries",
    "veg": false,
    "minutes": 70,
+   "keys": [
+    "mutton curry",
+    "mamsam kura",
+    "goat curry"
+   ],
    "desc": "Slow-cooked mutton in a rich onion and spice gravy.",
    "lines": [
     {
@@ -382,6 +401,10 @@
    "collection": "curries",
    "veg": false,
    "minutes": 75,
+   "keys": [
+    "gongura mutton",
+    "gongura mamsam"
+   ],
    "desc": "Tender mutton in tangy gongura, the pride of Andhra kitchens.",
    "lines": [
     {
@@ -458,6 +481,12 @@
    "collection": "curries",
    "veg": false,
    "minutes": 30,
+   "keys": [
+    "prawns curry",
+    "prawn curry",
+    "royyala kura",
+    "prawns"
+   ],
    "desc": "Coastal Andhra royyala kura with tomato and coconut.",
    "lines": [
     {
@@ -539,6 +568,11 @@
    "collection": "curries",
    "veg": false,
    "minutes": 40,
+   "keys": [
+    "fish pulusu",
+    "chepala pulusu",
+    "fish curry"
+   ],
    "desc": "Tangy tamarind fish curry, best the next day.",
    "lines": [
     {
@@ -634,6 +668,11 @@
    "collection": "curries",
    "veg": false,
    "minutes": 30,
+   "keys": [
+    "egg curry",
+    "guddu kura",
+    "egg"
+   ],
    "desc": "Boiled eggs in a spicy onion tomato gravy.",
    "lines": [
     {
@@ -716,6 +755,11 @@
    "collection": "curries",
    "veg": true,
    "minutes": 35,
+   "keys": [
+    "paneer butter masala",
+    "paneer",
+    "butter paneer"
+   ],
    "desc": "Creamy restaurant-style tomato gravy with soft paneer.",
    "lines": [
     {
@@ -795,6 +839,12 @@
    "collection": "curries",
    "veg": true,
    "minutes": 40,
+   "keys": [
+    "gutti vankaya",
+    "stuffed brinjal",
+    "brinjal curry",
+    "vankaya kura"
+   ],
    "desc": "Whole brinjals stuffed with peanut and spice masala.",
    "lines": [
     {
@@ -876,6 +926,12 @@
    "collection": "curries",
    "veg": true,
    "minutes": 25,
+   "keys": [
+    "bendakaya fry",
+    "bhindi fry",
+    "okra fry",
+    "bendakaya"
+   ],
    "desc": "Crisp lady finger fry with peanuts and spices.",
    "lines": [
     {
@@ -952,6 +1008,12 @@
    "collection": "curries",
    "veg": true,
    "minutes": 35,
+   "keys": [
+    "aloo kurma",
+    "potato curry",
+    "aloo curry",
+    "bangaladumpa kura"
+   ],
    "desc": "Potatoes in a mild coconut and spice gravy, perfect with chapati.",
    "lines": [
     {
@@ -1038,6 +1100,12 @@
    "collection": "curries",
    "veg": true,
    "minutes": 35,
+   "keys": [
+    "veg kurma",
+    "mixed veg",
+    "vegetable kurma",
+    "mixed vegetable curry"
+   ],
    "desc": "Carrot, potato and capsicum in a creamy cashew coconut kurma.",
    "lines": [
     {
@@ -1128,6 +1196,11 @@
    "collection": "biryani",
    "veg": false,
    "minutes": 75,
+   "keys": [
+    "chicken biryani",
+    "biryani",
+    "dum biryani"
+   ],
    "desc": "Hyderabadi-style dum biryani with marinated chicken.",
    "lines": [
     {
@@ -1216,6 +1289,9 @@
    "collection": "biryani",
    "veg": false,
    "minutes": 100,
+   "keys": [
+    "mutton biryani"
+   ],
    "desc": "Rich dum biryani with tender mutton and saffron-ghee rice.",
    "lines": [
     {
@@ -1293,6 +1369,11 @@
    "collection": "biryani",
    "veg": false,
    "minutes": 60,
+   "keys": [
+    "prawns biryani",
+    "prawn biryani",
+    "royyala biryani"
+   ],
    "desc": "Coastal biryani with juicy prawns and mint.",
    "lines": [
     {
@@ -1370,6 +1451,10 @@
    "collection": "biryani",
    "veg": true,
    "minutes": 50,
+   "keys": [
+    "veg biryani",
+    "vegetable biryani"
+   ],
    "desc": "Fragrant biryani with carrot, potato and capsicum.",
    "lines": [
     {
@@ -1445,6 +1530,11 @@
    "collection": "biryani",
    "veg": true,
    "minutes": 30,
+   "keys": [
+    "pulihora",
+    "tamarind rice",
+    "puliyogare"
+   ],
    "desc": "Temple-style tamarind rice with peanuts and curry leaves.",
    "lines": [
     {
@@ -1533,6 +1623,11 @@
    "collection": "biryani",
    "veg": true,
    "minutes": 20,
+   "keys": [
+    "lemon rice",
+    "nimmakaya pulihora",
+    "chitrannam"
+   ],
    "desc": "Quick, tangy lunch box rice with peanuts.",
    "lines": [
     {
@@ -1615,6 +1710,11 @@
    "collection": "biryani",
    "veg": true,
    "minutes": 15,
+   "keys": [
+    "curd rice",
+    "perugu annam",
+    "daddojanam"
+   ],
    "desc": "Cooling curd rice with a crunchy tempering.",
    "lines": [
     {
@@ -1697,6 +1797,11 @@
    "collection": "dal",
    "veg": true,
    "minutes": 30,
+   "keys": [
+    "tomato pappu",
+    "tomato dal",
+    "pappu"
+   ],
    "desc": "Everyday Andhra dal with tomatoes and a garlic tempering.",
    "lines": [
     {
@@ -1785,6 +1890,12 @@
    "collection": "dal",
    "veg": true,
    "minutes": 30,
+   "keys": [
+    "palakura pappu",
+    "spinach dal",
+    "palak dal",
+    "akukura pappu"
+   ],
    "desc": "Spinach and dal, simple and healthy.",
    "lines": [
     {
@@ -1866,6 +1977,11 @@
    "collection": "dal",
    "veg": true,
    "minutes": 30,
+   "keys": [
+    "mamidikaya pappu",
+    "raw mango dal",
+    "mango dal"
+   ],
    "desc": "Tangy raw mango dal, a summer favourite.",
    "lines": [
     {
@@ -1942,6 +2058,13 @@
    "collection": "dal",
    "veg": true,
    "minutes": 40,
+   "keys": [
+    "sambar",
+    "sambar rice",
+    "sambar and rice",
+    "dal rice",
+    "drumstick sambar"
+   ],
    "desc": "Andhra sambar with drumstick, tomato and carrot.",
    "lines": [
     {
@@ -2031,6 +2154,12 @@
    "collection": "dal",
    "veg": true,
    "minutes": 20,
+   "keys": [
+    "rasam",
+    "charu",
+    "tomato rasam",
+    "chaaru"
+   ],
    "desc": "Peppery tamarind tomato charu for cold days.",
    "lines": [
     {
@@ -2112,6 +2241,11 @@
    "collection": "dal",
    "veg": true,
    "minutes": 25,
+   "keys": [
+    "majjiga pulusu",
+    "kadhi",
+    "buttermilk curry"
+   ],
    "desc": "Buttermilk curry with bottle gourd and coconut.",
    "lines": [
     {
@@ -2198,6 +2332,12 @@
    "collection": "tiffin",
    "veg": true,
    "minutes": 20,
+   "keys": [
+    "idli",
+    "dosa",
+    "idli dosa",
+    "tiffin"
+   ],
    "desc": "Ready batter plus coconut chutney and sambar powder.",
    "lines": [
     {
@@ -2266,6 +2406,10 @@
    "collection": "tiffin",
    "veg": true,
    "minutes": 15,
+   "keys": [
+    "upma",
+    "rava upma"
+   ],
    "desc": "Soft rava upma with onion and curry leaves.",
    "lines": [
     {
@@ -2336,6 +2480,11 @@
    "collection": "tiffin",
    "veg": true,
    "minutes": 15,
+   "keys": [
+    "poha",
+    "atukulu",
+    "atukula upma"
+   ],
    "desc": "Light flattened rice with peanuts and lemon.",
    "lines": [
     {
@@ -2404,6 +2553,10 @@
    "collection": "tiffin",
    "veg": true,
    "minutes": 25,
+   "keys": [
+    "pesarattu",
+    "moong dosa"
+   ],
    "desc": "Green gram dosa with ginger, the Andhra breakfast hero.",
    "lines": [
     {
@@ -2463,6 +2616,10 @@
    "collection": "tiffin",
    "veg": false,
    "minutes": 10,
+   "keys": [
+    "bread omelette",
+    "omelette"
+   ],
    "desc": "Quick street-style bread omelette.",
    "lines": [
     {
@@ -2521,6 +2678,13 @@
    "collection": "snacks",
    "veg": true,
    "minutes": 20,
+   "keys": [
+    "pakodi",
+    "pakoda",
+    "pakora",
+    "onion pakodi",
+    "snacks for rain"
+   ],
    "desc": "Crunchy rainy-day pakodi with hot chai.",
    "lines": [
     {
@@ -2580,6 +2744,11 @@
    "collection": "snacks",
    "veg": true,
    "minutes": 20,
+   "keys": [
+    "mirchi bajji",
+    "bajji",
+    "mirapakaya bajji"
+   ],
    "desc": "Stuffed chilli fritters, Vijayawada style.",
    "lines": [
     {
@@ -2638,6 +2807,12 @@
    "collection": "snacks",
    "veg": true,
    "minutes": 25,
+   "keys": [
+    "payasam",
+    "semiya payasam",
+    "kheer",
+    "vermicelli kheer"
+   ],
    "desc": "Festive vermicelli kheer with ghee-fried cashews.",
    "lines": [
     {
@@ -2693,6 +2868,11 @@
    "collection": "snacks",
    "veg": true,
    "minutes": 20,
+   "keys": [
+    "kesari",
+    "rava kesari",
+    "sheera"
+   ],
    "desc": "Quick sooji sweet for pooja and guests.",
    "lines": [
     {
@@ -2742,6 +2922,10 @@
    "collection": "snacks",
    "veg": true,
    "minutes": 40,
+   "keys": [
+    "gulab jamun",
+    "jamun"
+   ],
    "desc": "Soft jamuns in cardamom sugar syrup.",
    "lines": [
     {
@@ -2790,6 +2974,12 @@
    "collection": "drinks",
    "veg": true,
    "minutes": 10,
+   "keys": [
+    "chai",
+    "tea",
+    "tea time",
+    "masala chai"
+   ],
    "desc": "Strong ginger chai with rusk.",
    "lines": [
     {
@@ -2842,6 +3032,10 @@
    "collection": "drinks",
    "veg": true,
    "minutes": 15,
+   "keys": [
+    "filter coffee",
+    "coffee"
+   ],
    "desc": "South Indian filter coffee, frothy and strong.",
    "lines": [
     {
@@ -2877,6 +3071,13 @@
    "collection": "drinks",
    "veg": true,
    "minutes": 0,
+   "keys": [
+    "cool drinks",
+    "cooldrinks",
+    "soft drinks",
+    "cold drinks",
+    "cool drink"
+   ],
    "desc": "Big bottles of cola, lemon soda and orange with ice and cups.",
    "lines": [
     {
@@ -2921,6 +3122,13 @@
    "collection": "drinks",
    "veg": true,
    "minutes": 0,
+   "keys": [
+    "summer",
+    "coolers",
+    "summer drinks",
+    "beat the heat",
+    "majjiga"
+   ],
    "desc": "Buttermilk, lassi, rose milk and coconut water to beat the heat.",
    "lines": [
     {
@@ -2964,6 +3172,13 @@
    "collection": "drinks",
    "veg": true,
    "minutes": 5,
+   "keys": [
+    "lemon juice",
+    "nimmakaya",
+    "sharbat",
+    "lemonade",
+    "nimbu pani"
+   ],
    "desc": "Fresh lemon soda sharbat with a pinch of salt.",
    "lines": [
     {
@@ -3015,6 +3230,14 @@
    "collection": "packs",
    "veg": true,
    "minutes": 0,
+   "keys": [
+    "party",
+    "party snacks",
+    "movie night",
+    "snacks",
+    "match night",
+    "cricket"
+   ],
    "desc": "Chips, namkeen, cool drinks, plates and cups for a house party.",
    "lines": [
     {
@@ -3076,6 +3299,12 @@
    "collection": "packs",
    "veg": true,
    "minutes": 10,
+   "keys": [
+    "guests",
+    "sudden guests",
+    "relatives coming",
+    "visitors"
+   ],
    "desc": "Chai, biscuits, mixture and a cool drink, ready in 10 minutes.",
    "lines": [
     {
@@ -3130,6 +3359,11 @@
    "collection": "packs",
    "veg": true,
    "minutes": 0,
+   "keys": [
+    "sankranti",
+    "pongal",
+    "festival"
+   ],
    "desc": "Rice, jaggery, ghee, dry fruits and pooja items for Sankranti.",
    "lines": [
     {
@@ -3224,6 +3458,10 @@
    "collection": "packs",
    "veg": true,
    "minutes": 10,
+   "keys": [
+    "ugadi",
+    "ugadi pachadi"
+   ],
    "desc": "Raw mango, jaggery, tamarind and chilli for the six-taste pachadi.",
    "lines": [
     {
@@ -3286,6 +3524,12 @@
    "collection": "packs",
    "veg": true,
    "minutes": 0,
+   "keys": [
+    "pooja",
+    "puja",
+    "pooja items",
+    "vratham"
+   ],
    "desc": "Agarbatti, camphor, deepam oil, coconut, bananas and prasadam.",
    "lines": [
     {
@@ -3346,6 +3590,12 @@
    "collection": "packs",
    "veg": false,
    "minutes": 60,
+   "keys": [
+    "sunday lunch",
+    "sunday special",
+    "full meals",
+    "non veg meals"
+   ],
    "desc": "Chicken curry, rice, pappu, papad, pickle and buttermilk.",
    "lines": [
     {
@@ -3434,6 +3684,12 @@
    "collection": "packs",
    "veg": true,
    "minutes": 0,
+   "keys": [
+    "vinayaka chavithi",
+    "ganesh chaturthi",
+    "ganesha",
+    "vinayaka"
+   ],
    "desc": "Clay Ganesh idol, flowers, pooja items and everything for kudumulu.",
    "lines": [
     {
@@ -3526,6 +3782,12 @@
    "collection": "packs",
    "veg": true,
    "minutes": 0,
+   "keys": [
+    "varalakshmi",
+    "varalakshmi vratham",
+    "vratham",
+    "sravana sukravaram"
+   ],
    "desc": "Vratham kit, lotus, jasmine, coconut, betel leaves and rava kesari for naivedyam.",
    "lines": [
     {
@@ -3603,6 +3865,12 @@
    "collection": "packs",
    "veg": true,
    "minutes": 15,
+   "keys": [
+    "sri rama navami",
+    "rama navami",
+    "panakam",
+    "vadapappu"
+   ],
    "desc": "Jaggery, pepper, cardamom and moong dal for Sri Rama Navami prasadam.",
    "lines": [
     {
@@ -3663,6 +3931,11 @@
    "collection": "packs",
    "veg": true,
    "minutes": 0,
+   "keys": [
+    "deepavali",
+    "diwali",
+    "lakshmi pooja"
+   ],
    "desc": "Clay diyas, wicks, oil, rangoli, flowers and sweets. No crackers.",
    "lines": [
     {
@@ -3735,6 +4008,13 @@
    "collection": "packs",
    "veg": true,
    "minutes": 0,
+   "keys": [
+    "dasara",
+    "dussehra",
+    "navaratri",
+    "vijayadasami",
+    "ayudha pooja"
+   ],
    "desc": "Flowers, lemons for vahana pooja, kumkum, pasupu, coconut and prasadam.",
    "lines": [
     {
@@ -3812,6 +4092,12 @@
    "collection": "packs",
    "veg": true,
    "minutes": 0,
+   "keys": [
+    "shivaratri",
+    "maha shivaratri",
+    "upavasam",
+    "fasting"
+   ],
    "desc": "Milk for abhishekam, fruits for the fast, deepam and pooja items.",
    "lines": [
     {
@@ -3879,6 +4165,12 @@
    "collection": "packs",
    "veg": true,
    "minutes": 15,
+   "keys": [
+    "krishnashtami",
+    "janmashtami",
+    "krishna",
+    "gokulashtami"
+   ],
    "desc": "Butter, curd, milk, atukulu and jaggery: everything little Krishna loves.",
    "lines": [
     {
@@ -3939,6 +4231,11 @@
    "collection": "packs",
    "veg": false,
    "minutes": 60,
+   "keys": [
+    "christmas",
+    "xmas",
+    "new year party"
+   ],
    "desc": "Plum cake, chicken biryani essentials and cool drinks for the family.",
    "lines": [
     {
@@ -4005,6 +4302,14 @@
    "collection": "packs",
    "veg": true,
    "minutes": 30,
+   "keys": [
+    "ramzan",
+    "ramadan",
+    "eid",
+    "sheer khurma",
+    "iftar",
+    "bakrid"
+   ],
    "desc": "Semiya, milk, dates and dry fruits for sheer khurma, plus dates for iftar.",
    "lines": [
     {
@@ -4066,6 +4371,11 @@
    "collection": "packs",
    "veg": true,
    "minutes": 0,
+   "keys": [
+    "holi",
+    "colours",
+    "rang"
+   ],
    "desc": "Herbal colours, cool lassi and snacks for Holi with friends.",
    "lines": [
     {
@@ -4106,6 +4416,12 @@
    "collection": "packs",
    "veg": true,
    "minutes": 0,
+   "keys": [
+    "karthika",
+    "karthika pournami",
+    "karthika masam",
+    "deepam"
+   ],
    "desc": "Clay diyas, wicks, oil and banana leaves for Karthika Pournami deepalu.",
    "lines": [
     {

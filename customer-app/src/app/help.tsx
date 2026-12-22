@@ -9,6 +9,9 @@ const FAQS = [
   ["How much is delivery?", "Free on orders above ₹{free}. Below that it is ₹{fee}. Some villages have a small distance fee, shown before you pay."],
   ["Something is missing or damaged", "Open the order and press “Report a problem” within 48 hours. The store checks it and then refunds you."],
   ["Can I cancel?", "Yes, free of charge until we start packing. Money you paid goes to your Kart wallet."],
+  ["How do I apply a coupon?", "Open your cart and press “Use a coupon”. One coupon per order, and each coupon only once."],
+  ["What is Kart Wallet?", "Money kept in your Kart account. Refunds land there, and you can pay for orders with it."],
+  ["How do I delete my account?", "Open Account, press your name, then “Delete my account”. Your details are erased at once."],
 ] as const;
 
 export default function Help() {

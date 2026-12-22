@@ -61,7 +61,8 @@ export function AssistantChat() {
     const pastOrders = (ordersReady ? orders : [])
       .filter((o) => !o.cancelledAt)
       .map((o) => o.lines.map((l) => ({ productId: l.productId, qty: l.qty })));
-    const reply = ask(q, { cart: useCart.getState().items, pastOrders }, useLang.getState().lang);
+    const about = (base ?? msgs).findLast((m) => m.reply?.about)?.reply?.about;
+    const reply = ask(q, { cart: useCart.getState().items, pastOrders, about }, useLang.getState().lang);
     setMsgs((m) => {
       const list = base ?? m;
       const id = (list.at(-1)?.id ?? 0) + 1;

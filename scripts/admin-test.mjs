@@ -44,6 +44,18 @@ check("admin opens the store all day", r.status === 200 && r.data.settings.openH
 r = await packer("PATCH", "/api/admin/settings", { forceClosed: true });
 check("packer can't change settings (403)", r.status === 403);
 
+// Wholesale vegetable rates: typed by the admin, seen by everyone.
+r = await admin("PATCH", "/api/admin/mandi", { rates: { onion: 24, potato: 18 } });
+check("admin types mandi rates", r.status === 200 && r.data.days[r.data.day].onion === 24, r.data);
+r = await admin("PATCH", "/api/admin/mandi", { rates: { potato: null } });
+r = await anon("GET", "/api/mandi");
+check("everyone sees them, and a cleared one is gone", r.data.days[r.data.day].onion === 24 && !("potato" in r.data.days[r.data.day]), r.data);
+r = await packer("PATCH", "/api/admin/mandi", { rates: { onion: 1 } });
+check("packer can't change mandi rates (403)", r.status === 403);
+r = await admin("PATCH", "/api/admin/mandi", { rates: { onion: -5 } });
+check("a bad mandi rate is refused", r.status === 400);
+await admin("PATCH", "/api/admin/mandi", { rates: { onion: null } });
+
 const phone = "8" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
 const otp = (await shopper("POST", "/api/auth/send-otp", { phone })).data;
 await shopper("POST", "/api/auth/verify-otp", { phone, otp: otp.demoOtp, otpToken: otp.otpToken });

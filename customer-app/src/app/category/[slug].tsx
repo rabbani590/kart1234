@@ -15,11 +15,11 @@ const SORTS = [
 ] as const;
 
 export default function CategoryScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, sub: first } = useLocalSearchParams<{ slug: string; sub?: string }>();
   const t = useT();
   const cat = useShop((s) => s.categories.find((c) => c.slug === slug));
   const { list } = useProducts();
-  const [sub, setSub] = useState("");
+  const [sub, setSub] = useState(first ?? "");
   const [sort, setSort] = useState<(typeof SORTS)[number]["id"]>("relevance");
 
   const all = useMemo(() => list.filter((p) => p.category === slug), [list, slug]);

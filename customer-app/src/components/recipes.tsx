@@ -13,7 +13,7 @@ export function KitCard({ kit, width }: { kit: Kit; width?: number }) {
       <View style={{ height: 88, backgroundColor: "#FFF4E3", alignItems: "center", justifyContent: "center" }}><Emoji size={48}>{kit.icon}</Emoji></View>
       <View style={{ padding: 10, gap: 3 }}>
         <Txt size={13.5} bold numberOfLines={2} style={{ minHeight: 36 }}>{t(kit.name)}</Txt>
-        <Txt size={11.5} color={C.muted}>{kit.veg ? "🟢" : "🔴"} {t("{n} min", { n: kit.minutes })} · {t("{n} items", { n: kit.lines.length })}</Txt>
+        <Txt size={11.5} color={C.muted}>{kit.veg ? "🟢" : "🔴"} {kit.minutes ? `${t("{n} min", { n: kit.minutes })} · ` : ""}{t("{n} items", { n: kit.lines.length })}</Txt>
       </View>
     </Pressable>
   );

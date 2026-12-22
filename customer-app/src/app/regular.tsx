@@ -1,17 +1,15 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { Pressable, View } from "react-native";
 import { NeedLogin } from "@/components/account";
 import { Btn, Card, Emoji, Empty, Icon, Loading, Notice, Page, Txt } from "@/components/ui";
-import { api } from "@/lib/api";
 import { useCart, useCartLines } from "@/lib/cart";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
+import { useRegular } from "@/lib/regular";
 import { useSession } from "@/lib/session";
 import { useProducts } from "@/lib/shop";
 import { C } from "@/lib/theme";
-
-type RegularList = { items: Record<string, number>; updatedAt: number };
 
 export default function Regular() {
   const t = useT();
@@ -20,28 +18,10 @@ export default function Regular() {
   const { byId } = useProducts();
   const { lines: cart } = useCartLines();
   const addMany = useCart((s) => s.addMany);
-  const [items, setItems] = useState<Record<string, number> | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    const r = await api<{ list: RegularList }>("/api/me/regular-list");
-    if (r.ok) setItems(r.data.list.items);
-    setError(r.ok ? "" : r.error);
-  }, []);
+  const { items, error, busy, load, save, markAdded } = useRegular();
   useFocusEffect(useCallback(() => { if (loggedIn) void load(); }, [loggedIn, load]));
   if (!loggedIn) return <NeedLogin title={t("My regular list")} />;
 
-  async function save(next: Record<string, number>) {
-    const before = items;
-    setItems(next);
-    setBusy(true);
-    const r = await api<{ list: RegularList }>("/api/me/regular-list", { method: "PUT", body: { items: next } });
-    setBusy(false);
-    if (r.ok) return setError("");
-    setItems(before);
-    setError(r.error);
-  }
   const change = (id: string, qty: number) => {
     const next = { ...items };
     if (qty > 0) next[id] = Math.min(20, qty);
@@ -56,7 +36,7 @@ export default function Regular() {
     <Page title={t("My regular list")} sub={t("Things you buy every month")} onRefresh={load} footer={lines.length ? (
       <Btn icon="cart-outline" title={`${t("Add all to cart")} · ${rupee(total)}`} onPress={() => {
         const added = addMany(lines.map((l) => ({ id: Number(l.id), qty: l.qty })));
-        void api("/api/me/regular-list", { method: "PUT", body: { addedToCart: true } });
+        markAdded();
         router.push(added < lines.length ? "/cart?missed=1" : "/cart");
       }} />
     ) : undefined}>

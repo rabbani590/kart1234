@@ -1,12 +1,14 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Bill } from "@/components/bill";
 import { AddButton, ProductRow } from "@/components/product";
 import { Btn, Card, Chip, Emoji, Empty, Icon, Notice, Page, Txt } from "@/components/ui";
-import { useCart, useCartLines } from "@/lib/cart";
+import { MAX_QTY, useCart, useCartLines } from "@/lib/cart";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
 import { useQuote } from "@/lib/quote";
+import { useRegular } from "@/lib/regular";
 import { useSession } from "@/lib/session";
 import { onePerGroup, useArea, useProducts, useShop } from "@/lib/shop";
 import { C } from "@/lib/theme";
@@ -25,6 +27,15 @@ export default function CartScreen() {
   const loggedIn = useSession((s) => s.loggedIn);
   const q = useQuote(area?.id);
 
+  const regular = useRegular();
+  const [saved, setSaved] = useState(false);
+  /** Adds this cart to what is already on the regular list. */
+  async function keep() {
+    if (!useRegular.getState().items) await regular.load();
+    const items = useRegular.getState().items;
+    if (items) setSaved(await regular.save({ ...items, ...Object.fromEntries(lines.map((l) => [l.product.id, Math.min(MAX_QTY, l.qty)])) }));
+  }
+
   if (!count) {
     return (
       <Page title={t("Your cart")} bg={C.white}>
@@ -40,7 +51,7 @@ export default function CartScreen() {
   return (
     <Page
       title={t("Your cart")}
-      sub={`${t("{n} items", { n: count })} · ${t("{n} minutes", { n: area?.etaMinutes ?? 10 })}`}
+      sub={`${t(count === 1 ? "1 item" : "{n} items", { n: count })} · ${t("{n} minutes", { n: area?.etaMinutes ?? 10 })}`}
       footer={
         <Btn title={quote ? `${t("Continue")} · ${rupee(quote.total)}` : t("Continue")} busy={q.loading && !quote} disabled={!quote || !!blocked}
           onPress={() => router.push(loggedIn ? "/checkout" : "/login?next=/checkout")} />
@@ -101,6 +112,18 @@ export default function CartScreen() {
           {TIPS.map((n) => <Chip key={n} title={n ? rupee(n) : t("No tip")} on={tip === n} onPress={() => setTip(n)} />)}
         </View>
       </Card>
+
+      {loggedIn && (
+        <Card style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFFBEB" }}>
+          <Emoji size={26}>🗒️</Emoji>
+          <View style={{ flex: 1 }}>
+            <Txt bold>{t(saved ? "Saved to My regular list" : "Buy these every month?")}</Txt>
+            {!saved && <Txt size={12} color={C.muted}>{t("Save them, and next time add all in one tap.")}</Txt>}
+            {regular.error ? <Txt size={12} color={C.red}>{t(regular.error)}</Txt> : null}
+          </View>
+          {saved ? <Btn small kind="soft" title={t("See list")} onPress={() => router.push("/regular")} /> : <Btn small kind="soft" title={t("Save")} busy={regular.busy} onPress={() => void keep()} />}
+        </Card>
+      )}
 
       {quote && <Bill bill={quote} />}
       {q.error ? <><Notice kind="error">{t(q.error)}</Notice><Btn kind="plain" title={t("Try again")} onPress={q.retry} /></> : null}

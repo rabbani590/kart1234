@@ -189,6 +189,7 @@ and hands its areas back to the main store.
 | GET | `/api/products/:idOrSlug` | | one product with stock and pack sizes |
 | GET | `/api/serviceability` | | `?pincode=521165` or `?lat=&lng=` |
 | GET | `/api/coupons` | | all coupons; logged in: `used: true` on the ones this customer has used |
+| GET | `/api/mandi` | | wholesale vegetable rates the store typed, today and yesterday |
 | GET | `/api/store` | | `?areaId=` open now?, hours, fees right now, zone paused?, phone numbers |
 | GET | `/api/catalog` | | the admin's catalogue changes and stock (the web shop applies these) |
 | POST | `/api/cart/quote` | | `{items, coupon?, tip?, areaId?}` → the exact bill; logged in, a coupon used before answers 409 `coupon_used` (each coupon once per customer, a cancelled order gives it back) |
@@ -248,6 +249,7 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 | PUT | `/api/admin/products/:id/stock` | staff | `{qty}` after a shelf count |
 | POST | `/api/admin/categories` | admin | `{name, icon?, subcategories?}` |
 | POST | `/api/admin/categories/:slug/subcategories` | admin | `{name}` |
+| PATCH | `/api/admin/mandi` | admin | `{rates: {onion: 24, potato: null}}` today's wholesale rates per kg; null clears one |
 | GET / PATCH | `/api/admin/settings` | admin | hours, late-night and surge fees, zones (fee, paused), store phone numbers |
 | GET / PUT | `/api/admin/catalog` | admin | all catalogue changes at once (the web admin panel uses this) |
 | PUT | `/api/staff/orders/:id/packing` | staff | picked, missing and replacement items; replacements wait for the customer |

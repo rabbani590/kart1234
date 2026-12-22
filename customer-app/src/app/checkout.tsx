@@ -3,9 +3,12 @@ import { useCallback, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { NeedLogin } from "@/components/account";
 import { Bill } from "@/components/bill";
+import { OrderingFor, overLimit, ParentsOptions } from "@/components/others";
 import { Btn, Card, Empty, Icon, Notice, Page, Radio, Txt, type IconName } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useCart, useCartLines } from "@/lib/cart";
+import { isForParents, useCheckout } from "@/lib/checkout";
+import { useBuyer, useFamily } from "@/lib/family";
 import { addressText, rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { useOrders } from "@/lib/orders";
@@ -27,7 +30,9 @@ export default function Checkout() {
   const { config, areaId, load } = useShop();
   const { count, lines } = useCartLines();
   const { coupon, setCoupon, tip, clear } = useCart();
-  const [chosen, setChosen] = useState<string | null>(null);
+  const { addressId: chosen, pickAddress: setChosen, hidePrices } = useCheckout();
+  const { family, load: loadFamily } = useFamily();
+  const buyer = useBuyer();
   const [pay, setPay] = useState<PaymentKind>("cod");
   const [money, setMoney] = useState<{ wallet?: Wallet; khata?: Khata }>({});
   const [error, setError] = useState("");
@@ -42,9 +47,10 @@ export default function Checkout() {
   useFocusEffect(useCallback(() => {
     if (!loggedIn) return;
     void refresh();
+    void loadFamily();
     void Promise.all([api<Wallet>("/api/me/wallet"), api<{ khata: Khata }>("/api/me/khata")]).then(([w, k]) =>
       setMoney({ wallet: w.ok ? w.data : undefined, khata: k.ok ? k.data.khata : undefined }));
-  }, [loggedIn, refresh]));
+  }, [loggedIn, refresh, loadFamily]));
 
   if (!loggedIn) return <NeedLogin title={t("Checkout")} />;
   if (!count && !busy) {
@@ -81,11 +87,14 @@ export default function Checkout() {
         items: JSON.parse(q.items), addressId: address.id, areaId: area?.id, tip, expectedTotal: q.quote.total,
         ...(q.quote.coupon ? { coupon } : {}),
         payment: { kind: pay },
+        ...(isForParents(address) ? { forOther: { name: address.name, phone: address.phone, hidePrices } } : {}),
+        ...(family?.isOwner && buyer ? { orderedBy: { id: buyer.id } } : {}),
       },
     });
     placing.current = false;
     if (r.ok) {
       useOrders.getState().put(r.data.order);
+      setChosen(null); // the next order goes to the usual address again
       void load(true); // stock went down
       router.dismissTo("/");
       router.push(`/order/${r.data.order.id}?placed=1`);
@@ -120,7 +129,7 @@ export default function Checkout() {
         <>
           {error ? <Notice kind="error">{t(error)}</Notice> : null}
           <Btn title={q.quote ? `${t("Place order")} · ${rupee(total)}` : t("Place order")} busy={busy || (q.loading && !q.quote)}
-            disabled={!address || !area || !q.quote || payOff || !q.quote.store.open || q.quote.store.zonePaused} onPress={() => void place()} />
+            disabled={!address || !area || !q.quote || payOff || overLimit(buyer, total) || !q.quote.store.open || q.quote.store.zonePaused} onPress={() => void place()} />
         </>
       }
     >
@@ -139,7 +148,10 @@ export default function Checkout() {
         <Btn small kind="soft" icon="add" title={t("Add a new address")} onPress={() => router.push("/address")} />
         {address && config && !area && <Notice kind="warn">{t("We don't deliver there yet. Kart is in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}</Notice>}
         {area && <Txt size={13} bold color={C.greenDark}>⚡ {t("About {n} minutes", { n: area.etaMinutes })}</Txt>}
+        {address && isForParents(address) && <ParentsOptions name={address.name} phone={address.phone} />}
       </Card>
+
+      <OrderingFor total={total} />
 
       <Card style={{ gap: 14 }}>
         <Txt size={16} heavy>{t("How will you pay?")}</Txt>
