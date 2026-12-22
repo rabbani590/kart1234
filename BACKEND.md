@@ -43,10 +43,11 @@ If you use Vercel's Supabase integration instead, it sets `POSTGRES_URL`, which 
 Vercel site is not affected and both can use the same Supabase database.
 
 1. On [render.com](https://render.com) sign in with GitHub: **New** → **Blueprint** → pick `kart1234`.
-2. Render asks for four values, then deploys. `KART_SECRET` is generated for you.
+2. Render asks for these values, then deploys. `KART_SECRET` is generated for you.
    - `DATABASE_URL`: the Supabase string (step 2 above, with your password in it)
    - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: the store admin login you want
    - `STAFF_PINS`: packer logins, such as `PK01:4821,PK02:9930`
+   - `OWNER_PHONE` and `OWNER_PASSWORD`: the store owner app login you want
 3. When the deploy is live, open `https://<your-service>.onrender.com/api/health`. It should
    say `"ok":true` and `"database":"postgres"`.
 
@@ -64,12 +65,69 @@ plan, which sleeps after 15 idle minutes, so the next visit is slow to open. Cha
 ```bash
 npm run dev
 npm run test:api           # 26 end-to-end checks against http://localhost:3000
+npm run test:app-api       # 24 checks of the parts made for the iOS and Android apps
+npm run test:owner         # 46 checks of the store owner app API
+npm run test:openapi       # is every route described in /api/openapi.json?
 ```
 
 To run against Postgres locally, start the app with `DATABASE_URL=postgres://...`.
 
 Demo customers: `9876543210` (Ravi, has orders and ₹150 wallet) and `9123456789`.
 Any other valid number signs up a new customer. The OTP is always shown on screen.
+
+## For the iOS and Android apps
+
+The full API is described at **`/api/openapi.json`** (OpenAPI 3.0). Open it in Swagger or
+Postman, or generate Swift and Kotlin code from it. It is written in `src/server/openapi.ts`.
+
+What an app does, in order:
+
+1. **On open:** `GET /api/app/config?platform=android&version=1.0.0`. Show the update screen if
+   `update.required`, the maintenance screen if `maintenance.on`, and take fees, hours,
+   payment methods and delivery areas from here instead of fixing them in the app.
+2. **Login:** `send-otp`, then `verify-otp`. Keep `token` in secure storage and send it as
+   `Authorization: Bearer <token>`.
+3. **Push:** after login, and whenever Firebase gives a new token, `POST /api/me/devices`
+   `{token, platform, lang, offers, appVersion}`. `lang` is `en` or `te`. Send `offers: true` only
+   if the customer said yes to offers. Android needs notification channels `orders` and `offers`.
+4. **Inbox:** `GET /api/me/notifications?lang=te`, and `POST /api/me/notifications/read` `{ids}` or `{all: true}`.
+5. **Logout:** `DELETE /api/me/devices?token=...`, then forget the saved token.
+6. **Delete account:** `DELETE /api/me?confirm=true`. It is refused while an order is on the way or
+   khata money is due. If the wallet has money, the app must ask first and then add
+   `&forfeitWallet=true`. Personal data is erased; the store's sales records stay without the
+   customer's name, phone or address.
+
+The store admin sends an offer to everyone with `POST /api/admin/notifications` `{title, body, titleTe?, bodyTe?}`.
+
+**Turn on real push messages:** create a Firebase project, add the iOS and Android apps to it
+(for iPhone, also upload the Apple push key there), then fill in `FIREBASE_PROJECT_ID`,
+`FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`. While they are blank, pushes are only
+written to the server log; the inbox works either way.
+
+**Update prompt and maintenance:** the `APP_*` variables. All can stay blank.
+
+## Store owner app
+
+For running the shop from a phone. The owner logs in with a phone number and password
+(`POST /api/owner/login`), stays logged in for 30 days, and uses only `/api/owner/*`. Admin,
+packer and customer logins don't work there, and the owner's login doesn't work anywhere else.
+Demo login: `9000000001` / `owner1234`.
+
+| | Owner app | Admin only |
+|---|---|---|
+| Orders | see, move forward, cancel with a reason, call the customer | |
+| Products | add, change price, stock and details | remove, move to another category, add categories |
+| Store | open or close, hours, pause an area, surge fee on or off, phone numbers | fee amounts |
+| Money | khata, refund requests over ₹200, sales reports | |
+| Customers | the customer on an order | customer list, offers to everyone |
+
+To change this split, edit `src/server/owner-powers.ts`.
+
+Main calls: `GET /api/owner/home` for the first screen, `GET /api/owner/orders?status=open`,
+`POST /api/owner/stock` (`qty` after a count, `add` when goods arrive), `GET /api/owner/refunds`
+and `GET /api/owner/sales?days=7`. `POST /api/owner/devices` turns on a push for every new
+order; it needs the `FIREBASE_*` values, like customer pushes. All of them are described in
+`/api/openapi.json` under "Store owner".
 
 ## Endpoints
 
@@ -94,6 +152,7 @@ Any other valid number signs up a new customer. The OTP is always shown on scree
 | GET / POST | `/api/orders` | ✓ | your orders / place an order |
 | GET | `/api/orders/:id` | ✓ | one order with live status |
 | POST | `/api/orders/:id/cancel` | ✓ | cancel before packing; paid orders refund to wallet |
+| GET / POST | `/api/whatsapp/webhook` | | called by Meta: verification and customers' messages |
 | POST | `/api/dev/reset` | | back to dummy data (needs `x-reset-key: $KART_RESET_KEY`) |
 
 Errors always look like `{"error": {"code": "otp_wrong", "message": "Incorrect OTP. Tries left: 4"}}`.
@@ -116,6 +175,40 @@ send `address` (text) and `pincode`. `payment.kind` is one of
 `upi, card, netbanking, wallet, cod, khata`. If `expectedTotal` doesn't match the
 server's bill you get `409 price_changed` with the new quote.
 
+## Ordering on WhatsApp
+
+A customer messages the store's WhatsApp number with a list ("2 kg onion, palu 2", in
+English, Telugu script or Telugu in English letters). The reply is the bill. The first time
+it also asks for the address (typed, or a shared location). The customer taps cash or UPI
+on delivery and a real order is placed, on the same account as the app (matched by phone
+number) and marked `"via": "whatsapp"`. They can also send `same as last time`,
+`remove milk`, `milk = 3`, `change address`, `status`, `cancel order`, `telugu` or `english`.
+
+The code is in `src/server/whatsapp/`. It stays off until the settings below are filled in.
+
+To connect it:
+
+1. On [developers.facebook.com](https://developers.facebook.com) create a Business app and
+   add **WhatsApp**. Meta gives a free test number; later add the store's own number (it
+   can't be in use in the normal WhatsApp app at the same time, unless you link the two).
+2. On your host (Render or Vercel, under Environment) add:
+   - `WHATSAPP_TOKEN`: a permanent token. Meta Business settings > System users > Generate
+     token, with the `whatsapp_business_messaging` permission.
+   - `WHATSAPP_PHONE_NUMBER_ID`: on the app's WhatsApp > API setup page. It is not the phone number.
+   - `WHATSAPP_APP_SECRET`: App settings > Basic > App secret.
+   - `WHATSAPP_VERIFY_TOKEN`: any text you make up.
+3. Redeploy, then in the Meta app open WhatsApp > Configuration > Webhook. Callback URL:
+   `https://YOUR-SITE/api/whatsapp/webhook`, verify token: the text from step 2. Save, then
+   subscribe to the **messages** field.
+4. Send "Hi" to the number. Then set the same number as the store's WhatsApp number in the
+   store settings, so the site's WhatsApp button opens this chat.
+
+`DATABASE_URL` should be set too: without it chats and orders are lost on restart.
+WhatsApp charges businesses in India for replies after a free monthly amount, so check
+Meta's current rates and add a payment method there.
+
+Test without Meta: the top of `scripts/whatsapp-test.mjs` shows how (`npm run test:whatsapp`).
+
 ## Settings (environment variables)
 
 | Name | Default | Meaning |
@@ -125,6 +218,9 @@ server's bill you get `409 price_changed` with the new quote.
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
 | `STAFF_PINS` | demo PIN | Packer logins as `ID:PIN`, comma separated |
+| `OWNER_PHONE`, `OWNER_PASSWORD` | demo login | Store owner app login. The demo login turns itself off once `ADMIN_PASSWORD` is set. |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | unset | Ordering on WhatsApp (see above) |
+| `WHATSAPP_API_VERSION` | `v26.0` | Meta API version |
 | `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |
 | `KART_RESET_KEY` | unset | Turns on `POST /api/dev/reset`, which **erases all data**. Leave unset on a live site. |
 | `NEXT_PUBLIC_SITE_URL` | the Render address on Render, else the Vercel one | Public address for the sitemap and share previews. Read at build time, so redeploy after changing it. |
