@@ -8,6 +8,7 @@ import { ApiError } from "./http";
 import { LOW_STOCK } from "./admin-catalog";
 import { publicUser } from "./auth";
 import { toApiOrder } from "./orders";
+import { peopleTotals } from "./reports";
 import { productsOf } from "./shop-items";
 import { isOpen, statusOf } from "./store/types";
 
@@ -47,6 +48,7 @@ export async function dashboard(storeId?: string) {
     openOrders: { total: openCount, latest: open.filter((o) => isOpen(statusOf(o))).map((o) => toApiOrder(o, now, true)) },
     lowStock: { total: low.length, items: low.slice(0, 30) },
     customers,
+    ...(storeId ? {} : { people: await peopleTotals() }),
   };
 }
 

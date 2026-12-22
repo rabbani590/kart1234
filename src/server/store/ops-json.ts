@@ -1,7 +1,7 @@
 // Change log and referrals in the JSON file store.
 import { moveWallet, type Data as BaseData } from "./accounts-json";
 import type { ChangeEntry, OpsStore, Referral } from "./ops-types";
-import { deletedPhone } from "./types";
+import { deletedPhone, isDeleted } from "./types";
 
 export type OpsData = { changes?: ChangeEntry[]; referralCodes?: Record<string, string>; referrals?: Referral[] }; // changes and referrals: newest first; codes: code -> user id
 type Data = OpsData & BaseData;
@@ -30,6 +30,15 @@ export function opsJson(load: () => Data, write: <T>(fn: (d: Data) => T) => T): 
           .filter((c) => (!kind || c.kind === kind) && (!q || c.what.toLowerCase().includes(q) || c.by.name.toLowerCase().includes(q)))
           .slice(0, limit),
       );
+    },
+    async joinedBetween(start, end) {
+      return load().users.filter((u) => !isDeleted(u) && u.createdAt >= start && u.createdAt < end).map((u) => u.createdAt);
+    },
+    async firstOrders(userIds) {
+      const ids = new Set(userIds);
+      const first: Record<string, number> = {};
+      for (const o of load().orders) if (ids.has(o.userId) && !o.cancelledAt) first[o.userId] = Math.min(first[o.userId] ?? Infinity, o.placedAt);
+      return first;
     },
     async referralCode(userId, fresh) {
       return write((d) => {
