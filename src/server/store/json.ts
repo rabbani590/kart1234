@@ -4,10 +4,25 @@
 import fs from "node:fs";
 import path from "node:path";
 import { seedData } from "./seed";
-import { newId, OutOfStock, randomOrderId, type OrderRecord, type Store, type UserRecord, type WalletTxn } from "./types";
+import {
+  isOpen,
+  newId,
+  OutOfStock,
+  randomOrderId,
+  statusOf,
+  type AppNotification,
+  type Device,
+  type OrderRecord,
+  type Store,
+  type UserRecord,
+  type WalletTxn,
+} from "./types";
 
 type Data = {
   version: 2;
+  docs?: Record<string, unknown>;
+  devices?: Device[];
+  notifications?: AppNotification[]; // newest first
   users: UserRecord[];
   orders: OrderRecord[]; // newest first
   txns: (WalletTxn & { userId: string })[]; // newest first
@@ -128,6 +143,10 @@ export const jsonStore: Store = {
     const o = load().orders.find((x) => x.id === id && x.userId === userId);
     return o ? copy(o) : null;
   },
+  async findOrder(id) {
+    const o = load().orders.find((x) => x.id === id);
+    return o ? copy(o) : null;
+  },
   async createOrder(items, make) {
     return write((d) => {
       const short = Object.entries(items)
@@ -144,18 +163,77 @@ export const jsonStore: Store = {
       return copy(order);
     });
   },
-  async cancelOrder(userId, id, decide) {
+  async changeOrder(id, userId, decide) {
     return write((d) => {
-      const i = d.orders.findIndex((x) => x.id === id && x.userId === userId);
+      const i = d.orders.findIndex((x) => x.id === id && (userId === null || x.userId === userId));
       if (i < 0) return null;
-      const { order, refund } = decide(copy(d.orders[i]));
+      const { order, refund = 0, restock = false } = decide(copy(d.orders[i]));
       d.orders[i] = order;
-      for (const l of order.lines) d.stock[l.productId] = (d.stock[l.productId] ?? 0) + l.qty;
+      if (restock) for (const l of order.lines) d.stock[l.productId] = (d.stock[l.productId] ?? 0) + l.qty;
       if (refund) {
-        user(d, userId).wallet += refund;
-        d.txns.unshift({ id: newId("wt"), userId, at: order.cancelledAt ?? Date.now(), amount: refund, note: `Refund for cancelled order #${order.id}` });
+        user(d, order.userId).wallet += refund;
+        d.txns.unshift({ id: newId("wt"), userId: order.userId, at: Date.now(), amount: refund, note: `Refund for cancelled order #${order.id}` });
       }
       return copy(order);
+    });
+  },
+  async allOrders({ limit, offset, status, since }) {
+    let list = load().orders;
+    if (since) list = list.filter((o) => o.placedAt >= since);
+    if (status === "open") list = list.filter((o) => isOpen(statusOf(o)));
+    else if (status) list = list.filter((o) => statusOf(o) === status);
+    return { orders: copy(list.slice(offset, offset + limit)), total: list.length };
+  },
+  async setStock(productId, qty) {
+    write((d) => void (d.stock[productId] = Math.max(0, qty)));
+  },
+  async listUsers({ search, limit, offset }) {
+    const q = search?.trim().toLowerCase();
+    const list = load().users.filter((u) => !q || u.phone.includes(q) || (u.name ?? "").toLowerCase().includes(q));
+    return { users: copy(list.slice(offset, offset + limit)), total: list.length };
+  },
+  async findUserByPhone(phone) {
+    const u = load().users.find((x) => x.phone === phone);
+    return u ? copy(u) : null;
+  },
+  async deleteUser(id) {
+    write((d) => {
+      d.users = d.users.filter((u) => u.id !== id);
+      d.orders = d.orders.filter((o) => o.userId !== id);
+      d.txns = d.txns.filter((t) => t.userId !== id);
+      d.devices = (d.devices ?? []).filter((x) => x.userId !== id);
+      d.notifications = (d.notifications ?? []).filter((x) => x.userId !== id);
+    });
+  },
+  async getDoc<T>(key: string) {
+    const v = load().docs?.[key];
+    return v === undefined ? null : (copy(v) as T);
+  },
+  async setDoc(key, value) {
+    write((d) => void ((d.docs ??= {})[key] = copy(value)));
+  },
+  async saveDevice(dev) {
+    write((d) => {
+      d.devices = [...(d.devices ?? []).filter((x) => x.token !== dev.token), dev];
+    });
+  },
+  async removeDevice(userId, token) {
+    write((d) => void (d.devices = (d.devices ?? []).filter((x) => !(x.token === token && x.userId === userId))));
+  },
+  async devicesOf(userId) {
+    return copy((load().devices ?? []).filter((x) => x.userId === userId));
+  },
+  async addNotification(n) {
+    write((d) => {
+      d.notifications = [n, ...(d.notifications ?? [])].slice(0, 5000);
+    });
+  },
+  async notifications(userId, limit) {
+    return copy((load().notifications ?? []).filter((x) => x.userId === userId).slice(0, limit));
+  },
+  async markRead(userId, ids) {
+    write((d) => {
+      for (const n of d.notifications ?? []) if (n.userId === userId && (ids === "all" || ids.includes(n.id))) n.read = true;
     });
   },
   async reset() {

@@ -4,7 +4,17 @@ import postgres from "postgres";
 import { products } from "@/lib/data/products";
 import { SCHEMA_SQL } from "./schema";
 import { seedData } from "./seed";
-import { newId, OutOfStock, randomOrderId, type OrderRecord, type Store, type UserRecord, type WalletTxn } from "./types";
+import {
+  newId,
+  OutOfStock,
+  randomOrderId,
+  type AppNotification,
+  type Device,
+  type OrderRecord,
+  type Store,
+  type UserRecord,
+  type WalletTxn,
+} from "./types";
 
 type Sql = postgres.Sql;
 type Tx = postgres.TransactionSql;
@@ -167,6 +177,11 @@ export const postgresStore: Store = {
       const [r] = await db`select * from kart_orders where id = ${id} and user_id = ${userId}`;
       return r ? toOrder(r) : null;
     }),
+  findOrder: (id) =>
+    run(async (db) => {
+      const [r] = await db`select * from kart_orders where id = ${id}`;
+      return r ? toOrder(r) : null;
+    }),
   createOrder: (items, make) =>
     run((db) =>
       db.begin(async (tx) => {
@@ -184,32 +199,117 @@ export const postgresStore: Store = {
         throw new Error("could not pick an order number");
       }),
     ) as never,
-  cancelOrder: (userId, id, decide) =>
+  changeOrder: (id, userId, decide) =>
     run((db) =>
       db.begin(async (tx) => {
-        const [r] = await tx`select * from kart_orders where id = ${id} and user_id = ${userId} for update`;
+        const [r] = userId
+          ? await tx`select * from kart_orders where id = ${id} and user_id = ${userId} for update`
+          : await tx`select * from kart_orders where id = ${id} for update`;
         if (!r) return null;
-        const { order, refund } = decide(toOrder(r));
-        const { userId: _u, ...data } = order;
-        void _u;
-        await tx`update kart_orders set cancelled_at = ${order.cancelledAt ?? null}, data = ${tx.json(data as never)} where id = ${id}`;
-        for (const l of order.lines) {
-          await tx`insert into kart_stock (product_id, qty) values (${l.productId}, ${l.qty})
-            on conflict (product_id) do update set qty = kart_stock.qty + excluded.qty`;
+        const { order, refund = 0, restock = false } = decide(toOrder(r));
+        const { userId: owner, ...data } = order;
+        await tx`update kart_orders set cancelled_at = ${order.cancelledAt ?? null}, total = ${order.total}, data = ${tx.json(data as never)} where id = ${id}`;
+        if (restock) {
+          for (const l of order.lines) {
+            await tx`insert into kart_stock (product_id, qty) values (${l.productId}, ${l.qty})
+              on conflict (product_id) do update set qty = kart_stock.qty + excluded.qty`;
+          }
         }
         if (refund) {
-          await tx`update kart_users set wallet = wallet + ${refund} where id = ${userId}`;
+          await tx`update kart_users set wallet = wallet + ${refund} where id = ${owner}`;
           await tx`insert into kart_wallet_txns (id, user_id, at, amount, note)
-            values (${newId("wt")}, ${userId}, ${order.cancelledAt ?? Date.now()}, ${refund}, ${`Refund for cancelled order #${order.id}`})`;
+            values (${newId("wt")}, ${owner}, ${Date.now()}, ${refund}, ${`Refund for cancelled order #${order.id}`})`;
         }
         return order;
       }),
     ) as never,
+  allOrders: ({ limit, offset, status, since }) =>
+    run(async (db) => {
+      // Same rule as statusOf(): cancelled wins, old orders without a status count as delivered.
+      const st = db`(case when cancelled_at is not null then 'cancelled' else coalesce(data->>'storeStatus', 'delivered') end)`;
+      const where = db`where placed_at >= ${since ?? 0}
+        ${status === "open" ? db`and ${st} not in ('delivered', 'cancelled')` : status ? db`and ${st} = ${status}` : db``}`;
+      const rows = await db`select * from kart_orders ${where} order by placed_at desc limit ${limit} offset ${offset}`;
+      const [{ n }] = await db`select count(*)::int as n from kart_orders ${where}`;
+      return { orders: rows.map(toOrder), total: n };
+    }),
+  setStock: (productId, qty) =>
+    run(async (db) => {
+      await db`insert into kart_stock (product_id, qty) values (${productId}, ${Math.max(0, qty)})
+        on conflict (product_id) do update set qty = excluded.qty`;
+    }),
+  listUsers: ({ search, limit, offset }) =>
+    run(async (db) => {
+      const q = search?.trim() ? `%${search.trim().toLowerCase()}%` : null;
+      const where = q ? db`where phone like ${q} or lower(coalesce(name, '')) like ${q}` : db``;
+      const rows = await db`select * from kart_users ${where} order by created_at desc limit ${limit} offset ${offset}`;
+      const [{ n }] = await db`select count(*)::int as n from kart_users ${where}`;
+      return { users: rows.map(toUser), total: n };
+    }),
+  findUserByPhone: (phone) =>
+    run(async (db) => {
+      const [r] = await db`select * from kart_users where phone = ${phone}`;
+      return r ? toUser(r) : null;
+    }),
+  deleteUser: (id) =>
+    run(async (db) => {
+      // Orders, wallet history, devices and notifications go with it (on delete cascade).
+      await db`delete from kart_users where id = ${id}`;
+    }),
+  getDoc: <T>(key: string) =>
+    run(async (db) => {
+      const [r] = await db`select value from kart_docs where key = ${key}`;
+      return r ? (r.value as T) : null;
+    }),
+  setDoc: (key, value) =>
+    run(async (db) => {
+      await db`insert into kart_docs (key, value, updated_at) values (${key}, ${db.json(value as never)}, ${Date.now()})
+        on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at`;
+    }),
+  saveDevice: (d) =>
+    run(async (db) => {
+      await db`insert into kart_devices (token, user_id, platform, updated_at) values (${d.token}, ${d.userId}, ${d.platform}, ${d.updatedAt})
+        on conflict (token) do update set user_id = excluded.user_id, platform = excluded.platform, updated_at = excluded.updated_at`;
+    }),
+  removeDevice: (userId, token) =>
+    run(async (db) => {
+      await db`delete from kart_devices where token = ${token} and user_id = ${userId}`;
+    }),
+  devicesOf: (userId) =>
+    run(async (db) =>
+      (await db`select * from kart_devices where user_id = ${userId}`).map(
+        (r): Device => ({ token: r.token, userId: r.user_id, platform: r.platform, updatedAt: Number(r.updated_at) }),
+      ),
+    ),
+  addNotification: (n) =>
+    run(async (db) => {
+      await db`insert into kart_notifications (id, user_id, at, title, body, order_id, read)
+        values (${n.id}, ${n.userId}, ${n.at}, ${n.title}, ${n.body}, ${n.orderId ?? null}, ${n.read})`;
+    }),
+  notifications: (userId, limit) =>
+    run(async (db) =>
+      (await db`select * from kart_notifications where user_id = ${userId} order by at desc limit ${limit}`).map(
+        (r): AppNotification => ({
+          id: r.id,
+          userId: r.user_id,
+          at: Number(r.at),
+          title: r.title,
+          body: r.body,
+          ...(r.order_id ? { orderId: r.order_id } : {}),
+          read: r.read,
+        }),
+      ),
+    ),
+  markRead: (userId, ids) =>
+    run(async (db) => {
+      if (ids === "all") await db`update kart_notifications set read = true where user_id = ${userId}`;
+      else if (ids.length) await db`update kart_notifications set read = true where user_id = ${userId} and id = any(${ids})`;
+    }),
   reset: () =>
     run(async (db) => {
       await db.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(735125)`;
-        await tx`truncate kart_wallet_txns, kart_orders, kart_stock, kart_users`;
+        await tx`truncate kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_users`;
         await seed(tx);
       });
     }),

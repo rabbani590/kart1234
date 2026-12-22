@@ -1,10 +1,54 @@
-// Catalogue reads: products, categories, delivery areas. Product data comes from the
-// sample catalogue in src/lib/data; stock comes from the data store.
-import { allProducts, discountOf, productById, searchProducts, sortProducts, variantsOf } from "@/lib/api";
-import { categories } from "@/lib/data/categories";
+// Catalogue on the server: the sample products (src/lib/data) with the store admin's
+// changes on top (edited fields, added and removed products, extra categories), saved in
+// the data store as the "catalog" document. Stock comes from the stock table.
+import { applyOverlay, discountOf, searchIn, sortProducts, variantsOf } from "@/lib/api";
+import { categories as baseCategories } from "@/lib/data/categories";
 import { serviceAreas } from "@/lib/data/serviceability";
-import type { Product, SortKey } from "@/lib/types";
+import type { Category, Product, SortKey } from "@/lib/types";
 import { getStore } from "./db";
+
+export type ProductEdit = Partial<Pick<Product, "name" | "brand" | "category" | "subcategory" | "unit" | "price" | "mrp" | "icon" | "description" | "tags">>;
+
+export type CatalogDoc = {
+  edits: Record<number, ProductEdit>;
+  added: Product[];
+  deleted: number[];
+  extraCategories: Category[];
+  extraSubcategories: Record<string, string[]>;
+};
+
+export const EMPTY_CATALOG: CatalogDoc = { edits: {}, added: [], deleted: [], extraCategories: [], extraSubcategories: {} };
+
+type Live = { at: number; doc: CatalogDoc; products: Product[]; byId: Map<number, Product>; categories: Category[] };
+const g = globalThis as unknown as { __kartCatalog?: Live };
+const CACHE_MS = 5000; // other server copies pick up admin changes within 5 s
+
+function build(doc: CatalogDoc): Live {
+  const products = applyOverlay(doc);
+  return {
+    at: Date.now(),
+    doc,
+    products,
+    byId: new Map(products.map((p) => [p.id, p])),
+    categories: [...baseCategories, ...doc.extraCategories].map((c) => ({
+      ...c,
+      subcategories: [...c.subcategories, ...(doc.extraSubcategories[c.slug] ?? [])],
+    })),
+  };
+}
+
+export async function catalog(): Promise<Live> {
+  const c = g.__kartCatalog;
+  if (c && Date.now() - c.at < CACHE_MS) return c;
+  const doc = { ...EMPTY_CATALOG, ...((await getStore().getDoc<CatalogDoc>("catalog")) ?? {}) };
+  g.__kartCatalog = build(doc);
+  return g.__kartCatalog;
+}
+
+export async function saveCatalog(doc: CatalogDoc) {
+  await getStore().setDoc("catalog", doc);
+  g.__kartCatalog = build(doc);
+}
 
 export type ApiProduct = Product & { stock: number; inStock: boolean; discount: number };
 
@@ -26,7 +70,8 @@ export async function listProducts(q: {
   page: number;
   limit: number;
 }) {
-  let list: Product[] = q.search ? searchProducts(q.search) : allProducts();
+  const { products } = await catalog();
+  let list: Product[] = q.search ? searchIn(products, q.search) : products;
   if (q.category) list = list.filter((p) => p.category === q.category);
   if (q.subcategory) list = list.filter((p) => p.subcategory.toLowerCase() === q.subcategory!.toLowerCase());
   if (q.brand) list = list.filter((p) => p.brand.toLowerCase() === q.brand!.toLowerCase());
@@ -42,16 +87,18 @@ export async function listProducts(q: {
 
 /** By numeric id or by slug. */
 export async function findProduct(idOrSlug: string) {
-  const p = /^\d+$/.test(idOrSlug) ? productById(Number(idOrSlug)) : allProducts().find((x) => x.slug === idOrSlug);
+  const { products, byId } = await catalog();
+  const p = /^\d+$/.test(idOrSlug) ? byId.get(Number(idOrSlug)) : products.find((x) => x.slug === idOrSlug);
   if (!p) return null;
-  const variants = variantsOf(p);
+  const variants = variantsOf(p, products);
   const stock = await getStore().stock([...new Set([p.id, ...variants.map((v) => v.id)])]);
   return { ...withStock(p, stock), variants: variants.map((v) => withStock(v, stock)) };
 }
 
-export function listCategories() {
+export async function listCategories() {
+  const { products, categories } = await catalog();
   const counts = new Map<string, number>();
-  for (const p of allProducts()) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+  for (const p of products) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
   return categories.map((c) => ({ ...c, productCount: counts.get(c.slug) ?? 0 }));
 }
 

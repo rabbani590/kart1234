@@ -38,10 +38,38 @@ create table if not exists kart_stock (
   qty        integer not null check (qty >= 0)
 );
 
+create table if not exists kart_docs (
+  key        text primary key,
+  value      jsonb not null,
+  updated_at bigint not null
+);
+
+create table if not exists kart_devices (
+  token      text primary key,
+  user_id    text not null references kart_users(id) on delete cascade,
+  platform   text not null,
+  updated_at bigint not null
+);
+create index if not exists kart_devices_user on kart_devices (user_id);
+
+create table if not exists kart_notifications (
+  id       text primary key,
+  user_id  text not null references kart_users(id) on delete cascade,
+  at       bigint not null,
+  title    text not null,
+  body     text not null,
+  order_id text,
+  read     boolean not null default false
+);
+create index if not exists kart_notifications_user on kart_notifications (user_id, at desc);
+
 -- Only the server (with the database password) may touch these tables. Row level
 -- security with no policies blocks Supabase's public API keys from reading them.
 alter table kart_users       enable row level security;
 alter table kart_wallet_txns enable row level security;
 alter table kart_orders      enable row level security;
-alter table kart_stock       enable row level security;
+alter table kart_stock         enable row level security;
+alter table kart_docs          enable row level security;
+alter table kart_devices       enable row level security;
+alter table kart_notifications enable row level security;
 `;

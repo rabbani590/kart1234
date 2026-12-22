@@ -9,11 +9,10 @@ export const POST = route(async (req: Request) => {
   const b = await readJson(req);
   return ok(
     await quote({
-      items: parseItems(b.items),
+      items: await parseItems(b.items),
       coupon: str(b.coupon, "coupon", { max: 30, required: false }) || undefined,
       tip: int(b.tip, "tip", 0, 500, 0),
       areaId: typeof b.areaId === "string" ? b.areaId : undefined,
-      fees: b.fees,
     }),
   );
 });

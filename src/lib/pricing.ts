@@ -18,12 +18,16 @@ export type CartTotals = {
   fees: Fee[]; // surge, late-night and zone charges (see src/lib/store/store-settings.ts)
 };
 
-export function computeTotals(items: Record<number, number>, extraFees: Fee[] = []): CartTotals {
+export function computeTotals(
+  items: Record<number, number>,
+  extraFees: Fee[] = [],
+  lookup: (id: number) => { price: number; mrp: number } | undefined = productById,
+): CartTotals {
   let count = 0;
   let subtotal = 0;
   let mrpTotal = 0;
   for (const [id, q] of Object.entries(items)) {
-    const p = productById(Number(id));
+    const p = lookup(Number(id));
     if (!p) continue;
     count += q;
     subtotal += p.price * q;

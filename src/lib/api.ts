@@ -11,7 +11,7 @@ import { matchesLocalName } from "@/lib/search/local-names";
 // The admin panel keeps its changes in this browser (src/lib/store/catalog-admin.ts),
 // which hands them here once loaded. Server renders never have an overlay, so they
 // show the base catalogue; client code that reads from here sees the edited one.
-type CatalogOverlay = { edits: Record<number, Partial<Product>>; added: Product[]; deleted: number[] };
+export type CatalogOverlay = { edits: Record<number, Partial<Product>>; added: Product[]; deleted: number[] };
 let overlay: CatalogOverlay | null = null;
 let live: Product[] | null = null;
 
@@ -22,15 +22,17 @@ export function setCatalogOverlay(o: CatalogOverlay | null) {
 
 export function allProducts(): Product[] {
   if (!overlay) return products;
-  if (!live) {
-    const o = overlay;
-    const gone = new Set(o.deleted);
-    live = [
-      ...products.filter((p) => !gone.has(p.id)).map((p) => (o.edits[p.id] ? { ...p, ...o.edits[p.id] } : p)),
-      ...o.added.filter((p) => !gone.has(p.id)),
-    ];
-  }
+  live ??= applyOverlay(overlay);
   return live;
+}
+
+// Base catalogue with the admin's changes applied (also used by the backend).
+export function applyOverlay(o: CatalogOverlay): Product[] {
+  const gone = new Set(o.deleted);
+  return [
+    ...products.filter((p) => !gone.has(p.id)).map((p) => (o.edits[p.id] ? { ...p, ...o.edits[p.id] } : p)),
+    ...o.added.filter((p) => !gone.has(p.id)),
+  ];
 }
 
 export const discountOf = (p: Product) =>
@@ -70,10 +72,15 @@ export async function getSimilar(p: Product, limit = 6) {
 
 // Sync helpers for client components (search, cart) that already hold the catalogue.
 export function searchProducts(q: string): Product[] {
+  return searchIn(allProducts(), q);
+}
+
+// Same search over any product list (the backend passes its own catalogue).
+export function searchIn(list: Product[], q: string): Product[] {
   const s = q.trim().toLowerCase();
   if (!s) return [];
   return onePerGroup(
-    allProducts().filter((p) =>
+    list.filter((p) =>
       // Telugu names too, so "పాలు" finds milk.
       [p.name, p.brand, p.subcategory, te[p.name] ?? "", te[p.subcategory] ?? ""].some((f) => f.toLowerCase().includes(s)) ||
       // Telugu/Hindi names typed in English letters: "kandipappu", "ullipaya", "arhar".
@@ -145,8 +152,8 @@ export async function requestNotify(contact: string, where: { pincode?: string; 
 }
 
 // Pack sizes of the same item (same group), cheapest first.
-export function variantsOf(p: Product): Product[] {
-  return allProducts().filter((x) => x.group === p.group).sort((a, b) => a.price - b.price);
+export function variantsOf(p: Product, list: Product[] = allProducts()): Product[] {
+  return list.filter((x) => x.group === p.group).sort((a, b) => a.price - b.price);
 }
 
 // One card per item on listing pages: keep the first pack size of each group.

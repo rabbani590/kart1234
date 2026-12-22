@@ -1,14 +1,16 @@
 // Placing, listing and cancelling orders. Prices, fees, coupons and stock are always
 // worked out here on the server; the app's own numbers are only compared, never trusted.
-import { productById } from "@/lib/api";
 import { couponDiscount, couponError, findCoupon } from "@/lib/checkout/coupons";
 import { COD_LIMIT } from "@/lib/checkout/payments";
-import { canCancel, ORDER_STEPS, orderProgress, type Fee, type Order, type OrderLine, type Rider } from "@/lib/orders";
+import { canCancel, ORDER_STEPS, orderProgress, type Order, type OrderLine, type Rider } from "@/lib/orders";
 import { computeTotals } from "@/lib/pricing";
-import { DEFAULT_SETTINGS, feesFor, storeState } from "@/lib/store-rules";
+import { feesFor, storeState } from "@/lib/store-rules";
 import type { Address } from "@/lib/types";
 import { ApiError, int, str } from "./http";
-import { areaById, areasForPincode } from "./catalog";
+import { areaById, areasForPincode, catalog } from "./catalog";
+import { notifyOrder } from "./notify";
+import { getSettings } from "./settings";
+import { isOpen, STORE_STATUSES, statusOf, type StoreStatus } from "./store/types";
 import { getStore, OutOfStock, type OrderRecord, type UserRecord } from "./db";
 
 const PAYMENT_KINDS = ["upi", "card", "netbanking", "wallet", "cod", "khata"] as const;
@@ -32,7 +34,8 @@ const RIDERS: Rider[] = [
 // ---------- Input parsing ----------
 
 /** Accepts the app's cart shape {"12": 2} or a list [{productId: 12, qty: 2}]. */
-export function parseItems(raw: unknown): Record<number, number> {
+export async function parseItems(raw: unknown): Promise<Record<number, number>> {
+  const { byId } = await catalog();
   const pairs: [unknown, unknown][] = Array.isArray(raw)
     ? raw.map((x) => [x?.productId ?? x?.id, x?.qty ?? x?.quantity])
     : raw && typeof raw === "object"
@@ -44,7 +47,7 @@ export function parseItems(raw: unknown): Record<number, number> {
   const unknown: unknown[] = [];
   for (const [id, qty] of pairs) {
     const pid = Number(id);
-    if (!Number.isInteger(pid) || !productById(pid)) {
+    if (!Number.isInteger(pid) || !byId.get(pid)) {
       unknown.push(id);
       continue;
     }
@@ -58,25 +61,16 @@ function parseTip(v: unknown) {
   return int(v, "tip", 0, 500, 0);
 }
 
-/** Fees the server can't work out itself: the store admin's manual surge fee. */
-function clientSurge(raw: unknown): Fee | null {
-  if (!Array.isArray(raw)) return null;
-  const f = raw.find((x) => x?.key === "surge");
-  if (!f || typeof f.amount !== "number" || f.amount <= 0) return null;
-  return { key: "surge", label: str(f.label ?? "Surge fee", "fee label", { max: 60 }), amount: Math.min(50, Math.round(f.amount)) };
-}
-
 // ---------- Bill ----------
 
 export type Quote = Awaited<ReturnType<typeof quote>>;
 
-export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string; fees?: unknown }, now = Date.now()) {
+export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string }, now = Date.now()) {
+  const [{ byId }, settings] = await Promise.all([catalog(), getSettings()]);
   const areaId = input.areaId && areaById(input.areaId) ? input.areaId : "vuyyuru";
   const recent = await getStore().ordersSince(now - 3600_000);
-  let fees = feesFor(DEFAULT_SETTINGS, areaId, now, recent);
-  const surge = clientSurge(input.fees);
-  if (surge) fees = [...fees.filter((f) => f.key !== "busy"), surge];
-  const t = computeTotals(input.items, fees);
+  const fees = feesFor(settings, areaId, now, recent);
+  const t = computeTotals(input.items, fees, (id) => byId.get(id));
   let couponCode: string | undefined;
   let discount = 0;
   if (input.coupon) {
@@ -88,10 +82,10 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
     discount = couponDiscount(c, t);
   }
   const tip = input.tip ?? 0;
-  const store = storeState(DEFAULT_SETTINGS, now);
+  const store = storeState(settings, now);
   return {
     items: Object.entries(input.items).map(([id, qty]) => {
-      const p = productById(Number(id))!;
+      const p = byId.get(Number(id))!;
       return { productId: p.id, name: p.name, unit: p.unit, price: p.price, mrp: p.mrp, qty, lineTotal: p.price * qty };
     }),
     count: t.count,
@@ -107,21 +101,46 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
     total: Math.max(0, t.grand - discount + tip),
     toFreeDelivery: t.toFreeDelivery,
     areaId,
-    store: { open: store.open, opensAt: store.opensAt, closesAt: store.closesAt },
+    store: { open: store.open, opensAt: store.opensAt, closesAt: store.closesAt, zonePaused: !!settings.zones[areaId]?.paused },
   };
 }
 
 // ---------- Orders ----------
 
-export function toApiOrder(o: OrderRecord, now = Date.now()) {
+// Customer-facing step for each store status (ORDER_STEPS: placed, packed, out, delivered).
+const STEP_OF: Record<StoreStatus, number> = { new: 0, accepted: 0, picking: 1, packed: 1, out: 2, delivered: 3, cancelled: 0 };
+const ETA_MIN = [10, 7, 4, 0]; // rough minutes left at each step
+
+/** Customers may cancel until the store starts picking. */
+export const customerCanCancel = (o: OrderRecord) => {
+  if (!o.storeStatus) return canCancel(orderProgress(o, Date.now()));
+  const s = statusOf(o);
+  return s === "new" || s === "accepted";
+};
+
+export function toApiOrder(o: OrderRecord, now = Date.now(), forStore = false) {
   const rest: Omit<OrderRecord, "userId"> & { userId?: string } = { ...o };
-  delete rest.userId;
-  const p = orderProgress(o, now);
+  if (!forStore) delete rest.userId;
+  if (!o.storeStatus) {
+    // Sample orders from before the store set statuses: the old demo timer.
+    const p = orderProgress(o, now);
+    return { ...rest, status: p.cancelled ? "cancelled" : ORDER_STEPS[p.step].key, storeStatus: statusOf(o), progress: p, canCancel: canCancel(p) };
+  }
+  // Tracking follows what the store sets; nothing moves on a timer.
+  const st = statusOf(o);
+  const step = STEP_OF[st];
   return {
     ...rest,
-    status: p.cancelled ? "cancelled" : ORDER_STEPS[p.step].key,
-    progress: p,
-    canCancel: canCancel(p),
+    status: st === "cancelled" ? "cancelled" : ORDER_STEPS[step].key,
+    storeStatus: st,
+    progress: {
+      step,
+      delivered: st === "delivered",
+      cancelled: st === "cancelled",
+      secondsLeft: st === "cancelled" ? 0 : ETA_MIN[step] * 60,
+      fraction: step / (ORDER_STEPS.length - 1),
+    },
+    canCancel: customerCanCancel(o),
   };
 }
 
@@ -141,7 +160,7 @@ export const formatAddress = (a: Address) =>
 
 export async function placeOrder(user: UserRecord, body: Record<string, unknown>) {
   const now = Date.now();
-  const items = parseItems(body.items);
+  const items = await parseItems(body.items);
   const address = resolveAddress(user, body);
 
   // Delivery area: the one the app picked if it serves this pincode, else the pincode's own.
@@ -155,7 +174,8 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
   if (!PAYMENT_KINDS.includes(kind)) throw new ApiError(400, "bad_payment", `payment.kind must be one of: ${PAYMENT_KINDS.join(", ")}.`);
   const payLabel = str(pay.label, "payment.label", { max: 80, required: false }) || PAYMENT_LABELS[kind];
 
-  const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, fees: body.fees }, now);
+  const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id }, now);
+  if (bill.store.zonePaused) throw new ApiError(409, "zone_paused", `Deliveries to ${area.name} are paused right now. Please try again later.`);
   if (!bill.store.open) throw new ApiError(409, "store_closed", `The store is closed now. We open at ${bill.store.opensAt}.`);
   if (kind === "cod" && bill.total > COD_LIMIT) throw new ApiError(400, "cod_limit", `Cash on delivery is available up to ₹${COD_LIMIT}. Choose another payment method.`);
   if (typeof body.expectedTotal === "number" && body.expectedTotal !== bill.total) {
@@ -167,12 +187,15 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
 
   try {
     // Stock is checked and taken in the same step, so two orders can't both get the last unit.
+    const { byId } = await catalog();
     const order = await getStore().createOrder(items, (id) => ({
       id,
       userId: user.id,
       placedAt: now,
+      storeStatus: "new",
+      statusHistory: [{ status: "new", at: now, by: "customer" }],
       lines: Object.entries(items).map(([pid, qty]): OrderLine => {
-        const p = productById(Number(pid))!;
+        const p = byId.get(Number(pid))!;
         return { productId: p.id, slug: p.slug, name: p.name, icon: p.icon, unit: p.unit, price: p.price, mrp: p.mrp, qty };
       }),
       subtotal: bill.subtotal,
@@ -196,10 +219,12 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
         ? { orderedBy: { id: orderedBy.id.slice(0, 40), name: orderedBy.name.slice(0, 60) } }
         : {}),
     }));
+    await notifyOrder(order, "new");
     return toApiOrder(order, now);
   } catch (e) {
     if (e instanceof OutOfStock) {
-      const items = e.items.map((x) => ({ ...x, name: productById(x.productId)?.name ?? "" }));
+      const { byId } = await catalog();
+      const items = e.items.map((x) => ({ ...x, name: byId.get(x.productId)?.name ?? "" }));
       throw new ApiError(409, "out_of_stock", "Some items sold out. Update your cart to continue.", { items });
     }
     throw e;
@@ -219,12 +244,81 @@ export async function getOrder(user: UserRecord, id: string) {
 
 export async function cancelOrder(user: UserRecord, id: string, reason: string) {
   const now = Date.now();
-  const o = await getStore().cancelOrder(user.id, id, (o) => {
+  const o = await getStore().changeOrder(id, user.id, (o) => {
     if (o.cancelledAt) throw new ApiError(409, "already_cancelled", "This order is already cancelled.");
-    if (!canCancel(orderProgress(o, now))) throw new ApiError(409, "cannot_cancel", "This order is already being packed, so it can't be cancelled.");
-    const refund = o.paid ? o.total : 0;
-    return { order: { ...o, cancelledAt: now, cancel: { reason, by: "customer", refund, refundTo: refund ? "wallet" : "none" } }, refund };
+    if (!customerCanCancel(o)) throw new ApiError(409, "cannot_cancel", "This order is already being packed, so it can't be cancelled.");
+    return cancelled(o, reason, "customer", now);
   });
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  await notifyOrder(o, "cancelled");
   return toApiOrder(o, now);
+}
+
+function cancelled(o: OrderRecord, reason: string, by: "customer" | "store", now: number) {
+  const refund = o.paid ? o.total : 0;
+  const order: OrderRecord = {
+    ...o,
+    cancelledAt: now,
+    cancel: { reason, by, refund, refundTo: refund ? "wallet" : "none" },
+    ...(o.storeStatus ? { storeStatus: "cancelled" as const, statusHistory: [...(o.statusHistory ?? []), { status: "cancelled" as const, at: now, by }] } : {}),
+  };
+  return { order, refund, restock: true };
+}
+
+// ---------- Store team (admin and packers) ----------
+
+export type StaffRole = "admin" | "packer";
+const PACKER_CAN: StoreStatus[] = ["accepted", "picking", "packed", "out"];
+
+/** Moves an order forward (never back). Packers can't mark delivered. */
+export async function setOrderStatus(id: string, to: unknown, staff: { id: string; role: StaffRole }) {
+  if (typeof to !== "string" || !STORE_STATUSES.includes(to as StoreStatus) || to === "cancelled" || to === "new") {
+    throw new ApiError(400, "bad_status", "status must be one of: accepted, picking, packed, out, delivered. To cancel use /cancel.");
+  }
+  const next = to as StoreStatus;
+  if (staff.role === "packer" && !PACKER_CAN.includes(next)) throw new ApiError(403, "forbidden", "Only the store admin can mark an order delivered.");
+  const now = Date.now();
+  const o = await getStore().changeOrder(id, null, (o) => {
+    const from = statusOf(o);
+    if (!isOpen(from)) throw new ApiError(409, "order_closed", `This order is already ${from}.`);
+    if (o.storeStatus && STORE_STATUSES.indexOf(next) <= STORE_STATUSES.indexOf(from)) {
+      throw new ApiError(409, "status_backwards", `This order is already ${from}; it can only move forward.`);
+    }
+    const f = { lines: {}, ...o.fulfilment, packer: o.fulfilment?.packer ?? staff.id };
+    if (["picking", "packed", "out", "delivered"].includes(next)) f.startedAt ??= now;
+    if (["packed", "out", "delivered"].includes(next)) f.packedAt ??= now;
+    if (["out", "delivered"].includes(next)) f.handedAt ??= now;
+    if (next === "delivered") f.deliveredAt = now;
+    return { order: { ...o, storeStatus: next, statusHistory: [...(o.statusHistory ?? []), { status: next, at: now, by: staff.id }], fulfilment: f } };
+  });
+  if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  await notifyOrder(o, next);
+  return toApiOrder(o, now, true);
+}
+
+/** Store cancels: allowed until the rider has the bag. Paid orders refund to the wallet. */
+export async function storeCancelOrder(id: string, reason: string) {
+  const now = Date.now();
+  const o = await getStore().changeOrder(id, null, (o) => {
+    const from = statusOf(o);
+    if (!isOpen(from) || from === "out") throw new ApiError(409, "cannot_cancel", `This order is ${from}, so it can't be cancelled.`);
+    return cancelled(o, reason, "store", now);
+  });
+  if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  await notifyOrder(o, "cancelled");
+  return toApiOrder(o, now, true);
+}
+
+export async function storeOrders(q: { limit: number; offset: number; status?: string | null; since?: number }) {
+  const status = q.status === "open" || STORE_STATUSES.includes(q.status as StoreStatus) ? (q.status as StoreStatus | "open") : undefined;
+  if (q.status && !status) throw new ApiError(400, "bad_status", `status must be open or one of: ${STORE_STATUSES.join(", ")}.`);
+  const now = Date.now();
+  const { orders, total } = await getStore().allOrders({ limit: q.limit, offset: q.offset, status, since: q.since });
+  return { orders: orders.map((o) => toApiOrder(o, now, true)), total };
+}
+
+export async function storeOrder(id: string) {
+  const o = await getStore().findOrder(id);
+  if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  return toApiOrder(o, Date.now(), true);
 }
