@@ -154,6 +154,7 @@ and hands its areas back to the main store.
   sees every store; `GET /api/admin/orders?storeId=ST01` filters to one.
 - Products and prices are shared, so owners of the other stores can change only their stock and
   their open/closed switch. Hours, fees and khata stay the admin's and the main owner's (`/api/owner/khata` answers 403 for other stores).
+- Packers belong to one store too: `STAFF_PINS=PK01:4821,PK02:9930:ST01`. Without a store they are the main store's.
 - Riders belong to one store (the store picker on the admin Riders page, or `storeId` on
   `/api/admin/riders`) and are offered only that store's orders.
 - Shoppers' product stock follows their area: send `areaId` to `/api/products`, `/api/products/:id`
@@ -229,7 +230,7 @@ server's bill you get `409 price_changed` with the new quote.
 
 Logins: `POST /api/admin/login {email, password}` (store admin; `ADMIN_EMAIL` / `ADMIN_PASSWORD`,
 demo `admin@kart.in` / `kart1234`) and `POST /api/staff/login {staffId, pin}` (packers PK01 to PK03,
-demo PIN `1234`, or `STAFF_PINS`). Both return a `token` (send it as `Authorization: Bearer`) and
+demo PIN `1234`, or `STAFF_PINS`). A packer sees and changes only their own store's orders and stock. Both return a `token` (send it as `Authorization: Bearer`) and
 set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 
 | Method | Path | Who | What it does |
@@ -345,7 +346,7 @@ Test with `npm run test:rider`.
 | `OTP_MODE` | `demo` | `sms` stops returning the OTP to the browser (needs a real SMS provider in `src/server/sms.ts`) |
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
-| `STAFF_PINS` | demo PIN | Packer logins as `ID:PIN`, comma separated. The demo PINs turn themselves off once `ADMIN_PASSWORD` is set, so fill this in too. |
+| `STAFF_PINS` | demo PIN | Packer logins as `ID:PIN`, comma separated. Add the store for a packer in another store: `PK02:9930:ST01` (left out = the main store). The demo PINs turn themselves off once `ADMIN_PASSWORD` is set, so fill this in too. |
 | `PAYMENTS_MODE` | demo | `live` turns off pretend wallet top-ups, khata UPI payments and online payment of orders (cash on delivery, khata and the Kart wallet still work). **Set it before real customers use the site**, until a payment gateway is connected. |
 | `OWNER_PHONE`, `OWNER_PASSWORD` | demo login | Main store's owner login (other stores' owners are created on the admin Stores page). The demo login turns itself off once `ADMIN_PASSWORD` is set. |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | unset | Ordering on WhatsApp (see above) |

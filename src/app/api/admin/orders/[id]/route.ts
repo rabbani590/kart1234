@@ -5,7 +5,7 @@ import { requireStaff } from "@/server/staff";
 
 // GET /api/admin/orders/:id
 export const GET = route(async (req: NextRequest, ctx: RouteContext<"/api/admin/orders/[id]">) => {
-  await requireStaff(req);
+  const staff = await requireStaff(req);
   const { id } = await ctx.params;
-  return ok({ order: await storeOrder(id) });
+  return ok({ order: await storeOrder(id, staff.storeId) });
 });

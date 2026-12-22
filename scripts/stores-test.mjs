@@ -171,6 +171,30 @@ check("the customer list shows the store's own note", r.data.customers.find((c) 
 r = await shop("GET", "/api/owner/sales?days=1");
 check("store's sales count only its orders", r.data.orders >= 1 && r.data.sales >= shopOrder.total, r.data);
 
+// ---------- Packers belong to a store ----------
+const packer = session();
+packer.use((await packer("POST", "/api/staff/login", { staffId: "PK01", pin: "1234" })).data.token);
+const packerReach = async (call, mine, others) => {
+  const list = (await call("GET", `/api/admin/orders?limit=200&storeId=${others.storeId ?? "main"}`)).data.orders.map((o) => o.id);
+  const tries = await Promise.all([
+    call("GET", `/api/admin/orders/${others.id}`),
+    call("POST", `/api/staff/orders/${others.id}/status`, { status: "accepted" }),
+    call("PUT", `/api/staff/orders/${others.id}/packing`, { lines: { [p.id]: { picked: 1 } } }),
+  ]);
+  return list.includes(mine.id) && !list.includes(others.id) && tries.every((x) => x.status === 404) && (await call("GET", `/api/admin/orders/${mine.id}`)).status === 200;
+};
+check("a packer without a store works only on the main store's orders", await packerReach(packer, mainOrder, shopOrder));
+// Needs a fresh server started with STAFF_PINS=PK01:1234,PK02:1234:ST01
+const packer2 = session();
+r = await packer2("POST", "/api/staff/login", { staffId: "PK02", pin: "1234" });
+if (r.data.staff?.storeId !== store.id) console.log("! no packer set for this store in STAFF_PINS, skipping its checks");
+else {
+  packer2.use(r.data.token);
+  check("the store's packer works only on its orders", await packerReach(packer2, shopOrder, mainOrder));
+  r = await packer2("PUT", `/api/admin/products/${p.id}/stock`, { qty: 10 });
+  check("the store's packer counts only its shelf", r.status === 200 && (await admin("GET", `/api/admin/products?q=${p.id}`)).data.items.find((x) => x.id === p.id).stock === 49 && (await packer2("GET", `/api/admin/products?q=${p.id}`)).data.items.find((x) => x.id === p.id).stock === 10, r);
+}
+
 // ---------- Riders belong to a store ----------
 const riderPhone = randomPhone("9");
 r = await admin("POST", "/api/admin/riders", { name: "Ravi P", phone: riderPhone, pin: "4321", storeId: store.id });

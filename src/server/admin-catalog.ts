@@ -115,11 +115,11 @@ export async function deleteProduct(id: number) {
   });
 }
 
-export async function setProductStock(id: number, qty: unknown) {
+export async function setProductStock(id: number, qty: unknown, storeId?: string) {
   const { byId } = await catalog();
   if (!byId.get(id)) throw new ApiError(404, "not_found", "Product not found.");
   const n = int(qty, "qty", 0, 100000);
-  await getStore().setStock(id, n);
+  await getStore().setStock(id, n, storeId);
   return { productId: id, stock: n };
 }
 

@@ -9,5 +9,5 @@ export const POST = route(async (req: NextRequest, ctx: RouteContext<"/api/admin
   const staff = await requireStaff(req);
   const { id } = await ctx.params;
   const b = await readJson(req);
-  return ok({ order: await setOrderStatus(id, b.status, { id: staff.sub, role: staff.role }) });
+  return ok({ order: await setOrderStatus(id, b.status, { id: staff.sub, role: staff.role }, staff.storeId) });
 });
