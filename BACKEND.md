@@ -356,7 +356,7 @@ Test with `npm run test:rider`.
 | `WHATSAPP_API_VERSION` | `v26.0` | Meta API version |
 | `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |
 | `KART_RESET_KEY` | unset | Turns on `POST /api/dev/reset`, which **erases all data**. Leave unset on a live site. |
-| `NEXT_PUBLIC_SITE_URL` | the Render address on Render, else the Vercel one | Public address for the sitemap and share previews. Read at build time, so redeploy after changing it. |
+| `NEXT_PUBLIC_SITE_URL` | the Render address on Render, else `https://www.pakkintibasket.in` | Public address for the sitemap and share previews. Read at build time, so redeploy after changing it. |
 
 The optional mobile app and WhatsApp settings (`FIREBASE_*`, `APP_*`, `WHATSAPP_*`) are explained in `.env.example`.
 

@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   description: "Fresh fruits, vegetables, dairy and daily essentials delivered to your door in minutes.",
   applicationName: "Pakkinti Basket",
   metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "./" }, // the site also answers on its Vercel address: search engines should list this one
   keywords: ["grocery delivery", "10 minute delivery", "Vuyyuru", "online groceries", "Pakkinti Basket"],
   openGraph: {
     type: "website",
