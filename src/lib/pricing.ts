@@ -1,10 +1,26 @@
 // Cart bill rules, shared by the shop (src/lib/store/cart.ts) and the backend (src/server).
 import { productById } from "@/lib/api";
-import type { Fee } from "@/lib/orders";
+import type { Fee, Order } from "@/lib/orders";
 
 export const DELIVERY_FEE = 25;
 export const FREE_DELIVERY_ABOVE = 199;
-export const HANDLING_FEE = 4;
+
+// What Pakkinti Basket earns on every order, instead of a commission from shops.
+// "customer": a line on the bill. "shop": left off the bill, only noted on local shops'
+// orders, to collect from the shop later.
+export const PLATFORM_FEE = 3;
+export const PLATFORM_FEE_PAID_BY = "customer" as "customer" | "shop";
+const PLATFORM_FEE_LINE: Fee = { key: "platform", label: "Platform fee", amount: PLATFORM_FEE };
+
+/** The platform fee to keep on a new order; the amount stays with the order if the fee changes later. */
+export function platformFeeFor(localShop: boolean): Order["platformFee"] {
+  if (!PLATFORM_FEE || (PLATFORM_FEE_PAID_BY === "shop" && !localShop)) return undefined;
+  return { amount: PLATFORM_FEE, paidBy: PLATFORM_FEE_PAID_BY };
+}
+
+/** 0 on orders from before the fee. */
+export const platformFeeOf = (o: Pick<Order, "platformFee" | "fees">) =>
+  o.platformFee?.amount ?? o.fees?.find((f) => f.key === PLATFORM_FEE_LINE.key)?.amount ?? 0;
 
 export type CartTotals = {
   count: number;
@@ -12,10 +28,10 @@ export type CartTotals = {
   mrpTotal: number;
   saved: number;
   delivery: number;
-  handling: number;
+  handling: number; // no longer charged; the platform fee replaced it
   grand: number;
   toFreeDelivery: number;
-  fees: Fee[]; // surge, late-night and zone charges (see src/lib/store/store-settings.ts)
+  fees: Fee[]; // platform fee, then surge, late-night and zone charges (see src/lib/store/store-settings.ts)
 };
 
 export function computeTotals(
@@ -34,8 +50,8 @@ export function computeTotals(
     mrpTotal += p.mrp * q;
   }
   const delivery = count === 0 || subtotal >= FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE;
-  const handling = count ? HANDLING_FEE : 0;
-  const fees = count ? extraFees.filter((f) => f.amount > 0) : [];
+  const handling = 0;
+  const fees = count ? [...(PLATFORM_FEE_PAID_BY === "customer" ? [PLATFORM_FEE_LINE] : []), ...extraFees].filter((f) => f.amount > 0) : [];
   const feeTotal = fees.reduce((n, f) => n + f.amount, 0);
   return {
     count,

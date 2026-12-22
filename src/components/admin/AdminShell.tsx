@@ -18,6 +18,7 @@ import { btnPrimary, inputCls, useAdminOrders } from "./ui";
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: "📊" },
   { href: "/admin/orders", label: "Orders", icon: "🧾" },
+  { href: "/admin/map", label: "Live map", icon: "🗺️" },
   { href: "/admin/products", label: "Products", icon: "📦" },
   { href: "/admin/categories", label: "Categories", icon: "🗂️" },
   { href: "/admin/store", label: "Hours, zones & fees", icon: "🕒" },

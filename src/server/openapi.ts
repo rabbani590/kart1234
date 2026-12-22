@@ -6,6 +6,7 @@ import { RELATIONS } from "@/lib/family";
 import { CUSTOMER_GROUPS, CUSTOMER_SORTS, QUIET_DAYS, REGULAR_ORDERS } from "./owner-crm";
 import { SHOP_KINDS } from "@/lib/shops";
 import { OWNER_PRODUCT_FIELDS, OWNER_SETTINGS } from "./owner-powers";
+import { CHANGE_KINDS } from "./store/ops-types";
 import { STORE_STATUSES } from "./store/types";
 
 type Schema = Record<string, unknown>;
@@ -119,6 +120,7 @@ const address = {
   city: S,
   state: S,
   pincode: d(S, "6 digits"),
+  "spot?": d(obj({ lat: N, lng: N }), "The house on the map, when the customer marked it. Dropped when the address changes and no new spot is sent; null clears it."),
 };
 
 const items: Schema = d(map({ type: "integer", minimum: 1, maximum: 20 }), 'Quantity by product id, such as {"11": 2, "1": 1}');
@@ -161,6 +163,8 @@ const riderSummary = {
   collect: d(RS, "Money to take at the door. 0 when already paid."),
   slot: orNull(d(obj({ date: S, window: S }), "Delivery time the customer picked. null means as soon as possible.")),
 };
+const dropSpot = obj({ lat: N, lng: N, exact: d(B, "false: only the middle of the village, because the customer did not mark the house") });
+const pickupSpot = obj({ name: S, lat: N, lng: N });
 const riderDay = { deliveries: I, pay: RS, tips: RS, km: N, total: RS };
 
 const voiceItem = obj({ name: S, unit: S, icon: S, price: RS, mrp: RS, stock: I, counted: B });
@@ -204,7 +208,8 @@ const schemas: Record<string, Schema> = {
       "store?": obj({ name: S, address: S, lat: N, lng: N }),
       "customer?": obj({ name: S, phone: S }),
       "address?": S,
-      "mapsUrl?": S,
+      "drop?": orNull(dropSpot),
+      "mapsUrl?": d(S, "Directions in Google Maps"),
       "items?": list(obj({ name: S, unit: S, icon: S, qty: I })),
     }),
     "Store, customer, address and items are left out once the order is finished",
@@ -288,6 +293,7 @@ const schemas: Record<string, Schema> = {
     "addressId?": d(S, "A saved address. Or send address and pincode."),
     "address?": S,
     "pincode?": S,
+    "spot?": d(obj({ lat: N, lng: N }), "The house on the map, sent along with address. Ignored when it is far from the delivery area."),
     payment: obj({ kind: d(oneOf("upi", "card", "netbanking", "wallet", "kart_wallet", "cod", "khata"), "wallet is another company's wallet such as Paytm; kart_wallet is the customer's Pakkinti Basket balance"), "label?": S }),
     "coupon?": S,
     "tip?": { type: "integer", minimum: 0, maximum: 500 },
@@ -319,12 +325,14 @@ const schemas: Record<string, Schema> = {
     saved: RS,
     delivery: RS,
     handling: RS,
+    "platformFee?": d(obj({ amount: RS, paidBy: oneOf("customer", "shop") }), "What Pakkinti Basket earns on the order. Paid by the customer: also a line in fees, inside total."),
     "fees?": fees,
     "coupon?": S,
     "discount?": RS,
     "tip?": RS,
     total: RS,
     address: S,
+    "spot?": d(obj({ lat: N, lng: N }), "The house on the map, when the customer marked it"),
     "areaId?": S,
     payment: S,
     "paymentKind?": S,
@@ -410,7 +418,7 @@ const schemas: Record<string, Schema> = {
     }),
     maintenance: obj({ on: B, message: orNull(S) }),
     store: obj({ open: B, "why?": oneOf("hours", "admin"), opensAt: S, closesAt: S, late: B, phone: S, whatsapp: S }),
-    delivery: obj({ fee: RS, freeAbove: RS, handlingFee: RS }),
+    delivery: obj({ fee: RS, freeAbove: RS, handlingFee: d(RS, "Always 0 now; the platform fee replaced it"), platformFee: d(RS, "Charged on every order; comes in fees with key platform") }),
     payments: obj({ methods: list(obj({ kind: S, label: S, hint: S })), codLimit: RS }),
     login: obj({ otpLength: I, otpExpiresIn: d(I, "Seconds"), resendIn: d(I, "Seconds") }),
     serviceAreas: list(obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, villages: list(S), paused: B })),
@@ -540,8 +548,17 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
       tag: "Orders",
       auth: "customer",
       about: "location is null unless the rider has the bag and sent a position in the last 5 minutes.",
-      res: obj({ assigned: B, stage: orNull(S), rider: orNull(obj({ name: S, phone: S, rating: N, vehicle: S })), location: orNull(obj({ lat: N, lng: N, at: MS })) }),
+      res: obj({ assigned: B, stage: orNull(S), rider: orNull(obj({ name: S, phone: S, rating: N, vehicle: S })), location: orNull(obj({ lat: N, lng: N, at: MS })), pickup: pickupSpot, drop: orNull(dropSpot), etaMinutes: orNull(d(I, "A rough estimate from the distance, not from the roads. null when there is no live position.")) }),
       errors: { 404: "not_found" },
+    },
+  },
+  "/api/admin/deliveries": {
+    get: {
+      sum: "Orders riders have right now, for the live map",
+      tag: "Store team",
+      auth: "admin",
+      about: "location is null when the rider's phone sent nothing in the last 5 minutes.",
+      res: obj({ deliveries: list(obj({ id: S, stage: S, since: d(MS, "Picked up, or accepted when not picked up yet"), area: S, address: S, rider: obj({ id: S, name: S, phone: S }), location: orNull(obj({ lat: N, lng: N, at: MS })), pickup: pickupSpot, drop: orNull(dropSpot) })) }),
     },
   },
   "/api/admin/riders": {
@@ -1270,7 +1287,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       query: { date: d(S, "YYYY-MM-DD, default today") },
       res: obj({
         date: S,
-        online: obj({ orders: I, cancelled: I, total: RS, deliveryAndHandling: RS, refundsAtPacking: RS }),
+        online: obj({ orders: I, cancelled: I, total: RS, deliveryAndHandling: RS, platformFees: RS, platformFeesByShop: list(obj({ id: S, name: S, orders: I, amount: RS })), refundsAtPacking: RS }),
         counter: obj({ bills: I, total: RS, discounts: RS }),
         total: RS,
         byPayment: map(RS),
@@ -1291,6 +1308,18 @@ const endpoints: Record<string, Record<string, Op>> = {
         openOrders: obj({ total: I, latest: list(ref("Order")) }),
         lowStock: obj({ total: I, items: list(obj({ productId: I, name: S, unit: S, stock: I })) }),
         customers: I,
+      }),
+    },
+  },
+  "/api/admin/changes": {
+    get: {
+      sum: "Log of price and setting changes",
+      tag: "Store team",
+      auth: "admin",
+      query: { kind: oneOf(...CHANGE_KINDS), q: d(S, "Part of the product, setting or person's name"), after: d(S, "next from the page before"), limit: I },
+      res: obj({
+        changes: list(obj({ id: S, at: MS, by: obj({ role: oneOf("admin", "owner", "packer", "system"), id: S, name: S }), kind: oneOf(...CHANGE_KINDS), what: S, "ref?": S, "storeId?": S, fields: list(obj({ field: S, from: orNull({}), to: orNull({}) })) })),
+        next: orNull(S),
       }),
     },
   },

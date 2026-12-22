@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ProductGrid } from "@/components/catalog/ProductGrid";
+import { useMemo } from "react";
+import { FilterBar, FilteredGrid, useFilters } from "@/components/catalog/Filters";
 import { searchProducts } from "@/lib/api";
 import { ShopMatches } from "@/components/shops/ShopMatches";
 import { SoonNote } from "@/components/catalog/LiveShop";
@@ -14,8 +15,10 @@ const TRENDING = ["milk", "bread", "eggs", "banana", "atta", "chips", "paneer", 
 export function SearchResults() {
   const q = useSearchParams().get("q") ?? "";
   const t = useT();
-  useCatalogVersion(); // re-run with the admin's added and edited products
-  const results = searchProducts(q);
+  const v = useCatalogVersion(); // re-run with the admin's added and edited products
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const results = useMemo(() => searchProducts(q), [q, v]);
+  const list = useFilters(results);
   const state = useShopState();
 
   if (!q.trim()) {
@@ -54,11 +57,14 @@ export function SearchResults() {
     <section className="mt-6">
       <h1 className="mb-4 text-xl font-bold">
         {t("Results for “{q}”", { q: q.trim() })}{" "}
-        <span className="text-sm font-medium text-kart-muted">{t("{n} items", { n: results.length })}</span>
+        <span className="text-sm font-medium text-kart-muted">{t("{n} items", { n: list.shown.length })}</span>
       </h1>
       <ShopMatches q={q.trim()} />
       {results.length ? (
-        <ProductGrid products={results} />
+        <>
+          <FilterBar state={list} className="mb-4" />
+          <FilteredGrid state={list} />
+        </>
       ) : (
         <div className="py-12 text-center">
           <div className="text-6xl">🔍</div>

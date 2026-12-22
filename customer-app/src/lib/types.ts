@@ -46,7 +46,7 @@ export type AppConfig = {
   update: { required: boolean; available: boolean; storeUrl: string | null };
   maintenance: { on: boolean; message: string | null };
   store: { open: boolean; opensAt: string; closesAt: string; phone: string; whatsapp: string };
-  delivery: { fee: number; freeAbove: number; handlingFee: number };
+  delivery: { fee: number; freeAbove: number; platformFee?: number };
   payments: { methods: { kind: PaymentKind; label: string; hint: string }[]; codLimit: number };
   login: { otpLength: number; resendIn: number };
   serviceAreas: Area[];

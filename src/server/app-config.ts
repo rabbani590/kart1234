@@ -2,7 +2,7 @@
 // maintenance, and the store's rules (so fees, hours and limits are never fixed in the app).
 import { serviceAreas } from "@/lib/data/serviceability";
 import { COD_LIMIT, PAYMENT_TABS } from "@/lib/checkout/payments";
-import { DELIVERY_FEE, FREE_DELIVERY_ABOVE, HANDLING_FEE } from "@/lib/pricing";
+import { DELIVERY_FEE, FREE_DELIVERY_ABOVE, PLATFORM_FEE, PLATFORM_FEE_PAID_BY } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/site";
 import { storeState } from "@/lib/store-rules";
 import { ApiError } from "./http";
@@ -48,7 +48,7 @@ export async function appConfig(platform: string | null, version: string | null)
     update: { required, available: required || older(latestVersion), minVersion, latestVersion, storeUrl: env(`APP_${P}_STORE_URL`) },
     maintenance: { on: !!maintenance, message: maintenance },
     store: { ...storeState(settings, Date.now()), phone: settings.storePhone, whatsapp: settings.whatsapp },
-    delivery: { fee: DELIVERY_FEE, freeAbove: FREE_DELIVERY_ABOVE, handlingFee: HANDLING_FEE },
+    delivery: { fee: DELIVERY_FEE, freeAbove: FREE_DELIVERY_ABOVE, handlingFee: 0, platformFee: PLATFORM_FEE_PAID_BY === "customer" ? PLATFORM_FEE : 0 },
     payments: {
       methods: [
         { kind: "kart_wallet", label: "Pakkinti Wallet", hint: "Pay from your Pakkinti Basket balance" },

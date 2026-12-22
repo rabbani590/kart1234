@@ -5,6 +5,7 @@ import { Countdown } from "@/components/home/Countdown";
 import { OfferCarousel } from "@/components/home/OfferCarousel";
 import { AskKartAI } from "@/components/home/AskKartAI";
 import { OrderAgain } from "@/components/home/OrderAgain";
+import { RecentlyViewed } from "@/components/catalog/RecentlyViewed";
 import { getCategories } from "@/lib/api";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/lib/site";
@@ -92,6 +93,7 @@ export default async function HomePage() {
       <RecipeRow title="Popular curry kits" subtitle="Andhra favourites for 4, scale to any number" kits={featured} href="/recipes?c=curries" />
 
       <OrderAgain variant="row" />
+      <RecentlyViewed />
 
       <LiveRow
         title="Farm fresh from Vuyyuru farmers"
