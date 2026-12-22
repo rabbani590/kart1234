@@ -28,17 +28,18 @@ jobs:
       EXPO_PUBLIC_API_URL: ${{ vars.KART_API_URL }}
       APP_BUILD_NUMBER: ${{ github.run_number }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: partner-app/package-lock.json
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
+          cache-dependency-path: partner-app/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npx expo prebuild --platform android --no-install
@@ -59,7 +60,7 @@ jobs:
           arch: x86_64
           working-directory: partner-app
           script: bash scripts/smoke-test.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: emulator-check
