@@ -50,7 +50,7 @@ export type Issue = {
   photo?: boolean;
   at: number;
   refund: number;
-  status: "refunded" | "review";
+  status: "refunded" | "review" | "declined";
 };
 
 // In-store picking. Orders placed while a packer is signed in wait for the packer

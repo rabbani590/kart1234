@@ -198,6 +198,9 @@ export const jsonStore: Store = {
   async setStock(productId, qty) {
     write((d) => void (d.stock[productId] = Math.max(0, qty)));
   },
+  async addStock(productId, units) {
+    write((d) => void (d.stock[productId] = Math.max(0, (d.stock[productId] ?? 0) + units)));
+  },
   async listUsers({ search, limit, offset }) {
     const q = search?.trim().toLowerCase();
     const list = load().users.filter((u) => !isDeleted(u)).filter((u) => !q || u.phone.includes(q) || (u.name ?? "").toLowerCase().includes(q));

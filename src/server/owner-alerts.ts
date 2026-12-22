@@ -1,0 +1,60 @@
+// Push alerts to the store owner's phones: a new order, or a customer cancelling one.
+// Phones are kept in the "owner_devices" document, because the devices table is for customers.
+import { after } from "next/server";
+import { getStore, type OrderRecord } from "./db";
+import { ApiError, str } from "./http";
+import { credsVersion } from "./owner";
+import { sendPush } from "./push";
+import type { Device } from "./store/types";
+
+const KEY = "owner_devices";
+const MAX_PHONES = 10;
+type OwnerDevice = Pick<Device, "token" | "platform" | "lang" | "updatedAt"> & { v: string }; // v: login it was added with
+
+const load = async () => (await getStore().getDoc<OwnerDevice[]>(KEY)) ?? [];
+
+export async function addOwnerDevice(body: Record<string, unknown>) {
+  const token = str(body.token, "token", { max: 4096 });
+  const platform = body.platform as Device["platform"];
+  if (!["ios", "android", "web"].includes(platform)) throw new ApiError(400, "bad_field", "platform must be ios, android or web.");
+  const lang = body.lang ?? "en";
+  if (lang !== "en" && lang !== "te") throw new ApiError(400, "bad_field", "lang must be en or te.");
+  const d: OwnerDevice = { token, platform, lang, updatedAt: Date.now(), v: credsVersion()! };
+  await getStore().setDoc(KEY, [d, ...(await load()).filter((x) => x.token !== token)].slice(0, MAX_PHONES));
+  return { platform, lang };
+}
+
+export async function removeOwnerDevice(token: string) {
+  const list = await load();
+  if (list.some((d) => d.token === token)) await getStore().setDoc(KEY, list.filter((d) => d.token !== token));
+}
+
+function message(o: OrderRecord, event: "new" | "cancelled", te: boolean) {
+  const items = o.lines.reduce((n, l) => n + l.qty, 0);
+  if (event === "new") {
+    return te
+      ? { title: `కొత్త ఆర్డర్ · ₹${o.total}`, body: `#${o.id}: ${items} వస్తువులు, ${o.payment}` }
+      : { title: `New order · ₹${o.total}`, body: `#${o.id}: ${items} ${items === 1 ? "item" : "items"}, ${o.payment}` };
+  }
+  return te
+    ? { title: "ఆర్డర్ రద్దు అయింది", body: `కస్టమర్ ఆర్డర్ #${o.id} ను రద్దు చేశారు. ప్యాక్ చేయవద్దు.` }
+    : { title: "Order cancelled", body: `The customer cancelled order #${o.id}. Don't pack it.` };
+}
+
+/** Sent after the response, and never throws: an order must not fail because of it. */
+export function alertOwner(o: OrderRecord, event: "new" | "cancelled") {
+  after(async () => {
+    try {
+      const v = credsVersion();
+      const phones = (await load()).filter((d) => d.v === v);
+      await Promise.all(
+        phones.map(async (d) => {
+          const r = await sendPush({ ...d, userId: "owner", offers: false }, { ...message(o, event, d.lang === "te"), data: { kind: "owner_order", orderId: o.id, event }, channel: "orders" });
+          if (r === "gone") await removeOwnerDevice(d.token);
+        }),
+      );
+    } catch (e) {
+      console.warn("[push] owner alert failed", e);
+    }
+  });
+}

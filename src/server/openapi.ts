@@ -3,6 +3,7 @@
 // Adding a route? Add it here too: `npm run test:openapi` lists what is missing.
 import { SITE_URL } from "@/lib/site";
 import { RELATIONS } from "@/lib/family";
+import { OWNER_PRODUCT_FIELDS, OWNER_SETTINGS } from "./owner-powers";
 import { STORE_STATUSES } from "./store/types";
 
 type Schema = Record<string, unknown>;
@@ -36,7 +37,7 @@ type Op = {
   sum: string;
   tag: string;
   about?: string;
-  auth?: "customer" | "staff" | "admin";
+  auth?: "customer" | "staff" | "admin" | "owner";
   /** Query parameters. A key ending in "!" is required. */
   query?: Record<string, Schema>;
   body?: Schema;
@@ -61,7 +62,7 @@ function operation(method: string, path: string, o: Op) {
     summary: o.sum,
     ...(o.about ? { description: o.about } : {}),
     tags: [o.tag],
-    security: o.auth ? [{ [o.auth === "customer" ? "customerToken" : "staffToken"]: [] }] : [],
+    security: o.auth ? [{ [o.auth === "customer" ? "customerToken" : o.auth === "owner" ? "ownerToken" : "staffToken"]: [] }] : [],
     ...(parameters.length ? { parameters } : {}),
     ...(o.body ? { requestBody: { required: !o.bodyOptional, content: { "application/json": { schema: o.body } } } } : {}),
     responses: {
@@ -231,7 +232,7 @@ const schemas: Record<string, Schema> = {
     "photo?": B,
     at: MS,
     refund: RS,
-    status: d(oneOf("refunded", "review"), "Small refunds are paid at once; bigger ones wait for the store"),
+    status: d(oneOf("refunded", "review", "declined"), "Small refunds are paid at once; bigger ones wait for the store owner"),
   }),
   Wallet: obj({
     balance: RS,
@@ -329,6 +330,7 @@ const schemas: Record<string, Schema> = {
     storePhone: S,
     whatsapp: S,
   }),
+  StoreNow: obj({ open: B, closedBy: orNull(d(oneOf("hours", "admin"), "admin: someone closed the store by hand")), opensAt: S, closesAt: S }),
   Customer: obj({ id: S, phone: S, name: orNull(S), email: orNull(S), wallet: RS, createdAt: MS, lastLoginAt: orNull(MS) }),
 };
 
@@ -352,7 +354,149 @@ const setStatus: Op = {
   errors: { 400: "bad_status", 403: "forbidden", 404: "not_found", 409: "order_closed, status_backwards" },
 };
 
+// ---------- Store owner app ----------
+
+const ownerOp = (o: Omit<Op, "tag" | "auth">): Op => ({ ...o, tag: "Store owner", auth: "owner" });
+const only = (name: string, keys: string[]): Schema => ({
+  type: "object",
+  properties: Object.fromEntries(Object.entries(schemas[name].properties as Record<string, Schema>).filter(([k]) => keys.includes(k))),
+});
+const ownerSettingsRes = obj({ settings: ref("StoreSettings"), store: ref("StoreNow") });
+const ownerKhataRes = obj({ khata: ref("KhataForStore") });
+
+const ownerEndpoints: Record<string, Record<string, Op>> = {
+  "/api/owner/login": {
+    post: {
+      sum: "Store owner login",
+      tag: "Store owner",
+      about: "Lasts 30 days. Changing the owner's phone or password on the server logs out every phone.",
+      body: obj({ phone: S, password: S }),
+      res: obj({ token: S, expiresIn: d(I, "Seconds"), owner: obj({ name: S, phone: S }) }),
+      errors: { 401: "bad_login", 429: "too_many_tries", 503: "owner_login_off" },
+    },
+  },
+  "/api/owner/logout": { post: { sum: "Log out", tag: "Store owner", body: obj({ "deviceToken?": d(S, "Also stops order alerts on this phone") }), bodyOptional: true, res: okBody } },
+  "/api/owner/me": { get: { sum: "Is the owner logged in", tag: "Store owner", res: obj({ owner: orNull(obj({ name: S })) }) } },
+  "/api/owner/devices": {
+    post: ownerOp({
+      sum: "Get a push for each new order on this phone",
+      about: 'Also sent when a customer cancels. The push data is {kind: "owner_order", orderId, event: "new" | "cancelled"}.',
+      body: obj({ token: S, platform: oneOf("ios", "android", "web"), "lang?": lang }),
+      status: 201,
+      res: obj({ device: obj({ platform: S, lang }) }),
+      errors: { 400: "missing_field, bad_field" },
+    }),
+  },
+  "/api/owner/home": {
+    get: ownerOp({
+      sum: "Home screen: open or closed, today's sales, open orders, low stock, what needs an answer",
+      res: obj({
+        store: ref("StoreNow"),
+        today: obj({ orders: I, revenue: RS, cancelled: I, averageOrder: RS, byStatus: map(I) }),
+        openOrders: obj({ total: I, latest: list(ref("Order")) }),
+        lowStock: obj({ total: I, items: list(obj({ productId: I, name: S, unit: S, stock: I })) }),
+        waiting: obj({ newOrders: I, refundRequests: I, khataRequests: I }),
+      }),
+    }),
+  },
+  "/api/owner/orders": {
+    get: ownerOp({ sum: "Every customer's orders", query: { status: oneOf("open", ...STORE_STATUSES), since: MS, ...paged }, res: obj({ orders: list(ref("Order")), total: I }), errors: { 400: "bad_status" } }),
+  },
+  "/api/owner/orders/{id}": {
+    get: ownerOp({ sum: "One order, with the customer's phone number", res: obj({ order: ref("Order"), customer: orNull(obj({ id: S, name: orNull(S), phone: S })) }), errors: { 404: "not_found" } }),
+  },
+  "/api/owner/orders/{id}/status": {
+    post: ownerOp({
+      sum: "Move an order to the next status",
+      about: "Forward only. The customer's tracking and notifications follow this.",
+      body: obj({ status: oneOf("accepted", "picking", "packed", "out", "delivered") }),
+      res: orderRes,
+      errors: { 400: "bad_status", 404: "not_found", 409: "order_closed, status_backwards" },
+    }),
+  },
+  "/api/owner/orders/{id}/cancel": {
+    post: ownerOp({ sum: "Cancel an order; money paid goes back to the customer's wallet", body: obj({ reason: S }), res: orderRes, errors: { 400: "missing_field", 404: "not_found", 409: "cannot_cancel" } }),
+  },
+  "/api/owner/refunds": {
+    get: ownerOp({
+      sum: "Refund requests waiting for an answer, oldest first",
+      res: obj({ requests: list(obj({ orderId: S, userId: S, item: S, payment: S, orderTotal: RS, issue: ref("Issue") })) }),
+    }),
+  },
+  "/api/owner/orders/{id}/issues/{issueId}": {
+    post: ownerOp({
+      sum: "Approve or decline a refund request",
+      about: "Approving pays the customer's wallet at once, or takes it off their khata.",
+      body: obj({ action: oneOf("approve", "decline"), "amount?": d(RS, "To refund less than was asked") }),
+      res: orderRes,
+      errors: { 400: "bad_field", 404: "not_found", 409: "already_answered" },
+    }),
+  },
+  "/api/owner/products": {
+    get: ownerOp({ sum: "Products with stock", query: { q: S, category: S, lowStock: oneOf("1"), ...page }, res: obj({ items: list(ref("Product")), total: I, ...page }) }),
+    post: ownerOp({ sum: "Add a product", body: ref("ProductInput"), status: 201, res: productRes, errors: { 400: "missing_field, bad_field, price_over_mrp" } }),
+  },
+  "/api/owner/products/{id}": {
+    patch: ownerOp({ sum: "Change a price, stock or details", body: only("ProductInput", OWNER_PRODUCT_FIELDS), res: productRes, errors: { 400: "bad_field, price_over_mrp", 403: "admin_only", 404: "not_found" } }),
+  },
+  "/api/owner/stock": {
+    post: ownerOp({
+      sum: "Update stock for one or many products",
+      about: "For each product send qty (units on the shelf after a count) or add (new units that arrived; negative for damaged ones).",
+      body: obj({ items: list(obj({ productId: I, "qty?": I, "add?": I })) }),
+      res: obj({ stock: list(obj({ productId: I, name: S, stock: I })) }),
+      errors: { 400: "bad_field", 404: "not_found" },
+    }),
+  },
+  "/api/owner/settings": {
+    get: ownerOp({ sum: "Hours, areas and fees, and whether the store is open now", res: ownerSettingsRes }),
+    patch: ownerOp({
+      sum: "Open or close the store, change hours, pause an area, switch the surge fee",
+      about: "Fee amounts are the admin's, so only paused can be sent for a zone.",
+      body: { type: "object", properties: { ...(only("StoreSettings", OWNER_SETTINGS).properties as object), zones: map(obj({ paused: B })) } },
+      res: ownerSettingsRes,
+      errors: { 400: "bad_field", 403: "admin_only" },
+    }),
+  },
+  "/api/owner/sales": {
+    get: ownerOp({
+      sum: "Sales report",
+      about: "Counts back from today in India time. Cancelled orders are left out.",
+      query: { days: { type: "integer", minimum: 1, maximum: 90, default: 7 } },
+      res: obj({
+        days: I,
+        from: S,
+        to: S,
+        orders: I,
+        cancelled: I,
+        sales: RS,
+        refunds: RS,
+        net: d(RS, "Sales minus refunds"),
+        averageOrder: RS,
+        cashToCollect: d(RS, "Cash on delivery orders not delivered yet"),
+        byDay: list(obj({ date: S, orders: I, sales: RS })),
+        byPayment: list(obj({ kind: S, orders: I, sales: RS })),
+        topProducts: list(obj({ productId: I, name: S, unit: S, qty: I, sales: RS })),
+      }),
+      errors: { 400: "bad_field" },
+    }),
+  },
+  "/api/owner/khata": { get: ownerOp({ sum: "Every khata, requests first", res: obj({ khatas: list(ref("KhataForStore")) }) }) },
+  "/api/owner/khata/{userId}": {
+    patch: ownerOp({
+      sum: "Approve, pause or close a khata, or change its limit",
+      body: obj({ "action?": oneOf("approve", "pause", "resume", "close"), "limit?": RS }),
+      res: ownerKhataRes,
+      errors: { 400: "missing_field, bad_field", 404: "not_found", 409: "bad_status" },
+    }),
+  },
+  "/api/owner/khata/{userId}/payments": {
+    post: ownerOp({ sum: "Record cash paid at the store", body: obj({ amount: RS }), status: 201, res: ownerKhataRes, errors: { 400: "bad_field, too_much", 404: "not_found", 409: "nothing_due" } }),
+  },
+};
+
 const endpoints: Record<string, Record<string, Op>> = {
+  ...ownerEndpoints,
   "/api/app/config": {
     get: {
       sum: "Settings the app needs when it opens",
@@ -691,7 +835,7 @@ export function openApiSpec() {
         'Grocery delivery API for the Kart website and the iOS and Android apps.\n\nErrors always look like {"error": {"code": "otp_wrong", "message": "..."}}: check code in the app, show message to the user. Prices are whole rupees and times are milliseconds since 1970.',
     },
     servers: [{ url: SITE_URL }],
-    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Wallet and khata", "Family", "Store team"].map((name) => ({ name })),
+    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Wallet and khata", "Family", "Store team", "Store owner"].map((name) => ({ name })),
     paths: Object.fromEntries(
       Object.entries(endpoints).map(([path, ops]) => [path, Object.fromEntries(Object.entries(ops).map(([m, o]) => [m, operation(m, path, o)]))]),
     ),
@@ -699,6 +843,7 @@ export function openApiSpec() {
       securitySchemes: {
         customerToken: { type: "http", scheme: "bearer", description: "token from POST /api/auth/verify-otp" },
         staffToken: { type: "http", scheme: "bearer", description: "token from POST /api/admin/login or /api/staff/login" },
+        ownerToken: { type: "http", scheme: "bearer", description: "token from POST /api/owner/login" },
       },
       schemas,
     },

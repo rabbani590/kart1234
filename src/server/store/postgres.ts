@@ -260,6 +260,11 @@ export const postgresStore: Store = {
       await db`insert into kart_stock (product_id, qty) values (${productId}, ${Math.max(0, qty)})
         on conflict (product_id) do update set qty = excluded.qty`;
     }),
+  addStock: (productId, units) =>
+    run(async (db) => {
+      await db`insert into kart_stock (product_id, qty) values (${productId}, ${Math.max(0, units)})
+        on conflict (product_id) do update set qty = greatest(0, kart_stock.qty + ${units}::int)`;
+    }),
   listUsers: ({ search, limit, offset }) =>
     run(async (db) => {
       const q = search?.trim() ? `%${search.trim().toLowerCase()}%` : null;
