@@ -58,6 +58,10 @@ export type AppConfig = {
   payments: { methods: { kind: PaymentKind; label: string; hint: string }[]; codLimit: number };
   login: { otpLength: number; resendIn: number };
   serviceAreas: Area[];
+  promotions?: {
+    featured: { title: string; titleTe: string | null; productIds: number[] }; // the admin's pick, in order
+    referral: { referrerReward: number; friendReward: number; minOrder: number } | null; // null while the invite offer is off
+  };
   links: { privacy: string; terms: string; refunds: string; help: string };
 };
 
@@ -127,6 +131,7 @@ export type Order = {
   orderedBy?: { id: string; name: string };
   cancel?: { reason: string; by: "customer" | "store"; refund: number };
   issues?: Issue[];
+  review?: "open" | "done"; // a delivered order: not rated yet, or rated (it can be changed)
   fulfilment?: { deliveredAt?: number; lines: Record<string, PackLine> };
 };
 
@@ -149,7 +154,7 @@ export type Khata = {
   trustedAt: number;
 };
 
-export type Notification = { id: string; kind: "order" | "offer"; at: number; title: string; body: string; orderId: string | null; read: boolean };
+export type Notification = { id: string; kind: "order" | "offer" | "wallet"; at: number; title: string; body: string; orderId: string | null; read: boolean };
 
 export type Kit = {
   slug: string;

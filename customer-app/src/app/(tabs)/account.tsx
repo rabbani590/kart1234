@@ -17,6 +17,7 @@ export default function Account() {
   const { loggedIn, user, unread, refresh, refreshUnread, logout } = useSession();
   const { lang, setLang } = useLang();
   const links = useShop((s) => s.config?.links);
+  const invite = useShop((s) => s.config?.promotions?.referral);
   useFocusEffect(useCallback(() => { void refresh(); void refreshUnread(); }, [refresh, refreshUnread]));
   const list = { padding: 0, gap: 0, overflow: "hidden" } as const;
 
@@ -65,6 +66,7 @@ export default function Account() {
             </Card>
           )}
           <Card style={list}>
+            {invite && <LinkRow icon="person-add-outline" title={t("Invite friends")} sub={invite.referrerReward ? t("Get {amount} for each friend", { amount: rupee(invite.referrerReward) }) : t("Share your code")} onPress={() => router.push("/invite")} />}
             <LinkRow icon="gift-outline" title={t("Order for your parents")} onPress={() => router.push("/for-parents")} />
             <LinkRow icon="heart-outline" title={t("Wishlist")} onPress={() => router.push("/wishlist")} />
             <LinkRow icon="pricetags-outline" title={t("Offers & coupons")} onPress={() => router.push("/coupons")} />

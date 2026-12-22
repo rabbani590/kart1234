@@ -5,6 +5,7 @@ import { NeedLogin, StatusTag, useReorder } from "@/components/account";
 import { Bill } from "@/components/bill";
 import { RiderMap, type RiderNow } from "@/components/map";
 import { ShareWithParents } from "@/components/others";
+import { RateSheet, ReceiptButton } from "@/components/reviews";
 import { ReportSheet, REPORT_KINDS } from "@/components/report";
 import { Btn, Card, Emoji, Empty, Icon, Loading, Notice, Page, Radio, Sheet, Txt } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -35,7 +36,7 @@ export default function OrderScreen() {
   const [own, setOwn] = useState<Order | null>(null); // opened from a link before the list was loaded
   const [rider, setRider] = useState<RiderNow | null>(null);
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<"cancel" | "report" | null>(null);
+  const [sheet, setSheet] = useState<"cancel" | "report" | "rate" | null>(null);
   const reorder = useReorder();
   const areas = useShop((s) => s.config?.serviceAreas);
   const o = own ?? order;
@@ -226,11 +227,14 @@ export default function OrderScreen() {
       )}
 
       {canReport && <Btn kind="soft" icon="alert-circle-outline" title={t("Report a problem")} onPress={() => setSheet("report")} />}
+      {o.review && <Btn kind="soft" icon="star-outline" title={t(o.review === "done" ? "Change your rating" : "Rate this order")} onPress={() => setSheet("rate")} />}
+      {(p.delivered || (p.cancelled && !!o.cancel?.refund)) && <ReceiptButton orderId={o.id} />}
       {!live && <Btn icon="repeat" title={t("Order again")} onPress={() => void reorder(o)} />}
       {o.canCancel && <Btn kind="danger" title={t("Cancel order")} onPress={() => setSheet("cancel")} />}
       <Btn kind="plain" icon="call-outline" title={t("Need help? Call the store")} onPress={() => router.push("/help")} />
 
       <CancelSheet order={o} open={sheet === "cancel"} onClose={() => setSheet(null)} onDone={accept} />
+      {sheet === "rate" && <RateSheet orderId={o.id} onClose={() => setSheet(null)} onSaved={() => void load()} />}
       {sheet === "report" && <ReportSheet order={o} onClose={() => setSheet(null)} onDone={accept} />}
     </Page>
   );

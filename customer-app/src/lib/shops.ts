@@ -34,6 +34,8 @@ export type LocalShop = {
   allDay: boolean;
   etaMinutes: number;
   itemCount: number;
+  rating?: number;
+  ratingCount?: number; // 0 until a customer rates it
   sample: string[];
 };
 export type ShopPage = { shop: LocalShop; delivers: boolean; sections: string[]; items: Product[] };
