@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AppState, Linking, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { PaySheet } from "@/components/pay-sheet";
 import { NewCartSheet } from "@/components/shops";
 import { Btn, Empty } from "@/components/ui";
 import { refreshCartShop } from "@/lib/cart";
@@ -16,6 +17,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function Root() {
   const ready = useSession((s) => s.ready);
+  const loggedIn = useSession((s) => s.loggedIn);
   const config = useShop((s) => s.config);
 
   useEffect(() => {
@@ -53,6 +55,7 @@ export default function Root() {
         </Stack>
       )}
       <NewCartSheet />
+      {ready && loggedIn && <PaySheet />}
     </SafeAreaProvider>
   );
 }

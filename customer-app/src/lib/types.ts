@@ -55,7 +55,7 @@ export type AppConfig = {
   maintenance: { on: boolean; message: string | null };
   store: { open: boolean; opensAt: string; closesAt: string; phone: string; whatsapp: string };
   delivery: { fee: number; freeAbove: number; platformFee?: number };
-  payments: { methods: { kind: PaymentKind; label: string; hint: string }[]; codLimit: number };
+  payments: { methods: { kind: PaymentKind; label: string; hint: string }[]; codLimit: number; online?: boolean }; // online: real payment works (lib/pay.ts)
   login: { otpLength: number; resendIn: number };
   serviceAreas: Area[];
   promotions?: {
@@ -65,7 +65,7 @@ export type AppConfig = {
   links: { privacy: string; terms: string; refunds: string; help: string };
 };
 
-export type PaymentKind = "upi" | "card" | "netbanking" | "wallet" | "kart_wallet" | "cod" | "khata";
+export type PaymentKind = "online" | "upi" | "card" | "netbanking" | "wallet" | "kart_wallet" | "cod" | "khata";
 
 export type Coupon = { code: string; title: string; description: string; minOrder: number; used?: boolean };
 export type Fee = { key: string; label: string; amount: number };

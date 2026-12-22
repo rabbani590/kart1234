@@ -15,6 +15,7 @@ import { useBuyer, useFamily } from "@/lib/family";
 import { addressText, rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { useOrders } from "@/lib/orders";
+import { payMode, SIMULATED, usePay } from "@/lib/pay";
 import { useQuote } from "@/lib/quote";
 import { defaultAddress, useSession } from "@/lib/session";
 import { areaFor, useArea, useShop } from "@/lib/shop";
@@ -22,11 +23,12 @@ import { C } from "@/lib/theme";
 import type { OrderSlot } from "@/lib/website";
 import type { Khata, Order, PaymentKind, Wallet } from "@/lib/types";
 
+const ONLINE = { kind: "online", label: "Pay online", hint: "UPI (GPay, PhonePe, Paytm), cards and net banking" } as const;
 const PAY_ICON: Record<PaymentKind, IconName> = {
+  online: "phone-portrait-outline",
   cod: "cash-outline", upi: "phone-portrait-outline", card: "card-outline", netbanking: "business-outline",
   wallet: "wallet-outline", kart_wallet: "wallet", khata: "book-outline",
 };
-const SIMULATED: PaymentKind[] = ["upi", "card", "netbanking", "wallet"]; // until a payment gateway is connected
 
 export default function Checkout() {
   const t = useT();
@@ -74,7 +76,7 @@ export default function Checkout() {
     if (kind === "cod") return { text: t(pickup ? "Pay cash or UPI when you collect your order" : "Pay cash or UPI to the rider") };
     if (kind === "kart_wallet") {
       const have = money.wallet?.balance ?? 0;
-      return have < total ? { off: true, text: t("Balance {amount}. Add money in Wallet.", { amount: rupee(have) }) } : { text: t("Balance {amount}", { amount: rupee(have) }) };
+      return have < total ? { off: true, text: t(payMode(config) === "off" ? "Balance {amount}" : "Balance {amount}. Add money in Wallet.", { amount: rupee(have) }) } : { text: t("Balance {amount}", { amount: rupee(have) }) };
     }
     if (kind === "khata") {
       if (money.khata?.status !== "approved") return { off: true, text: t("Ask for a khata from the Account page") };
@@ -85,7 +87,8 @@ export default function Checkout() {
     return { text: t(hint) };
   }
 
-  const methods = (config?.payments.methods ?? []).filter((m) => !shop || m.kind !== "khata").sort((a, b) => Number(b.kind === "cod") - Number(a.kind === "cod"));
+  // A local shop's order can't be paid online yet.
+  const methods = [...(config?.payments.online && !shop ? [ONLINE] : []), ...(config?.payments.methods ?? [])].filter((m) => !shop || m.kind !== "khata").sort((a, b) => Number(b.kind === "cod") - Number(a.kind === "cod"));
   const payOff = methods.find((m) => m.kind === pay) ? payNote(pay, "").off : true;
 
   async function place() {
@@ -93,19 +96,19 @@ export default function Checkout() {
     placing.current = true;
     setBusy(true);
     setError("");
-    const r = await api<{ order: Order }>("/api/orders", {
-      body: {
-        items: JSON.parse(q.items), ...(pickup ? { pickup } : { addressId: address!.id }), areaId: area?.id, tip: pickup ? 0 : tip, expectedTotal: q.quote.total,
-        ...(q.quote.coupon ? { coupon } : {}),
-        payment: { kind: pay },
-        ...(slot && !shop ? { slot } : {}),
-        ...(note.trim() ? { note: note.trim() } : {}),
-        ...(!pickup && address && isForParents(address) ? { forOther: { name: address.name, phone: address.phone, hidePrices } } : {}),
-        ...(family?.isOwner && buyer ? { orderedBy: { id: buyer.id } } : {}),
-      },
-    });
+    const body = {
+      items: JSON.parse(q.items), ...(pickup ? { pickup } : { addressId: address!.id }), areaId: area?.id, tip: pickup ? 0 : tip, expectedTotal: q.quote.total,
+      ...(q.quote.coupon ? { coupon } : {}),
+      ...(slot && !shop ? { slot } : {}),
+      ...(note.trim() ? { note: note.trim() } : {}),
+      ...(!pickup && address && isForParents(address) ? { forOther: { name: address.name, phone: address.phone, hidePrices } } : {}),
+      ...(family?.isOwner && buyer ? { orderedBy: { id: buyer.id } } : {}),
+    };
+    // Paid online, the server places the order once the money has come. PaySheet takes it from there.
+    const r = pay === "online" ? await usePay.getState().start({ purpose: "order", order: body }) : await api<{ order: Order }>("/api/orders", { body: { ...body, payment: { kind: pay } } });
     placing.current = false;
     if (r.ok) {
+      if (!("order" in r.data)) return setBusy(false);
       useOrders.getState().put(r.data.order);
       setChosen(null); // the next order goes to the usual address again
       void load(true); // stock went down
@@ -116,7 +119,7 @@ export default function Checkout() {
       return;
     }
     setBusy(false);
-    if (r.code === "offline") {
+    if (r.code === "offline" && pay !== "online") {
       // The answer got lost, so the order may have gone through: look before anyone orders twice.
       await useOrders.getState().load();
       const last = useOrders.getState().orders?.[0];
@@ -145,7 +148,7 @@ export default function Checkout() {
       footer={
         <>
           {error ? <Notice kind="error">{t(error)}</Notice> : null}
-          <Btn title={q.quote ? `${t("Place order")} · ${rupee(total)}` : t("Place order")} busy={busy || (q.loading && !q.quote)}
+          <Btn title={!q.quote ? t("Place order") : pay === "online" ? t("Pay {amount}", { amount: rupee(total) }) : `${t("Place order")} · ${rupee(total)}`} busy={busy || (q.loading && !q.quote)}
             disabled={(!pickup && (!address || !area || q.quote?.store.zonePaused || q.quote?.store.delivers === false)) || !q.quote || payOff || overLimit(buyer, total) || !q.quote.store.open} onPress={() => void place()} />
         </>
       }
