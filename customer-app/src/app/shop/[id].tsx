@@ -2,7 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Linking, RefreshControl, ScrollView, SectionList, View } from "react-native";
 import { CartBar } from "@/components/product";
-import { OpenTag, ShopItemRow } from "@/components/shops";
+import { ClosedNotice, OpenTag, ShopItemRow } from "@/components/shops";
 import { Btn, Card, Chip, Emoji, Empty, Field, Header, Loading, Notice, Txt } from "@/components/ui";
 import { translate, useT } from "@/lib/i18n";
 import { useArea } from "@/lib/shop";
@@ -82,7 +82,7 @@ export default function ShopScreen() {
             {error ? <Notice kind="warn">{t(error)}</Notice> : null}
             {!delivers && <><Notice kind="warn">{t("{shop} doesn't deliver to {area}.", { shop: s.name, area: t(area?.name ?? "") })}</Notice><Btn small kind="soft" title={t("Change delivery area")} onPress={() => router.push("/location")} /></>}
             {delivers && s.paused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area?.name ?? "") })}</Notice>}
-            {delivers && !s.open && <Notice kind="warn">{t("{shop} is closed now. It opens at {time}.", { shop: s.name, time: s.opensAt })}</Notice>}
+            {delivers && !s.open && <ClosedNotice shop={s} />}
             {page.items.length > 8 && <Field label={t("Search in this shop")} value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" />}
             {(sections.length > 1 || hasVeg) && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>

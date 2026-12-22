@@ -23,6 +23,7 @@ export type LocalShop = {
   legalName?: string;
   gstin?: string;
   open: boolean;
+  inHours?: boolean; // true while not open: the owner closed it for now
   paused?: boolean; // no deliveries to the picked village right now
   opensAt: string;
   closesAt: string;

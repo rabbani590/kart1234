@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import { NeedLogin } from "@/components/account";
 import { Bill } from "@/components/bill";
 import { OrderingFor, overLimit, ParentsOptions } from "@/components/others";
+import { ClosedNotice } from "@/components/shops";
 import { Btn, Card, Empty, Icon, Notice, Page, Radio, Txt, type IconName } from "@/components/ui";
 import { api } from "@/lib/api";
 import { refreshCartShop, useCart, useCartLines, useCartShop } from "@/lib/cart";
@@ -176,7 +177,7 @@ export default function Checkout() {
       </Card>
 
       {shop && <Card onPress={() => router.push(`/shop/${shop.id}`)}><Txt bold>{shop.icon} {t("Ordering from {shop}", { shop: shop.name })}</Txt></Card>}
-      {q.quote && !q.quote.store.open && <Notice kind="warn">{shop ? t("{shop} is closed now. It opens at {time}.", { shop: shop.name, time: q.quote.store.opensAt }) : t("The store is closed now. We open at {time}.", { time: q.quote.store.opensAt })}</Notice>}
+      {q.quote && !q.quote.store.open && (shop ? <ClosedNotice shop={shop} /> : <Notice kind="warn">{t("The store is closed now. We open at {time}.", { time: q.quote.store.opensAt })}</Notice>)}
       {shop && q.quote?.store.delivers === false && <Notice kind="warn">{t("{shop} doesn't deliver to {area}.", { shop: shop.name, area: t(area?.name ?? "") })}</Notice>}
       {q.quote?.store.zonePaused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area?.name ?? "") })}</Notice>}
       {q.couponError ? <Notice kind="warn">{t(q.couponError)}</Notice> : null}

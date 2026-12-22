@@ -12,7 +12,6 @@ import { useT, useUnit } from "@/lib/i18n";
 import { useOrders } from "@/lib/orders";
 import { useSession } from "@/lib/session";
 import { useShop } from "@/lib/shop";
-import { useShops } from "@/lib/shops";
 import { C } from "@/lib/theme";
 import type { Order } from "@/lib/types";
 
@@ -40,7 +39,6 @@ export default function OrderScreen() {
   const reorder = useReorder();
   const areas = useShop((s) => s.config?.serviceAreas);
   const o = own ?? order;
-  const shopMinutes = useShops((s) => (o?.shop ? s.pages[o.shop.id]?.shop.etaMinutes : undefined));
 
   const accept = useCallback((x: Order) => {
     setOwn(x);
@@ -71,9 +69,8 @@ export default function OrderScreen() {
   if (!o) return <Page title={t("Track order")}>{error ? <Empty icon="🧾" title={t(error)} action={t("Try again")} onAction={() => void load()} /> : <Loading />}</Page>;
 
   const p = o.progress;
-  // The server's time is for the town (10 minutes); villages further out take longer, and so does a shop that cooks first.
-  const usual = (p.step < 2 && shopMinutes) || areas?.find((a) => a.id === o.areaId)?.etaMinutes || 10;
-  const further = Math.max(0, usual - 10);
+  // The server's time is for the town (10 minutes); villages further out take longer. For a local shop it is already exact.
+  const further = o.shop ? 0 : Math.max(0, (areas?.find((a) => a.id === o.areaId)?.etaMinutes ?? 10) - 10);
   const deliveredAt = o.fulfilment?.deliveredAt ?? o.statusHistory?.find((h) => h.status === "delivered")?.at;
   const canReport = p.delivered && !!deliveredAt && Date.now() - deliveredAt < REPORT_MS;
   const man = rider?.rider ?? (o.riderAssigned ? o.rider : null);

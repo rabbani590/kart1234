@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Bill } from "@/components/bill";
 import { AddButton, ProductRow } from "@/components/product";
+import { ClosedNotice } from "@/components/shops";
 import { Btn, Card, Chip, Emoji, Empty, Icon, Notice, Page, Txt } from "@/components/ui";
 import { MAX_QTY, refreshCartShop, useCart, useCartLines, useCartShop } from "@/lib/cart";
 import { rupee } from "@/lib/format";
@@ -81,7 +82,7 @@ export default function CartScreen() {
       )}
       {missed ? <Notice kind="warn">{t("Some items from that order are sold out, so they were left out.")}</Notice> : null}
       {short.length > 0 && <Notice kind="error">{t("Some items sold out. Update your cart to continue.")}</Notice>}
-      {quote && !quote.store.open && <Notice kind="warn">{shop ? t("{shop} is closed now. It opens at {time}.", { shop: shop.name, time: quote.store.opensAt }) : t("The store is closed now. We open at {time}.", { time: quote.store.opensAt })}</Notice>}
+      {quote && !quote.store.open && (shop ? <ClosedNotice shop={shop} /> : <Notice kind="warn">{t("The store is closed now. We open at {time}.", { time: quote.store.opensAt })}</Notice>)}
       {shop && quote?.store.delivers === false && <Notice kind="warn">{t("{shop} doesn't deliver to {area}.", { shop: shop.name, area: t(area?.name ?? "") })}</Notice>}
       {quote?.store.zonePaused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area?.name ?? "") })}</Notice>}
 

@@ -10,7 +10,7 @@ import { shopOf, useShops, type LocalShop } from "@/lib/shops";
 import { C } from "@/lib/theme";
 import type { Product } from "@/lib/types";
 import { AddButton, SectionTitle } from "./product";
-import { Btn, Emoji, Sheet, Txt } from "./ui";
+import { Btn, Emoji, Notice, Sheet, Txt } from "./ui";
 
 /** Shops that deliver to the picked village, loaded again each time the screen opens. */
 export function useNearShops() {
@@ -53,7 +53,13 @@ export function ShopsNear() {
 
 export function OpenTag({ shop: s }: { shop: LocalShop }) {
   const t = useT();
-  return <Txt size={12} bold color={s.open ? C.greenDark : C.red}>{s.open ? t("Open now") : t("Closed. Opens at {time}", { time: s.opensAt })}</Txt>;
+  return <Txt size={12} bold color={s.open ? C.greenDark : C.red}>{s.open ? t("Open now") : s.inHours ? t("Closed now") : t("Closed · opens at {time}", { time: s.opensAt })}</Txt>;
+}
+
+/** The full sentence for a closed shop. */
+export function ClosedNotice({ shop: s }: { shop: LocalShop }) {
+  const t = useT();
+  return <Notice kind="warn">{s.inHours ? t("{shop} is closed right now. Please check back soon.", { shop: s.name }) : t("{shop} is closed. It opens at {time}.", { shop: s.name, time: s.opensAt })}</Notice>;
 }
 
 export function ShopCard({ shop: s }: { shop: LocalShop }) {
