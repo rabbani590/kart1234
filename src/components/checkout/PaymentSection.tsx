@@ -56,7 +56,7 @@ export function PaymentSection({
   return (
     <Section step={3} title="Payment" summary={t(describePayment(value))}>
       <div className="grid gap-3 md:grid-cols-[220px_1fr]">
-        <div role="tablist" aria-label={t("Payment methods")} className="flex gap-2 overflow-x-auto no-scrollbar md:flex-col">
+        <div role="tablist" aria-label={t("Payment methods")} className="grid grid-cols-2 gap-2 md:flex md:flex-col">
           {PAYMENT_TABS.filter((tab) => khataOk || tab.kind !== "khata").map((tab) => {
             const active = value.kind === tab.kind;
             return (
@@ -66,7 +66,7 @@ export function PaymentSection({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onChange(tab.kind === "khata" ? { kind: "khata", available: khata.available } : drafts[tab.kind])}
-                className={`flex shrink-0 items-center gap-2.5 rounded-2xl border-[1.5px] px-3 py-2.5 text-left text-sm font-bold transition-colors ${
+                className={`flex min-w-0 items-center gap-2 rounded-2xl border-[1.5px] px-2.5 md:shrink-0 md:gap-2.5 md:px-3 py-2.5 text-left text-sm font-bold transition-colors ${
                   active ? "border-kart-green bg-kart-mint text-kart-green-deep" : "border-kart-line hover:border-kart-green/50"
                 }`}
               >

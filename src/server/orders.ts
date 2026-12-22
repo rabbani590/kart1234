@@ -6,6 +6,7 @@ import { COD_LIMIT } from "@/lib/checkout/payments";
 import { canCancel, NO_RIDER, ORDER_STEPS, orderProgress, shopSecondsLeft, type Order, type OrderLine } from "@/lib/orders";
 import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
 import { computeTotals } from "@/lib/pricing";
+import { openWindows, type OrderSlot } from "@/lib/delivery-slot";
 import { feesFor, storeState } from "@/lib/store-rules";
 import type { Address } from "@/lib/types";
 import { ApiError, int, str } from "./http";
@@ -75,6 +76,16 @@ export async function parseItems(raw: unknown): Promise<Record<number, number>> 
   if (waiting.length) throw new ApiError(400, "unknown_product", "Some items are no longer sold. Remove them and try again.", { productIds: waiting.map((p) => p.id) });
   if (rx.length) throw new ApiError(409, "needs_prescription", `${rx[0].name} needs a doctor's prescription, so it can't be ordered here. Please buy it at the shop.`, { productIds: rx.map((p) => p.id) });
   return items;
+}
+
+/** The delivery time picked at checkout; nothing means as soon as possible. */
+function parseSlot(v: unknown, now: number): OrderSlot | undefined {
+  if (v === undefined || v === null) return undefined;
+  const { date, window } = v as Partial<Record<keyof OrderSlot, unknown>>;
+  if (typeof date !== "string" || typeof window !== "string" || !openWindows(date, now).includes(window)) {
+    throw new ApiError(400, "bad_slot", "That delivery time is no longer free. Please pick another one.");
+  }
+  return { date, window };
 }
 
 function parseTip(v: unknown) {
@@ -246,6 +257,9 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
     throw new ApiError(409, "price_changed", `Prices changed: your total is now ₹${bill.total}. Please check and try again.`, { quote: bill });
   }
 
+  const slot = parseSlot(body.slot, now);
+  if (slot && shop.local) throw new ApiError(400, "bad_slot", "Local shops deliver right away. A later time can't be picked.");
+  const note = str(body.note, "note", { max: 120, required: false });
   const forOther = body.forOther as Order["forOther"] | undefined;
 
   // Family account: the owner can order for anyone in it, everyone else only as themselves.
@@ -283,6 +297,8 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       contact: address.contact ?? { name: user.name ?? "", phone: user.phone },
       deliveryCode: String(randomInt(1000, 10000)),
       ...(via ? { via } : {}),
+      ...(slot ? { slot } : {}),
+      ...(note ? { note } : {}),
       ...(bill.tip ? { tip: bill.tip } : {}),
       ...(bill.fees.length ? { fees: bill.fees } : {}),
       ...(bill.coupon ? { coupon: bill.coupon, discount: bill.discount } : {}),

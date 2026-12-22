@@ -63,10 +63,10 @@ export function OrderShopCard({ order }: { order: Order }) {
   const shop = order.shop;
   if (!shop) return null;
   return (
-    <section className="mt-4 flex items-center gap-3 rounded-2xl border border-kart-line bg-white p-4">
+    <section className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-kart-line bg-white p-4">
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-kart-mint text-2xl">{shop.icon}</span>
-      <div className="min-w-0 flex-1">
-        <Link href={`/shops/${shop.id}`} className="block truncate font-bold hover:text-kart-green">
+      <div className="min-w-0 flex-1 basis-40">
+        <Link href={`/shops/${shop.id}`} className="block font-bold hover:text-kart-green">
           {shop.name}
         </Link>
         <span className="text-sm text-kart-muted">{shop.address}</span>
@@ -74,7 +74,7 @@ export function OrderShopCard({ order }: { order: Order }) {
       {shop.phone && (
         <a
           href={`tel:${shop.phone.replace(/\s/g, "")}`}
-          className="shrink-0 rounded-xl border-[1.5px] border-kart-green bg-kart-mint px-4 py-2 text-sm font-bold text-kart-green hover:bg-kart-green hover:text-white"
+          className="flex-auto rounded-xl border-[1.5px] border-kart-green bg-kart-mint px-4 py-2 text-center text-sm sm:flex-none font-bold text-kart-green hover:bg-kart-green hover:text-white"
         >
           {t("Call shop")}
         </a>

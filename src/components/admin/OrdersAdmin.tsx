@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { products as baseProducts } from "@/lib/data/products";
+import { orderSlotLabel } from "@/lib/delivery-slot";
 import { rupee } from "@/lib/format";
 import { formatOrderDate, itemCount } from "@/lib/orders";
 import { SAMPLE_DATA } from "@/lib/sample-data";
@@ -144,26 +145,27 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
   return (
     <Card className={o.status === "new" ? "border-kart-warn" : ""}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-left">
-        <div className="min-w-0 flex-1">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-x-4 gap-y-1 text-left sm:basis-0">
+        <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
           <p className="font-extrabold">
             #{o.id} <span className="font-normal text-kart-muted">· {timeAgo(o.placedAt, now)}</span>
-            {waitingMin >= 3 && (
+            {o.slot && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-900">🗓 {orderSlotLabel(o.slot, now)}</span>}
+            {waitingMin >= 3 && !o.slot && (
               <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">Waiting {waitingMin} min</span>
             )}
           </p>
           <p className="truncate text-sm text-kart-muted">
-            {itemCount(o)} items · {o.payment} · {o.address}
+            {itemCount(o)} {itemCount(o) === 1 ? "item" : "items"} · {o.payment} · {o.address}
           </p>
         </div>
         <span className="font-extrabold tabular-nums">{rupee(o.total)}</span>
         <StatusPill status={o.status} />
-        <span aria-hidden className={`text-kart-muted transition-transform ${open ? "rotate-180" : ""}`}>
+        <span aria-hidden className={`ml-auto text-kart-muted transition-transform ${open ? "rotate-180" : ""}`}>
           ▾
         </span>
       </button>
       {next && !open && (
-        <button type="button" onClick={() => advance(next)} className={`${btnPrimary} shrink-0`}>
+        <button type="button" onClick={() => advance(next)} className={`${btnPrimary} w-full shrink-0 sm:w-auto`}>
           {ACTION_LABEL[next]}
         </button>
       )}
@@ -201,6 +203,8 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
             <div>
               <h3 className="mb-1 text-xs font-bold text-kart-muted uppercase">Delivery</h3>
               <p className="text-sm">{o.address}</p>
+              {o.slot && <p className="mt-1 text-sm font-bold">🗓 Deliver {orderSlotLabel(o.slot, now)}</p>}
+              {o.note && <p className="mt-1 rounded-lg bg-amber-50 px-2 py-1 text-sm font-semibold text-amber-900">📝 {o.note}</p>}
               {o.forOther && (
                 <p className="mt-1 rounded-lg bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-800">
                   👵 For {o.forOther.name} (+91 {o.forOther.phone}), ordered by family. Call before delivering.

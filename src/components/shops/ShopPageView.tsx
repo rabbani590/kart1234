@@ -39,7 +39,7 @@ export function ShopPageView({ id }: { id: string }) {
       </div>
     );
   }
-  if (!page) return <div className="mt-5 h-96 animate-pulse rounded-3xl bg-kart-offwhite" aria-busy="true" />;
+  if (!page) return <div className="mt-5 min-h-screen animate-pulse rounded-3xl bg-kart-offwhite" aria-busy="true" />;
 
   const { shop } = page;
   const reach = page.reach[area.id];

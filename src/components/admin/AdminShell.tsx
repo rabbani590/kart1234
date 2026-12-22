@@ -77,11 +77,15 @@ function Frame({ name, children }: { name: string; children: ReactNode }) {
   const orders = useAdminOrders();
   const openOrders = orders.filter((o) => isOpenStatus(o.status)).length;
   const newOrders = orders.filter((o) => o.status === "new").length;
+  // Phones: bring the open page's tab into view in the sideways list.
+  useEffect(() => {
+    document.querySelector('nav[aria-label="Admin"] [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [path]);
   const active = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(`${href}/`));
 
   return (
     <div className="min-h-full md:grid md:grid-cols-[220px_1fr]">
-      <aside className="z-10 print:hidden md:sticky md:top-0 border-b border-kart-line bg-white md:h-screen md:border-r md:border-b-0">
+      <aside className="z-10 print:hidden md:sticky md:top-0 border-b border-kart-line bg-white md:h-screen md:overflow-y-auto md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-2 px-4 py-3 md:block md:py-5">
           <div>
             <Logo />

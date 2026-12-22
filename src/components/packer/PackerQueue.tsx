@@ -1,5 +1,6 @@
 "use client";
 
+import { orderSlotLabel } from "@/lib/delivery-slot";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useState } from "react";
 import { products } from "@/lib/data/products";
@@ -132,8 +133,9 @@ function OrderCard({ order, now, onOpen }: { order: Order; now: number; onOpen: 
           {stage === "handed" && `Out ${new Date(f.handedAt!).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}`}
         </span>
       </div>
+      {order.slot && <p className="mt-1 text-sm font-bold text-sky-900">🗓 Deliver {orderSlotLabel(order.slot, now)}</p>}
       <p className="mt-1 text-sm text-kart-muted">
-        {itemCount(order)} items · {order.lines.length} products{stage === "picking" ? ` · ${done}/${total} picked` : ""}
+        {itemCount(order)} {itemCount(order) === 1 ? "item" : "items"} · {order.lines.length} products{stage === "picking" ? ` · ${done}/${total} picked` : ""}
         {f.packer ? ` · ${f.packer}` : ""}
       </p>
       <div className="mt-3 flex gap-1.5 overflow-hidden text-2xl" aria-hidden>

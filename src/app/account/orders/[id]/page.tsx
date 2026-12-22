@@ -12,7 +12,7 @@ export async function generateStaticParams() {
 export default function OrderDetailPage({ params }: PageProps<"/account/orders/[id]">) {
   return (
     <div className="mx-auto mt-5 max-w-3xl">
-      <Suspense>
+      <Suspense fallback={<div className="mt-5 min-h-screen animate-pulse rounded-3xl bg-kart-offwhite" />}>
         {params.then(({ id }) => (
           <OrderDetail id={id} />
         ))}

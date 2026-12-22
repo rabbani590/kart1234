@@ -7,6 +7,7 @@ import { useUser } from "@/lib/store/user";
 import { useServerOrder } from "@/lib/store-sync";
 import { CancelButton, CancelledNote, IssueList, ReportIssueButton, SubstitutionApprovals } from "./OrderActions";
 import { canCancel, formatOrderDate, itemCount, orderProgress, ORDER_STEPS, stepStartedAt, type Order } from "@/lib/orders";
+import { orderSlotLabel } from "@/lib/delivery-slot";
 import { rupee } from "@/lib/format";
 import { BillDetails, LoadingCard, NotFoundCard, OrderLines, OrderShopCard, ReorderButton, StatusBadge, useOrder } from "./shared";
 import { useT } from "@/lib/i18n";
@@ -41,7 +42,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
           <div>
           <h1 className="text-2xl font-extrabold">{t("Track order")}</h1>
           <p className="text-sm text-kart-muted">
-            #{order.id} · {formatOrderDate(order.placedAt)} · {t("{n} items", { n: itemCount(order) })} ·{" "}
+            #{order.id} · {formatOrderDate(order.placedAt)} · {t(itemCount(order) > 1 ? "{n} items" : "{n} item", { n: itemCount(order) })} ·{" "}
             {rupee(order.total)}
           </p>
           </div>
@@ -74,6 +75,13 @@ function Tracking({ order, now }: { order: Order; now: number }) {
                 <>
                   <b className="block text-xl">{t("{shop} is getting your order ready", { shop: order.shop.name })}</b>
                   <span className="text-sm opacity-90">{t("Arrives in about {n} minutes", { n: Math.ceil(p.secondsLeft / 60) })}</span>
+                </>
+              ) : order.slot && p.step < 2 ? (
+                // Booked for later: the time they picked, not a countdown.
+                <>
+                  <span className="text-sm opacity-90">{t("Delivery time")}</span>
+                  <b className="block text-2xl">{orderSlotLabel(order.slot, now, t)}</b>
+                  <span className="text-sm opacity-90">{t(ORDER_STEPS[p.step].note)}</span>
                 </>
               ) : (
                 <>
@@ -187,6 +195,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
       <section className="mt-4 rounded-2xl border border-kart-line bg-white p-4 text-sm">
         <b className="block">{t("Delivering to")}</b>
         <span className="text-kart-muted">{order.address}</span>
+        {order.note && <span className="mt-1 block">📝 {order.note}</span>}
         <b className="mt-3 block">{t("Payment")}</b>
         <span className="text-kart-muted">{t(order.payment)}</span>
       </section>

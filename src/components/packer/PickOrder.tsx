@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { orderSlotLabel } from "@/lib/delivery-slot";
 import { rupee } from "@/lib/format";
 import { itemCount, type Fulfilment, type Order, type OrderLine, type PackLine } from "@/lib/orders";
 import {
@@ -106,10 +107,12 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="text-2xl font-extrabold">#{order.id}</h1>
           <span className="text-sm text-kart-muted">
-            {itemCount(order)} items · placed{" "}
+            {itemCount(order)} {itemCount(order) === 1 ? "item" : "items"} · placed{" "}
             {new Date(order.placedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
           </span>
         </div>
+        {order.slot && <p className="mt-2 rounded-xl bg-sky-50 px-3 py-2 text-sm font-bold text-sky-900">🗓 Deliver {orderSlotLabel(order.slot, now)}</p>}
+        {order.note && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">📝 {order.note}</p>}
         {order.forOther && (
           <p className="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">
             👵 Sent by family for {order.forOther.name}. Rider calls +91 {order.forOther.phone} before arriving.

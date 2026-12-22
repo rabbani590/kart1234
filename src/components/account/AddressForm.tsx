@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Address, AddressLabel } from "@/lib/types";
 import { DEFAULT_CITY, DEFAULT_PINCODE, DEFAULT_STATE, useAccount, type AddressInput } from "@/lib/store/account";
 import { Field, GhostButton, PrimaryButton } from "@/components/account/ui";
+import { useUser } from "@/lib/store/user";
 import { useT } from "@/lib/i18n";
 import { areaForAddress, notServedText } from "@/lib/data/serviceability";
 
@@ -24,12 +25,13 @@ export function AddressForm({
   onSaved?: (id: string) => void;
 }) {
   const { addAddress, updateAddress, profile, addresses } = useAccount();
+  const user = useUser((s) => s.user);
   const t = useT();
   const [form, setForm] = useState<AddressInput>(
     address ?? {
       label: forParents ? "Parents" : "Home",
-      name: forParents ? "" : profile.name,
-      phone: forParents ? "" : profile.phone,
+      name: forParents ? "" : profile.name || user?.name || "",
+      phone: forParents ? "" : profile.phone || user?.phone || "", // they just logged in with it
       line1: "",
       area: "",
       landmark: "",

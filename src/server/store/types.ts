@@ -216,6 +216,7 @@ export function scrubOrder(o: OrderRecord): OrderRecord {
   delete x.forOther;
   delete x.orderedBy;
   delete x.contact;
+  delete x.note;
   if (x.issues) x.issues = x.issues.map((i) => ({ ...i, note: undefined }));
   return x;
 }

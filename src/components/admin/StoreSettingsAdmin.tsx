@@ -145,7 +145,7 @@ export function StoreSettingsAdmin() {
               const z = s.zones[a.id] ?? { paused: false, fee: 0 };
               return (
                 <li key={a.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-full sm:basis-0">
                     <b className="block">{a.name}</b>
                     <span className="text-xs text-kart-muted">
                       {a.city} mandal · {a.pincode} · {a.etaMinutes} min

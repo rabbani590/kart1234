@@ -100,6 +100,8 @@ async function full(o: OrderRecord) {
     store: pickupOf(o),
     customer: { name: contact?.name || "Customer", phone: contact?.phone ?? "" },
     address: o.address,
+    slot: o.slot ?? null,
+    note: o.note ?? null,
     mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.address.replace(/^[^·]*·\s*/, ""))}`,
     items: o.lines.map((l) => ({ name: l.name, unit: l.unit, icon: l.icon, qty: l.qty })),
   };

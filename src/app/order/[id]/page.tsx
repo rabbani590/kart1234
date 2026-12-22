@@ -13,7 +13,7 @@ export async function generateStaticParams() {
 
 export default function OrderTrackingPage({ params }: PageProps<"/order/[id]">) {
   return (
-    <Suspense>
+    <Suspense fallback={<div className="mt-5 min-h-screen animate-pulse rounded-3xl bg-kart-offwhite" />}>
       {params.then(({ id }) => (
         <OrderTracking id={id} />
       ))}

@@ -44,7 +44,7 @@ export function OrdersList() {
                 </Link>
                 {o.shop && <p className="text-sm font-semibold">{o.shop.icon} {o.shop.name}</p>}
                 <p className="text-sm text-kart-muted">
-                  {formatOrderDate(o.placedAt)} · {t("{n} items", { n: itemCount(o) })} · {rupee(o.total)}
+                  {formatOrderDate(o.placedAt)} · {t(itemCount(o) > 1 ? "{n} items" : "{n} item", { n: itemCount(o) })} · {rupee(o.total)}
                   {o.orderedBy && <> · 👤 {o.orderedBy.name}</>}
                 </p>
               </div>

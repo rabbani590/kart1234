@@ -83,8 +83,9 @@ function Checkout() {
   const grand = Math.max(0, t.grand - discount + tip);
 
   if (!t.count && local && !local.page && !local.gone) return <CheckoutSkeleton />;
-  if (placing) return <Processing payment={payment} grand={grand} />;
-  if (!t.count) return <EmptyCart />;
+  // Shown over the page, not instead of it: if the payment fails the shopper is still where they were.
+  const processing = placing && <Processing payment={payment} grand={grand} />;
+  if (!t.count) return processing || <EmptyCart />;
 
   async function placeOrder() {
     setError(null);
@@ -111,6 +112,7 @@ function Checkout() {
     const forOther = isForParents(address)
       ? { name: address.name, phone: address.phone, hidePrices: useForParents.getState().hidePrices }
       : undefined;
+    const orderSlot = slot.kind === "scheduled" && !local ? { date: slot.date, window: slot.window } : undefined;
     const orderedBy = buyer.member ? { id: buyer.member.id, name: buyer.member.name } : undefined;
     const server = await apiFetch<{ order: { id: string; shop?: OrderShop } }>("/api/orders", {
       body: {
@@ -124,6 +126,8 @@ function Checkout() {
         fees: t.fees,
         forOther,
         orderedBy,
+        slot: orderSlot,
+        note: note.trim() || undefined,
       },
     });
     // Items the store admin added in this browser only aren't on the server yet; keep those orders on this device.
@@ -153,6 +157,8 @@ function Checkout() {
       tip,
       orderedBy,
       forOther,
+      slot: orderSlot,
+      note: note.trim() || undefined,
     });
     const order: PlacedOrder = {
       id: tracked.id,
@@ -189,6 +195,7 @@ function Checkout() {
 
   return (
     <div className="mx-auto mt-5 mb-28 max-w-6xl md:mb-10">
+      {processing}
       <div className="mb-4 flex items-center gap-3">
         <Link href="/cart" aria-label={tr("Back to cart")} className="grid h-9 w-9 place-items-center rounded-full bg-kart-offwhite hover:bg-kart-mint">
           ‹
@@ -276,13 +283,13 @@ function Checkout() {
               </Link>
             </div>
           )}
-          {error && (
-            <p role="alert" className="rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">
-              {error}
-            </p>
-          )}
-
+          {/* The error stays with the button: on phones both float over the page, wherever the shopper has scrolled to. */}
           <div className="fixed inset-x-3 bottom-3 z-40 lg:static">
+            {error && (
+              <p role="alert" className="mb-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700 shadow-kart-lg lg:shadow-none">
+                {error}
+              </p>
+            )}
             <button
               type="button"
               onClick={placeOrder}
@@ -291,7 +298,7 @@ function Checkout() {
             >
               <span className="text-left text-xs font-semibold opacity-90">
                 {address ? tr("Deliver to {label}", { label: tr(address.label) }) : tr("Add address to continue")}
-                <span className="block text-[11px] opacity-80">{describePayment(payment)}</span>
+                <span className="block text-[11px] opacity-80">{tr(describePayment(payment))}</span>
               </span>
               <span>{payLabel} ›</span>
             </button>
@@ -327,7 +334,7 @@ function Processing({ payment, grand }: { payment: PaymentChoice; grand: number 
             ? "Confirming with your wallet"
             : "Confirming your order";
   return (
-    <div role="status" aria-live="polite" className="mx-auto my-20 max-w-sm text-center">
+    <div role="status" aria-live="polite" className="fixed inset-0 z-50 grid place-content-center bg-white p-6 text-center">
       <div className="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-kart-mint border-t-kart-green" />
       <h1 className="mt-5 text-xl font-extrabold">
         {payment.kind === "cod" || payment.kind === "khata" ? t("Placing your order") : t("Processing {amount}", { amount: rupee(grand) })}

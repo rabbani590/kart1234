@@ -283,6 +283,8 @@ const schemas: Record<string, Schema> = {
     "areaId?": S,
     "expectedTotal?": d(RS, "The total shown to the customer. The order is refused with price_changed if it is no longer right."),
     "forOther?": d(obj({ name: S, phone: S, "hidePrices?": B }), "Someone else receives the order"),
+    "slot?": d(obj({ date: S, window: S }), "Delivery time picked by the customer: today or tomorrow in India (2026-12-23) and one of 7 – 9 AM, 9 – 11 AM, 12 – 2 PM, 5 – 7 PM, 7 – 9 PM. Left out: as soon as possible. Not for local shops."),
+    "note?": d(S, "Delivery instructions, up to 120 characters"),
     "orderedBy?": d(obj({ id: S }), "Family owner only: the family member this order is for"),
   }),
   Order: obj({
@@ -322,6 +324,8 @@ const schemas: Record<string, Schema> = {
     "cancelledAt?": MS,
     "cancel?": obj({ reason: S, by: oneOf("customer", "store"), refund: RS, "refundTo?": oneOf("wallet", "source", "none") }),
     "forOther?": obj({ name: S, phone: S, hidePrices: B }),
+    "slot?": d(obj({ date: S, window: S }), "Delivery time the customer picked; left out means as soon as possible"),
+    "note?": d(S, "Delivery instructions from the customer"),
     "orderedBy?": obj({ id: S, name: S }),
     "issues?": list(ref("Issue")),
     "fulfilment?": d({ type: "object" }, "Packing details used by the store screens"),

@@ -137,7 +137,7 @@ export function VoiceCommand() {
         onClick={() => setOpen((v) => !v)}
         aria-label="Voice commands"
         title="Voice commands"
-        className="fixed bottom-4 left-4 z-[94] grid size-14 place-items-center rounded-full bg-kart-green text-2xl text-white shadow-kart-lg hover:bg-kart-green-dark print:hidden"
+        className="fixed bottom-4 left-4 z-[94] md:right-4 md:left-auto grid size-14 place-items-center rounded-full bg-kart-green text-2xl text-white shadow-kart-lg hover:bg-kart-green-dark print:hidden"
       >
         🎤
       </button>
@@ -145,7 +145,7 @@ export function VoiceCommand() {
         <div
           role="dialog"
           aria-label="Voice commands"
-          className="fixed bottom-20 left-4 z-[94] w-[min(380px,calc(100vw-2rem))] rounded-3xl border border-kart-line bg-white p-4 shadow-kart-lg print:hidden"
+          className="fixed bottom-20 left-4 z-[94] md:right-4 md:left-auto w-[min(380px,calc(100vw-2rem))] rounded-3xl border border-kart-line bg-white p-4 shadow-kart-lg print:hidden"
         >
           <div className="flex items-center justify-between">
             <h2 className="font-extrabold">Voice commands</h2>

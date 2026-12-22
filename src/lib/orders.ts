@@ -1,5 +1,6 @@
 // Order types, sample order history and the mock delivery timeline.
 // Kept free of "use client" so server pages (generateStaticParams) can import it.
+import type { OrderSlot } from "@/lib/delivery-slot";
 import { productById } from "@/lib/api";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { Dispatch } from "@/server/store/rider-types";
@@ -43,6 +44,8 @@ export type Order = {
   deliveryCode?: string; // the customer reads it to the rider at the door
   riderAssigned?: boolean; // from the server: false until a real rider has the order
   dispatch?: Dispatch; // the rider's side of the delivery; only the store team gets this
+  slot?: OrderSlot; // the delivery time the customer picked; left out = as soon as possible
+  note?: string; // delivery instructions from the customer
   forOther?: { name: string; phone: string; hidePrices: boolean }; // sent to parents / family at another address
 };
 

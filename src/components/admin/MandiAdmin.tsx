@@ -39,7 +39,7 @@ export function MandiAdmin() {
         }
       />
       <Card>
-        <div className="grid grid-cols-[minmax(0,1fr)_110px_90px_70px] gap-2 border-b border-kart-line pb-2 text-xs font-bold text-kart-muted uppercase">
+        <div className="hidden grid-cols-[minmax(0,1fr)_130px_90px_70px] gap-2 border-b border-kart-line pb-2 text-xs font-bold text-kart-muted uppercase sm:grid">
           <span>Vegetable</span>
           <span>Mandi ₹/kg</span>
           <span className="text-right">Our ₹/kg</span>
@@ -50,8 +50,8 @@ export function MandiAdmin() {
             const margin = Math.round(((r.kartKg - r.today) / r.kartKg) * 100);
             const known = SAMPLE_DATA || r.fromStore;
             return (
-              <li key={r.group} className="grid grid-cols-[minmax(0,1fr)_110px_90px_70px] items-center gap-2 border-b border-kart-line py-2 last:border-b-0">
-                <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+              <li key={r.group} className="grid grid-cols-[minmax(0,1fr)_80px_60px] items-center gap-2 border-b border-kart-line py-2 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_130px_90px_70px]">
+                <span className="col-span-3 flex min-w-0 items-center gap-2 text-sm font-semibold sm:col-span-1">
                   <span className="text-xl">{r.product.icon}</span>
                   <span className="truncate">{r.product.name}</span>
                 </span>
@@ -60,13 +60,17 @@ export function MandiAdmin() {
                   inputMode="numeric"
                   min={1}
                   aria-label={`Mandi rate for ${r.product.name}`}
-                  placeholder={SAMPLE_DATA ? `${r.today} (sample)` : "Not typed"}
+                  placeholder={SAMPLE_DATA ? `${r.today} (sample)` : "Mandi ₹/kg"}
                   value={r.fromStore ? r.today : ""}
                   onChange={(e) => setRate(day, r.group, e.target.value ? Number(e.target.value) : null)}
                   className={inputCls}
                 />
-                <span className="text-right text-sm font-bold tabular-nums">{rupee(r.kartKg)}</span>
+                <span className="text-right text-sm font-bold tabular-nums">
+                  <span className="block text-[11px] font-semibold text-kart-muted sm:hidden">Our ₹/kg</span>
+                  {rupee(r.kartKg)}
+                </span>
                 <span className={`text-right text-sm font-bold tabular-nums ${!known ? "text-kart-muted" : margin > 45 ? "text-red-600" : margin < 10 ? "text-amber-600" : "text-kart-green-dark"}`}>
+                  <span className="block text-[11px] font-semibold text-kart-muted sm:hidden">Margin</span>
                   {known ? `${margin}%` : "–"}
                 </span>
               </li>

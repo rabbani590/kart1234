@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { rupee } from "@/lib/format";
 import { itemCount } from "@/lib/orders";
@@ -54,6 +55,8 @@ export function LiveAlerts({ newCount }: { newCount: number }) {
     document.title = newCount ? `(${newCount}) New orders · ${base}` : base;
   }, [newCount]);
 
+  // The Orders page already lists them, and the cards would cover its buttons.
+  const onOrders = usePathname() === "/admin/orders";
   const dismiss = (id: string) => setToasts((t) => t.filter((x) => x.id !== id));
 
   return (
@@ -67,9 +70,9 @@ export function LiveAlerts({ newCount }: { newCount: number }) {
       >
         {sound ? "🔔 Order sound on" : "🔕 Order sound off"}
       </button>
-      <div aria-live="assertive" className="fixed right-4 bottom-4 z-[95] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2">
-        {toasts.map((o) => (
-          <div key={o.id} className="rounded-2xl border-2 border-kart-green bg-white p-4 shadow-kart-lg">
+      <div aria-live="assertive" className="fixed right-4 bottom-20 z-[95] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2">
+        {!onOrders && toasts.map((o, i) => (
+          <div key={o.id} className={`rounded-2xl border-2 border-kart-green bg-white p-4 shadow-kart-lg ${i ? "hidden md:block" : ""}`}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-xs font-bold text-kart-green-dark uppercase">New order</p>
@@ -77,7 +80,7 @@ export function LiveAlerts({ newCount }: { newCount: number }) {
                   #{o.id} · {rupee(o.total)}
                 </p>
                 <p className="text-sm text-kart-muted">
-                  {itemCount(o)} items · {o.payment}
+                  {itemCount(o)} {itemCount(o) === 1 ? "item" : "items"} · {o.payment}
                 </p>
               </div>
               <button type="button" aria-label="Dismiss" onClick={() => dismiss(o.id)} className="text-xl text-kart-muted hover:text-kart-ink">

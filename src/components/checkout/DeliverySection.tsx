@@ -2,14 +2,14 @@
 
 import { Choice, Section } from "@/components/checkout/Section";
 import type { DeliverySlot } from "@/lib/store/checkout";
+import { openWindows, orderSlotLabel, slotDate } from "@/lib/delivery-slot";
+import { useNow } from "@/lib/store/orders";
 import { useT } from "@/lib/i18n";
 
-const WINDOWS = ["7 – 9 AM", "9 – 11 AM", "12 – 2 PM", "5 – 7 PM", "7 – 9 PM"];
-const DAYS = ["Today", "Tomorrow"];
 export const TIPS = [0, 10, 20, 30, 50];
 
 export function slotLabel(s: DeliverySlot, t: (en: string, vars?: Record<string, string | number>) => string = (x) => x, eta?: number) {
-  return s.kind === "instant" ? (eta ? t("In about {n} minutes", { n: eta }) : t("Instant · in 10 minutes")) : `${t(s.day)}, ${s.window}`;
+  return s.kind === "instant" ? (eta ? t("In about {n} minutes", { n: eta }) : t("Instant · in 10 minutes")) : orderSlotLabel(s, Date.now(), t);
 }
 
 export function DeliverySection({
@@ -30,7 +30,14 @@ export function DeliverySection({
   eta?: number; // a local shop's time to get ready and ride; no slots to pick then
 }) {
   const t = useT();
+  const now = useNow();
   const scheduled = slot.kind === "scheduled" ? slot : null;
+  // Only times that haven't started; late in the evening that leaves tomorrow.
+  const days = [slotDate(now), slotDate(now, 1)].filter((d) => openWindows(d, now).length);
+  const pick = (date: string) => {
+    const open = openWindows(date, now);
+    onSlot({ kind: "scheduled", date, window: scheduled && open.includes(scheduled.window) ? scheduled.window : open[0] });
+  };
   return (
     <Section step={2} title="Delivery time" done summary={slotLabel(slot, t, eta)}>
       <div role="radiogroup" aria-label={t("Delivery time")} className="grid gap-2.5 sm:grid-cols-2">
@@ -40,7 +47,7 @@ export function DeliverySection({
         </Choice>
         {!eta && <Choice
           selected={!!scheduled}
-          onSelect={() => onSlot(scheduled ?? { kind: "scheduled", day: DAYS[0], window: WINDOWS[3] })}
+          onSelect={() => !scheduled && pick(days[0])}
         >
           <b className="block">🗓 {t("Schedule for later")}</b>
           <span className="text-[13px] text-kart-muted">{t("Pick a 2-hour slot today or tomorrow")}</span>
@@ -50,19 +57,19 @@ export function DeliverySection({
       {scheduled && (
         <div className="mt-3 rounded-2xl bg-kart-offwhite p-3">
           <div className="mb-2 flex gap-2">
-            {DAYS.map((d) => (
+            {days.map((d) => (
               <Choice
                 key={d}
-                selected={scheduled.day === d}
-                onSelect={() => onSlot({ ...scheduled, day: d })}
+                selected={scheduled.date === d}
+                onSelect={() => pick(d)}
                 className="px-4 py-1.5 text-sm font-bold"
               >
-                {t(d)}
+                {t(d === slotDate(now) ? "Today" : "Tomorrow")}
               </Choice>
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            {WINDOWS.map((w) => (
+            {openWindows(scheduled.date, now).map((w) => (
               <Choice
                 key={w}
                 selected={scheduled.window === w}

@@ -105,7 +105,7 @@ export function Dashboard() {
                     <div className="min-w-0 flex-1">
                       <p className="font-bold">#{o.id}</p>
                       <p className="truncate text-xs text-kart-muted">
-                        {itemCount(o)} items · {timeAgo(o.placedAt, now)} · {o.payment}
+                        {itemCount(o)} {itemCount(o) === 1 ? "item" : "items"} · {timeAgo(o.placedAt, now)} · {o.payment}
                       </p>
                     </div>
                     <span className="font-bold tabular-nums">{rupee(o.total)}</span>

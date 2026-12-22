@@ -11,7 +11,8 @@ export async function generateStaticParams() {
 
 export default function ShopPage({ params }: PageProps<"/shops/[id]">) {
   return (
-    <Suspense>
+    // A tall fallback: with nothing on the page the browser opens it scrolled down to the footer.
+    <Suspense fallback={<div className="mt-5 min-h-screen animate-pulse rounded-3xl bg-kart-offwhite" />}>
       {params.then(({ id }) => (
         <ShopPageView id={id.toUpperCase()} />
       ))}
