@@ -33,6 +33,8 @@ export type AdminShop = AdminStore & {
   lat: number | null;
   lng: number | null;
   problems: string[];
+  logo: string;
+  photo: string;
   itemCount: number;
 };
 type MainStore = { id: string; name: string; owner: AdminStore["owner"] | null };

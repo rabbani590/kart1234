@@ -56,6 +56,7 @@ export default function Home() {
   const { lang, setLang } = useLang();
   const orders = useOrders((s) => s.orders);
   const [refreshing, setRefreshing] = useState(false);
+  const featured = config?.promotions?.featured;
 
   const rows = useMemo(() => {
     const pick = (f: (p: (typeof list)[number]) => boolean) => onePerGroup(list.filter(f));
@@ -160,6 +161,7 @@ export default function Home() {
             </ScrollView>
 
             <ShopsNear />
+            {featured && <ProductRow title={(lang === "te" && featured.titleTe) || t(featured.title)} products={featured.productIds.flatMap((id) => byId.get(id) ?? [])} />}
             <Tiles title={t("Shopping made easy")} tiles={EASY} />
             <FestivalBanner />
             <Tiles title={t("Only at your local Pakkinti Basket")} tiles={LOCAL} />

@@ -1,11 +1,11 @@
-// Who is logged in on this phone: a rider or the store. One app, two logins.
+// Who is logged in on this phone: a rider, the store, or someone whose registration is not approved yet.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ApiFail, request } from "./api";
 import { secret } from "./storage";
 
 export const SESSION_KEY = "kart-partner-session"; // also read by the location task
 export type Session = {
-  role: "rider" | "store";
+  role: "rider" | "store" | "applicant";
   token: string;
   name: string;
   /** Set for the other Pakkinti Basket stores: they have their own stock, prices and extra products. The admin runs khata and hours for them. */
@@ -21,6 +21,9 @@ type Ctx = {
   notice: string; // why the person was logged out
   loginRider: (riderId: string, pin: string) => Promise<void>;
   loginStore: (phone: string, password: string) => Promise<void>;
+  /** Registration: `body` is the role, phone, code and the password they chose. */
+  startApplication: (body: object) => Promise<void>;
+  openApplication: (phone: string, password: string) => Promise<void>;
   changePassword: (current: string, next: string) => Promise<void>;
   logout: () => Promise<void>;
   /** A call with this login. Logs out when the server no longer accepts it. */
@@ -98,13 +101,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setNotice("");
         await save(fromStore(r));
       },
+      startApplication: async (body) => {
+        const r = await request<{ token: string }>("POST", "/api/partner/register", body);
+        setNotice("");
+        await save({ role: "applicant", token: r.token, name: "" });
+      },
+      openApplication: async (phone, password) => {
+        const r = await request<{ token: string }>("POST", "/api/partner/login", { phone, password });
+        setNotice("");
+        await save({ role: "applicant", token: r.token, name: "" });
+      },
       changePassword: async (current, next) => {
         // Not through call(): a wrong current password must not log the person out.
         await save({ ...fromStore(await request<StoreLogin>("POST", "/api/owner/password", { current, next }, token)), mustChangePassword: false });
       },
       logout: async () => {
         // Goes offline on the server too. Without internet the phone still forgets the login.
-        await request("POST", role === "rider" ? "/api/rider/logout" : "/api/owner/logout", {}, token).catch(() => {});
+        if (role !== "applicant") await request("POST", role === "rider" ? "/api/rider/logout" : "/api/owner/logout", {}, token).catch(() => {});
         setNotice("");
         await save(null);
       },

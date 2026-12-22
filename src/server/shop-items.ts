@@ -8,6 +8,7 @@ import { branchesDoc, storeCatalog } from "./catalog";
 import { logChange, productChange } from "./changes";
 import { getStore } from "./db";
 import { ApiError, int, str } from "./http";
+import { dropPhoto, shopPhoto } from "./photos";
 import { ratingsOf } from "./reviews";
 import { storeById, isLocalShop, type LocalShop } from "./stores";
 
@@ -120,7 +121,7 @@ export async function listShopItems(shop: LocalShop, q: { search?: string | null
 
 // ---------- Changes ----------
 
-const FIELDS = ["name", "section", "subcategory", "unit", "price", "mrp", "icon", "description", "veg", "rx", "stock", "available", "sizes", "addons"];
+const FIELDS = ["name", "section", "subcategory", "unit", "price", "mrp", "icon", "description", "veg", "rx", "photo", "stock", "available", "sizes", "addons"];
 
 function flag(v: unknown, field: string) {
   if (typeof v !== "boolean") throw new ApiError(400, "bad_field", `${field} must be true or false.`);
@@ -186,7 +187,7 @@ function merged(old: ShopItem, f: Fields): ShopItem {
   return next;
 }
 
-/** The fields that were sent, checked; `full` asks for everything a new item needs. */
+/** The fields that were sent, checked, except `photo` (see shopPhoto); `full` asks for everything a new item needs. */
 function itemFields(shop: LocalShop, body: Record<string, unknown>, full: boolean) {
   const extra = Object.keys(body).filter((k) => !FIELDS.includes(k));
   if (extra.length) throw new ApiError(400, "bad_field", `Unknown fields: ${extra.join(", ")}.`);
@@ -230,9 +231,11 @@ function checkPrice(p: { price: number; mrp: number }) {
 const needsApproval = (shop: LocalShop, by: "owner" | "admin") => shop.kind === "medical" && by === "owner";
 
 export type By = "owner" | "admin";
-/** A change to one item, checked and ready to be put in the shop's list. `qty`: stock to set after. */
-export function newItem(shop: LocalShop, body: Record<string, unknown>, by: By) {
+/** A change to one item, checked and ready to be put in the shop's list. `qty`: stock to set after.
+ *  `photo`: the id of a photo already checked with shopPhoto. */
+export function newItem(shop: LocalShop, body: Record<string, unknown>, by: By, photo = "") {
   const f = itemFields(shop, body, true);
+  if (photo) f.photo = photo;
   const qty = stockField(body) ?? (shop.kind === "restaurant" ? NOT_COUNTED : 0);
   return (doc: ItemsDoc) => {
     if (doc.items.length >= MAX_ITEMS) throw new ApiError(409, "too_many", `A shop can list ${MAX_ITEMS} items.`);
@@ -248,11 +251,12 @@ export function newItem(shop: LocalShop, body: Record<string, unknown>, by: By) 
   };
 }
 
-export function itemChange(shop: LocalShop, id: number, body: Record<string, unknown>, by: By) {
+export function itemChange(shop: LocalShop, id: number, body: Record<string, unknown>, by: By, photo?: string) {
   const { approved, ...rest } = body;
   if (approved !== undefined && (by !== "admin" || typeof approved !== "boolean")) throw new ApiError(403, "admin_only", "Only the Pakkinti Basket admin approves items.");
   const f = itemFields(shop, rest, false);
   if (approved !== undefined) f.pending = !approved;
+  if (photo !== undefined) f.photo = photo || undefined;
   const qty = stockField(rest);
   Object.assign(f, countingField(qty));
   return (doc: ItemsDoc) => {
@@ -262,14 +266,14 @@ export function itemChange(shop: LocalShop, id: number, body: Record<string, unk
     const next = merged(old, f);
     checkPrice(next);
     // Renamed or described differently, it may be another medicine: ask for approval again.
-    if (needsApproval(shop, by) && ["name", "description", "rx", "unit"].some((k) => k in f && f[k as "name"] !== old[k as "name"])) next.pending = !next.rx;
+    if (needsApproval(shop, by) && ["name", "description", "rx", "unit", "photo"].some((k) => k in f && f[k as "name"] !== old[k as "name"])) next.pending = !next.rx;
     doc.items[i] = next;
     return { item: next, before: old, qty };
   };
 }
 
 export async function addShopItem(shop: LocalShop, body: Record<string, unknown>, by: By = "owner") {
-  const { item, qty } = await changeItems(shop.id, newItem(shop, body, by));
+  const { item, qty } = await changeItems(shop.id, newItem(shop, body, by, body.photo ? await shopPhoto(shop.id, body.photo) : ""));
   await getStore().setStock(item.id, qty, shop.id);
   await logChange(productChange(null, item, shop.id));
   return ownerItem(item, { [item.id]: qty });
@@ -288,7 +292,9 @@ export async function addShopSection(shop: LocalShop, value: unknown) {
 }
 
 export async function editShopItem(shop: LocalShop, id: number, body: Record<string, unknown>, by: By = "owner") {
-  const { item, before, qty } = await changeItems(shop.id, itemChange(shop, id, body, by));
+  const photo = body.photo === undefined ? undefined : await shopPhoto(shop.id, body.photo);
+  const { item, before, qty } = await changeItems(shop.id, itemChange(shop, id, body, by, photo));
+  if (photo !== undefined) await dropPhoto(shop.id, before.photo, item.photo);
   if (qty !== undefined) await getStore().setStock(id, qty, shop.id);
   await logChange(productChange(before, item, shop.id));
   return ownerItem(item, await getStore().stock([id], shop.id));
@@ -302,6 +308,7 @@ export async function deleteShopItem(shop: LocalShop, id: number) {
     doc.items = left;
     return old!;
   });
+  await dropPhoto(shop.id, gone.photo, undefined);
   await getStore().setStock(id, 0, shop.id);
   await logChange(productChange(gone, null, shop.id));
 }

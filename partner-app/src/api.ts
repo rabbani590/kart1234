@@ -10,6 +10,9 @@ let base = BASE;
 /** The address in use now, for showing one of the site's pages. */
 export const serverBase = () => base;
 
+/** Where a public photo (shop logo, item) is. */
+export const photoSrc = (id: string | undefined) => (id ? `${base}/photos/${id}` : undefined);
+
 export class ApiFail extends Error {
   constructor(
     public status: number, // 0 = no internet

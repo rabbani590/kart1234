@@ -15,6 +15,7 @@ export const teShops: Record<string, string> = {
   "Try another word, or see all shops.": "వేరే పదం ప్రయత్నించండి, లేదా అన్ని షాపులు చూడండి.",
   "Local shops that have it": "ఇది దొరికే స్థానిక షాపులు",
   // kinds of shop
+  "Sell or deliver with us": "మాతో అమ్మండి, డెలివరీ చేయండి",
   "Restaurants": "రెస్టారెంట్లు",
   "Vegetables & fruits": "కూరగాయలు, పండ్లు",
   "Medical shops": "మెడికల్ షాపులు",

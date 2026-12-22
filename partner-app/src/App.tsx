@@ -1,6 +1,7 @@
 import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { ApplyApp } from "./apply/ApplyApp";
 import { LangProvider } from "./i18n";
 import { ChangePassword, Login } from "./Login";
 import { Stack } from "./nav";
@@ -28,7 +29,7 @@ function Screens() {
   // A new login starts with an empty stack of screens.
   return (
     <Stack key={session ? session.role : "login"}>
-      {!session ? <Login /> : session.mustChangePassword ? <ChangePassword first /> : session.role === "rider" ? <RiderApp /> : <StoreApp />}
+      {!session ? <Login /> : session.mustChangePassword ? <ChangePassword first /> : session.role === "applicant" ? <ApplyApp /> : session.role === "rider" ? <RiderApp /> : <StoreApp />}
     </Stack>
   );
 }

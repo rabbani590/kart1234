@@ -47,6 +47,7 @@ export type ShopItem = Product & {
   veg?: boolean; // food only: true = vegetarian, false = non-vegetarian
   rx?: boolean; // needs a doctor's prescription: hidden from customers and can't be ordered
   pending?: boolean; // a medical shop's item the admin hasn't approved for sale yet: hidden too
+  photo?: string; // photo id: the picture is at /photos/<id>. Without one the emoji in `icon` is shown.
   uncounted?: boolean; // sold with an on/off switch instead of a count
   sizes?: ItemOption[]; // then `price` is the cheapest size on sale
   addons?: ItemOption[];
@@ -151,6 +152,9 @@ export type ShopView = {
   name: string;
   kind: ShopKind;
   icon: string;
+  logo: string; // photo ids, blank when there is none
+  photo: string;
+  about: string;
   address: string;
   phone: string;
   areaName: string; // where the shop is
