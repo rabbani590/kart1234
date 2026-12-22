@@ -86,7 +86,7 @@ export function Dashboard() {
         })}
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-[3fr_2fr]">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card
           title="Incoming orders"
           action={
