@@ -1,5 +1,5 @@
 // Profile, saved addresses and Pakkinti wallet for the logged-in user.
-import type { Address, AddressLabel } from "@/lib/types";
+import type { Address, AddressLabel, GeoPoint } from "@/lib/types";
 import { ApiError, str } from "./http";
 import { getStore, newId, type UserRecord } from "./db";
 import { publicMe } from "./auth";
@@ -17,6 +17,16 @@ export async function updateProfile(user: UserRecord, body: Record<string, unkno
   return await publicMe(u);
 }
 
+/** A place on the map: undefined when none was sent, null to clear it. */
+export function parseSpot(v: unknown): GeoPoint | null | undefined {
+  if (v === undefined || v === null) return v;
+  const { lat, lng } = v as Partial<Record<keyof GeoPoint, unknown>>;
+  if (typeof lat !== "number" || typeof lng !== "number" || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) {
+    throw new ApiError(400, "bad_field", "spot must have lat and lng as numbers.");
+  }
+  return { lat, lng };
+}
+
 export function parseAddress(body: Record<string, unknown>, base?: Address): Omit<Address, "id"> {
   const get = (k: keyof Address, max: number, required = true) =>
     body[k] === undefined && base ? String(base[k] ?? "") : str(body[k], k, { max, required });
@@ -26,6 +36,9 @@ export function parseAddress(body: Record<string, unknown>, base?: Address): Omi
   if (!/^[6-9]\d{9}$/.test(phone)) throw new ApiError(400, "bad_field", "phone must be a 10-digit mobile number.");
   const pincode = get("pincode", 6);
   if (!/^\d{6}$/.test(pincode)) throw new ApiError(400, "bad_field", "pincode must be 6 digits.");
+  const sent = parseSpot(body.spot);
+  const moved = base && (["line1", "area", "city", "pincode"] as const).some((k) => body[k] !== undefined && body[k] !== base[k]);
+  const spot = sent === undefined && !moved ? base?.spot : sent; // an address that moved loses its old place on the map
   return {
     label,
     name: get("name", 60),
@@ -37,6 +50,7 @@ export function parseAddress(body: Record<string, unknown>, base?: Address): Omi
     state: get("state", 60, false) || "Andhra Pradesh",
     pincode,
     isDefault: body.isDefault === undefined ? !!base?.isDefault : !!body.isDefault,
+    ...(spot ? { spot } : {}),
   };
 }
 

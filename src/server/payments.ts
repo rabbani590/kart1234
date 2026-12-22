@@ -16,6 +16,7 @@ import { billToPay, placeOrder, type Quote } from "./orders";
 import { cashfreeKeys, payMode } from "./payments-mode";
 import type { PaymentRecord } from "./store/payments";
 import { addPaidMoney, topUpAmount } from "./wallet";
+import { realSince } from "./wallet-real";
 
 const MINUTES_TO_PAY = 20;
 const CLAIM_MS = 90_000;
@@ -43,6 +44,8 @@ export async function startPayment(user: UserRecord, body: Record<string, unknow
   if (payMode() !== "gateway") throw new ApiError(501, "payments_not_ready", "Online payment isn't connected yet. Please choose cash on delivery.");
   const recent = await getStore().hit(`pay:${user.id}`, 3600_000, 30);
   if (!recent.ok) throw new ApiError(429, "too_many", "Too many payments were started. Please try again in an hour.");
+
+  await realSince(); // noted before any real money comes in
 
   let amount: number;
   let order: PendingOrder | undefined;

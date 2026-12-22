@@ -6,8 +6,8 @@ picks it up automatically). Route handlers are in `src/app/api/`, the logic is i
 
 - **Login:** phone + 6-digit OTP. The OTP is random, expires in 5 minutes, can be
   used once, allows 5 wrong tries, and can be re-sent after 30 s (max 5 an hour).
-  SMS is a **dummy**: the code is printed in the server log and returned in the
-  API response as `demoOtp`, and the login box shows it.
+  With the `MESSAGECENTRAL_*` keys the code is texted by Message Central. Without
+  them it is returned in the API response as `demoOtp`, and the login box shows it.
 - **Session:** signed `kart_session` cookie (httpOnly, 30 days). A mobile app can
   send the `token` from verify-otp as `Authorization: Bearer <token>` instead.
 - **Data:** Supabase (Postgres) when `DATABASE_URL` is set. The app creates its
@@ -80,7 +80,7 @@ npm run test:admin         # 40 store-side checks (admin, packers, statuses, cat
 To run against Postgres locally, start the app with `DATABASE_URL=postgres://...`.
 
 Demo customers: `9876543210` (Ravi, has orders and ₹150 wallet) and `9123456789`.
-Any other valid number signs up a new customer. The OTP is always shown on screen.
+Any other valid number signs up a new customer. The OTP is shown on screen until the SMS keys are added.
 
 ## For the iOS and Android apps
 
@@ -356,7 +356,8 @@ Demo riders `RD01` to `RD03` (PIN `1234`) work only while `ADMIN_PASSWORD` is no
 | PATCH | `/api/admin/riders/:id` | admin: `{name, phone, vehicle, pin, active}` |
 | POST | `/api/admin/riders/:id/deposits` | admin: `{amount}` cash handed in |
 | PUT | `/api/admin/orders/:id/rider` | admin: `{riderId}`, or `null` to put it back on offer |
-| GET | `/api/orders/:id/rider` | customer: the rider and live location |
+| GET | `/api/orders/:id/rider` | customer: the rider, live location (only while the bag is on its way), `pickup`, `drop`, `etaMinutes` (a rough estimate) |
+| GET | `/api/admin/deliveries` | admin: orders riders have now, with live positions, for `/admin/map` |
 
 Riders see an order once the store accepts it, and the customer's name, phone and address only
 between accepting and delivering. The customer gets a 4-digit `deliveryCode` in the order and in
@@ -364,15 +365,48 @@ the "Out for delivery" message. Trip pay is ₹25 for up to 5 km,
 plus ₹6 for each km beyond 5, plus the tip (`tripPay` in `src/server/rider-orders.ts`).
 Test with `npm run test:rider`.
 
+### Live map
+
+Maps are free: pictures from OpenFreeMap (no account or key, no uptime promise), drawn with MapLibre in
+`src/components/map/LiveMap.tsx`. Keep the credit line under the map; the licence asks for it. There is no
+road routing, so times are estimates by distance (`src/lib/live-map.ts`) and directions open Google Maps by a link.
+
+A customer can mark the house on the map: `spot: {lat, lng}` on an address or an order. Without it `drop.exact`
+is false and `drop` is the middle of the village.
+
+The phone apps show the page `/live-map?lang=en|te` in a web view (or a frame in their browser versions):
+
+- The page posts `{"listening":true}`, then `{"ready":true}` or `{"failed":true}` once it has points to draw.
+- After `listening`, and whenever something moves, the app posts JSON
+  `{location, pickup, drop, view?}`, the same fields as `/api/orders/:id/rider`. `view: "rider"` is for the rider's own screen.
+- A frame must be on the same site; other senders are ignored.
+
+## Online payment
+
+The customer pays first, and the order is placed only once the money has come (`src/server/payments.ts`).
+
+1. `POST /api/payments` with `{purpose: "order", order}` (the body of `POST /api/orders`, without `payment`),
+   or `{purpose: "wallet" | "khata", amount}`. It checks everything, opens an order at Cashfree and returns `payUrl`.
+2. The customer pays on Cashfree's page, which `/pay/<id>` opens, and comes back to `/pay/<id>`. Apps open
+   `payUrl` in the phone's browser and ask `GET /api/payments/<id>` until it is `done`, `wallet` or `failed`.
+3. The server asks Cashfree itself whether the money came. Messages to `/api/payments/webhook` only make it ask.
+
+If a paid order can't be placed any more (sold out), or the money comes after the 20 minutes, it goes to the
+customer's Pakkinti wallet. Local shops' orders can't be paid online yet. Wallet money from before real
+payments (pretend top-ups) is left out of the balance (`wallet-real.ts`). Test with `npm run test:payments`.
+
 ## Settings (environment variables)
 
 | Name | Default | Meaning |
 |---|---|---|
 | `KART_SECRET` | demo secret | Signs OTP tickets and logins. **Set a long random value on Vercel** (Render generates it). If it is forgotten on a site with a database or `ADMIN_PASSWORD`, a key is made from those instead. |
-| `OTP_MODE` | `demo` | `sms` stops returning the OTP to the browser (needs a real SMS provider in `src/server/sms.ts`) |
+| `MESSAGECENTRAL_CUSTOMER_ID`, `MESSAGECENTRAL_PASSWORD` | unset | Real SMS login through Message Central (`src/server/sms.ts`). While unset, the code is shown on screen. |
+| `SMS_DAILY_LIMIT` | 500 | Most login codes texted in 24 hours by the whole site |
+| `OTP_MODE` | unset | `demo` shows the code on screen even with the SMS keys set; `sms` never shows it |
+| `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY` | unset | Real online payment (see "Online payment"). Cashfree's test keys work on test copies only; on the live site they leave online payment off. Redeploy after changing them. |
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
-| `PAYMENTS_MODE` | demo | `live` turns off pretend wallet top-ups, khata UPI payments and online payment of orders (cash on delivery, khata and the Pakkinti wallet still work). **Set it before real customers use the site**, until a payment gateway is connected. |
+| `PAYMENTS_MODE` | unset | `live` turns off the pretend payments on test copies. The live site never has them: without the Cashfree keys it takes cash on delivery, khata and the Pakkinti wallet only. |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | unset | Ordering on WhatsApp (see above) |
 | `WHATSAPP_API_VERSION` | `v26.0` | Meta API version |
 | `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |
@@ -391,8 +425,8 @@ PIN stops accepting new addresses after 100 wrong tries in a day (`src/server/lo
 
 ## Going live (not done yet)
 
-1. Real SMS: add MSG91 / Twilio / Fast2SMS in `src/server/sms.ts`, set `OTP_MODE=sms`.
+1. Real SMS: built; needs the `MESSAGECENTRAL_*` keys.
 2. Real database: done (Supabase), once `DATABASE_URL` is set on Vercel.
-3. Real payments (Razorpay/Cashfree): payment is still simulated in the browser.
+3. Real payments: built; needs the `CASHFREE_*` keys, and the website address approved at Cashfree.
 4. Store admin, packers, catalogue, stock and store settings: done (on the server).
    Replacement items, counter billing and the sales report are on the server too.

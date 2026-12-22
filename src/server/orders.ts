@@ -8,11 +8,13 @@ import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
 import { computeTotals, platformFeeFor } from "@/lib/pricing";
 import { openWindows, type OrderSlot } from "@/lib/delivery-slot";
 import { feesFor, storeState } from "@/lib/store-rules";
-import type { Address } from "@/lib/types";
+import type { Address, GeoPoint } from "@/lib/types";
+import { nearArea } from "@/lib/live-map";
 import { ApiError, int, str } from "./http";
 import { areaForAddress, notServedText, serviceAreas } from "@/lib/data/serviceability";
 import { MAX_ITEM_ID, shopIdOf, shopOfItems } from "@/lib/shops";
 import { areaById } from "./catalog";
+import { parseSpot } from "./users";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { DEMO_RIDERS } from "./demo-riders";
 import { notifyOrder } from "./notify";
@@ -216,15 +218,15 @@ export function toApiOrder(o: OrderRecord, now = Date.now(), forStore = false) {
   };
 }
 
-function resolveAddress(user: UserRecord, body: Record<string, unknown>): { text: string; pincode: string; contact?: { name: string; phone: string } } {
+function resolveAddress(user: UserRecord, body: Record<string, unknown>): { text: string; pincode: string; contact?: { name: string; phone: string }; spot?: GeoPoint } {
   if (body.addressId) {
     const a = user.addresses.find((x) => x.id === body.addressId);
     if (!a) throw new ApiError(400, "bad_address", "That address was not found. Pick another one.");
-    return { text: `${a.label} · ${formatAddress(a)}`, pincode: a.pincode, contact: { name: a.name, phone: a.phone } };
+    return { text: `${a.label} · ${formatAddress(a)}`, pincode: a.pincode, contact: { name: a.name, phone: a.phone }, spot: a.spot };
   }
   const text = str(body.address, "address", { max: 300 });
   const pincode = str(body.pincode, "pincode", { max: 6, required: false }) || (text.match(/\b(\d{6})\b/)?.[1] ?? "");
-  return { text, pincode };
+  return { text, pincode, spot: parseSpot(body.spot) ?? undefined };
 }
 
 export const formatAddress = (a: Address) =>
@@ -252,9 +254,13 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
   const area = address.pincode ? areaForAddress(address.pincode, address.text, picked) : areaById(picked);
   if (!area) throw new ApiError(400, "not_serviceable", notServedText(address.pincode));
 
+  // Marked somewhere else (the shopper's own place, for an order to their parents): better no mark than a wrong one.
+  const spot = address.spot && nearArea(address.spot, area) ? address.spot : undefined;
+
   const pay = (body.payment ?? {}) as Record<string, unknown>;
   const kind = prepaid || online ? "online" : ((typeof pay === "string" ? pay : pay.kind) as PaymentKind);
-  if (kind !== "online" && !PAYMENT_KINDS.includes(kind)) throw new ApiError(400, "bad_payment", `payment.kind must be one of: ${PAYMENT_KINDS.join(", ")}.`);
+  // "online" is only for orders that come through payments.ts, never for one that just says so.
+  if (!(prepaid || online) && !PAYMENT_KINDS.includes(kind as PaymentKind)) throw new ApiError(400, "bad_payment", `payment.kind must be one of: ${PAYMENT_KINDS.join(", ")}.`);
   if (["upi", "card", "netbanking", "wallet"].includes(kind)) requireDemoPayments("Online payment isn't connected yet. Please choose cash on delivery.");
   // The shop, rider and sales report read this label, so it can't say something the kind doesn't:
   // no "Paid by UPI" on a cash order.
@@ -318,6 +324,7 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
       handling: bill.handling,
       total: bill.total,
       address: address.text,
+      ...(spot ? { spot } : {}),
       payment: payLabel,
       paymentKind: kind,
       paid: !unpaid(kind),

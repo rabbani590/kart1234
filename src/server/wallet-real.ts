@@ -7,7 +7,7 @@ import { payMode } from "./payments-mode";
 const KEY = "real_money_since";
 
 /** When this site stopped pretending payments (noted the first time it is needed). */
-async function realSince(): Promise<number> {
+export async function realSince(): Promise<number> {
   const at = await getStore().getDoc<number>(KEY);
   return at ?? getStore().updateDoc<number, number>(KEY, (cur) => ({ value: cur ?? Date.now(), result: cur ?? Date.now() }));
 }
@@ -21,6 +21,7 @@ export async function pretendMoney(userId: string): Promise<number> {
   const refunded = (o: OrderRecord | null) => !!o && (o.paymentKind === "cod" || o.paymentKind === "khata" || !!o.paymentId || (o.paymentKind === "kart_wallet" && o.placedAt >= since));
   let pretend = 0;
   for (const t of all) {
+    if (t.id.startsWith("pay_")) continue; // paid online (payments.ts)
     if (t.amount < 0) {
       if (t.at < since) pretend = Math.max(0, pretend + t.amount); // the pretend money went first
       continue;

@@ -191,6 +191,7 @@ export function describePayment(p: PaymentChoice): string {
 
 // Mock gateway. Test failures: UPI ID starting with "fail", or card ending 0002.
 export async function processPayment(p: PaymentChoice): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (p.kind === "online") return { ok: true }; // really paid on the next page
   await new Promise((r) => setTimeout(r, p.kind === "cod" || p.kind === "khata" ? 600 : 1600));
   if (p.kind === "upi" && p.vpa?.toLowerCase().startsWith("fail"))
     return { ok: false, error: "UPI request was declined. Try again or use another method." };

@@ -108,7 +108,7 @@ export function PayView({ id, back }: { id: string; back: boolean }) {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the first look at the payment
+     
     void look(back ? LOOKS : 1);
   }, [look, back]);
 

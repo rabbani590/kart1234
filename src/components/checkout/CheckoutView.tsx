@@ -123,6 +123,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       items,
       address: `${address.label} · ${formatAddress(address)}`,
       pincode: address.pincode,
+      spot: address.spot,
       areaId,
       coupon: discount ? coupon?.code : undefined,
       tip,

@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { accountsJson, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge, type AccountsData } from "./accounts-json";
 import { paymentsJson, type PaymentsData } from "./payments";
+import { partnersJson, type PartnersData } from "./partners-json";
 import { ridersJson, type RidersData } from "./riders-json";
 import { seedData } from "./seed";
 import {
@@ -28,7 +29,7 @@ import {
   scrubOrder,
 } from "./types";
 
-type Data = AccountsData & RidersData & PaymentsData & {
+type Data = AccountsData & RidersData & PartnersData & PaymentsData & {
   version: 2;
   docs?: Record<string, unknown>;
   devices?: Device[];
@@ -110,6 +111,7 @@ export const jsonStore: Store = {
   ...accountsJson(load, write),
   ...ridersJson(load, write),
   ...paymentsJson(load, write),
+  ...partnersJson(load, write),
   async counts() {
     const d = load();
     return { users: d.users.length, orders: d.orders.length };

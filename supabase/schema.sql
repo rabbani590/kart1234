@@ -171,3 +171,47 @@ create index if not exists kart_orders_rider on kart_orders ((data->'dispatch'->
 
 alter table kart_riders enable row level security;
 alter table kart_counter_bills enable row level security;
+
+create table if not exists kart_applications (
+  id         text primary key,
+  phone      text not null unique,
+  status     text not null,
+  updated_at bigint not null,
+  data       jsonb not null
+);
+create index if not exists kart_applications_status on kart_applications (status, updated_at desc);
+
+create table if not exists kart_files (
+  id     text primary key,
+  owner  text not null,
+  public boolean not null default false,
+  type   text not null,
+  size   int not null,
+  at     bigint not null,
+  data   bytea not null
+);
+create index if not exists kart_files_owner on kart_files (owner);
+
+alter table kart_applications enable row level security;
+alter table kart_files enable row level security;
+
+create table if not exists kart_payments (
+  id         text primary key,
+  user_id    text not null,
+  created_at bigint not null,
+  busy_until bigint not null default 0,
+  data       jsonb not null
+);
+create index if not exists kart_payments_user on kart_payments (user_id, created_at desc);
+
+create table if not exists kart_limits (
+  key      text primary key,
+  n        integer not null,
+  reset_at bigint not null
+);
+
+-- One online payment can never become two orders.
+create unique index if not exists kart_orders_payment on kart_orders ((data->>'paymentId')) where data->>'paymentId' is not null;
+
+alter table kart_payments enable row level security;
+alter table kart_limits   enable row level security;

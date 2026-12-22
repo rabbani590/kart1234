@@ -1,0 +1,177 @@
+// Real SMS login and real online payment, against stand-ins for Message Central and Cashfree that
+// this script runs on port 4010. Start the app like this, then run: node scripts/payments-test.mjs
+//   SAMPLE_DATA=on MESSAGECENTRAL_API_URL=http://localhost:4010/sms MESSAGECENTRAL_CUSTOMER_ID=C-1 MESSAGECENTRAL_PASSWORD=pw \
+//   CASHFREE_API_URL=http://localhost:4010/pg CASHFREE_APP_ID=app1 CASHFREE_SECRET_KEY=secret1 npm run dev
+import http from "node:http";
+
+const BASE = process.argv[2] ?? "http://localhost:3000";
+let passed = 0;
+let failed = 0;
+function check(name, cond, extra) {
+  if (cond) passed++;
+  else failed++;
+  console.log(`${cond ? "✓" : "✗"} ${name}`, cond || extra === undefined ? "" : JSON.stringify(extra));
+}
+
+// ---------- Stand-ins ----------
+const codes = new Map(); // verificationId -> { code, used }
+const orders = new Map(); // order_id -> Cashfree order
+let smsDown = false;
+const fake = http.createServer(async (req, res) => {
+  let raw = "";
+  for await (const c of req) raw += c;
+  const url = new URL(req.url, "http://x");
+  const q = url.searchParams;
+  const send = (status, body) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
+  if (url.pathname === "/sms/auth/v1/authentication/token") {
+    return q.get("customerId") === "C-1" && q.get("key") === Buffer.from("pw").toString("base64") ? send(200, { status: 200, token: "T" }) : send(401, { status: 401 });
+  }
+  if (url.pathname.startsWith("/sms/")) {
+    if (req.headers.authtoken !== "T") return send(401, { responseCode: 401 });
+    if (url.pathname.endsWith("/send")) {
+      if (smsDown) return send(200, { responseCode: 800, message: "MAXIMUM_LIMIT_REACHED", data: null });
+      const id = String(codes.size + 100);
+      codes.set(id, { code: "482913", phone: q.get("mobileNumber"), length: q.get("otpLength") });
+      return send(200, { responseCode: 200, message: "SUCCESS", data: { verificationId: id, responseCode: "200", timeout: "60" } });
+    }
+    const c = codes.get(q.get("verificationId"));
+    const answer = !c ? 505 : c.used ? 703 : c.code !== q.get("code") ? 702 : 200;
+    if (answer === 200) c.used = true;
+    return send(200, { responseCode: answer, data: { responseCode: String(answer), verificationStatus: answer === 200 ? "VERIFICATION_COMPLETED" : "VERIFICATION_FAILED" } });
+  }
+  if (req.headers["x-client-id"] !== "app1" || req.headers["x-client-secret"] !== "secret1") return send(401, { message: "authentication Failed" });
+  if (req.method === "POST") {
+    const o = { ...JSON.parse(raw), order_status: "ACTIVE", payment_session_id: "session_x" };
+    orders.set(o.order_id, o);
+    return send(200, o);
+  }
+  const o = orders.get(url.pathname.split("/").pop());
+  return o ? send(200, o) : send(404, { code: "order_not_found" });
+});
+await new Promise((r) => fake.listen(4010, r));
+
+function client() {
+  let token = "";
+  const call = async (method, path, body) => {
+    const res = await fetch(BASE + path, { method, headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body && JSON.stringify(body) });
+    return { status: res.status, data: await res.json().catch(() => null) };
+  };
+  call.use = (t) => (token = t);
+  return call;
+}
+const code = (r) => r.data?.error?.code;
+const anon = client();
+const admin = client();
+const newPhone = () => "8" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
+const webhook = (id) => anon("POST", "/api/payments/webhook", { type: "PAYMENT_SUCCESS_WEBHOOK", data: { order: { order_id: id }, payment: { payment_status: "SUCCESS" } } });
+const look = async (id) => (await anon("GET", `/api/payments/${id}`)).data?.payment;
+
+try {
+  // ---------- Login ----------
+  let r = await anon("GET", "/api/health");
+  check("the site says SMS and payments are real", r.data.otpMode === "sms" && r.data.payments === "gateway", r.data);
+  const phone = newPhone();
+  r = await anon("POST", "/api/auth/send-otp", { phone });
+  check("a code is texted and not shown", r.status === 200 && r.data.demoOtp === undefined && !JSON.stringify(r.data).includes("482913") && r.data.resendIn === 60, r.data);
+  check("six digits, to the right phone", [...codes.values()].at(-1).phone === phone && [...codes.values()].at(-1).length === "6");
+  const { otpToken } = r.data;
+  const login = (otp, p = phone) => anon("POST", "/api/auth/verify-otp", { phone: p, otp, otpToken });
+  check("a wrong code is refused", code(await login("111111")) === "otp_wrong");
+  check("the code doesn't work for another phone", code(await login("482913", newPhone())) === "otp_session");
+  r = await login("482913");
+  check("the right code logs in", r.status === 200 && r.data.user.phone === phone, r.data);
+  const c = client();
+  c.use(r.data.token);
+  check("a code works once", code(await login("482913")) === "otp_used");
+  const guess = newPhone();
+  const t2 = (await anon("POST", "/api/auth/send-otp", { phone: guess })).data.otpToken;
+  const tries = await Promise.all(Array.from({ length: 12 }, (_, i) => anon("POST", "/api/auth/verify-otp", { phone: guess, otp: String(100000 + i), otpToken: t2 })));
+  check("many guesses at once stop at 5", tries.filter((x) => code(x) === "otp_wrong").length === 5 && tries.filter((x) => code(x) === "otp_locked").length === 7, tries.map(code));
+  smsDown = true;
+  check("no SMS balance: a clear error, no code shown", code(await anon("POST", "/api/auth/send-otp", { phone: newPhone() })) === "sms_failed");
+  smsDown = false;
+
+  // ---------- Paying for an order ----------
+  admin.use((await admin("POST", "/api/admin/login", { email: "admin@pakkintibasket.in", password: "basket1234" })).data.token);
+  await admin("PATCH", "/api/admin/settings", { openHour: 0, closeHour: 0, forceClosed: false });
+  const stock = (id, qty) => admin("PUT", `/api/admin/products/${id}/stock`, { qty });
+  for (const id of [11, 1]) await stock(id, 500);
+  const order = { items: { 11: 2, 1: 1 }, address: "Home · 1-2, Main Road, Vuyyuru", pincode: "521165" };
+  const start = (o = order) => c("POST", "/api/payments", { purpose: "order", order: o });
+  const mine = async () => (await c("GET", "/api/orders")).data.orders;
+  const wallet = async () => (await c("GET", "/api/me/wallet")).data.balance;
+
+  for (const kind of ["upi", "card", "netbanking", "wallet"]) check(`an order can't just say "${kind}" was paid`, code(await c("POST", "/api/orders", { ...order, payment: { kind } })) === "payment_first");
+  check("nor that it was paid online", code(await c("POST", "/api/orders", { ...order, payment: { kind: "online" } })) === "bad_payment");
+  check("no free wallet money", code(await c("POST", "/api/me/wallet/topup", { amount: 500 })) === "payment_first");
+  check("a payment needs a login", (await anon("POST", "/api/payments", { purpose: "wallet", amount: 100 })).status === 401);
+  check("a wrong total is refused before paying", code(await start({ ...order, expectedTotal: 1 })) === "price_changed");
+  check("too many items are refused before paying", code(await start({ ...order, items: { 11: 20, 1: 1, 2: 21 } })) !== undefined);
+
+  r = await start();
+  const p = r.data.payment;
+  check("a payment starts", r.status === 201 && p.status === "pending" && p.sessionId === "session_x" && p.payUrl.endsWith(`/pay/${p.id}`), r.data);
+  const cf = orders.get(p.id);
+  check("Cashfree is asked for the server's total, and back to our page", cf.order_amount === p.amount && cf.order_currency === "INR" && cf.customer_details.customer_phone === phone && cf.order_meta.return_url.includes(`/pay/${p.id}`), cf);
+  check("no order before the money comes", (await mine()).length === 0);
+  await webhook(p.id);
+  check("a forged webhook changes nothing", (await look(p.id)).status === "pending" && (await mine()).length === 0);
+  cf.order_status = "PAID";
+  cf.order_amount = 1;
+  check("a wrong amount doesn't count", (await anon("GET", `/api/payments/${p.id}`)).status === 502);
+  cf.order_amount = p.amount;
+  await Promise.all([webhook(p.id), webhook(p.id), look(p.id), look(p.id), mine()]);
+  const done = await look(p.id);
+  const list = await mine();
+  check("paid: one order, however many ask at once", done.status === "done" && list.length === 1 && list[0].id === done.orderId, { done, n: list.length });
+  check("the order is paid, with the amount paid", list[0].paid && list[0].total === p.amount && list[0].payment === "Paid online" && list[0].paymentKind === "online" && list[0].paymentId === undefined, list[0]);
+  r = await c("POST", `/api/orders/${done.orderId}/cancel`, { reason: "x" });
+  check("cancelling gives the money back to the wallet", r.data.order.cancel.refund === p.amount && (await wallet()) === p.amount, r.data);
+  r = await c("POST", "/api/orders", { ...order, payment: { kind: "kart_wallet" } });
+  check("and it buys the next order", r.status === 201 && (await wallet()) === 0, r.data);
+
+  // ---------- When it doesn't go to plan ----------
+  const a = (await start()).data.payment;
+  await stock(1, 0);
+  orders.get(a.id).order_status = "PAID";
+  r = await look(a.id);
+  check("sold out after paying: the money is in the wallet, once", r.status === "wallet" && /sold out/.test(r.message) && (await look(a.id)).status === "wallet" && (await wallet()) === a.amount, r);
+  check("sold out is noticed before paying too", code(await start()) === "out_of_stock");
+  await stock(1, 500);
+  const b = (await start()).data.payment;
+  orders.get(b.id).order_status = "EXPIRED";
+  check("not paid in time", (await look(b.id)).status === "failed");
+  orders.get(b.id).order_status = "PAID";
+  await webhook(b.id);
+  check("money that comes late goes to the wallet, with no surprise order", (await look(b.id)).status === "wallet" && (await wallet()) === a.amount + b.amount && (await mine()).length === 2);
+  const never = (await start()).data.payment;
+  orders.get(never.id).order_status = "PAID";
+  check("paid but never came back: found when the orders are opened", (await mine()).length === 3 && (await look(never.id)).status === "done");
+
+  // ---------- Wallet and khata ----------
+  const before = await wallet();
+  const w = (await c("POST", "/api/payments", { purpose: "wallet", amount: 250 })).data.payment;
+  orders.get(w.id).order_status = "PAID";
+  await Promise.all([webhook(w.id), look(w.id), look(w.id)]);
+  check("wallet money is added once", (await look(w.id)).status === "done" && (await wallet()) === before + 250);
+  check("nothing to pay on the khata", code(await c("POST", "/api/payments", { purpose: "khata", amount: 50 })) === "nothing_due");
+  await c("POST", "/api/me/khata", { name: "Test Person" });
+  const uid = (await c("GET", "/api/auth/me")).data.user.id;
+  await admin("PATCH", `/api/admin/khata/${uid}`, { action: "approve" });
+  await c("POST", "/api/orders", { ...order, payment: { kind: "khata" } });
+  const due = (await c("GET", "/api/me/khata")).data.khata.due;
+  const k = (await c("POST", "/api/payments", { purpose: "khata", amount: due })).data.payment;
+  orders.get(k.id).order_status = "PAID";
+  await Promise.all([look(k.id), webhook(k.id)]);
+  r = (await c("GET", "/api/me/khata")).data.khata;
+  check("khata dues are paid once", due > 0 && r.due === 0 && r.advance === 0 && r.payments.length === 1, { due, r });
+  r = await anon("GET", "/api/app/config?platform=android");
+  check("the apps are told, and old apps aren't offered it", r.data.payments.online === true && r.data.payments.methods.map((m) => m.kind).join() === "kart_wallet,cod,khata", r.data.payments);
+  check("an unknown payment", (await anon("GET", "/api/payments/pay_0")).status === 404);
+} catch (e) {
+  failed++;
+  console.error(e);
+}
+fake.close();
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
