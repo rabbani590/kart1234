@@ -1,6 +1,7 @@
 import { serviceAreas } from "@/lib/data/serviceability";
 import { teRecipes } from "@/lib/i18n/te-recipes";
 import { teLocal } from "@/lib/i18n/te-local";
+import { teDelete } from "@/lib/i18n/te-delete";
 import { teEasy } from "@/lib/i18n/te-easy";
 
 // Telugu translations, keyed by the English text shown on the site.
@@ -808,7 +809,6 @@ export const te: Record<string, string> = {
   "How do I change my phone number?": "నా ఫోన్ నంబర్ ఎలా మార్చాలి?",
   "Contact support from the number registered on your account and we'll update it after a quick check.": "మీ ఖాతాలో నమోదైన నంబర్ నుండి సపోర్ట్‌ను సంప్రదించండి, చిన్న తనిఖీ తర్వాత మారుస్తాం.",
   "How do I delete my account?": "నా ఖాతా ఎలా తొలగించాలి?",
-  "Email us from your registered email or call support. Your data is erased within 30 days, as described in our Privacy policy.": "మీ నమోదైన ఈమెయిల్ నుండి మాకు మెయిల్ చేయండి లేదా సపోర్ట్‌కు కాల్ చేయండి. మా గోప్యతా విధానంలో చెప్పినట్లు 30 రోజుల్లో మీ డేటా తొలగించబడుతుంది.",
   "About Kart": "Kart గురించి",
   "Groceries in minutes, starting with Vuyyuru.": "నిమిషాల్లో సరుకులు, ఉయ్యూరుతో మొదలు.",
   "Kart is a quick-commerce grocery service built for smaller towns. We run neighbourhood dark stores stocked with fresh produce, dairy, staples and daily essentials, so your order is packed in under two minutes and reaches you in about ten.": "Kart చిన్న పట్టణాల కోసం తయారైన త్వరిత సరుకుల సేవ. తాజా కూరగాయలు, పాలు, సరుకులు, రోజువారీ అవసరాలతో దగ్గరలోనే స్టోర్లు నడుపుతాం, కాబట్టి మీ ఆర్డర్ రెండు నిమిషాల్లో ప్యాక్ అయి సుమారు పది నిమిషాల్లో మీకు చేరుతుంది.",
@@ -934,5 +934,6 @@ export const te: Record<string, string> = {
   ...teRecipes,
   ...teLocal,
   ...teEasy,
+  ...teDelete,
   ...Object.fromEntries(serviceAreas.flatMap((a) => a.villages)),
 };

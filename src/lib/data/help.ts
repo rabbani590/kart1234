@@ -42,7 +42,7 @@ export const faqSections: FaqSection[] = [
     faqs: [
       { q: "How do I apply a coupon?", a: "Copy a code from the Offers page and paste it in the coupon box at checkout. Only one coupon can be used per order." },
       { q: "How do I change my phone number?", a: "Contact support from the number registered on your account and we'll update it after a quick check." },
-      { q: "How do I delete my account?", a: "Email us from your registered email or call support. Your data is erased within 30 days, as described in our Privacy policy." },
+      { q: "How do I delete my account?", a: "Open the Delete account page from your account and confirm. Your data is erased at once, as described in our Privacy policy." },
     ],
   },
 ];

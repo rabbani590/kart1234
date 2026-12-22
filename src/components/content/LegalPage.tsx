@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { PageTitle } from "@/components/content/PageTitle";
 import { T } from "@/components/i18n/T";
 
-export type LegalSection = { heading: string; body: string[] };
+export type LegalSection = { heading: string; body: ReactNode[] };
 
 // Shared layout for terms, privacy and refunds.
 export function LegalPage({ title, updated, intro, sections }: { title: string; updated: string; intro: string; sections: LegalSection[] }) {
@@ -16,9 +17,9 @@ export function LegalPage({ title, updated, intro, sections }: { title: string; 
           <h2 className="mb-2 text-lg font-bold">
             {i + 1}. <T>{s.heading}</T>
           </h2>
-          {s.body.map((p) => (
-            <p key={p} className="mb-2 text-[15px] leading-relaxed text-kart-ink/85">
-              <T>{p}</T>
+          {s.body.map((p, n) => (
+            <p key={n} className="mb-2 text-[15px] leading-relaxed text-kart-ink/85">
+              {typeof p === "string" ? <T>{p}</T> : p}
             </p>
           ))}
         </section>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage } from "@/components/content/LegalPage";
 
 export const metadata: Metadata = { title: "Privacy policy" };
@@ -7,14 +8,14 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy policy"
-      updated="20 December 2026"
+      updated="22 December 2026"
       intro="We collect only what we need to deliver your groceries, and we never sell your data. This is a starting draft, to be reviewed against the Digital Personal Data Protection Act, 2023 before launch."
       sections={[
         { heading: "What we collect", body: ["Your name, phone number, delivery addresses, order history and payment status. With your permission, your location to find the nearest store."] },
         { heading: "How we use it", body: ["To take and deliver orders, handle refunds and support, prevent fraud, and, if you opt in, send offers."] },
         { heading: "Who we share it with", body: ["Delivery partners see your name, address and phone number for the order they carry. Payment partners process payments. We share nothing else unless the law requires it."] },
-        { heading: "How long we keep it", body: ["As long as your account is active, and afterwards only as long as tax and accounting laws require."] },
-        { heading: "Your choices", body: ["You can view and update your details in your account, turn off marketing messages, or ask us to delete your account. Deletion is completed within 30 days."] },
+        { heading: "How long we keep it", body: ["As long as your account is active. When you delete it, your name, phone number, email, addresses, wallet, khata, regular list and notifications are erased at once.", "The store keeps its records of past orders (items, amounts and dates) for its accounts, without your name, phone number or address."] },
+        { heading: "Your choices", body: ["You can view and update your details in your account, and turn off marketing messages.", "You can delete your account yourself at any time, in the app or on this website, without asking us.", <Link key="delete" href="/delete-account" className="font-bold text-kart-green-dark hover:underline">Delete your Kart account</Link>] },
         { heading: "Contact", body: ["Write to our grievance officer through the Help page with any privacy question or complaint."] },
       ]}
     />
