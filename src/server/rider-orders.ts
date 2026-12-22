@@ -13,10 +13,13 @@ import { riderCard, riderProfile } from "./riders";
 import type { Dispatch, RiderRecord } from "./store/rider-types";
 import { isOpen, statusOf } from "./store/types";
 
-// Trips start at the store in Vuyyuru town. Pay per trip: a base plus a rate per km, one way.
+// Trips start at the store in Vuyyuru town. Distances are one way.
+// Pay per trip (Basha, 22 Dec 2026): ₹25 covers the first 5 km, then ₹6 for each km after that.
 const STORE = { name: "Kart store", address: "Main Road, near Bus Stand, Vuyyuru", lat: 16.3655, lng: 80.8425 };
 export const BASE_PAY = 25;
-export const PER_KM_PAY = 6;
+export const BASE_KM = 5;
+export const PER_KM_PAY = 6; // for each km beyond BASE_KM
+const tripPay = (km: number) => Math.round(BASE_PAY + PER_KM_PAY * Math.max(0, km - BASE_KM));
 const MAX_AT_ONCE = 3; // orders one rider can carry
 const MAX_WRONG_CODES = 5;
 const LOCATION_FRESH_MS = 5 * 60_000;
@@ -26,7 +29,7 @@ const WAITING = ["accepted", "picking", "packed"]; // store statuses in which ri
 function trip(area: ServiceArea | null) {
   // Roads are longer than a straight line; never less than a short town hop.
   const km = area ? Math.max(1.2, Math.round(distanceKm(STORE.lat, STORE.lng, area.lat, area.lng) * 1.3 * 10) / 10) : 1.2;
-  return { km, payout: Math.round(BASE_PAY + PER_KM_PAY * km) };
+  return { km, payout: tripPay(km) };
 }
 const tripOf = (o: OrderRecord) => trip(areaById(o.areaId ?? ""));
 
@@ -262,7 +265,7 @@ export async function earnings(r: RiderRecord) {
     const mine = list.filter((o) => o.fulfilment!.deliveredAt! >= from && o.fulfilment!.deliveredAt! < from + DAY);
     return { date: new Date(from + IST).toISOString().slice(0, 10), ...sum(mine) };
   });
-  return { today: days[0], week: sum(list), days, cashInHand: (await riderProfile(r)).cashInHand, rates: { base: BASE_PAY, perKm: PER_KM_PAY } };
+  return { today: days[0], week: sum(list), days, cashInHand: (await riderProfile(r)).cashInHand, rates: { base: BASE_PAY, baseKm: BASE_KM, perKm: PER_KM_PAY } };
 }
 
 export async function history(r: RiderRecord, q: { limit: number; offset: number }) {

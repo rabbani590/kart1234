@@ -447,7 +447,7 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
   },
   "/api/rider/orders/{id}/fail": { post: { ...riderStep("Could not deliver; the bag goes back to the store", "not_picked"), body: obj({ reason: S }) } },
   "/api/rider/earnings": {
-    get: { sum: "Today, the last 7 days and cash in hand", tag: "Rider app", auth: "rider", res: obj({ today: obj({ date: S, ...riderDay }), week: obj(riderDay), days: list(obj({ date: S, ...riderDay })), cashInHand: RS, rates: obj({ base: RS, perKm: RS }) }) },
+    get: { sum: "Today, the last 7 days and cash in hand", tag: "Rider app", auth: "rider", res: obj({ today: obj({ date: S, ...riderDay }), week: obj(riderDay), days: list(obj({ date: S, ...riderDay })), cashInHand: RS, rates: obj({ base: RS, baseKm: d(N, "Km covered by base"), perKm: d(RS, "For each km beyond baseKm") }) }) },
   },
   "/api/rider/history": { get: { sum: "Delivered orders, newest first", tag: "Rider app", auth: "rider", query: paged, res: obj({ orders: list(ref("RiderOrder")) }) } },
   "/api/orders/{id}/rider": {

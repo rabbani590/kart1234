@@ -58,8 +58,8 @@ const phone = "8" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
 const otp = (await shopper("POST", "/api/auth/send-otp", { phone })).data;
 await shopper("POST", "/api/auth/verify-otp", { phone, otp: otp.demoOtp, otpToken: otp.otpToken });
 await admin("PUT", "/api/admin/products/1/stock", { qty: 100 });
-const order = async (kind) => {
-  const o = await shopper("POST", "/api/orders", { items: { 1: 1 }, address: "Home · 1-2, Main Road, Vuyyuru", pincode: "521165", payment: { kind }, tip: 10 });
+const order = async (kind, place = { address: "Home · 1-2, Main Road, Vuyyuru", pincode: "521165" }) => {
+  const o = await shopper("POST", "/api/orders", { items: { 1: 1 }, ...place, payment: { kind }, tip: 10 });
   check(`customer orders (${kind})`, o.status === 201 && /^\d{4}$/.test(o.data.order.deliveryCode) && !o.data.order.riderAssigned, o.data);
   return o.data.order;
 };
@@ -73,7 +73,7 @@ check("new order is not offered until the store accepts", !(await offered(a, o1.
 r = await status(o1.id, "accepted");
 check("store doesn't see the delivery code", r.status === 200 && !("deliveryCode" in r.data.order), r.data);
 const offer = await offered(a, o1.id);
-check("rider sees the offer without the customer's details", offer?.payout > 0 && offer.collect === o1.total && !offer.customer && !offer.address, offer);
+check("rider sees the offer without the customer's details", offer?.km <= 5 && offer.payout === 25 && offer.collect === o1.total && !offer.customer && !offer.address, offer);
 r = await act(b, o1.id, "accept");
 check("offline rider can't accept", err(r, 409, "offline"), r.data);
 await b("PATCH", "/api/rider/me", { online: true });
@@ -160,6 +160,12 @@ await act(b, o3.id, "pickup");
 await act(b, o3.id, "fail", { reason: "Wrong address" });
 r = await admin("POST", `/api/admin/orders/${o3.id}/cancel`, { reason: "Could not deliver" });
 check("store cancels it with a refund", r.data.order?.cancel.refund === o3.total, r.data);
+
+// Pay beyond 5 km
+const far = await order("upi", { address: "Home · 3-4, Bandar Road, Kankipadu", pincode: "521151" });
+await status(far.id, "accepted");
+const farOffer = await offered(a, far.id);
+check("trip over 5 km pays ₹6 more for each extra km", farOffer?.km > 5 && farOffer.payout === Math.round(25 + 6 * (farOffer.km - 5)), farOffer);
 
 // Limits and blocking
 const many = [];

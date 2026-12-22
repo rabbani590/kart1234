@@ -300,7 +300,8 @@ Demo riders `RD01` to `RD03` (PIN `1234`) work only while `ADMIN_PASSWORD` is no
 
 Riders see an order once the store accepts it, and the customer's name, phone and address only
 between accepting and delivering. The customer gets a 4-digit `deliveryCode` in the order and in
-the "Out for delivery" message. Trip pay is ₹25 plus ₹6 per km (`src/server/rider-orders.ts`).
+the "Out for delivery" message. Trip pay is ₹25 for up to 5 km,
+plus ₹6 for each km beyond 5, plus the tip (`tripPay` in `src/server/rider-orders.ts`).
 Test with `npm run test:rider`.
 
 ## Settings (environment variables)
