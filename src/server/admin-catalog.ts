@@ -66,7 +66,10 @@ export async function addProduct(body: Record<string, unknown>) {
   checkPrice(fields);
   const qty = int(body.stock, "stock", 0, 100000, 0);
   const { doc, products } = await catalog();
-  const id = Math.max(1000, ...baseProducts.map((p) => p.id), ...products.map((p) => p.id), ...doc.added.map((p) => p.id)) + 1;
+  const taken = new Set([...baseProducts.map((p) => p.id), ...products.map((p) => p.id), ...doc.added.map((p) => p.id), ...doc.deleted]);
+  // The web admin panel picks the id itself (it shows the product before the server answers); keep it if free.
+  const wanted = Number(body.id);
+  const id = Number.isInteger(wanted) && wanted > 1000 && !taken.has(wanted) ? wanted : Math.max(1000, ...taken) + 1;
   const product: Product = {
     id,
     slug: `${slugify(fields.name)}-${slugify(fields.unit)}-${id}`,

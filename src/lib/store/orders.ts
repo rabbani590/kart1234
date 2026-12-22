@@ -7,8 +7,8 @@ import { productById } from "@/lib/api";
 import { computeTotals, type CartTotals } from "@/lib/store/cart";
 import { refreshMoney } from "@/lib/account-sync";
 import { apiFetch } from "@/lib/backend";
-import { pushStatus, pushStoreCancel, stampedStatuses } from "@/lib/store-sync";
-import { canCancel, orderProgress, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine } from "@/lib/orders";
+import { pushPacking, pushStatus, pushStoreCancel, stampedStatuses } from "@/lib/store-sync";
+import { canCancel, orderProgress, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine, type PackLine } from "@/lib/orders";
 
 export type PlaceOrderInput = {
   id?: string; // order number from the server, when it was placed through the API
@@ -65,6 +65,24 @@ function newId(taken: Order[]) {
 // sample history. localStorage is synchronous, so this finishes immediately.
 function ensureLoaded() {
   if (!useOrders.persist.hasHydrated()) void useOrders.persist.rehydrate();
+}
+
+// Picking details from the server and from this device: whichever has got further wins,
+// and a replacement the customer answered (on either side) beats one still waiting.
+function mergeLines(local: Record<number, PackLine>, server: Record<number, PackLine>) {
+  const out: Record<number, PackLine> = { ...local };
+  for (const [k, s] of Object.entries(server)) {
+    const id = Number(k);
+    const l = local[id];
+    if (!l) {
+      out[id] = s;
+      continue;
+    }
+    const answered = (p?: PackLine["sub"]) => !!p && p.status !== "pending";
+    const sub = !l.sub ? s.sub : !s.sub ? l.sub : answered(s.sub) && !answered(l.sub) && s.sub.productId === l.sub.productId ? s.sub : l.sub;
+    out[id] = { picked: Math.max(l.picked, s.picked), ...((l.missing ?? s.missing) !== undefined ? { missing: Math.max(l.missing ?? 0, s.missing ?? 0) } : {}), ...(sub ? { sub } : {}) };
+  }
+  return out;
 }
 
 export const useOrders = create<OrdersState>()(
@@ -130,6 +148,8 @@ export const useOrders = create<OrdersState>()(
               const local = next.fulfilment ?? { lines: {} };
               const merged = {
                 ...local,
+                lines: mergeLines(local.lines, f.lines ?? {}),
+                ...(f.bags && !local.bags ? { bags: f.bags } : {}),
                 ...(f.packer && !local.packer ? { packer: f.packer } : {}),
                 ...(f.startedAt && !local.startedAt ? { startedAt: f.startedAt } : {}),
                 ...(f.packedAt && !local.packedAt ? { packedAt: f.packedAt } : {}),
@@ -179,7 +199,9 @@ export const useOrders = create<OrdersState>()(
         }));
         // Packer or admin moved the order on: tell the server, which the customer's phone follows.
         const after = get().orders.find((o) => o.id === id)?.fulfilment;
-        if (after) for (const st of stampedStatuses(before, after)) pushStatus(id, st);
+        if (!after) return;
+        if (JSON.stringify(before?.lines ?? {}) !== JSON.stringify(after.lines) || before?.bags !== after.bags) pushPacking(id, after);
+        for (const st of stampedStatuses(before, after)) pushStatus(id, st);
       },
     }),
     {

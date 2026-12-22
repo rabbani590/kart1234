@@ -15,6 +15,7 @@ import { DEMO_RIDERS } from "./demo-riders";
 import { notifyOrder } from "./notify";
 import { notifyRiders } from "./rider-notify";
 import { alertOwner } from "./owner-alerts";
+import { refundOf } from "@/lib/packer";
 import { summaryOf } from "./khata";
 import { getSettings } from "./settings";
 import { isOpen, STORE_STATUSES, statusOf, type StoreStatus } from "./store/types";
@@ -342,12 +343,30 @@ export async function setOrderStatus(id: string, to: unknown, staff: { id: strin
       throw new ApiError(409, "status_backwards", `This order is already ${from}; it can only move forward.`);
     }
     const order = advanced(o, next, staff.id, now);
-    return { order: { ...order, fulfilment: { ...order.fulfilment!, packer: order.fulfilment!.packer ?? staff.id } } };
+    const withPacker: OrderRecord = { ...order, fulfilment: { ...order.fulfilment!, packer: order.fulfilment!.packer ?? staff.id } };
+    return withPacker.fulfilment?.packedAt ? settlePacking(withPacker) : { order: withPacker };
   });
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
   await notifyOrder(o, next);
   await notifyRiders(o, next);
   return toApiOrder(o, now, true);
+}
+
+/**
+ * Once packed: replacements the customer didn't answer are left out, and items the store
+ * didn't have (or the customer declined, or cheaper replacements) are refunded once.
+ * Paid orders get it in the Kart wallet, khata orders off the khata; cash orders just pay less.
+ */
+export function settlePacking(o: OrderRecord) {
+  if (o.packRefund !== undefined || !o.fulfilment) return { order: o };
+  const lines = { ...o.fulfilment.lines };
+  for (const [id, pl] of Object.entries(lines)) if (pl.sub?.status === "pending") lines[Number(id)] = { ...pl, sub: { ...pl.sub, status: "rejected" as const } };
+  const order: OrderRecord = { ...o, fulfilment: { ...o.fulfilment, lines } };
+  const amount = Math.min(refundOf(order), order.total);
+  order.packRefund = amount;
+  const khata = order.paymentKind === "khata";
+  if (!amount || (!order.paid && !khata)) return { order };
+  return { order, refund: amount, refundTo: khata ? ("khata" as const) : ("wallet" as const), refundNote: `Refund for items not in order #${order.id}` };
 }
 
 /** Store cancels: allowed until the rider has the bag, or when the rider brings it back. Paid orders refund to the wallet. */

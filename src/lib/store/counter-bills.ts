@@ -1,10 +1,12 @@
 "use client";
 
-// Walk-in sales billed at the store counter (/admin/billing). Kept in this browser
-// until the backend exists. Saving a bill takes the units off the shelf stock.
+// Walk-in sales billed at the store counter (/admin/billing). Saved on the server
+// (POST /api/admin/counter-bills, which also takes the units off the shelf) and kept here
+// for the invoice screen. Bills made on other devices are loaded by pullCounterBills().
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useCatalogAdmin } from "@/lib/store/catalog-admin";
+import { apiFetch } from "@/lib/backend";
 
 export type BillLine = { productId: number; name: string; icon: string; unit: string; price: number; mrp: number; qty: number };
 export type PayMode = "Cash" | "UPI" | "Card";
@@ -20,6 +22,7 @@ export type CounterBill = {
   payment: PayMode;
   customer?: string; // name or phone, optional
   cashier: string;
+  serverId?: string; // the bill number on the server, when it differs from this device's
 };
 
 type State = {
@@ -45,12 +48,31 @@ export const useCounterBills = create<State>()(
           total: subtotal - discount,
           saved: mrp - subtotal + discount,
         };
-        const { setStock } = useCatalogAdmin.getState();
-        for (const l of input.lines) setStock(l.productId, Math.max(0, stockNow(l.productId) - l.qty));
+        // Shelf count on this device right away; the server takes the same units off its own stock.
+        const now = Date.now();
+        useCatalogAdmin.setState((c) => ({
+          stock: { ...c.stock, ...Object.fromEntries(input.lines.map((l) => [l.productId, { qty: Math.max(0, stockNow(l.productId) - l.qty), setAt: now }])) },
+        }));
         set((s) => ({ bills: [bill, ...s.bills] }));
+        void apiFetch<{ bill: CounterBill }>("/api/admin/counter-bills", {
+          body: { lines: input.lines.map((l) => ({ productId: l.productId, qty: l.qty })), discount, payment: input.payment, customer: input.customer },
+        }).then((r) => {
+          if (r.ok) set((s) => ({ bills: s.bills.map((b) => (b === bill || b.id === bill.id ? { ...b, serverId: r.data.bill.id } : b)) }));
+        });
         return bill;
       },
     }),
     { name: "kart-counter-bills" },
   ),
 );
+
+/** Counter bills from the server (other devices too), added to this device's list. */
+export async function pullCounterBills() {
+  const r = await apiFetch<{ bills: CounterBill[] }>("/api/admin/counter-bills?limit=300");
+  if (!r.ok) return;
+  useCounterBills.setState((s) => {
+    const known = new Set(s.bills.flatMap((b) => (b.serverId ? [b.serverId] : [])));
+    const fresh = r.data.bills.filter((b) => !known.has(b.id)).map((b) => ({ ...b, serverId: b.id }));
+    return fresh.length ? { bills: [...s.bills, ...fresh].sort((a, b) => b.at - a.at) } : {};
+  });
+}

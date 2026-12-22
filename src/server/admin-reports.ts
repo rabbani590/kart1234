@@ -57,3 +57,45 @@ export async function customer(id: string) {
   const now = Date.now();
   return { customer: { ...publicUser(u), addresses: u.addresses, lastLoginAt: u.lastLoginAt ?? null }, orders: orders.map((o) => toApiOrder(o, now, true)) };
 }
+
+/** One day's sales (India time): online orders and counter bills, ready for the report screen. */
+export async function salesReport(date: string | null) {
+  const now = Date.now();
+  const day = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : new Date(now + 5.5 * 3600_000).toISOString().slice(0, 10);
+  const start = Date.parse(`${day}T00:00:00+05:30`);
+  if (!Number.isFinite(start)) throw new ApiError(400, "bad_date", "date must be YYYY-MM-DD.");
+  const end = start + 86400_000;
+  const store = getStore();
+  const [{ orders: all }, bills] = await Promise.all([store.allOrders({ limit: 5000, offset: 0, since: start }), store.counterBills({ since: start, until: end, limit: 5000 })]);
+  const online = all.filter((o) => o.placedAt < end);
+  const done = online.filter((o) => !o.cancelledAt);
+  const payKey = (p: string) => (/cash/i.test(p) ? "Cash" : /upi/i.test(p) ? "UPI" : /card/i.test(p) ? "Card" : /wallet/i.test(p) ? "Wallet" : /khata/i.test(p) ? "Khata" : "Other");
+  const byPayment: Record<string, number> = {};
+  for (const o of done) byPayment[payKey(o.payment)] = (byPayment[payKey(o.payment)] ?? 0) + o.total;
+  for (const b of bills) byPayment[b.payment] = (byPayment[b.payment] ?? 0) + b.total;
+  const items = new Map<number, { productId: number; name: string; unit: string; qty: number; amount: number }>();
+  const add = (l: { productId: number; name: string; unit: string; qty: number; price: number }) => {
+    const e = items.get(l.productId) ?? { productId: l.productId, name: l.name, unit: l.unit, qty: 0, amount: 0 };
+    e.qty += l.qty;
+    e.amount += l.qty * l.price;
+    items.set(l.productId, e);
+  };
+  done.forEach((o) => o.lines.forEach(add));
+  bills.forEach((b) => b.lines.forEach(add));
+  return {
+    date: day,
+    online: {
+      orders: online.length,
+      cancelled: online.length - done.length,
+      total: done.reduce((t, o) => t + o.total, 0),
+      deliveryAndHandling: done.reduce((t, o) => t + o.delivery + o.handling, 0),
+      refundsAtPacking: done.reduce((t, o) => t + (o.packRefund ?? 0), 0),
+    },
+    counter: { bills: bills.length, total: bills.reduce((t, b) => t + b.total, 0), discounts: bills.reduce((t, b) => t + b.discount, 0) },
+    total: done.reduce((t, o) => t + o.total, 0) + bills.reduce((t, b) => t + b.total, 0),
+    byPayment,
+    items: [...items.values()].sort((a, b) => b.amount - a.amount),
+    orders: online.map((o) => toApiOrder(o, now, true)),
+    counterBills: bills,
+  };
+}

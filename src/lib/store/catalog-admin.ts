@@ -12,7 +12,7 @@ import { categories as baseCategories } from "@/lib/data/categories";
 import { products as baseProducts } from "@/lib/data/products";
 import type { Order } from "@/lib/orders";
 import { useOrders, useOrdersHydrated } from "@/lib/store/orders";
-import { pullCatalog, pushCatalog } from "@/lib/store-sync";
+import { pullCatalog, pushProduct } from "@/lib/store-sync";
 import type { Category, Product } from "@/lib/types";
 
 export type ProductEdit = Partial<
@@ -80,7 +80,7 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
             ...draft,
           };
           set((s) => ({ added: [...s.added, product], stock: { ...s.stock, [newId]: { qty, setAt: now } } }));
-          pushCatalog([newId]);
+          pushProduct.add(product, qty);
           return newId;
         }
         set((s) => {
@@ -91,7 +91,7 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
             stock: { ...s.stock, [id]: { qty, setAt: now } },
           };
         });
-        pushCatalog([id]);
+        pushProduct.edit(id, { ...draft, stock: Math.max(0, qty) });
         return id;
       },
       deleteProduct: (id) => {
@@ -99,7 +99,7 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
           added: s.added.filter((p) => p.id !== id),
           deleted: s.added.some((p) => p.id === id) ? s.deleted : [...new Set([...s.deleted, id])],
         }));
-        pushCatalog();
+        pushProduct.remove(id);
       },
       setPrice: (id, price) => {
         set((s) => {
@@ -107,11 +107,11 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
             return { added: s.added.map((p) => (p.id === id ? { ...p, price } : p)) };
           return { edits: { ...s.edits, [id]: { ...s.edits[id], price } } };
         });
-        pushCatalog();
+        pushProduct.edit(id, { price });
       },
       setStock: (id, qty) => {
         set((s) => ({ stock: { ...s.stock, [id]: { qty: Math.max(0, qty), setAt: Date.now() } } }));
-        pushCatalog([id]);
+        pushProduct.stock(id, Math.max(0, qty));
       },
       addCategory: (name, icon) => {
         const all = [...baseCategories, ...get().extraCategories];
@@ -120,7 +120,7 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
         let slug = slugify(name) || `category-${all.length + 1}`;
         while (all.some((c) => c.slug === slug)) slug += "-2";
         set((s) => ({ extraCategories: [...s.extraCategories, { slug, name, icon: icon || "🛒", subcategories: [] }] }));
-        pushCatalog();
+        pushProduct.category(name, icon || "🛒");
         return slug;
       },
       addSubcategory: (slug, name) => {
@@ -129,12 +129,12 @@ export const useCatalogAdmin = create<CatalogAdminState>()(
         const base = [...baseCategories, ...s.extraCategories].find((c) => c.slug === slug)?.subcategories ?? [];
         if ([...base, ...list].some((x) => x.toLowerCase() === name.toLowerCase())) return false;
         set({ extraSubcategories: { ...s.extraSubcategories, [slug]: [...list, name] } });
-        pushCatalog();
+        pushProduct.subcategory(slug, name);
         return true;
       },
       reset: () => {
         set(empty);
-        pushCatalog();
+        pushProduct.resetAll();
       },
     }),
     {

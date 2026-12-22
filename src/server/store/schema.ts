@@ -79,6 +79,14 @@ create table if not exists kart_wa_chats (
   updated_at bigint not null default 0
 );
 
+create table if not exists kart_counter_bills (
+  id    text primary key,
+  at    bigint not null,
+  total integer not null,
+  data  jsonb not null
+);
+create index if not exists kart_counter_bills_at on kart_counter_bills (at desc);
+
 -- Only the server (with the database password) may touch these tables. Row level
 -- security with no policies blocks Supabase's public API keys from reading them.
 alter table kart_users       enable row level security;
@@ -89,4 +97,5 @@ alter table kart_docs          enable row level security;
 alter table kart_devices       enable row level security;
 alter table kart_notifications enable row level security;
 alter table kart_wa_chats      enable row level security;
+alter table kart_counter_bills enable row level security;
 `;

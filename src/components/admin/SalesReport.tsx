@@ -2,7 +2,10 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { rupee } from "@/lib/format";
-import { useCounterBills } from "@/lib/store/counter-bills";
+import { useEffect, useState } from "react";
+import { apiFetch } from "@/lib/backend";
+import type { Order } from "@/lib/orders";
+import { useCounterBills, type CounterBill } from "@/lib/store/counter-bills";
 import { useNow } from "@/lib/store/orders";
 import { PrintButton, Printable, STORE } from "./print";
 import { inputFit, useAdminOrders } from "./ui";
@@ -12,6 +15,23 @@ const ymd = (ms: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+type ServerReport = { orders: (Order & { storeStatus: string })[]; counterBills: CounterBill[] };
+
+function useServerReport(day: string) {
+  const [report, setReport] = useState<{ day: string; data: ServerReport } | null>(null);
+  useEffect(() => {
+    if (!day) return;
+    let stop = false;
+    void apiFetch<ServerReport>(`/api/admin/reports/sales?date=${day}`).then((r) => {
+      if (!stop && r.ok) setReport({ day, data: r.data });
+    });
+    return () => {
+      stop = true;
+    };
+  }, [day]);
+  return report?.day === day ? report.data : null;
+}
+
 // End-of-day sales report: online orders and counter bills for one day, ready to print.
 export function SalesReport() {
   const params = useSearchParams();
@@ -20,15 +40,19 @@ export function SalesReport() {
   const orders = useAdminOrders();
   const bills = useCounterBills((s) => s.bills);
   const day = params.get("date") ?? (now ? ymd(now) : "");
+  // Every device's orders and counter bills for the day, from the server (India time).
+  const server = useServerReport(day);
   if (!day) return null;
 
   const start = new Date(`${day}T00:00:00`).getTime();
   const end = start + 86400000;
   const inDay = (ms: number) => ms >= start && ms < end;
-  const online = orders.filter((o) => inDay(o.placedAt));
+  const online = server
+    ? server.orders.map((o) => ({ ...o, status: o.cancelledAt ? "cancelled" : o.storeStatus }))
+    : orders.filter((o) => inDay(o.placedAt));
   const done = online.filter((o) => o.status !== "cancelled");
   const cancelled = online.length - done.length;
-  const counter = bills.filter((b) => inDay(b.at));
+  const counter = server ? server.counterBills : bills.filter((b) => inDay(b.at));
 
   const onlineTotal = done.reduce((t, o) => t + o.total, 0);
   const counterTotal = counter.reduce((t, b) => t + b.total, 0);

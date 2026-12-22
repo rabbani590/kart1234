@@ -122,6 +122,44 @@ check("remove product", r.status === 200);
 r = await anon("GET", `/api/products/${mango.id}`);
 check("removed from the shop", r.status === 404);
 
+// Replacements: packer offers one, customer declines, refund settles when packed.
+r = await shopper("POST", "/api/orders", { items: { 11: 2, 1: 1 }, address: "Home · 1-2, Main Road, Vuyyuru", pincode: "521165", payment: { kind: "upi", label: "UPI" } });
+check("order for packing", r.status === 201, r.data);
+const id3 = r.data.order.id;
+const milk = r.data.order.lines.find((l) => l.productId === 11);
+r = await packer("PUT", `/api/staff/orders/${id3}/packing`, { lines: { 11: { picked: 1, sub: { productId: 12, qty: 1 } }, 1: { picked: 0, missing: 1 } } });
+check("packer offers a replacement and marks one missing", r.data.order?.fulfilment?.lines?.[11]?.sub?.status === "pending" && r.data.order.fulfilment.lines[11].sub.name, r.data);
+r = await shopper("GET", `/api/orders/${id3}`);
+check("customer sees the replacement waiting", r.data.order.fulfilment.lines[11].sub.status === "pending");
+r = await packer("PUT", `/api/staff/orders/${id3}/packing`, { lines: { 11: { picked: 1, sub: { productId: 12, qty: 1, status: "rejected" } } } });
+check("packer can't decline for the customer before the wait", r.data.order?.fulfilment.lines[11].sub.status === "pending", r.data);
+r = await shopper("POST", `/api/orders/${id3}/replacements/11`, { approve: false });
+check("customer declines", r.data.order?.fulfilment.lines[11].sub.status === "rejected", r.data);
+r = await shopper("POST", `/api/orders/${id3}/replacements/11`, { approve: true });
+check("can't answer twice (409)", r.status === 409);
+const walletBefore = (await shopper("GET", "/api/me/wallet")).data.balance;
+r = await packer("POST", `/api/staff/orders/${id3}/status`, { status: "packed" });
+const expected = milk.price * 1 + r.data.order.lines.find((l) => l.productId === 1).price;
+check("packed: missing and declined items refunded once", r.data.order?.packRefund === expected, { got: r.data.order?.packRefund, expected });
+r = await shopper("GET", "/api/me/wallet");
+check("refund in the wallet", r.data.balance === walletBefore + expected, { before: walletBefore, after: r.data.balance });
+r = await packer("POST", `/api/staff/orders/${id3}/status`, { status: "out" });
+check("not refunded again on the next step", (await shopper("GET", "/api/me/wallet")).data.balance === walletBefore + expected);
+
+// Counter billing and the day's sales report.
+const before = (await anon("GET", "/api/products/12")).data.product.stock;
+r = await admin("POST", "/api/admin/counter-bills", { lines: [{ productId: 12, qty: 2 }], discount: 5, payment: "UPI", customer: "Walk-in" });
+check("counter bill saved with catalogue prices", r.status === 201 && /^B-\d{4}$/.test(r.data.bill.id) && r.data.bill.total === r.data.bill.subtotal - 5, r.data);
+const bill = r.data.bill;
+r = await anon("GET", "/api/products/12");
+check("counter sale takes stock off the shelf", r.data.product.stock === Math.max(0, before - 2), { before, after: r.data.product.stock });
+r = await packer("POST", "/api/admin/counter-bills", { lines: [{ productId: 12, qty: 1 }], payment: "Cash" });
+check("packers can't bill (403)", r.status === 403);
+r = await admin("GET", "/api/admin/counter-bills?limit=5");
+check("counter bills listed", r.data.bills.some((b) => b.id === bill.id));
+r = await admin("GET", "/api/admin/reports/sales");
+check("sales report has today's orders and the bill", r.status === 200 && r.data.counter.bills >= 1 && r.data.online.orders >= 3 && r.data.byPayment.UPI > 0 && r.data.items.length > 0, r.data && { ...r.data, orders: r.data.orders?.length, counterBills: r.data.counterBills?.length });
+
 r = await admin("PATCH", "/api/admin/settings", { forceClosed: true });
 r = await shopper("POST", "/api/orders", { items: { 1: 1 }, address: "Home · Vuyyuru", pincode: "521165", payment: { kind: "cod" } });
 check("closed store refuses orders", r.status === 409 && r.data.error.code === "store_closed", r.data);
