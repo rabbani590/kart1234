@@ -1,3 +1,4 @@
+import { teCare } from "@/lib/i18n/te-care";
 import { serviceAreas } from "@/lib/data/serviceability";
 import { teRecipes } from "@/lib/i18n/te-recipes";
 import { teLocal } from "@/lib/i18n/te-local";
@@ -14,7 +15,6 @@ export const te: Record<string, string> = {
   // ai
   "Add all to cart": "అన్నీ కార్ట్‌లో చేర్చండి",
   "Added to cart": "కార్ట్‌లో చేర్చారు",
-  "Coupon codes you can use at checkout: WELCOME100 (₹100 off on ₹499+), VUYYURU50 (₹50 off on ₹249+), FRESH10 (10% off up to ₹75) and FREEDEL (free delivery).": "చెక్అవుట్‌లో వాడగలిగే కూపన్ కోడ్‌లు: WELCOME100 (₹499+ పై ₹100 తగ్గింపు), VUYYURU50 (₹249+ పై ₹50 తగ్గింపు), FRESH10 (₹75 వరకు 10% తగ్గింపు), FREEDEL (ఉచిత డెలివరీ).",
   "Done, I've emptied your cart.": "సరే, మీ కార్ట్ ఖాళీ చేశాను.",
   "Go to checkout": "చెక్అవుట్‌కు వెళ్లండి",
   "Got it, I found {items} for ₹{total}. Adjust the quantities if you like, then add them to your cart.": "సరే, ₹{total} కి {items} దొరికాయి. కావాలంటే పరిమాణాలు మార్చి, కార్ట్‌లో చేర్చండి.",
@@ -760,6 +760,8 @@ export const te: Record<string, string> = {
   "Min {amount}": "కనీసం {amount}",
   "Offers are subject to change. Pakkinti Basket may cancel discounts on orders that look like misuse.": "ఆఫర్లు మారవచ్చు. దుర్వినియోగంలా కనిపించే ఆర్డర్లపై పక్కింటి బాస్కెట్ తగ్గింపులు రద్దు చేయవచ్చు.",
   "Page not found": "పేజీ దొరకలేదు",
+  "Something went wrong": "ఏదో తప్పు జరిగింది",
+  "Your cart is safe. Please try again.": "మీ కార్ట్ అలాగే ఉంది. మళ్లీ ప్రయత్నించండి.",
   "Still need help?": "ఇంకా సహాయం కావాలా?",
   "This aisle is empty. Let's get you back to shopping.": "ఈ వరుస ఖాళీగా ఉంది. మళ్లీ షాపింగ్‌కు వెళ్దాం.",
   "Till {date}": "{date} వరకు",
@@ -976,6 +978,7 @@ export const te: Record<string, string> = {
   ...teShops,
   ...teDelete,
   ...tePromotions,
+  ...teCare,
   ...teCustomer,
   ...Object.fromEntries(serviceAreas.flatMap((a) => a.villages)),
 };

@@ -23,6 +23,9 @@ const PAGES: Hit[] = [
   { key: "p-messages", href: "/admin/messages", icon: "📣", title: "Messages to customers", sub: "Go to page" },
   { key: "p-changes", href: "/admin/changes", icon: "🕓", title: "Change log", sub: "Go to page" },
   { key: "p-report", href: "/admin/report", icon: "🖨️", title: "Sales report", sub: "Go to page" },
+  { key: "p-customers", href: "/admin/customers", icon: "👥", title: "Customers", sub: "Go to page" },
+  { key: "p-coupons", href: "/admin/coupons", icon: "🏷️", title: "Coupons", sub: "Go to page" },
+  { key: "p-reviews", href: "/admin/reviews", icon: "⭐", title: "Ratings", sub: "Go to page" },
   { key: "p-khata", href: "/admin/khata", icon: "📒", title: "Khata", sub: "Go to page" },
   { key: "p-mandi", href: "/admin/mandi", icon: "📊", title: "Mandi prices", sub: "Go to page" },
 ];

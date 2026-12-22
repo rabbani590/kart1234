@@ -1,0 +1,33 @@
+# Emails the shop owner when the live site has a problem: see scripts/site-watch.mjs.
+# GitHub starts it about every 10 minutes, sometimes later when it is busy. It stops scheduled
+# jobs of a repo with no commits for 60 days and sends an email before that; press "Enable" there.
+# Its visits also keep Supabase's free database from being paused for lack of use.
+name: Site watch
+
+on:
+  schedule:
+    - cron: "4-59/10 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/site-watch.mjs", ".github/workflows/site-watch.yml"]
+
+concurrency:
+  group: site-watch
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts
+      - run: node scripts/site-watch.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SITE: ${{ vars.SITE_URL }}

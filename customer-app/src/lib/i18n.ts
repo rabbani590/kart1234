@@ -52,5 +52,5 @@ export function useT() {
 }
 export function useUnit() {
   const lang = useLang((s) => s.lang);
-  return useCallback((u: string) => (lang === "en" ? u : u.replace(/[A-Za-z]+/g, (w) => UNITS[w.toLowerCase()] ?? w)), [lang]);
+  return useCallback((u: string) => (lang === "en" ? u : u.split(" + ").map((part) => te[part] ?? part.replace(/[A-Za-z]+/g, (w) => UNITS[w.toLowerCase()] ?? w)).join(" + ")), [lang]);
 }

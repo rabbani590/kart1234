@@ -195,6 +195,27 @@ create index if not exists kart_files_owner on kart_files (owner);
 alter table kart_applications enable row level security;
 alter table kart_files enable row level security;
 
+create table if not exists kart_reviews (
+  id       text primary key,
+  user_id  text not null references kart_users(id) on delete cascade,
+  kind     text not null,
+  target   text not null,
+  per      text not null default '',
+  order_id text not null,
+  store_id text not null,
+  stars    integer not null check (stars between 1 and 5),
+  comment  text,
+  name     text,
+  label    text not null,
+  hidden   boolean not null default false,
+  at       bigint not null,
+  unique (user_id, kind, target, per)
+);
+create index if not exists kart_reviews_target on kart_reviews (kind, target, at desc);
+create index if not exists kart_reviews_at on kart_reviews (at desc);
+
+alter table kart_reviews enable row level security;
+
 -- Complaints
 create table if not exists kart_complaints (
   id         text primary key,

@@ -27,6 +27,9 @@ const NAV = [
   { href: "/admin/billing", label: "Counter billing", icon: "🧮" },
   { href: "/admin/reports", label: "Reports", icon: "📈" },
   { href: "/admin/report", label: "Sales report", icon: "🖨️" },
+  { href: "/admin/customers", label: "Customers", icon: "👥" },
+  { href: "/admin/coupons", label: "Coupons", icon: "🏷️" },
+  { href: "/admin/reviews", label: "Ratings", icon: "⭐" },
   { href: "/admin/complaints", label: "Complaints", icon: "💬" },
   { href: "/admin/khata", label: "Khata", icon: "📒" },
   { href: "/admin/riders", label: "Riders", icon: "🛵" },
@@ -36,6 +39,7 @@ const NAV = [
   { href: "/admin/mandi", label: "Mandi prices", icon: "📊" },
   { href: "/admin/promotions", label: "Promotions", icon: "🎁" },
   { href: "/admin/messages", label: "Messages", icon: "📣" },
+  { href: "/admin/health", label: "Problems & backups", icon: "🩺" },
   { href: "/admin/changes", label: "Change log", icon: "🕓" },
 ];
 

@@ -6,6 +6,8 @@ import { request } from "./api";
 import { SESSION_KEY, type Session } from "./session";
 import { secret } from "./storage";
 
+export type Place = { lat: number; lng: number };
+
 const TASK = "kart-rider-location";
 const EVERY_MS = 15_000;
 let sentAt = 0; // iPhone ignores timeInterval and reports every second
@@ -43,10 +45,26 @@ export async function stopSharing() {
 }
 
 /** Where the phone is now. Throws when location is off, not allowed or takes too long. */
-export async function whereAmI(): Promise<{ lat: number; lng: number }> {
+export async function whereAmI(): Promise<Place> {
   const { granted } = await Location.requestForegroundPermissionsAsync();
   if (!granted) throw new Error("no permission");
   const tooSlow = new Promise<never>((_, no) => setTimeout(() => no(new Error("too slow")), 20_000));
   const { coords } = await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }), tooSlow]);
   return { lat: coords.latitude, lng: coords.longitude };
+}
+
+/** Tells where the phone is now and as it moves, while a screen shows it. Silent when location is off or not allowed. */
+export function watchMe(onMove: (p: Place) => void): () => void {
+  let stopped = false;
+  let sub: Location.LocationSubscription | undefined;
+  void (async () => {
+    const { granted } = await Location.requestForegroundPermissionsAsync();
+    if (!granted || stopped) return;
+    sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 10 }, ({ coords }) => onMove({ lat: coords.latitude, lng: coords.longitude }));
+    if (stopped) sub.remove();
+  })().catch(() => {});
+  return () => {
+    stopped = true;
+    sub?.remove();
+  };
 }

@@ -73,6 +73,7 @@ npm run test:api           # 26 end-to-end checks against http://localhost:3000
 npm run test:accounts      # 48 checks: wallet, khata, family, regular list
 npm run test:app-api       # 24 checks of the parts made for the iOS and Android apps
 npm run test:owner         # 58 checks of the store owner app API
+npm run test:problems      # error list and the site watch
 npm run test:openapi       # is every route described in /api/openapi.json?
 npm run test:admin         # 40 store-side checks (admin, packers, statuses, catalogue, settings)
 ```
@@ -226,6 +227,8 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | GET | `/api/auth/me` | | `{user}` or `{user: null}` |
 | POST | `/api/auth/logout` | | ends the session |
 | GET / PATCH | `/api/me` | ✓ | profile (`name`, `email`) and addresses |
+| GET | `/api/promotions` | | the featured row of the home page and the referral offer (`null` while off) |
+| GET / POST | `/api/me/referral` | ✓ | my invite code and friends / `{code}` uses a friend's code |
 | GET / POST | `/api/me/complaints` | ✓ | my complaints / `{topic, text, orderId?, photos?}` writes one |
 | GET / POST | `/api/me/complaints/:id` | ✓ | one complaint (marks the answer read) / `{text, photos?}` adds a message, `{close: true}` closes it |
 | GET | `/api/me/photos/:id` | ✓ | a photo I sent |
@@ -245,7 +248,8 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | GET | `/api/products` | | `q, category, subcategory, brand, tag, sort, inStock, page, limit` |
 | GET | `/api/products/:idOrSlug` | | one product with stock and pack sizes |
 | GET | `/api/serviceability` | | `?pincode=521165` or `?lat=&lng=` |
-| GET | `/api/coupons` | | all coupons; logged in: `used: true` on the ones this customer has used |
+| GET | `/api/coupons` | | the coupons that work now (the admin makes them); logged in: `used: true` on the ones this customer has used |
+| GET | `/api/products/:id/reviews`, `/api/shops/:id/reviews` | | average, stars and comments; first names only |
 | GET | `/api/mandi` | | wholesale vegetable rates the store typed, today and yesterday |
 | GET | `/api/store` | | `?areaId=` open now?, hours, fees right now, zone paused?, phone numbers |
 | GET | `/api/catalog` | | the admin's catalogue changes and stock (the web shop applies these) |
@@ -254,6 +258,8 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | GET | `/api/orders/:id` | ✓ | one order with live status |
 | POST | `/api/orders/:id/cancel` | ✓ | cancel before packing; paid orders refund to wallet |
 | POST | `/api/orders/:id/replacements/:productId` | ✓ | `{approve}`: answer a replacement the packer offered |
+| GET / PUT | `/api/orders/:id/review` | ✓ | rate a delivered order: `{products?: [{productId, stars, text?}], store?: {stars, text?}, rider?: {stars, text?}}` |
+| GET / POST | `/api/orders/:id/receipt` | ✓ | the receipt as a PDF (`?lang=te`) / a link to it that opens without a login for 10 minutes |
 | POST | `/api/orders/:id/issues` | ✓ | `{productId, qty?, kind, note?, photos?}` report a missing, damaged, wrong or expired item within 48 h; every refund waits for the store owner or admin to approve it |
 | GET | `/api/admin/khata` | admin | every khata, requests first |
 | PATCH | `/api/admin/khata/:userId` | admin | `{action?: "approve"\|"pause"\|"resume"\|"close", limit?}` |
@@ -325,8 +331,19 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 | PUT | `/api/staff/orders/:id/packing` | staff | picked, missing and replacement items; replacements wait for the customer |
 | GET / POST | `/api/admin/counter-bills` | admin | walk-in counter bills (catalogue prices, stock comes off) |
 | GET | `/api/admin/reports/sales` | admin | `?date=YYYY-MM-DD`: online orders and counter bills, by payment, items sold |
-| GET | `/api/admin/customers` | admin | `?q=<phone or name>` |
-| GET | `/api/admin/customers/:id` | admin | profile, addresses and orders |
+| GET | `/api/admin/reports/range` | admin | `?from=&to=` (up to 366 days): totals of customers, shops and riders, sales by day, store, town, payment, rider and product |
+| GET | `/api/admin/changes` | admin | `?kind=&q=&after=&limit=`: who changed which price or setting, newest first |
+| GET / POST | `/api/admin/areas` | admin | towns we deliver to / add one |
+| PATCH / DELETE | `/api/admin/areas/:id` | admin | change or remove a town that was added |
+| GET / PATCH | `/api/admin/promotions` | admin | featured products, the referral offer and how it is doing |
+| POST | `/api/admin/messages/preview` | admin | checks a message to all customers and counts them; sends nothing |
+| GET / POST | `/api/admin/messages` | admin | sent messages / send one: `{title, body, titleTe?, bodyTe?, customers, key}` |
+| GET | `/api/admin/customers` | admin | `?q=<phone, name or note>&group=all\|new\|regular\|quiet\|khata&sort=recent\|spent\|orders` |
+| GET / PATCH | `/api/admin/customers/:id` | admin | profile, addresses, orders and ratings / `{note?, blocked?, reason?}` |
+| GET / POST | `/api/admin/coupons` | admin | coupons with their use / make one |
+| PATCH / DELETE | `/api/admin/coupons/:code` | admin | change, switch on or off / delete |
+| GET | `/api/admin/reviews` | admin | `?kind=product\|store\|rider&maxStars=3`; a shop owner has `/api/owner/reviews` for its own orders |
+| PATCH | `/api/admin/reviews/:id` | admin | `{hidden}` hides the comment from customers; its stars still count |
 
 **Order statuses** go `new → accepted → picking → packed → out → delivered` (or `cancelled`).
 The customer's tracking follows them: `placed` (new, accepted), `packed` (picking, packed),
@@ -340,6 +357,32 @@ The web admin panel (`/admin`) and the packer screen (`/packer`) sign in through
 routes, load every customer's orders every 15 seconds and send their changes here.
 Catalogue changes, stock counts and store settings are saved on the server and every
 shop loads them.
+
+## Ratings, receipts, coupons and blocked customers
+
+- **Ratings** can only be given for a delivered order, for what really arrived. A customer has one
+  rating per product and per shop (a new one replaces it); riders are rated once per delivery. The
+  averages take the place of `rating` and `ratingCount` everywhere; without ratings both are 0 and
+  nothing is shown. In `/api/orders` a delivered order has `review: "open"` or `"done"`.
+- **Receipts** are made from the order when asked for (`src/server/receipt.ts`, English or Telugu).
+  They show the licence of the local shop that sold the order, and no tax number: Pakkinti Basket has no GST.
+- **Coupons** are kept in the `coupons` document. A live site starts without any. A coupon works once
+  per customer, never on local shops' orders, and can have dates, a limit on uses and "first order only".
+- **Blocked customers** get 403 `account_blocked` when they order, also on WhatsApp.
+- Check it all with `npm run test:reviews`.
+
+## Change log, towns, promotions, referrals and messages
+
+- **Change log**: call `logChange()` (`src/server/changes.ts`) after saving any price or setting. Who did it
+  comes from the login of the request.
+- **Towns** the admin adds are kept in the `areas` document next to the first ones in
+  `src/lib/data/serviceability.ts`. The shop gets them from `/api/store` as `addedAreas`.
+- **Referrals** are off until the admin sets a reward. The friend enters the code before their first order.
+  Both rewards go to the wallets once, when the friend's first big enough order is delivered. The amounts
+  are the ones promised when the friend joined. A customer can bring up to 25 friends.
+- **Messages to all customers** go to the notifications page, and as a push to phones that agreed to
+  offers. Sending needs the number of customers from the preview, and a `key` that makes it go out once.
+- Check it all with `npm run test:ops`.
 
 ## Ordering on WhatsApp
 
@@ -465,6 +508,36 @@ Admin, packer and rider logins lock for 15 minutes after 5 wrong tries from one 
 PIN stops accepting new addresses after 100 wrong tries in a day (`src/server/login-guard.ts`; use
 `guardLogin` for any new login). Changing a password or PIN ends the sessions made with the old one.
 `npm run test:security` checks these limits, refunds and the live-site settings.
+
+## Problems and alerts
+
+- Unexpected errors in any API route (`route()` in `src/server/http.ts`), in pages
+  (`src/instrumentation.ts`) and in customers' browsers (`src/lib/report-problem.ts`) are counted in
+  the `problems` document, with phone numbers and emails taken out. The admin sees them on
+  `/admin/health` and marks them as solved.
+- `.github/workflows/site-watch.yml` opens the site about every 10 minutes. When the site or database
+  doesn't answer, the server noted a new problem, or a backup is 2 days late, it opens a GitHub issue
+  assigned to the repo owner, which GitHub emails. The issue closes by itself. The repo is public, so
+  issues never hold details. Other address: repository variable `SITE_URL`.
+- Test: `npm run test:problems`.
+
+## Backups
+
+Supabase's free plan makes no backups. The admin turns on our own under **Problems & backups**
+(`/admin/health`), which gives a script for the shop's Google account (Google Apps Script). Every
+night at 3 it saves all `kart_` tables in a private Google Drive folder, reads the file back and has
+the site compare its fingerprint. Copies are kept 30 days. Photos are saved apart, only new ones each
+night, with a fresh full set every month. New tables named `kart_...` are included by themselves.
+
+**To restore** into a new, empty database (a new Supabase project):
+
+1. Download the newest `pakkinti-basket-....gz`, and all files of the newest complete `Photos ...` folder.
+2. `DATABASE_URL="postgres://...new..." node scripts/restore-backup.mjs pakkinti-basket-....gz photos-*.gz`
+3. Set `DATABASE_URL` on Vercel to the new database and redeploy.
+
+It checks that the files are whole and changes nothing if they are not. A customer who deleted their
+account after that backup comes back with it: delete them again. Backup files hold personal details,
+so never put them on GitHub or in a chat. Test: `npm run test:backup` (two local test databases).
 
 ## Going live (not done yet)
 

@@ -6,7 +6,6 @@ import { istHour } from "@/lib/store-rules";
 import { getStore } from "./db";
 import { ApiError } from "./http";
 import { LOW_STOCK } from "./admin-catalog";
-import { publicUser } from "./auth";
 import { toApiOrder } from "./orders";
 import { peopleTotals } from "./reports";
 import { productsOf } from "./shop-items";
@@ -50,19 +49,6 @@ export async function dashboard(storeId?: string) {
     customers,
     ...(storeId ? {} : { people: await peopleTotals() }),
   };
-}
-
-export async function customers(q: { search?: string | null; limit: number; offset: number }) {
-  const { users, total } = await getStore().listUsers({ search: q.search ?? undefined, limit: q.limit, offset: q.offset });
-  return { customers: users.map((u) => ({ ...publicUser(u), addresses: u.addresses.length, lastLoginAt: u.lastLoginAt ?? null })), total };
-}
-
-export async function customer(id: string) {
-  const u = await getStore().findUser(id);
-  if (!u) throw new ApiError(404, "not_found", "Customer not found.");
-  const orders = await getStore().listOrders(u.id, 50);
-  const now = Date.now();
-  return { customer: { ...publicUser(u), addresses: u.addresses, lastLoginAt: u.lastLoginAt ?? null }, orders: orders.map((o) => toApiOrder(o, now, true)) };
 }
 
 /** One day's sales (India time): online orders and counter bills, ready for the report screen. */
