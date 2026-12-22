@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-// Lets phones install Kart to the home screen like an app.
+// Lets phones install Pakkinti Basket to the home screen like an app.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Kart · Groceries in 10 minutes",
-    short_name: "Kart",
+    name: "Pakkinti Basket · Groceries in 10 minutes",
+    short_name: "Pakkinti Basket",
     description: "Fresh groceries and daily essentials delivered in minutes in Vuyyuru.",
     start_url: "/",
     display: "standalone",

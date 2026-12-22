@@ -13,7 +13,7 @@ export function CartButton() {
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className="flex h-[50px] items-center gap-2.5 rounded-xl bg-kart-green px-4 font-bold text-white transition-colors hover:bg-kart-green-dark"
+      className="flex h-[50px] items-center gap-2.5 rounded-xl bg-kart-green px-4 font-bold whitespace-nowrap text-white transition-colors hover:bg-kart-green-dark"
     >
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.5L21 8H6" />

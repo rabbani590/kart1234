@@ -278,7 +278,7 @@ function ProductEditor({
   const save = useCatalogAdmin((s) => s.saveProduct);
   const [d, setD] = useState<ProductDraft>(() => ({
     name: product?.name ?? "",
-    brand: product?.brand ?? "Kart Fresh",
+    brand: product?.brand ?? "Pakkinti Fresh",
     category: product?.category ?? categories[0].slug,
     subcategory: product?.subcategory || categories[0].subcategories[0] || "General",
     unit: product?.unit ?? "",

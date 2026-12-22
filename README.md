@@ -1,4 +1,4 @@
-# Kart: 10-minute grocery delivery
+# Pakkinti Basket: 10-minute grocery delivery
 
 Green and white customer storefront, built with Next.js 16, React 19, TypeScript and Tailwind CSS 4.
 Launch city: Vuyyuru, Andhra Pradesh.
@@ -33,6 +33,7 @@ src/lib/api.ts        mock API layer: swap for the real backend later
 src/lib/data/         sample categories and products
 src/lib/store/cart.ts cart state (Zustand, saved in localStorage)
 src/app/globals.css   brand colour tokens (bg-kart-green, text-kart-ink, ...)
+brand/                the logo (mark.svg) and ready icon files for the phone apps
 prototype/            the first plain HTML version
 ```
 
@@ -40,7 +41,7 @@ prototype/            the first plain HTML version
 
 | Token | Hex | Tailwind class |
 |---|---|---|
-| Kart Green | `#0E9F4F` | `kart-green` |
+| Pakkinti Basket Green | `#0E9F4F` | `kart-green` |
 | Green Dark | `#0A7A3C` | `kart-green-dark` |
 | Green Deep | `#064E27` | `kart-green-deep` |
 | Mint | `#E8F7EE` | `kart-mint` |

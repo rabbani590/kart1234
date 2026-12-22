@@ -60,7 +60,7 @@ export async function sendOtp(phone: unknown, ip: string) {
   const expiresAt = now + OTP_TTL_SECONDS * 1000;
   const otpToken = sign({ p: phone, n: nonce, h: hashCode(nonce, phone, code), e: expiresAt } satisfies Ticket);
 
-  const sms = await sendSms(phone, `${code} is your Kart login OTP. It expires in 5 minutes. Do not share it with anyone.`);
+  const sms = await sendSms(phone, `${code} is your Pakkinti Basket login OTP. It expires in 5 minutes. Do not share it with anyone.`);
   if (!sms.ok) throw new ApiError(502, "sms_failed", "Could not send the OTP. Please try again.");
   mem.sends.set(phone, [...byPhone, now]);
   mem.sends.set(`ip:${ip}`, [...byIp, now]);

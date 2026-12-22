@@ -1,4 +1,4 @@
-// The Kart wallet. A family shares the owner's wallet: everyone in it pays from it, adds
+// The Pakkinti wallet. A family shares the owner's wallet: everyone in it pays from it, adds
 // money to it and gets refunds into it. A member's own balance waits until they leave.
 import { ApiError, int, str } from "./http";
 import { getStore, type UserRecord } from "./db";

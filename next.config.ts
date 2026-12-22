@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Other sites can't show Kart inside a frame (tricked taps), and personal API answers are never cached.
+  // Other sites can't show Pakkinti Basket inside a frame (tricked taps), and personal API answers are never cached.
   async headers() {
     return [
       {

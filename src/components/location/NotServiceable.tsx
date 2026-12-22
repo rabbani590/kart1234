@@ -32,7 +32,7 @@ function NotServiceableView({ params }: { params: URLSearchParams }) {
       </div>
       <h1 className="mt-4 text-2xl font-extrabold">{t("We don't deliver here yet")}</h1>
       <p className="mt-2 text-kart-muted">
-        {pincode ? t("Kart isn't available at {pin} yet.", { pin: pincode }) : t("Kart isn't available at your location yet.")}{" "}
+        {pincode ? t("Pakkinti Basket isn't available at {pin} yet.", { pin: pincode }) : t("Pakkinti Basket isn't available at your location yet.")}{" "}
         {t("We deliver in every village of Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}
       </p>
 
@@ -57,7 +57,7 @@ function NotServiceableView({ params }: { params: URLSearchParams }) {
           }}
         >
           <label htmlFor="notify" className="text-sm font-semibold">
-            {t("Notify me when Kart arrives")}
+            {t("Notify me when Pakkinti Basket arrives")}
           </label>
           <div className="mt-1.5 flex gap-2">
             <input

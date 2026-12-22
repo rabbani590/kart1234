@@ -6,10 +6,10 @@ export type Farm = {
   brand: string; // must match the product brand in products.ts
   farmer: string;
   village: string;
-  km: number; // distance from the Kart store in Vuyyuru
+  km: number; // distance from the Pakkinti Basket store in Vuyyuru
   icon: string;
   grows: string;
-  since: number; // year they started supplying Kart
+  since: number; // year they started supplying Pakkinti Basket
   picked: string; // when the produce is picked or milked
 };
 

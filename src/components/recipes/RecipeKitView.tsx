@@ -186,7 +186,7 @@ export function RecipeKitView({ slug }: { slug: string }) {
             href={`/assistant?q=${encodeURIComponent(`${kit.name} for ${people}`)}`}
             className="mt-5 flex items-center gap-2 rounded-2xl border border-kart-line p-3.5 text-sm font-semibold hover:border-kart-green"
           >
-            ✨ {t("Ask Kart AI to fit this in a budget")} <span className="ml-auto text-kart-green">→</span>
+            ✨ {t("Ask Pakkinti AI to fit this in a budget")} <span className="ml-auto text-kart-green">→</span>
           </Link>
         </div>
       </div>

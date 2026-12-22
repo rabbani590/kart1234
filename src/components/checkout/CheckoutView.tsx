@@ -87,7 +87,7 @@ function Checkout() {
     if (blocker) return setError(blocker);
     if (stockIssues.length) return setError(tr("Some items sold out. Update your cart to continue."));
     if (payment.kind === "khata" && khata.status !== "approved") return setError(tr("Your khata is not active yet. Choose another payment method."));
-    if (byKartWallet && walletBalance < grand) return setError(tr("Your Kart wallet has {amount}. Add money or choose another payment method.", { amount: rupee(walletBalance) }));
+    if (byKartWallet && walletBalance < grand) return setError(tr("Your Pakkinti wallet has {amount}. Add money or choose another payment method.", { amount: rupee(walletBalance) }));
     if (buyer.overLimit(grand)) return setError(buyer.overLimit(grand));
     const pay: PaymentChoice = payment.kind === "khata" ? { ...payment, available: khata.available } : payment;
     const payErr = validatePayment(pay, grand, new Date());
@@ -121,7 +121,7 @@ function Checkout() {
       },
     });
     // Items the store admin added in this browser only aren't on the server yet; keep those orders on this device.
-    // Khata and Kart Wallet orders need the server, which keeps those books.
+    // Khata and Pakkinti Wallet orders need the server, which keeps those books.
     const needsServer = payment.kind === "khata" || byKartWallet;
     if (!server.ok && (needsServer || server.code !== "unknown_product")) {
       setPlacing(false);

@@ -38,7 +38,7 @@ const OPENERS: Record<string, string> = {
 };
 
 export function describeProduct(d: { name: string; brand: string; category: string; unit: string }) {
-  const brand = d.brand && d.brand !== "Kart Fresh" ? d.brand : "";
+  const brand = d.brand && d.brand !== "Pakkinti Fresh" ? d.brand : "";
   const opener = (OPENERS[d.category] ?? "{brand} {name}, quality you can trust.")
     .replace("{brand}", brand)
     .replace("{name}", d.name.trim())

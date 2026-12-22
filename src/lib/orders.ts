@@ -89,7 +89,7 @@ export type Fulfilment = {
 // Mock timeline: minutes after placing when each step starts.
 export const ORDER_STEPS = [
   { key: "placed", label: "Order placed", note: "We have received your order", at: 0 },
-  { key: "packed", label: "Packing your items", note: "A Kart partner is packing your order", at: 1 },
+  { key: "packed", label: "Packing your items", note: "A Pakkinti Basket partner is packing your order", at: 1 },
   { key: "out", label: "Out for delivery", note: "Your rider is on the way", at: 3 },
   { key: "delivered", label: "Delivered", note: "Enjoy your groceries!", at: 10 },
 ] as const;
@@ -195,7 +195,7 @@ function seed(id: string, placedAt: string, items: [number, number][], rider: Ri
 }
 
 export const seedOrders: Order[] = [
-  seed("KRT204518", "2026-12-18T19:12:00+05:30", [[1, 2], [5, 1], [9, 1], [14, 3]], { name: "Ravi Kumar", phone: "+91 98480 12345", rating: 4.8, vehicle: "AP 16 BK 4521" }, "UPI · PhonePe"),
-  seed("KRT198734", "2026-12-14T08:40:00+05:30", [[2, 1], [7, 2], [11, 1]], { name: "Suresh Babu", phone: "+91 99490 67890", rating: 4.9, vehicle: "AP 16 CD 7782" }, "Cash on delivery"),
-  seed("KRT187260", "2026-12-07T21:05:00+05:30", [[3, 1], [20, 2], [25, 1], [30, 1]], { name: "Naveen Reddy", phone: "+91 90000 24680", rating: 4.7, vehicle: "AP 16 EF 1093" }, "Card · HDFC ••4421"),
+  seed("PB204518", "2026-12-18T19:12:00+05:30", [[1, 2], [5, 1], [9, 1], [14, 3]], { name: "Ravi Kumar", phone: "+91 98480 12345", rating: 4.8, vehicle: "AP 16 BK 4521" }, "UPI · PhonePe"),
+  seed("PB198734", "2026-12-14T08:40:00+05:30", [[2, 1], [7, 2], [11, 1]], { name: "Suresh Babu", phone: "+91 99490 67890", rating: 4.9, vehicle: "AP 16 CD 7782" }, "Cash on delivery"),
+  seed("PB187260", "2026-12-07T21:05:00+05:30", [[3, 1], [20, 2], [25, 1], [30, 1]], { name: "Naveen Reddy", phone: "+91 90000 24680", rating: 4.7, vehicle: "AP 16 EF 1093" }, "Card · HDFC ••4421"),
 ];

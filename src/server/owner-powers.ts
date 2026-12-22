@@ -9,7 +9,7 @@
 //
 // Owners of the other shops the admin creates share the main shop's products and prices,
 // so they change only their own stock and their open/closed switch. Khata (store credit) is
-// Kart-wide, so it stays with the admin and the main store's owner.
+// Pakkinti Basket-wide, so it stays with the admin and the main store's owner.
 import { ApiError } from "./http";
 import { MAIN_STORE } from "./store/types";
 
@@ -19,7 +19,7 @@ export const SHOP_SETTINGS = ["forceClosed"];
 
 /** New products and khata are for the main shop's owner and the admin. */
 export function mainShopOnly(storeId: string, what: string) {
-  if (!isMainShop(storeId)) throw new ApiError(403, "admin_only", `Only the Kart admin and the main store look after ${what}, because it is shared by every store.`);
+  if (!isMainShop(storeId)) throw new ApiError(403, "admin_only", `Only the Pakkinti Basket admin and the main store look after ${what}, because it is shared by every store.`);
 }
 
 export const OWNER_PRODUCT_FIELDS = ["price", "mrp", "stock", "name", "brand", "unit", "description", "icon"];

@@ -1,7 +1,7 @@
 // Ready-to-cook recipe kits and drink / party packs. One tap adds every ingredient.
 // Quantities are for `serves` people (4 by default): main items scale with the number
 // of people, pantry items (`fixed`) don't. Items are catalogue product groups
-// (the product name slugified, see products.ts). Kart AI uses these too.
+// (the product name slugified, see products.ts). Pakkinti AI uses these too.
 // Telugu for names, descriptions and steps lives in src/lib/i18n/te.ts.
 
 export type KitLine = { group: string; qty: number; fixed?: boolean; optional?: boolean };
@@ -14,7 +14,7 @@ export type Kit = {
   veg: boolean;
   minutes: number;
   serves: number;
-  keys: string[]; // words Kart AI matches, e.g. "gongura chicken"
+  keys: string[]; // words Pakkinti AI matches, e.g. "gongura chicken"
   desc: string;
   lines: KitLine[];
   steps: string[];

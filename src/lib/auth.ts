@@ -1,4 +1,4 @@
-// Phone OTP login against the Kart API (src/app/api/auth). The SMS is a dummy for now,
+// Phone OTP login against the Pakkinti Basket API (src/app/api/auth). The SMS is a dummy for now,
 // so the API hands back the code (demoOtp) and the login box shows it.
 import { apiFetch } from "@/lib/backend";
 

@@ -18,19 +18,19 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const telugu = Noto_Sans_Telugu({ variable: "--font-telugu", subsets: ["telugu"] });
 
 export const metadata: Metadata = {
-  title: { default: "Kart · Groceries delivered in 10 minutes", template: "%s · Kart" },
+  title: { default: "Pakkinti Basket · Groceries delivered in 10 minutes", template: "%s · Pakkinti Basket" },
   description: "Fresh fruits, vegetables, dairy and daily essentials delivered to your door in minutes.",
-  applicationName: "Kart",
+  applicationName: "Pakkinti Basket",
   metadataBase: new URL(SITE_URL),
-  keywords: ["grocery delivery", "10 minute delivery", "Vuyyuru", "online groceries", "Kart"],
+  keywords: ["grocery delivery", "10 minute delivery", "Vuyyuru", "online groceries", "Pakkinti Basket"],
   openGraph: {
     type: "website",
-    siteName: "Kart",
-    title: "Kart · Groceries delivered in 10 minutes",
+    siteName: "Pakkinti Basket",
+    title: "Pakkinti Basket · Groceries delivered in 10 minutes",
     description: "Fresh fruits, vegetables, dairy and daily essentials delivered in minutes in Vuyyuru.",
     locale: "en_IN",
   },
-  appleWebApp: { capable: true, title: "Kart", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Pakkinti Basket", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

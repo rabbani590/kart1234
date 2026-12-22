@@ -8,7 +8,7 @@ import { useOrders } from "@/lib/store/orders";
 import { PrintButton, Printable, Receipt } from "./print";
 import { Card } from "./ui";
 
-// Printable bill for a shop order (?order=KRT…) or a counter sale (?bill=B-…).
+// Printable bill for a shop order (?order=PB…) or a counter sale (?bill=B-…).
 export function InvoiceView() {
   const params = useSearchParams();
   const orderId = params.get("order");

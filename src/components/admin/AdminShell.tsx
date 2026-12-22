@@ -153,7 +153,7 @@ function AdminLogin() {
       <form onSubmit={submit} className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-kart-lg">
         <Logo />
         <h1 className="mt-4 text-xl font-extrabold">Store admin login</h1>
-        <p className="text-sm text-kart-muted">For Kart store staff only.</p>
+        <p className="text-sm text-kart-muted">For Pakkinti Basket store staff only.</p>
         <label className="mt-5 block text-sm font-semibold">
           Email
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputCls} mt-1`} />

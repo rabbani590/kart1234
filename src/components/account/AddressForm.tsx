@@ -114,7 +114,7 @@ export function AddressForm({
         error={err("pincode")} onChange={(e) => set({ pincode: e.target.value.replace(/\D/g, "") })} />
       {/^[1-9]\d{5}$/.test(form.pincode) && !areaForAddress(form.pincode, `${form.line1}, ${form.area}, ${form.city}`) ? (
         <p className="self-end text-[13px] font-semibold text-amber-700">
-          {t(notServedText(form.pincode))} {t("Kart delivers in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}
+          {t(notServedText(form.pincode))} {t("Pakkinti Basket delivers in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}
         </p>
       ) : (
         <div className="hidden sm:block" />

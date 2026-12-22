@@ -22,7 +22,7 @@ const LANGS: { id: string; label: string; langs: ScanLang[] }[] = [
 let nextKey = 1;
 const toRows = (lines: ListLine[]): Row[] => lines.map((l) => ({ ...l, key: nextKey++, qty: l.pick?.qty ?? 1 }));
 
-// Snap a photo of a handwritten (or printed) shopping list; Kart AI reads it and fills the cart.
+// Snap a photo of a handwritten (or printed) shopping list; Pakkinti AI reads it and fills the cart.
 export function ListScanner() {
   const t = useT();
   const unit = useUnit();
@@ -109,12 +109,12 @@ export function ListScanner() {
     <div className="mx-auto max-w-2xl pb-6">
       {fileInputs}
       <div className="mt-4 flex items-center gap-3">
-        <Link href="/assistant" aria-label={t("Back to Kart AI")} className="grid size-10 place-items-center rounded-xl bg-kart-offwhite text-lg">
+        <Link href="/assistant" aria-label={t("Back to Pakkinti AI")} className="grid size-10 place-items-center rounded-xl bg-kart-offwhite text-lg">
           ‹
         </Link>
         <div>
           <h1 className="text-xl leading-tight font-extrabold">📝 {t("Shop from your list")}</h1>
-          <p className="text-sm text-kart-muted">{t("Snap your handwritten list, Kart AI adds the items")}</p>
+          <p className="text-sm text-kart-muted">{t("Snap your handwritten list, Pakkinti AI adds the items")}</p>
         </div>
       </div>
 

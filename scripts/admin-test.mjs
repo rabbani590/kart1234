@@ -31,9 +31,9 @@ const anon = session();
 
 let r = await anon("GET", "/api/admin/orders");
 check("store API needs a store login (401)", r.status === 401);
-r = await admin("POST", "/api/admin/login", { email: "admin@kart.in", password: "wrong" });
+r = await admin("POST", "/api/admin/login", { email: "admin@pakkintibasket.in", password: "wrong" });
 check("wrong admin password refused", r.status === 401);
-r = await admin("POST", "/api/admin/login", { email: "admin@kart.in", password: "kart1234" });
+r = await admin("POST", "/api/admin/login", { email: "admin@pakkintibasket.in", password: "basket1234" });
 check("admin logs in", r.status === 200 && r.data.staff.role === "admin", r.data);
 r = await packer("POST", "/api/staff/login", { staffId: "pk01", pin: "1234" });
 check("packer logs in", r.status === 200 && r.data.staff.role === "packer", r.data);
@@ -61,7 +61,7 @@ const otp = (await shopper("POST", "/api/auth/send-otp", { phone })).data;
 await shopper("POST", "/api/auth/verify-otp", { phone, otp: otp.demoOtp, otpToken: otp.otpToken });
 
 // Admin adds a product and a price edit; the customer is billed the new prices.
-r = await admin("POST", "/api/admin/products", { name: "Test Mangoes", brand: "Kart Fresh", category: "fruits-vegetables", subcategory: "Fresh Fruits", unit: "1 kg", price: 120, mrp: 150, stock: 3 });
+r = await admin("POST", "/api/admin/products", { name: "Test Mangoes", brand: "Pakkinti Fresh", category: "fruits-vegetables", subcategory: "Fresh Fruits", unit: "1 kg", price: 120, mrp: 150, stock: 3 });
 check("admin adds a product", r.status === 201 && r.data.product.id > 1000 && r.data.product.stock === 3, r.data);
 const mango = r.data.product;
 r = await admin("PATCH", `/api/admin/products/${mango.id}`, { price: 160 });

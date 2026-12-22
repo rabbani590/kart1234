@@ -23,7 +23,7 @@ import { isOpen, MAIN_STORE, STORE_STATUSES, statusOf, storeIdOf, type StoreStat
 import { storeForArea } from "./stores";
 import { getStore, OutOfStock, type OrderRecord, type UserRecord } from "./db";
 
-// "wallet" is another company's wallet (Paytm, PhonePe); "kart_wallet" is the balance kept with Kart.
+// "wallet" is another company's wallet (Paytm, PhonePe); "kart_wallet" is the balance kept with Pakkinti Basket.
 const PAYMENT_KINDS = ["upi", "card", "netbanking", "wallet", "kart_wallet", "cod", "khata"] as const;
 type PaymentKind = (typeof PAYMENT_KINDS)[number];
 const PAYMENT_LABELS: Record<PaymentKind, string> = {
@@ -31,7 +31,7 @@ const PAYMENT_LABELS: Record<PaymentKind, string> = {
   card: "Card",
   netbanking: "Net banking",
   wallet: "Wallet",
-  kart_wallet: "Kart Wallet",
+  kart_wallet: "Pakkinti Wallet",
   cod: "Cash on delivery",
   khata: KHATA_PAYMENT,
 };
@@ -271,7 +271,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
           throw new ApiError(409, "family_limit", `${buyer.name} can spend ₹${buyer.limit} a month on the family account. ₹${left} is left.`, { limit: buyer.limit, spent: memberSpent, left });
         }
         if (kind === "kart_wallet" && balance < bill.total) {
-          throw new ApiError(409, "wallet_low", `Your Kart wallet has ₹${balance}. Add money or choose another payment method.`, { balance });
+          throw new ApiError(409, "wallet_low", `Your Pakkinti wallet has ₹${balance}. Add money or choose another payment method.`, { balance });
         }
         if (khata) {
           if (khata.account?.status !== "approved") throw new ApiError(409, "khata_not_active", "Your khata is not active yet. Choose another payment method.");
@@ -387,7 +387,7 @@ export async function setOrderStatus(id: string, to: unknown, staff: { id: strin
 /**
  * Once packed: replacements the customer didn't answer are left out, and items the store
  * didn't have (or the customer declined, or cheaper replacements) are refunded once.
- * Paid orders get it in the Kart wallet, khata orders off the khata; cash orders just pay less.
+ * Paid orders get it in the Pakkinti wallet, khata orders off the khata; cash orders just pay less.
  */
 export function settlePacking(o: OrderRecord) {
   if (o.packRefund !== undefined || !o.fulfilment) return { order: o };

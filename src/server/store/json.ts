@@ -84,7 +84,7 @@ function save() {
     fs.writeFileSync(/*turbopackIgnore: true*/ tmp, JSON.stringify(g.__kartJson));
     fs.renameSync(/*turbopackIgnore: true*/ tmp, file);
   } catch (e) {
-    console.warn("[kart] could not save data file:", (e as Error).message);
+    console.warn("[pakkinti-basket] could not save data file:", (e as Error).message);
   }
 }
 

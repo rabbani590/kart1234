@@ -80,7 +80,7 @@ export function SearchBox() {
     <form
       ref={box}
       role="search"
-      className="relative order-last basis-full md:order-none md:flex-1 md:basis-auto"
+      className="relative order-last basis-full lg:order-none lg:min-w-0 lg:flex-1 lg:basis-auto"
       onSubmit={(e) => {
         e.preventDefault();
         submit(q);
@@ -132,8 +132,8 @@ export function SearchBox() {
         📷
       </Link>
       {!q && (
-        <span className="pointer-events-none absolute top-1/2 left-12 -translate-y-1/2 text-base text-kart-muted" aria-hidden>
-          {t("Search for")}{" "}
+        <span className="pointer-events-none absolute top-1/2 left-12 -translate-y-1/2 whitespace-nowrap text-base text-kart-muted" aria-hidden>
+          <span className="lg:hidden">{t("Search for")} </span>
           <span key={hint} className="inline-block animate-[kart-hint_0.4s_ease-out] font-medium">
             &ldquo;{t(HINTS[hint])}&rdquo;
           </span>

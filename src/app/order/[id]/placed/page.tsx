@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Order placed" };
 // Order ids are created in the browser, so only a sample id is known at build time;
 // real ids render on demand and the receipt is read client-side.
 export async function generateStaticParams() {
-  return [{ id: "KRT000000" }];
+  return [{ id: "PB000000" }];
 }
 
 export default function OrderPlacedPage({ params }: PageProps<"/order/[id]/placed">) {

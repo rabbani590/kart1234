@@ -50,7 +50,7 @@ export function LiveAlerts({ newCount }: { newCount: number }) {
   }, []);
 
   useEffect(() => {
-    const base = "Store admin · Kart";
+    const base = "Store admin · Pakkinti Basket";
     document.title = newCount ? `(${newCount}) New orders · ${base}` : base;
   }, [newCount]);
 

@@ -29,7 +29,7 @@ type OrdersState = {
   // Orders from the server (another device, or placed before this browser had them).
   mergeServerOrders: (orders: Order[]) => void;
   // Customers can cancel until packing starts; the store can cancel any open order.
-  // The server refunds online payments to the Kart wallet.
+  // The server refunds online payments to the Pakkinti wallet.
   cancelOrder: (id: string, reason?: string, by?: "customer" | "store") => void;
   // Store side (packer screen): change how the order is being picked and packed.
   updateFulfilment: (id: string, change: (f: Fulfilment) => Fulfilment) => void;
@@ -56,7 +56,7 @@ const RIDERS = [
 function newId(taken: Order[]) {
   const ids = new Set(taken.map((o) => o.id));
   let id: string;
-  do id = "KRT" + Math.floor(100000 + Math.random() * 900000);
+  do id = "PB" + Math.floor(100000 + Math.random() * 900000);
   while (ids.has(id));
   return id;
 }

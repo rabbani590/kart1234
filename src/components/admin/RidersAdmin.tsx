@@ -20,7 +20,7 @@ export function RidersAdmin() {
 
   return (
     <div className="max-w-4xl">
-      <PageHead title="Riders" sub="Riders log in to the Kart Partner app with the rider ID and PIN you give them here." />
+      <PageHead title="Riders" sub="Riders log in to the Pakkinti Basket Partner app with the rider ID and PIN you give them here." />
       {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
       <AddRider
         shops={shops}

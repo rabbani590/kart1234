@@ -3,7 +3,7 @@
 // the kart_staff cookie (web) or sent as "Authorization: Bearer <token>" (apps).
 //
 // Credentials come from ADMIN_EMAIL / ADMIN_PASSWORD; without them the demo login
-// admin@kart.in / kart1234 works. Packers: STAFF_PINS="PK01:1234,PK02:5678" overrides
+// admin@pakkintibasket.in / basket1234 works. Packers: STAFF_PINS="PK01:1234,PK02:5678" overrides
 // the demo PIN 1234 for the packers in src/lib/packer. A third part, PK02:5678:ST01, puts the
 // packer in that store; without it they belong to the main store. Packers work only on their own
 // store's orders and stock, the admin on every store's. The demo PINs are public, so they stop
@@ -23,7 +23,7 @@ export type StaffSession = StaffToken & { storeId?: string };
 export const STAFF_COOKIE = "kart_staff";
 const HOURS = 12;
 
-const DEMO_ADMIN = { email: "admin@kart.in", password: "kart1234" };
+const DEMO_ADMIN = { email: "admin@pakkintibasket.in", password: "basket1234" };
 
 function adminCreds() {
   return { email: (process.env.ADMIN_EMAIL || DEMO_ADMIN.email).toLowerCase(), password: process.env.ADMIN_PASSWORD || DEMO_ADMIN.password };

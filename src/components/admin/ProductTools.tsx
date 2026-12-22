@@ -111,7 +111,7 @@ export function CsvTools({ products }: { products: Row[] }) {
     const blob = new Blob(["\uFEFF" + productsToCsv(products)], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `kart-products-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `pakkinti-basket-products-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };

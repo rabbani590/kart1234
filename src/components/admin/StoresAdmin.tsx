@@ -47,7 +47,7 @@ export function StoresAdmin() {
     <div className="max-w-4xl">
       <PageHead
         title="Stores"
-        sub="Create a store, tick the areas it delivers to, and give its owner a login for the Kart Partner app (store login)."
+        sub="Create a store, tick the areas it delivers to, and give its owner a login for the Pakkinti Basket Partner app (store login)."
       />
       {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
       {notice && <p role="status" className="mb-4 rounded-xl bg-kart-mint p-3 text-sm font-semibold text-kart-green-deep">{notice}</p>}
@@ -154,7 +154,7 @@ function AddStore({ areas, onAdded }: { areas: Area[]; onAdded: (s: AdminStore, 
     <Card title="Create a store">
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <input className={inputCls} required placeholder="Store name (Kart Pamarru)" aria-label="Store name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <input className={inputCls} required placeholder="Store name (Pakkinti Basket Pamarru)" aria-label="Store name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           <input className={inputCls} inputMode="numeric" placeholder="Store phone for customers (optional)" aria-label="Store phone" value={f.phone} onChange={(e) => setF({ ...f, phone: digits(e.target.value) })} />
           <input className={`${inputCls} sm:col-span-2`} placeholder="Address (optional)" aria-label="Address" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />
         </div>

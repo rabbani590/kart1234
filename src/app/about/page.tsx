@@ -12,7 +12,7 @@ const stats = [
 ];
 
 const ABOUT_1 =
-  "Kart is a quick-commerce grocery service built for smaller towns. We run neighbourhood dark stores stocked with fresh produce, dairy, staples and daily essentials, so your order is packed in under two minutes and reaches you in about ten.";
+  "Pakkinti Basket is a quick-commerce grocery service built for smaller towns. We run neighbourhood dark stores stocked with fresh produce, dairy, staples and daily essentials, so your order is packed in under two minutes and reaches you in about ten.";
 const ABOUT_2 =
   "We started in Vuyyuru, Andhra Pradesh, because fast delivery shouldn't be a big-city privilege. We buy fruits and vegetables from local farmers every morning and price everything fairly, with no hidden fees.";
 const PROMISES = [
@@ -24,7 +24,7 @@ const PROMISES = [
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-3xl">
-      <PageTitle title="About Kart" sub="Groceries in minutes, starting with Vuyyuru." />
+      <PageTitle title="About Pakkinti Basket" sub="Groceries in minutes, starting with Vuyyuru." />
       <p className="text-[15px] leading-relaxed">
         <T>{ABOUT_1}</T>
       </p>

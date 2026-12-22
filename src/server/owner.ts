@@ -52,7 +52,7 @@ export async function ownerLogin(req: Request, phone: unknown, password: unknown
       const shop = p ? await storeByOwnerPhone(p) : null;
       if (shop) {
         if (!passwordMatches(pw, shop.owner.passHash)) return null;
-        if (!shop.active) throw new ApiError(403, "store_off", "This store's login is turned off. Please ask the Kart admin.");
+        if (!shop.active) throw new ApiError(403, "store_off", "This store's login is turned off. Please ask the Pakkinti Basket admin.");
         return shopSession(shop, now);
       }
       const c = ownerCreds();

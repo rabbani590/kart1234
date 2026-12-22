@@ -1,8 +1,8 @@
-# Render Blueprint: the Kart site and its API, as one web service.
+# Render Blueprint: the Pakkinti Basket site and its API, as one web service.
 # On render.com: New > Blueprint > pick this repository. Steps are in BACKEND.md.
 services:
   - type: web
-    name: kart
+    name: pakkinti-basket
     runtime: node
     plan: free
     region: singapore # closest Render region to India; can't be changed later

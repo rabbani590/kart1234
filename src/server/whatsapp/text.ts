@@ -5,8 +5,8 @@ type Vars = Record<string, string | number>;
 
 const TEXT = {
   welcome: [
-    "Namaste! 👋 Welcome to *Kart*.\n\nSend your shopping list here, for example:\n2 kg onion\n1 litre milk\n12 eggs\n\nI'll reply with the bill, and you pay when it arrives. For a person, call {phone}.",
-    "నమస్తే! 👋 *Kart* కి స్వాగతం.\n\nమీ సరుకుల జాబితా ఇక్కడ పంపండి. ఉదాహరణకు:\n2 కిలోలు ఉల్లిపాయలు\n1 లీటర్ పాలు\n12 గుడ్లు\n\nనేను బిల్లు పంపుతాను, సరుకులు వచ్చాక డబ్బు ఇవ్వండి. మాట్లాడాలంటే {phone} కి కాల్ చేయండి.",
+    "Namaste! 👋 Welcome to *Pakkinti Basket*.\n\nSend your shopping list here, for example:\n2 kg onion\n1 litre milk\n12 eggs\n\nI'll reply with the bill, and you pay when it arrives. For a person, call {phone}.",
+    "నమస్తే! 👋 *పక్కింటి బాస్కెట్* కి స్వాగతం.\n\nమీ సరుకుల జాబితా ఇక్కడ పంపండి. ఉదాహరణకు:\n2 కిలోలు ఉల్లిపాయలు\n1 లీటర్ పాలు\n12 గుడ్లు\n\nనేను బిల్లు పంపుతాను, సరుకులు వచ్చాక డబ్బు ఇవ్వండి. మాట్లాడాలంటే {phone} కి కాల్ చేయండి.",
   ],
   again: ["Same as last time", "గత ఆర్డర్ మళ్లీ"],
   myOrder: ["Where's my order?", "నా ఆర్డర్ ఎక్కడ?"],
@@ -84,7 +84,7 @@ const TEXT = {
   cancelled: ["Order #{id} is cancelled.", "ఆర్డర్ #{id} రద్దయింది."],
   cannotCancel: ["Order #{id} can't be cancelled now. Please call {phone}.", "ఆర్డర్ #{id} ఇప్పుడు రద్దు చేయలేము. దయచేసి {phone} కి కాల్ చేయండి."],
   typeIt: ["Sorry, I can only read typed messages. Please type your list. For a person, call {phone}.", "క్షమించండి, నేను టైప్ చేసిన మెసేజ్‌లు మాత్రమే చదవగలను. మీ జాబితా టైప్ చేయండి. మాట్లాడాలంటే {phone} కి కాల్ చేయండి."],
-  indiaOnly: ["Sorry, Kart takes orders only from Indian mobile numbers.", "క్షమించండి, Kart భారతీయ మొబైల్ నంబర్ల నుండి మాత్రమే ఆర్డర్లు తీసుకుంటుంది."],
+  indiaOnly: ["Sorry, Pakkinti Basket takes orders only from Indian mobile numbers.", "క్షమించండి, పక్కింటి బాస్కెట్ భారతీయ మొబైల్ నంబర్ల నుండి మాత్రమే ఆర్డర్లు తీసుకుంటుంది."],
   askContact: ["Please share your phone number, so the rider can call you. Tap the button below.", "రైడర్ మీకు కాల్ చేయడానికి మీ ఫోన్ నంబర్ షేర్ చేయండి. కింది బటన్ నొక్కండి."],
   failed: ["Sorry, something went wrong. Send *status* to check your last order, or send your message again.", "క్షమించండి, ఏదో పొరపాటు జరిగింది. గత ఆర్డర్ చూడటానికి *status* అని పంపండి, లేదా మీ మెసేజ్ మళ్లీ పంపండి."],
 } satisfies Record<string, [string, string]>;

@@ -6,7 +6,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { apiFetch } from "@/lib/backend";
 
-export const DEMO_ADMIN = { email: "admin@kart.in", password: "kart1234", name: "Store manager" };
+export const DEMO_ADMIN = { email: "admin@pakkintibasket.in", password: "basket1234", name: "Store manager" };
 
 type AdminAuthState = {
   name: string | null;

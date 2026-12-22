@@ -30,8 +30,8 @@ export type MemberRecord = {
 export type FamilyRecord = {
   id: string;
   name: string;
-  code: string; // without the "KART-" in front
-  ownerId: string; // the family shares this person's Kart wallet
+  code: string; // without the "PB-" in front
+  ownerId: string; // the family shares this person's Pakkinti wallet
   homeAddress?: Omit<Address, "id">;
   createdAt: number;
   members: MemberRecord[];
@@ -45,9 +45,9 @@ export class AlreadyInFamily extends Error {}
 /** Extra checks and the wallet charge, done in the same step that takes the stock. */
 export type OrderCharge = {
   userId: string;
-  /** Whose Kart wallet and family limits apply: the family owner, or the user. */
+  /** Whose Pakkinti wallet and family limits apply: the family owner, or the user. */
   walletUserId: string;
-  /** Rupees to take from that wallet (0 = not paid by Kart wallet). */
+  /** Rupees to take from that wallet (0 = not paid by Pakkinti wallet). */
   walletAmount: number;
   khata: boolean; // load the khata for `check`
   coupon?: string; // look up whether this customer used it before (cancelled orders don't count)

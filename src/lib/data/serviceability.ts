@@ -1,6 +1,6 @@
 import type { ServiceArea } from "@/lib/types";
 
-// Where Kart delivers: every village of Vuyyuru, Kankipadu, Pamarru and Pamidimukkala
+// Where Pakkinti Basket delivers: every village of Vuyyuru, Kankipadu, Pamarru and Pamidimukkala
 // mandals (Krishna district). Katuru is a village of Vuyyuru mandal with its own pincode.
 // Villages are from the census list and pincodes from India Post; centres are approximate
 // and delivery times are guesses until real deliveries are timed.

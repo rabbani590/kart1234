@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoMark } from "@/components/layout/Logo";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useStaff } from "@/lib/store/staff";
@@ -30,10 +31,10 @@ export function PackerApp() {
     <div className="fixed inset-0 z-[65] overflow-y-auto bg-kart-offwhite text-kart-ink">
       <header className="sticky top-0 z-10 flex items-center gap-3 bg-kart-green-deep px-4 py-3 text-white">
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-kart-lime text-lg font-black text-kart-green-deep">
-          K
+          <LogoMark bars="stroke-kart-lime" />
         </span>
         <div className="min-w-0 flex-1 leading-tight">
-          <b className="block">Kart Store · Packer</b>
+          <b className="block">Pakkinti Basket Store · Packer</b>
           <span className="text-xs opacity-80">Vuyyuru dark store</span>
         </div>
         {staff ? (

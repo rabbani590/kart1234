@@ -1,4 +1,4 @@
-// Family accounts: one shared Kart wallet (the owner's), members who log in on their own
+// Family accounts: one shared Pakkinti wallet (the owner's), members who log in on their own
 // phones, and a monthly spending limit for each member that every order is checked against.
 import { randomInt } from "node:crypto";
 import { normalizeCode, RELATIONS, type Relation } from "@/lib/family";
@@ -25,7 +25,7 @@ async function view(f: FamilyRecord, user: UserRecord) {
   return {
     id: f.id,
     name: f.name,
-    code: `KART-${f.code}`,
+    code: `PB-${f.code}`,
     me: me.id,
     isOwner: !!me.owner,
     homeAddress: f.homeAddress ?? null,

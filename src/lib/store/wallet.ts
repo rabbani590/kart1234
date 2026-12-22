@@ -5,7 +5,7 @@ import { persist } from "zustand/middleware";
 import { accountFetch } from "@/lib/account-fetch";
 import type { WalletTxn } from "@/lib/types-extras";
 
-// The Kart wallet as the server last sent it (src/server/wallet.ts). Refunds, top-ups and
+// The Pakkinti wallet as the server last sent it (src/server/wallet.ts). Refunds, top-ups and
 // payments all happen on the server; a family sees its shared wallet here.
 
 type ServerWallet = {

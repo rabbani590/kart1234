@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Kart brand tokens (green and white). Use as bg-kart-green, text-kart-ink, etc. */
+/* Pakkinti Basket brand tokens (green and white). Use as bg-kart-green, text-kart-ink, etc. */
 @theme {
   --color-kart-green: #0E9F4F;
   --color-kart-green-dark: #0A7A3C;

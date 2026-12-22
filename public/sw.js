@@ -1,8 +1,8 @@
-// Kart offline cache, for weak village networks.
+// Pakkinti Basket offline cache, for weak village networks.
 // - App code, fonts and icons (/_next/static, /icons): served from the phone after the first visit.
 // - Pages: always tried online first; if the network is down or too slow (6 s),
 //   the last copy saved on the phone is shown instead.
-const VERSION = "kart-v1";
+const VERSION = "kart-v2";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const MAX_PAGES = 40;

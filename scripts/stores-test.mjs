@@ -35,7 +35,7 @@ const shopper = session();
 const rider = session();
 const anon = session();
 
-admin.use((await admin("POST", "/api/admin/login", { email: "admin@kart.in", password: "kart1234" })).data.token);
+admin.use((await admin("POST", "/api/admin/login", { email: "admin@pakkintibasket.in", password: "basket1234" })).data.token);
 main.use((await main("POST", "/api/owner/login", { phone: "9000000001", password: "owner1234" })).data.token);
 await admin("PATCH", "/api/admin/settings", { openHour: 0, closeHour: 0, forceClosed: false, lateFee: 0, autoSurge: false, surgeOn: false });
 
@@ -46,16 +46,16 @@ check("an owner can't list stores (401)", (await main("GET", "/api/admin/stores"
 r = await admin("GET", "/api/admin/stores");
 check("admin lists stores and delivery areas", Array.isArray(r.data.stores) && r.data.areas.some((a) => a.id === "pamarru"), r);
 // A run that stopped halfway may have left its test store on: turn those off.
-for (const s of r.data.stores.filter((s) => s.active && s.name.startsWith("Kart Pamarru"))) await admin("PATCH", `/api/admin/stores/${s.id}`, { active: false });
+for (const s of r.data.stores.filter((s) => s.active && s.name.startsWith("Pakkinti Basket Pamarru"))) await admin("PATCH", `/api/admin/stores/${s.id}`, { active: false });
 r = await admin("GET", "/api/admin/stores");
 check("Pamarru starts with the main store", r.data.areas.find((a) => a.id === "pamarru").storeId === "main", r.data.areas.find((a) => a.id === "pamarru"));
 
 const ownerPhone = randomPhone("7");
-r = await admin("POST", "/api/admin/stores", { name: "Kart Pamarru", areaIds: ["nowhere"], owner: { name: "Suresh", phone: ownerPhone } });
+r = await admin("POST", "/api/admin/stores", { name: "Pakkinti Basket Pamarru", areaIds: ["nowhere"], owner: { name: "Suresh", phone: ownerPhone } });
 check("unknown area refused", r.data.error?.code === "unknown_area", r);
-r = await admin("POST", "/api/admin/stores", { name: "Kart Pamarru", owner: { name: "Suresh", phone: "9000000001" } });
+r = await admin("POST", "/api/admin/stores", { name: "Pakkinti Basket Pamarru", owner: { name: "Suresh", phone: "9000000001" } });
 check("main owner's phone can't be reused", r.data.error?.code === "phone_taken", r);
-r = await admin("POST", "/api/admin/stores", { name: "Kart Pamarru", address: "Main Road, Pamarru", areaIds: ["pamarru", "pedamaddali"], owner: { name: "Suresh", phone: ownerPhone } });
+r = await admin("POST", "/api/admin/stores", { name: "Pakkinti Basket Pamarru", address: "Main Road, Pamarru", areaIds: ["pamarru", "pedamaddali"], owner: { name: "Suresh", phone: ownerPhone } });
 check("admin creates a store with a made-up first password", r.status === 201 && r.data.store.id.startsWith("ST") && r.data.password.length === 8, r);
 check("password hash never sent", !JSON.stringify(r.data).includes("passHash"), r);
 const store = r.data.store;
@@ -74,7 +74,7 @@ check("first password must be changed", r.data.mustChangePassword === true, r);
 shop.use(r.data.token);
 const firstToken = r.data.token;
 r = await shop("GET", "/api/owner/me");
-check("me names the store", r.data.store?.name === "Kart Pamarru" && r.data.mustChangePassword === true, r);
+check("me names the store", r.data.store?.name === "Pakkinti Basket Pamarru" && r.data.mustChangePassword === true, r);
 r = await main("GET", "/api/owner/me");
 check("main owner's me names the main store", r.data.store?.id === "main" && r.data.mustChangePassword === false, r);
 r = await shop("GET", "/api/owner/home");
@@ -248,7 +248,7 @@ check("password can't be guessed on the change page", g.error?.code === "login_l
 
 // Many saves at once: none may undo another.
 r = await Promise.all([
-  ...["A", "B", "C"].map((n) => admin("POST", "/api/admin/stores", { name: `Kart Pamarru ${n}`, owner: { name: n, phone: randomPhone("6") } })),
+  ...["A", "B", "C"].map((n) => admin("POST", "/api/admin/stores", { name: `Pakkinti Basket Pamarru ${n}`, owner: { name: n, phone: randomPhone("6") } })),
   admin("PATCH", `/api/admin/stores/${store.id}`, { address: "New address" }),
 ]);
 const made = r.slice(0, 3).map((x) => x.data.store?.id);
@@ -256,9 +256,9 @@ const listed = (await admin("GET", "/api/admin/stores")).data.stores;
 check("stores saved at the same moment are all kept", new Set(made).size === 3 && made.every((id) => listed.some((s) => s.id === id)) && listed.find((s) => s.id === store.id).address === "New address", { made, listed: listed.map((s) => s.id) });
 for (const id of made) await admin("PATCH", `/api/admin/stores/${id}`, { active: false });
 
-r = await admin("PATCH", `/api/admin/stores/${store.id}`, { areaIds: ["pamarru"], name: "Kart Pamarru Main Road" });
-check("admin edits areas and name", r.data.store?.areaIds.length === 1 && r.data.store.name === "Kart Pamarru Main Road", r);
-check("name change keeps the owner logged in", (await shop("GET", "/api/owner/me")).data.store?.name === "Kart Pamarru Main Road");
+r = await admin("PATCH", `/api/admin/stores/${store.id}`, { areaIds: ["pamarru"], name: "Pakkinti Basket Pamarru Main Road" });
+check("admin edits areas and name", r.data.store?.areaIds.length === 1 && r.data.store.name === "Pakkinti Basket Pamarru Main Road", r);
+check("name change keeps the owner logged in", (await shop("GET", "/api/owner/me")).data.store?.name === "Pakkinti Basket Pamarru Main Road");
 r = await admin("PATCH", `/api/admin/stores/${store.id}`, { active: false });
 check("admin turns the store off", r.data.store?.active === false, r);
 check("turned-off store's owner is signed out", (await shop("GET", "/api/owner/home")).status === 401);

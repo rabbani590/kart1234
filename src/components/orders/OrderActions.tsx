@@ -1,7 +1,7 @@
 "use client";
 
 // Customer actions on an order: approve the packer's replacements, cancel with a
-// reason (refund to the Kart wallet), and report missing or damaged items after delivery.
+// reason (refund to the Pakkinti wallet), and report missing or damaged items after delivery.
 import { pushReplacementAnswer } from "@/lib/store-sync";
 import { useState } from "react";
 import { rupee } from "@/lib/format";
@@ -120,7 +120,7 @@ export function CancelButton({ order }: { order: Order }) {
         <Sheet title={t("Cancel this order?")} onClose={() => setOpen(false)}>
           <p className="text-sm text-kart-muted">
             {paid
-              ? t("{amount} goes back to your Kart wallet right away.", { amount: rupee(order.total) })
+              ? t("{amount} goes back to your Pakkinti wallet right away.", { amount: rupee(order.total) })
               : t("You haven't paid anything, so there is nothing to refund.")}
           </p>
           <fieldset className="mt-3 grid gap-2">
@@ -159,7 +159,7 @@ export function CancelledNote({ order }: { order: Order }) {
     <>
       {c.by === "store" ? t("The store cancelled this order.") : t("You cancelled this order: {reason}.", { reason: t(c.reason) })}{" "}
       {c.refund
-        ? t("{amount} was refunded to your Kart wallet.", { amount: rupee(c.refund) })
+        ? t("{amount} was refunded to your Pakkinti wallet.", { amount: rupee(c.refund) })
         : t("No payment was taken.")}
     </>
   );
@@ -239,8 +239,8 @@ function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) 
     const khata = /khata/i.test(order.payment);
     setDone(
       auto
-        ? t(khata ? "{amount} is taken off your khata. Sorry about that!" : "{amount} is in your Kart wallet. Sorry about that!", { amount: rupee(issue.refund) })
-        : t(khata ? "Thanks. The store will check this within 24 hours. If approved, {amount} comes off your khata." : "Thanks. The store will check this within 24 hours. If approved, {amount} goes to your Kart wallet.", { amount: rupee(issue.refund) }),
+        ? t(khata ? "{amount} is taken off your khata. Sorry about that!" : "{amount} is in your Pakkinti wallet. Sorry about that!", { amount: rupee(issue.refund) })
+        : t(khata ? "Thanks. The store will check this within 24 hours. If approved, {amount} comes off your khata." : "Thanks. The store will check this within 24 hours. If approved, {amount} goes to your Pakkinti wallet.", { amount: rupee(issue.refund) }),
     );
   }
 

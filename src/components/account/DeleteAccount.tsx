@@ -49,7 +49,7 @@ export function DeleteAccount() {
       <div role="status" className="rounded-3xl bg-kart-mint p-6 text-center">
         <div className="text-4xl" aria-hidden>✅</div>
         <h2 className="mt-2 text-xl font-bold">{t("Your account is deleted")}</h2>
-        <p className="mt-1 text-kart-muted">{t("Thank you for shopping with Kart. You can sign up again any time with the same number.")}</p>
+        <p className="mt-1 text-kart-muted">{t("Thank you for shopping with Pakkinti Basket. You can sign up again any time with the same number.")}</p>
         <Link href="/" className="mt-4 inline-block font-bold text-kart-green-dark hover:underline">{t("Go to the home page")}</Link>
       </div>
     );
@@ -89,7 +89,7 @@ export function DeleteAccount() {
       </p>
       {walletMoney ? (
         <div role="alert" className="mt-4 rounded-2xl bg-red-50 p-4">
-          <p className="font-semibold">{t("You have {amount} in your Kart wallet. It will be lost if you delete the account.", { amount: rupee(walletMoney) })}</p>
+          <p className="font-semibold">{t("You have {amount} in your Pakkinti wallet. It will be lost if you delete the account.", { amount: rupee(walletMoney) })}</p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <button type="button" disabled={busy} onClick={() => remove(true)} className={danger}>
               {t("Delete and lose {amount}", { amount: rupee(walletMoney) })}

@@ -12,11 +12,11 @@ const TILES: [string, string, string, string][] = [
   ["/account/family", "👨‍👩‍👧", "Family account", "from-indigo-100 to-sky-50"],
 ];
 
-// "Only at your local Kart": the features a big app doesn't have.
+// "Only at your local Pakkinti Basket": the features a big app doesn't have.
 export function LocalTiles() {
   return (
     <section className="mt-7">
-      <h2 className="mb-3 text-xl font-bold tracking-tight"><T>Only at your local Kart</T></h2>
+      <h2 className="mb-3 text-xl font-bold tracking-tight"><T>Only at your local Pakkinti Basket</T></h2>
       <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-8">
         {TILES.map(([href, icon, label, bg]) => (
           <Link key={href} href={href} className="flex flex-col items-center gap-1.5 text-center text-[12px] leading-tight font-semibold sm:text-[13px]">

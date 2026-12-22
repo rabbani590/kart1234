@@ -1,4 +1,4 @@
--- Kart tables. The app creates these by itself on first connect; this copy is for reference.
+-- Pakkinti Basket tables. The app creates these by itself on first connect; this copy is for reference.
 create table if not exists kart_users (
   id            text primary key,
   phone         text not null unique,

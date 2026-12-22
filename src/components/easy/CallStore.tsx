@@ -95,13 +95,13 @@ export function CallStore() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={t("Talk to the Kart store")}
+            aria-label={t("Talk to the Pakkinti Basket store")}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-kart-lg md:rounded-3xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-xl font-extrabold">{t("Talk to the Kart store")}</h2>
+                <h2 className="text-xl font-extrabold">{t("Talk to the Pakkinti Basket store")}</h2>
                 <p className="mt-1 text-[15px] text-kart-muted">
                   {t("A real person at our Vuyyuru shop will help you order, change an order or answer questions.")}
                 </p>
@@ -127,7 +127,7 @@ export function CallStore() {
               </span>
             </a>
             <a
-              href={wa(t("Hello Kart, I need help with my order."))}
+              href={wa(t("Hello Pakkinti Basket, I need help with my order."))}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-2.5 flex items-center gap-3 rounded-2xl border-2 border-[#25D366] px-4 py-3.5 font-bold text-[#128C7E] hover:bg-[#25D366]/10"

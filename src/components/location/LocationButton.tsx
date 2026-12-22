@@ -12,7 +12,7 @@ export function LocationButton() {
       type="button"
       onClick={() => setOpen(true)}
       aria-haspopup="dialog"
-      className="min-w-0 flex-1 text-left md:w-52 md:flex-none md:border-l md:border-kart-line md:pl-5"
+      className="min-w-0 flex-1 text-left lg:w-44 lg:flex-none lg:border-l lg:border-kart-line lg:pl-3"
     >
       <strong className="block truncate text-base sm:hidden">⚡ {t("{n} min delivery", { n: area.etaMinutes })}</strong>
       <strong className="hidden truncate text-base sm:block">{t("Delivery in {n} minutes", { n: area.etaMinutes })}</strong>

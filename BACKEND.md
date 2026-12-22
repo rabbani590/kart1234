@@ -1,4 +1,4 @@
-# Kart backend (API)
+# Pakkinti Basket backend (API)
 
 The backend lives inside the same Next.js app, so it deploys with the site (Vercel
 picks it up automatically). Route handlers are in `src/app/api/`, the logic is in
@@ -174,7 +174,7 @@ and hands its areas back to the main store.
 | GET / PATCH | `/api/me` | ✓ | profile (`name`, `email`) and addresses |
 | GET / POST | `/api/me/addresses` | ✓ | list / add address |
 | PATCH / DELETE | `/api/me/addresses/:id` | ✓ | edit / remove address |
-| GET | `/api/me/wallet` | ✓ | Kart wallet balance and history (the family's wallet when in a family) |
+| GET | `/api/me/wallet` | ✓ | Pakkinti wallet balance and history (the family's wallet when in a family) |
 | POST | `/api/me/wallet/topup` | ✓ | `{amount, method?}` add money (demo) |
 | GET / POST | `/api/me/khata` | ✓ | credit book: status, limit, dues, purchases, payments / ask for one |
 | POST | `/api/me/khata/pay` | ✓ | `{amount}` pay by UPI (demo). Cash is recorded by the store |
@@ -222,7 +222,7 @@ POST /api/orders
 `items` can also be `[{"productId": 11, "qty": 2}]`. Instead of `addressId` you can
 send `address` (text) and `pincode`. `payment.kind` is one of
 `upi, card, netbanking, wallet, kart_wallet, cod, khata` (`wallet` is Paytm, PhonePe and so on;
-`kart_wallet` takes the money from the Kart wallet). A family owner can add
+`kart_wallet` takes the money from the Pakkinti wallet). A family owner can add
 `"orderedBy": {"id": "<member id>"}`; members always order as themselves. An order over a limit gets
 `409` with code `wallet_low`, `khata_not_active`, `khata_limit` or `family_limit`. If `expectedTotal` doesn't match the
 server's bill you get `409 price_changed` with the new quote.
@@ -230,7 +230,7 @@ server's bill you get `409 price_changed` with the new quote.
 ## Store side (admin and packers)
 
 Logins: `POST /api/admin/login {email, password}` (store admin; `ADMIN_EMAIL` / `ADMIN_PASSWORD`,
-demo `admin@kart.in` / `kart1234`) and `POST /api/staff/login {staffId, pin}` (packers PK01 to PK03,
+demo `admin@pakkintibasket.in` / `basket1234`) and `POST /api/staff/login {staffId, pin}` (packers PK01 to PK03,
 demo PIN `1234`, or `STAFF_PINS`). A packer sees and changes only their own store's orders and stock. Both return a `token` (send it as `Authorization: Bearer`) and
 set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 
@@ -263,7 +263,7 @@ The customer's tracking follows them: `placed` (new, accepted), `packed` (pickin
 `out`, `delivered`. Nothing moves on a timer; an order is only delivered when the store
 marks it. Customers can cancel until picking starts. Every change creates a notification.
 When an order is marked packed, missing items, declined or unanswered replacements and
-cheaper replacements are refunded once (`order.packRefund`): to the Kart wallet for paid
+cheaper replacements are refunded once (`order.packRefund`): to the Pakkinti wallet for paid
 orders, off the khata for khata orders; cash orders simply pay less.
 
 The web admin panel (`/admin`) and the packer screen (`/packer`) sign in through these
@@ -349,7 +349,7 @@ Test with `npm run test:rider`.
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
 | `STAFF_PINS` | demo PIN | Packer logins as `ID:PIN`, comma separated. Add the store for a packer in another store: `PK02:9930:ST01` (left out = the main store). The demo PINs turn themselves off once `ADMIN_PASSWORD` is set, so fill this in too. |
-| `PAYMENTS_MODE` | demo | `live` turns off pretend wallet top-ups, khata UPI payments and online payment of orders (cash on delivery, khata and the Kart wallet still work). **Set it before real customers use the site**, until a payment gateway is connected. |
+| `PAYMENTS_MODE` | demo | `live` turns off pretend wallet top-ups, khata UPI payments and online payment of orders (cash on delivery, khata and the Pakkinti wallet still work). **Set it before real customers use the site**, until a payment gateway is connected. |
 | `OWNER_PHONE`, `OWNER_PASSWORD` | demo login | Main store's owner login (other stores' owners are created on the admin Stores page). The demo login turns itself off once `ADMIN_PASSWORD` is set. |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | unset | Ordering on WhatsApp (see above) |
 | `WHATSAPP_API_VERSION` | `v26.0` | Meta API version |

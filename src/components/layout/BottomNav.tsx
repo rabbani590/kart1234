@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n";
 const TABS = [
   { href: "/", label: "Home", icon: "M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
   { href: "/categories", label: "Categories", icon: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" },
-  { href: "/assistant", label: "Kart AI", icon: "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" },
+  { href: "/assistant", label: "Pakkinti AI", icon: "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" },
   { href: "/order-again", label: "Order again", icon: "M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4M12 8v4l3 2" },
   { href: "/account", label: "Account", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
 ];
@@ -19,7 +19,7 @@ export const hideBottomNav = (path: string) => path === "/cart" || path === "/ch
 export function BottomNav() {
   const path = usePathname();
   const tr = useT();
-  // Count pages seen in this tab, so back buttons know if there is a Kart page to go back to.
+  // Count pages seen in this tab, so back buttons know if there is a Pakkinti Basket page to go back to.
   useEffect(() => {
     try {
       sessionStorage.setItem("kart-pages", String(Number(sessionStorage.getItem("kart-pages") ?? 0) + 1));

@@ -43,7 +43,7 @@ owner.use(r.data.token);
 r = await owner("GET", "/api/owner/me");
 check("owner session", r.data.owner?.name, r);
 
-admin.use((await admin("POST", "/api/admin/login", { email: "admin@kart.in", password: "kart1234" })).data.token);
+admin.use((await admin("POST", "/api/admin/login", { email: "admin@pakkintibasket.in", password: "basket1234" })).data.token);
 packer.use((await packer("POST", "/api/staff/login", { staffId: "PK01", pin: "1234" })).data.token);
 for (const [who, call] of [["admin", admin], ["packer", packer]]) check(`${who} login doesn't open the owner API (401)`, (await call("GET", "/api/owner/home")).status === 401);
 check("owner login doesn't open the admin API (401)", (await owner("GET", "/api/admin/customers")).status === 401);
@@ -67,7 +67,7 @@ check("owner pauses an area, its fee stays", r.data.settings?.zones.kankipadu.pa
 await owner("PATCH", "/api/owner/settings", { zones: { kankipadu: { paused: false } } });
 
 // ---------- Products and stock ----------
-r = await owner("POST", "/api/owner/products", { name: "Owner Test Rice", brand: "Kart Fresh", category: "fruits-vegetables", subcategory: "Fresh Fruits", unit: "1 kg", price: 150, mrp: 200, stock: 2 });
+r = await owner("POST", "/api/owner/products", { name: "Owner Test Rice", brand: "Pakkinti Fresh", category: "fruits-vegetables", subcategory: "Fresh Fruits", unit: "1 kg", price: 150, mrp: 200, stock: 2 });
 check("owner adds a product", r.status === 201 && r.data.product.stock === 2, r);
 const id = r.data.product.id;
 r = await owner("PATCH", `/api/owner/products/${id}`, { price: 140 });

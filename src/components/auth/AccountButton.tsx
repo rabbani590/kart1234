@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n";
 const MENU: [string, string, string][] = [
   ["/account", "👤", "My account"],
   ["/account/orders", "📦", "My orders"],
-  ["/wallet", "👛", "Kart Wallet"],
+  ["/wallet", "👛", "Pakkinti Wallet"],
   ["/account/khata", "📒", "Khata"],
   ["/account/family", "👨‍👩‍👧", "Family account"],
   ["/account/addresses", "📍", "Saved addresses"],

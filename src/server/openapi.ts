@@ -229,7 +229,7 @@ const schemas: Record<string, Schema> = {
     "addressId?": d(S, "A saved address. Or send address and pincode."),
     "address?": S,
     "pincode?": S,
-    payment: obj({ kind: d(oneOf("upi", "card", "netbanking", "wallet", "kart_wallet", "cod", "khata"), "wallet is another company's wallet such as Paytm; kart_wallet is the customer's Kart balance"), "label?": S }),
+    payment: obj({ kind: d(oneOf("upi", "card", "netbanking", "wallet", "kart_wallet", "cod", "khata"), "wallet is another company's wallet such as Paytm; kart_wallet is the customer's Pakkinti Basket balance"), "label?": S }),
     "coupon?": S,
     "tip?": { type: "integer", minimum: 0, maximum: 500 },
     "areaId?": S,
@@ -898,7 +898,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       sum: "Cancel before packing starts",
       tag: "Orders",
       auth: "customer",
-      about: "Money already paid goes to the Kart wallet.",
+      about: "Money already paid goes to the Pakkinti wallet.",
       body: obj({ "reason?": S }),
       bodyOptional: true,
       res: orderRes,
@@ -929,9 +929,9 @@ const endpoints: Record<string, Record<string, Op>> = {
     },
   },
 
-  "/api/me/wallet": { get: { sum: "Kart wallet balance and history", tag: "Wallet and khata", auth: "customer", res: ref("Wallet") } },
+  "/api/me/wallet": { get: { sum: "Pakkinti wallet balance and history", tag: "Wallet and khata", auth: "customer", res: ref("Wallet") } },
   "/api/me/wallet/topup": {
-    post: { sum: "Add money to the Kart wallet", tag: "Wallet and khata", auth: "customer", body: obj({ amount: { ...RS, minimum: 10, maximum: 10000 }, "method?": oneOf("UPI", "Card", "Netbanking") }), res: ref("Wallet"), errors: { 400: "bad_field, wallet_full" } },
+    post: { sum: "Add money to the Pakkinti wallet", tag: "Wallet and khata", auth: "customer", body: obj({ amount: { ...RS, minimum: 10, maximum: 10000 }, "method?": oneOf("UPI", "Card", "Netbanking") }), res: ref("Wallet"), errors: { 400: "bad_field, wallet_full" } },
   },
   "/api/me/khata": {
     get: { sum: "The customer's khata (credit book)", tag: "Wallet and khata", auth: "customer", res: khataRes },
@@ -1142,10 +1142,10 @@ export function openApiSpec() {
   return {
     openapi: "3.0.3",
     info: {
-      title: "Kart API",
+      title: "Pakkinti Basket API",
       version: "1.0.0",
       description:
-        'Grocery delivery API for the Kart website and the iOS and Android apps.\n\nErrors always look like {"error": {"code": "otp_wrong", "message": "..."}}: check code in the app, show message to the user. Prices are whole rupees and times are milliseconds since 1970.',
+        'Grocery delivery API for the Pakkinti Basket website and the iOS and Android apps.\n\nErrors always look like {"error": {"code": "otp_wrong", "message": "..."}}: check code in the app, show message to the user. Prices are whole rupees and times are milliseconds since 1970.',
     },
     servers: [{ url: SITE_URL }],
     tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Wallet and khata", "Family", "Rider app", "Store team", "Stores", "Store owner"].map((name) => ({ name })),

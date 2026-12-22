@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { rupee } from "@/lib/format";
 
 export const STORE = {
-  name: "Kart",
-  branch: "Kart Vuyyuru store",
+  name: "Pakkinti Basket",
+  branch: "Pakkinti Basket Vuyyuru store",
   address: "Main Road, Vuyyuru, Andhra Pradesh 521165",
 };
 
@@ -103,7 +103,7 @@ export function Receipt({
       </dl>
       <p className="mt-1">Paid by: {payment}</p>
       {saved > 0 && <p className="mt-2 text-center font-bold">You saved {rupee(saved)} today!</p>}
-      <p className="mt-3 text-center">Thank you for shopping with Kart</p>
+      <p className="mt-3 text-center">Thank you for shopping with Pakkinti Basket</p>
       <p className="text-center text-[11px]">Prices include all taxes</p>
     </div>
   );

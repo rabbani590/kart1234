@@ -41,7 +41,7 @@ export function Dashboard() {
     <>
       <PageHead
         title="Dashboard"
-        sub="Kart Vuyyuru store · today at a glance"
+        sub="Pakkinti Basket Vuyyuru store · today at a glance"
         action={
           <Link href="/admin/report" className={btnGhost + " grid place-items-center"}>
             🖨 Today&apos;s sales report

@@ -1,4 +1,4 @@
-// Kart AI: a shopping assistant that runs fully in the browser (no server, no AI API).
+// Pakkinti AI: a shopping assistant that runs fully in the browser (no server, no AI API).
 // It understands recipes ("chicken biryani for 6"), baskets ("weekly groceries under ₹800"),
 // plain lists ("2 milk, bread and a dozen eggs"), reorders and checkout requests,
 // using simple rules over the catalogue. Swap `ask()` for a real model later
@@ -42,7 +42,7 @@ type Recipe = { name: string; keys: string[]; serves?: number; lines: Line[]; ti
 const L = (group: string, qty = 1, opts: Partial<Line> = {}): Line => ({ group, qty, ...opts });
 
 // Food recipes and drink / party packs come from the recipe kits (src/lib/data/recipes.ts),
-// so the Recipes screen and Kart AI always agree. Shopping baskets stay here.
+// so the Recipes screen and Pakkinti AI always agree. Shopping baskets stay here.
 const KIT_RECIPES: Recipe[] = KITS.map((k) => ({
   name: k.name,
   keys: [...new Set([k.name.toLowerCase().replace(/\s*\(.*?\)/g, ""), ...k.keys])],
@@ -394,7 +394,7 @@ export function readSpoken(text: string): ListLine[] {
 
 export function welcome(lang: Lang = "en"): Reply {
   return {
-    text: translate(lang, "Hi! I'm Kart AI 👋 Tell me what you're cooking or what you need, and I'll fill your cart. You can type, or tap the mic and speak."),
+    text: translate(lang, "Hi! I'm Pakkinti AI 👋 Tell me what you're cooking or what you need, and I'll fill your cart. You can type, or tap the mic and speak."),
     chips: CHIPS_START,
   };
 }

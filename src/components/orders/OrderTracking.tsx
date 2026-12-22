@@ -61,7 +61,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
         ) : p.delivered ? (
           <>
             <b className="block text-xl">{t("Delivered")} 🎉</b>
-            <span className="text-sm opacity-90">{t("Your order reached you. Thanks for shopping with Kart.")}</span>
+            <span className="text-sm opacity-90">{t("Your order reached you. Thanks for shopping with Pakkinti Basket.")}</span>
           </>
         ) : (
           <div className="flex items-end justify-between gap-4">
@@ -230,7 +230,7 @@ function RouteMap({ fraction }: { fraction: number }) {
           strokeDasharray="8 8"
           strokeLinecap="round"
         />
-        <text x="40" y="140" textAnchor="middle" fontSize="12" fill="#5F7268">{t("Kart store")}</text>
+        <text x="40" y="140" textAnchor="middle" fontSize="12" fill="#5F7268">{t("Pakkinti Basket store")}</text>
         <text x="40" y="117" textAnchor="middle" fontSize="22">🏪</text>
         <text x="560" y="140" textAnchor="middle" fontSize="12" fill="#5F7268">{t("Home")}</text>
         <text x="560" y="117" textAnchor="middle" fontSize="22">🏠</text>

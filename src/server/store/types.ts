@@ -15,7 +15,7 @@ export type UserRecord = {
   createdAt: number;
   lastLoginAt?: number;
   addresses: Address[];
-  wallet: number; // Kart wallet balance in rupees
+  wallet: number; // Pakkinti wallet balance in rupees
 };
 
 // Order status as the store team sets it (same names as the web admin panel).
@@ -34,7 +34,7 @@ export type OrderRecord = Order & {
   paymentKind?: string;
   paid?: boolean;
   storeId?: string; // which shop serves it (MAIN_STORE when left out)
-  walletUserId?: string; // whose Kart wallet refunds go to, when that isn't the customer (family owner)
+  walletUserId?: string; // whose Pakkinti wallet refunds go to, when that isn't the customer (family owner)
   contact?: { name: string; phone: string }; // who the rider calls
   passedBy?: string[]; // riders who turned this order down
 };
@@ -91,7 +91,7 @@ export type WaChat = {
 
 /**
  * What a change to one order decided: the new order, money back, stock back on the shelf.
- * Refunds go to the Kart wallet, or come off the khata when refundTo is "khata".
+ * Refunds go to the Pakkinti wallet, or come off the khata when refundTo is "khata".
  */
 export type OrderChange = { order: OrderRecord; refund?: number; refundTo?: "wallet" | "khata"; refundNote?: string; restock?: boolean };
 
@@ -194,7 +194,7 @@ export function newId(prefix: string) {
 }
 
 export function randomOrderId() {
-  return "KRT" + Math.floor(100000 + Math.random() * 900000);
+  return "PB" + Math.floor(100000 + Math.random() * 900000);
 }
 
 /** Where an order stands for the store. Old sample orders with no status count as delivered. */

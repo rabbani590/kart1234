@@ -15,7 +15,7 @@ import { isOpen, statusOf, storeIdOf } from "./store/types";
 
 // Trips start at the store in Vuyyuru town. Distances are one way.
 // Pay per trip (Basha, 22 Dec 2026): ₹25 covers the first 5 km, then ₹6 for each km after that.
-const STORE = { name: "Kart store", address: "Main Road, near Bus Stand, Vuyyuru", lat: 16.3655, lng: 80.8425 };
+const STORE = { name: "Pakkinti Basket store", address: "Main Road, near Bus Stand, Vuyyuru", lat: 16.3655, lng: 80.8425 };
 export const BASE_PAY = 25;
 export const BASE_KM = 5;
 export const PER_KM_PAY = 6; // for each km beyond BASE_KM

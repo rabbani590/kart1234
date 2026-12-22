@@ -31,7 +31,7 @@ const anon = session();
 const a = session();
 const b = session();
 
-await admin("POST", "/api/admin/login", { email: "admin@kart.in", password: "kart1234" });
+await admin("POST", "/api/admin/login", { email: "admin@pakkintibasket.in", password: "basket1234" });
 await admin("PATCH", "/api/admin/settings", { openHour: 0, closeHour: 0, forceClosed: false });
 
 // Riders and login

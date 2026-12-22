@@ -6,7 +6,7 @@ import { te } from "@/lib/i18n/te";
 import type { Product } from "@/lib/types";
 
 // Spoken names (Telugu and Hindi, in English letters) -> product group.
-// Also used by Kart AI to pick the item someone asked for.
+// Also used by Pakkinti AI to pick the item someone asked for.
 export const LOCAL_NAMES: Record<string, string> = {
   // local farm-fresh, pooja and festival items
   beerakaya: "ridge-gourd-beerakaya",
@@ -440,7 +440,7 @@ export function matchesLocalName(p: Product, query: string): boolean {
   return words.length > 1 && words.every((w) => w.length >= 2 && hit(keys, w));
 }
 
-// Product group a single spoken word names, for Kart AI ("kandipappu" -> toor dal).
+// Product group a single spoken word names, for Pakkinti AI ("kandipappu" -> toor dal).
 export function groupForWord(
   word: string,
   catalogue: Product[],

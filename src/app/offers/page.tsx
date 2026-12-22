@@ -63,7 +63,7 @@ export default async function OffersPage() {
         ))}
       </div>
       <p className="mt-4 text-xs text-kart-muted">
-        <T>Offers are subject to change. Kart may cancel discounts on orders that look like misuse.</T>
+        <T>Offers are subject to change. Pakkinti Basket may cancel discounts on orders that look like misuse.</T>
       </p>
     </div>
   );

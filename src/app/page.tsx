@@ -36,7 +36,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <h1 className="sr-only"><T>Kart: groceries delivered in minutes</T></h1>
+      <h1 className="sr-only"><T>Pakkinti Basket: groceries delivered in minutes</T></h1>
       <HomeQuick />
 
       <OfferCarousel />

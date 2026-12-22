@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         { heading: "How we use it", body: ["To take and deliver orders, handle refunds and support, prevent fraud, and, if you opt in, send offers."] },
         { heading: "Who we share it with", body: ["Delivery partners see your name, address and phone number for the order they carry. Payment partners process payments. We share nothing else unless the law requires it."] },
         { heading: "How long we keep it", body: ["As long as your account is active. When you delete it, your name, phone number, email, addresses, wallet, khata, regular list and notifications are erased at once.", "The store keeps its records of past orders (items, amounts and dates) for its accounts, without your name, phone number or address."] },
-        { heading: "Your choices", body: ["You can view and update your details in your account, and turn off marketing messages.", "You can delete your account yourself at any time, in the app or on this website, without asking us.", <Link key="delete" href="/delete-account" className="font-bold text-kart-green-dark hover:underline">Delete your Kart account</Link>] },
+        { heading: "Your choices", body: ["You can view and update your details in your account, and turn off marketing messages.", "You can delete your account yourself at any time, in the app or on this website, without asking us.", <Link key="delete" href="/delete-account" className="font-bold text-kart-green-dark hover:underline">Delete your Pakkinti Basket account</Link>] },
         { heading: "Contact", body: ["Write to our grievance officer through the Help page with any privacy question or complaint."] },
       ]}
     />

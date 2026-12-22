@@ -52,7 +52,7 @@ check("silly amounts refused", (await mom("POST", "/api/me/wallet/topup", { amou
 
 // ---- Family ----
 r = await mom("POST", "/api/family", { name: "Sita's family" });
-check("create family", r.status === 201 && r.data.family.isOwner && /^KART-\w{8}$/.test(r.data.family.code), r);
+check("create family", r.status === 201 && r.data.family.isOwner && /^PB-\w{8}$/.test(r.data.family.code), r);
 const code = r.data.family.code;
 const momId = r.data.family.me;
 check("only one family each", (await mom("POST", "/api/family", { name: "Second" })).data.error?.code === "already_in_family");
@@ -79,7 +79,7 @@ r = await other("POST", "/api/me/khata", {});
 check("new customer's khata waits for the store", r.status === 201 && r.data.khata.status === "pending", r);
 check("can't ask twice", (await other("POST", "/api/me/khata", {})).status === 409);
 check("customers can't see the store's khata list", (await other("GET", "/api/admin/khata")).status === 401);
-r = await guest("POST", "/api/admin/login", { email: process.env.ADMIN_EMAIL || "admin@kart.in", password: process.env.ADMIN_PASSWORD || "kart1234" });
+r = await guest("POST", "/api/admin/login", { email: process.env.ADMIN_EMAIL || "admin@pakkintibasket.in", password: process.env.ADMIN_PASSWORD || "basket1234" });
 check("store admin logs in", r.status === 200 && r.data.token, r);
 const admin = as(r.data.token);
 const strangerId = (await other("GET", "/api/me")).data.user.id;

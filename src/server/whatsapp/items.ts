@@ -1,5 +1,5 @@
 // Turns a WhatsApp message ("2 kg onion, palu 2", Telugu script too) into products, with the
-// same list reader as Kart AI and voice ordering, checked against the live catalogue.
+// same list reader as Pakkinti AI and voice ordering, checked against the live catalogue.
 import { onePerGroup, searchIn } from "@/lib/api";
 import { ask, readSpoken } from "@/lib/ai/assistant";
 import type { Product } from "@/lib/types";

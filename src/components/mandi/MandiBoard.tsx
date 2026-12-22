@@ -42,7 +42,7 @@ export function MandiBoard() {
         <div className="grid grid-cols-[minmax(0,1fr)_64px_64px_auto] items-center gap-2 bg-kart-ink px-3 py-2.5 text-[12px] font-bold text-white sm:grid-cols-[minmax(0,1fr)_90px_90px_80px_auto] sm:text-sm">
           <span>{t("Vegetable")}</span>
           <span className="text-right">{t("Mandi /kg")}</span>
-          <span className="text-right">{t("Kart /kg")}</span>
+          <span className="text-right">{t("Our /kg")}</span>
           <span className="hidden text-right sm:block">{t("Since yesterday")}</span>
           <span className="w-[68px]" />
         </div>

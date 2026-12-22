@@ -49,9 +49,9 @@ const MESSAGES: Record<StoreStatus, (o: OrderRecord) => Text> = {
     const refund = o.cancel?.refund;
     return {
       title: "Order cancelled",
-      body: `Order #${o.id} was cancelled.${refund ? ` ₹${refund} is back in your Kart wallet.` : ""}`,
+      body: `Order #${o.id} was cancelled.${refund ? ` ₹${refund} is back in your Pakkinti wallet.` : ""}`,
       titleTe: "ఆర్డర్ రద్దు అయింది",
-      bodyTe: `ఆర్డర్ #${o.id} రద్దు అయింది.${refund ? ` ₹${refund} మీ Kart వాలెట్‌కు తిరిగి వచ్చింది.` : ""}`,
+      bodyTe: `ఆర్డర్ #${o.id} రద్దు అయింది.${refund ? ` ₹${refund} మీ పక్కింటి వాలెట్‌కు తిరిగి వచ్చింది.` : ""}`,
     };
   },
 };
@@ -85,7 +85,7 @@ export async function notifyOrder(o: OrderRecord, status: StoreStatus) {
     // Phones are messaged once the response is sent, so the customer doesn't wait for Firebase.
     after(async () => pushAll(await getStore().devicesOf(o.userId), n, { kind: "order", orderId: o.id, status, notificationId: n.id }, "orders"));
   } catch (e) {
-    console.warn("[kart] notification failed", e);
+    console.warn("[pakkinti-basket] notification failed", e);
   }
 }
 

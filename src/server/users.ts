@@ -1,4 +1,4 @@
-// Profile, saved addresses and Kart wallet for the logged-in user.
+// Profile, saved addresses and Pakkinti wallet for the logged-in user.
 import type { Address, AddressLabel } from "@/lib/types";
 import { ApiError, str } from "./http";
 import { getStore, newId, type UserRecord } from "./db";

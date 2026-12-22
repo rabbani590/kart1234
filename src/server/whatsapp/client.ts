@@ -54,7 +54,7 @@ function payload(m: Out) {
       },
     };
   }
-  const list = m.list ?? (m.buttons?.length ? { button: "Choose / ఎంచుకోండి", title: "Kart", rows: m.buttons } : null);
+  const list = m.list ?? (m.buttons?.length ? { button: "Choose / ఎంచుకోండి", title: "Pakkinti Basket", rows: m.buttons } : null);
   if (list) {
     return {
       type: "interactive",

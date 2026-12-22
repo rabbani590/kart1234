@@ -56,7 +56,7 @@ export function FamilyView() {
   const isOwner = f.isOwner && !!me?.owner;
   const shared = f.homeAddress;
   const home = (shared && addresses.find((a) => a.line1 === shared.line1 && a.pincode === shared.pincode)) || addresses.find((a) => a.isDefault);
-  const invite = t("Join our family on Kart so we can all order groceries from one account. Family code: {code}", { code: f.code });
+  const invite = t("Join our family on Pakkinti Basket so we can all order groceries from one account. Family code: {code}", { code: f.code });
   const familyMonth = f.spentThisMonth;
 
   return (
@@ -122,7 +122,7 @@ export function FamilyView() {
           )}
         </div>
         <Link href="/wallet" className="rounded-2xl border border-kart-line p-4 hover:bg-kart-offwhite">
-          <p className="text-sm font-bold">👛 {t("Shared Kart Wallet")}</p>
+          <p className="text-sm font-bold">👛 {t("Shared Pakkinti Wallet")}</p>
           <p className="mt-1 text-2xl font-extrabold">{rupee(balance)}</p>
           <p className="text-xs text-kart-muted">{t("Everyone in the family pays from the same wallet.")}</p>
         </Link>
@@ -224,7 +224,7 @@ function CreateFamily({ defaults }: { defaults: { name: string; phone: string } 
       <div className="rounded-3xl bg-gradient-to-br from-sky-100 to-kart-mint p-5">
         <h2 className="text-xl font-extrabold">{t("One account for the whole family")}</h2>
         <ul className="mt-2 grid gap-1.5 text-sm">
-          {["Everyone orders to the same home address", "One shared Kart Wallet for payments and refunds", "See who ordered what, and set monthly limits for kids"].map((x) => (
+          {["Everyone orders to the same home address", "One shared Pakkinti Wallet for payments and refunds", "See who ordered what, and set monthly limits for kids"].map((x) => (
             <li key={x}>✓ {t(x)}</li>
           ))}
         </ul>
@@ -299,7 +299,7 @@ function JoinFamily({ phone }: { phone: string }) {
         <input
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
-          placeholder="KART-"
+          placeholder="PB-"
           maxLength={20}
           autoCapitalize="characters"
           aria-label={t("Family code")}

@@ -1,6 +1,6 @@
 // Khata (credit book) rules shared by the shop and the backend. No "use client" here,
 // so the server can run the same sums.
-export const KHATA_PAYMENT = "Kart Khata · pay by month end";
+export const KHATA_PAYMENT = "Pakkinti Basket Khata · pay by month end";
 export const KHATA_DEFAULT_LIMIT = 2000;
 export const KHATA_TRUSTED_ORDERS = 3; // delivered orders that auto-approve a request
 

@@ -4,7 +4,7 @@ import { T } from "@/components/i18n/T";
 
 export const metadata: Metadata = {
   title: "Today's mandi prices",
-  description: "Daily vegetable price board for Vuyyuru: the wholesale market rate next to Kart's price per kg.",
+  description: "Daily vegetable price board for Vuyyuru: the wholesale market rate next to Pakkinti Basket's price per kg.",
 };
 
 export default function MandiPage() {

@@ -158,7 +158,7 @@ export function VoiceOrder() {
         </p>
         {!supported && (
           <p className="mx-auto mt-2 max-w-md rounded-xl bg-white/15 px-3 py-2 text-sm">
-            {t("This browser can't listen. Open Kart in Chrome to speak, or type your order below.")}
+            {t("This browser can't listen. Open Pakkinti Basket in Chrome to speak, or type your order below.")}
           </p>
         )}
       </section>

@@ -1,7 +1,7 @@
 import type { FaqSection } from "@/lib/types-extras";
 
 export const SUPPORT_PHONE = "+91 80000 12345";
-export const SUPPORT_EMAIL = "support@kart.example";
+export const SUPPORT_EMAIL = "support@pakkintibasket.example";
 
 export const faqSections: FaqSection[] = [
   {
@@ -20,8 +20,8 @@ export const faqSections: FaqSection[] = [
     title: "Payments and wallet",
     icon: "💳",
     faqs: [
-      { q: "Which payment methods do you accept?", a: "UPI, credit and debit cards, netbanking, Kart Wallet and cash on delivery." },
-      { q: "What is Kart Wallet?", a: "A prepaid balance in your Kart account. Refunds and cashback land there instantly, and you can top it up with UPI or cards for one-tap checkout." },
+      { q: "Which payment methods do you accept?", a: "UPI, credit and debit cards, netbanking, Pakkinti Wallet and cash on delivery." },
+      { q: "What is Pakkinti Wallet?", a: "A prepaid balance in your Pakkinti Basket account. Refunds and cashback land there instantly, and you can top it up with UPI or cards for one-tap checkout." },
       { q: "My payment failed but money was deducted.", a: "Banks usually reverse failed payments within 5 to 7 working days. If it's been longer, contact us with your order ID and we'll chase it." },
     ],
   },

@@ -25,7 +25,7 @@ export function SearchResults() {
           <span className="text-2xl">📷</span>
           <span className="min-w-0 flex-1 leading-tight">
             <b className="block text-kart-green-deep">{t("Got a written list? Snap it")}</b>
-            <span className="text-xs text-kart-muted">{t("Kart AI reads your list and adds every item")}</span>
+            <span className="text-xs text-kart-muted">{t("Pakkinti AI reads your list and adds every item")}</span>
           </span>
           <span aria-hidden className="text-kart-green">›</span>
         </Link>

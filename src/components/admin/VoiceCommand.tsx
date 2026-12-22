@@ -100,7 +100,7 @@ export function VoiceCommand() {
       fresh.forEach((o) => advanceOrder(o.id, "accepted", staff));
       setDone((d) => [{ text: `Accepted ${fresh.length} new orders` }, ...d].slice(0, 5));
     } else if (action.kind === "accept") {
-      const o = orders.find((x) => x.id === action.orderId);
+      const o = orders.find((x) => x.id.endsWith(action.orderId));
       if (!o) return setError(`No order #${action.orderId}.`);
       advanceOrder(o.id, "accepted", staff);
       setDone((d) => [{ text: `Accepted order #${o.id}` }, ...d].slice(0, 5));

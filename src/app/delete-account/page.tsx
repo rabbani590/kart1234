@@ -8,8 +8,8 @@ import { T } from "@/components/i18n/T";
 
 // Public page that Google Play asks for: customers can delete their account without the app.
 export const metadata: Metadata = {
-  title: "Delete your Kart account",
-  description: "How to delete your Kart account and what happens to your data.",
+  title: "Delete your Pakkinti Basket account",
+  description: "How to delete your Pakkinti Basket account and what happens to your data.",
 };
 
 const LISTS = [
@@ -17,7 +17,7 @@ const LISTS = [
     title: "What is deleted",
     items: [
       "Your name, mobile number, email and saved addresses",
-      "Your Kart wallet and its history. Any money left in it is lost.",
+      "Your Pakkinti wallet and its history. Any money left in it is lost.",
       "Your khata, regular list and notifications",
       "Your place in a family account. If you are the owner, the family account closes for everyone.",
     ],
@@ -35,7 +35,7 @@ const LISTS = [
 export default function DeleteAccountPage() {
   return (
     <div className="mx-auto max-w-2xl pb-8">
-      <PageTitle title="Delete your Kart account" sub="Your account is deleted as soon as you confirm. This can't be undone." />
+      <PageTitle title="Delete your Pakkinti Basket account" sub="Your account is deleted as soon as you confirm. This can't be undone." />
       <Suspense fallback={<Loading />}>
         <DeleteAccount />
       </Suspense>

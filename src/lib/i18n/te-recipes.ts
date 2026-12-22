@@ -39,7 +39,7 @@ export const teRecipes: Record<string, string> = {
   "Select all": "అన్నీ ఎంచుకోండి",
   "Untick what you already have at home.": "ఇంట్లో ఇప్పటికే ఉన్నవి తీసివేయండి.",
   "Add & view cart": "చేర్చి కార్ట్ చూడండి",
-  "Ask Kart AI to fit this in a budget": "బడ్జెట్‌లో సరిపెట్టమని Kart AI ని అడగండి",
+  "Ask Pakkinti AI to fit this in a budget": "బడ్జెట్‌లో సరిపెట్టమని Pakkinti AI ని అడగండి",
   "How to make it": "ఎలా చేయాలి",
   "Goes well with": "దీనితో బాగుంటాయి",
   "Watch how to make it": "ఎలా చేయాలో చూడండి",

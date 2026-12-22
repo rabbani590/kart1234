@@ -31,7 +31,7 @@ export function WalletView() {
     return (
       <div className="rounded-3xl border border-kart-line p-8 text-center">
         <p className="text-5xl" aria-hidden>👛</p>
-        <p className="mt-2 font-semibold">{tr("Log in to see your Kart Wallet")}</p>
+        <p className="mt-2 font-semibold">{tr("Log in to see your Pakkinti Wallet")}</p>
         <button type="button" onClick={() => setLoginOpen(true)} className="mt-4 rounded-xl bg-kart-green px-6 py-3 font-bold text-white hover:bg-kart-green-dark">
           {tr("Log in or sign up")}
         </button>
@@ -43,7 +43,7 @@ export function WalletView() {
     <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_1.2fr]">
       <section className="min-w-0">
         <div className="rounded-3xl bg-gradient-to-br from-kart-green to-kart-green-deep p-6 text-white shadow-kart-lg">
-          <p className="text-sm font-semibold text-kart-lime">{tr("Kart Wallet balance")}</p>
+          <p className="text-sm font-semibold text-kart-lime">{tr("Pakkinti Wallet balance")}</p>
           <p className="mt-1 text-4xl font-extrabold" aria-live="polite">
             {rupee(balance)}
           </p>

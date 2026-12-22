@@ -63,7 +63,7 @@ const changeStores = <R>(change: (list: StoreRecord[]) => R) =>
     return { value: list, result };
   });
 
-export const MAIN_STORE_NAME = "Kart main store";
+export const MAIN_STORE_NAME = "Pakkinti Basket main store";
 
 /**
  * Which shop serves an area: the active store that lists it, otherwise the main shop

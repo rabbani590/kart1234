@@ -120,10 +120,10 @@ export function AssistantChat() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col">
-      <div className="sticky top-[150px] z-10 -mx-4 flex items-center gap-3 border-b border-kart-line bg-white/95 px-4 py-3 backdrop-blur md:top-[76px]">
+      <div className="sticky top-[150px] z-10 -mx-4 flex items-center gap-3 border-b border-kart-line bg-white/95 px-4 py-3 backdrop-blur lg:top-[76px]">
         <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-kart-green to-kart-green-deep text-xl text-white">✨</span>
         <div className="flex-1">
-          <h1 className="text-lg leading-tight font-extrabold">Kart AI</h1>
+          <h1 className="text-lg leading-tight font-extrabold">Pakkinti AI</h1>
           <p className="text-xs text-kart-muted">{t("Your shopping assistant")}</p>
         </div>
         <Link href="/scan-list" className="hidden rounded-xl border border-kart-green/40 px-3 py-2 text-sm font-bold text-kart-green-dark sm:block">
@@ -193,7 +193,7 @@ export function AssistantChat() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t(listening ? "Listening…" : "Try “chicken biryani for 4”")}
-          aria-label={t("Message Kart AI")}
+          aria-label={t("Message Pakkinti AI")}
           className="h-12 min-w-0 flex-1 rounded-xl border border-kart-line bg-kart-offwhite px-4 text-base outline-none focus:border-kart-green focus:bg-white"
         />
         <Link

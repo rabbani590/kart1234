@@ -10,8 +10,8 @@ export function AskKartAI() {
       <div className="flex items-start gap-4">
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/15 text-2xl">✨</span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-extrabold"><T>Ask Kart AI</T></h2>
-          <p className="mt-0.5 text-sm opacity-90"><T>{"Say what you're cooking or paste your list. Kart AI fills the cart for you."}</T></p>
+          <h2 className="text-xl font-extrabold"><T>Ask Pakkinti AI</T></h2>
+          <p className="mt-0.5 text-sm opacity-90"><T>{"Say what you're cooking or paste your list. Pakkinti AI fills the cart for you."}</T></p>
           <Link
             href="/scan-list"
             className="mt-3 flex items-center gap-3 rounded-2xl bg-white/15 px-3 py-2.5 ring-1 ring-white/30 hover:bg-white/20"

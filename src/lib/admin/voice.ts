@@ -7,7 +7,7 @@ import type { Product } from "@/lib/types";
 export type VoiceAction =
   | { kind: "stock-set" | "stock-add" | "price"; productId: number; value: number; options: number[] }
   | { kind: "accept-all" }
-  | { kind: "accept"; orderId: string }
+  | { kind: "accept"; orderId: string } // the 6 digits, without the letters in front
   | { kind: "go"; href: string; label: string }
   | { kind: "unknown"; reason: string };
 
@@ -103,7 +103,7 @@ export function parseCommand(raw: string, products: Product[]): VoiceAction {
 
   if (/accept/.test(s)) {
     const id = s.replace(/\s/g, "").match(/(\d{6})/);
-    if (id) return { kind: "accept", orderId: `KRT${id[1]}` };
+    if (id) return { kind: "accept", orderId: id[1] };
     if (/all|every|new/.test(s)) return { kind: "accept-all" };
   }
 

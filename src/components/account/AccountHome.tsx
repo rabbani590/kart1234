@@ -185,7 +185,7 @@ export function AccountHome() {
           </div>
         ) : (
           <div>
-            <b className="block text-xl">{t("Welcome to Kart")}</b>
+            <b className="block text-xl">{t("Welcome to Pakkinti Basket")}</b>
             <p className="mt-1 text-sm text-white/85">{t("Log in to see your orders, wallet and saved addresses.")}</p>
             <button
               type="button"
@@ -201,7 +201,7 @@ export function AccountHome() {
       {/* Quick tiles */}
       <div className="mt-4 grid grid-cols-3 gap-3">
         <QuickTile href="/account/orders" icon="📦" label="Your orders" />
-        <QuickTile href="/wallet" icon="👛" label="Kart Wallet" value={rupee(balance)} />
+        <QuickTile href="/wallet" icon="👛" label="Pakkinti Wallet" value={rupee(balance)} />
         <QuickTile href="/help" icon="💬" label="Need help?" />
       </div>
 
@@ -240,7 +240,7 @@ export function AccountHome() {
 
       <Group title="Other information">
         <Row href="/help" icon="❓" label="Help & FAQs" />
-        <Row href="/about" icon="ℹ️" label="About Kart" />
+        <Row href="/about" icon="ℹ️" label="About Pakkinti Basket" />
         <Row href="/privacy" icon="🔒" label="Privacy policy" />
         <Row href="/terms" icon="📄" label="Terms of use" />
         <Row href="/delete-account" icon="🗑️" label="Delete account" />
@@ -255,7 +255,7 @@ export function AccountHome() {
           {t("Log out")}
         </button>
       )}
-      <p className="mt-5 text-center text-xs text-kart-muted">Kart · v1.0</p>
+      <p className="mt-5 text-center text-xs text-kart-muted">Pakkinti Basket · v1.0</p>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-// End-to-end check of the Kart API. Start the app first (npm run dev), then:
+// End-to-end check of the Pakkinti Basket API. Start the app first (npm run dev), then:
 //   node scripts/api-test.mjs [http://localhost:3000]
 // Uses a random phone number each run so it doesn't hit the OTP resend limit.
 const BASE = process.argv[2] ?? process.env.KART_API ?? "http://localhost:3000";

@@ -27,7 +27,7 @@ const env = (name: string) => process.env[name]?.trim() || null;
 const envVersion = (name: string) => {
   const v = env(name);
   if (v && !VERSION.test(v)) {
-    console.warn(`[kart] ${name} should look like 1.2.0; ignoring "${v}".`);
+    console.warn(`[pakkinti-basket] ${name} should look like 1.2.0; ignoring "${v}".`);
     return null;
   }
   return v;
@@ -51,7 +51,7 @@ export async function appConfig(platform: string | null, version: string | null)
     delivery: { fee: DELIVERY_FEE, freeAbove: FREE_DELIVERY_ABOVE, handlingFee: HANDLING_FEE },
     payments: {
       methods: [
-        { kind: "kart_wallet", label: "Kart Wallet", hint: "Pay from your Kart balance" },
+        { kind: "kart_wallet", label: "Pakkinti Wallet", hint: "Pay from your Pakkinti Basket balance" },
         ...PAYMENT_TABS.filter((p) => onlinePayments() || p.kind === "cod" || p.kind === "khata").map(({ kind, label, hint }) => ({ kind, label, hint })),
       ],
       codLimit: COD_LIMIT,

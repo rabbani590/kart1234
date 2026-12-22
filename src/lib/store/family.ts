@@ -8,7 +8,7 @@ import { hydrationHook } from "@/lib/store/hydrate";
 import type { Address } from "@/lib/types";
 
 // Family account: one account the whole family orders from, with one shared home
-// address and the shared Kart Wallet. The server keeps it (src/server/family.ts), so
+// address and the shared Pakkinti Wallet. The server keeps it (src/server/family.ts), so
 // members use it from their own phones; this is the last copy it sent.
 
 export { RELATIONS, type Relation } from "@/lib/family";

@@ -29,10 +29,12 @@ export function allProducts(): Product[] {
 // Base catalogue with the admin's changes applied (also used by the backend).
 export function applyOverlay(o: CatalogOverlay): Product[] {
   const gone = new Set(o.deleted);
-  return [
+  const list = [
     ...products.filter((p) => !gone.has(p.id)).map((p) => (o.edits[p.id] ? { ...p, ...o.edits[p.id] } : p)),
     ...o.added.filter((p) => !gone.has(p.id)),
   ];
+  // Products the admin saved before the rename still carry the old house brand.
+  return list.map((p) => (p.brand === "Kart Fresh" ? { ...p, brand: "Pakkinti Fresh" } : p));
 }
 
 export const discountOf = (p: Product) =>

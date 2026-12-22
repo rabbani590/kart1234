@@ -13,7 +13,7 @@ function secret() {
   const from = [process.env.DATABASE_URL || process.env.POSTGRES_URL || "", process.env.ADMIN_PASSWORD || ""].join("\n");
   if (from === "\n") return DEV_SECRET;
   if (made?.from !== from) {
-    console.warn("[kart] KART_SECRET is not set; signing logins with a key made from the other private settings. Please set it.");
+    console.warn("[pakkinti-basket] KART_SECRET is not set; signing logins with a key made from the other private settings. Please set it.");
     made = { from, key: scryptSync(from, "kart-signing-key", 32).toString("hex") };
   }
   return made.key;

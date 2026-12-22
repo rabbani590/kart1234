@@ -5,7 +5,7 @@ import { useT } from "@/lib/i18n";
 
 /**
  * Round "‹" back button for screens without the phone tab bar (cart, order tracking).
- * Goes back in history when the shopper came from inside Kart, else to `fallback`.
+ * Goes back in history when the shopper came from inside Pakkinti Basket, else to `fallback`.
  */
 export function BackButton({ fallback, label = "Back" }: { fallback: string; label?: string }) {
   const router = useRouter();

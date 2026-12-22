@@ -110,7 +110,7 @@ async function answer(chat: WaChat, m: Msg, msg: Incoming, name: string): Promis
     return phone ? reply(chat, phone, name, msg) : [{ text: say(chat.lang, "indiaOnly") }];
   }
   // WhatsApp usernames can hide the number. Only WhatsApp's own "share my number" answer is
-  // trusted, because the number decides whose Kart account the order goes to.
+  // trusted, because the number decides whose Pakkinti Basket account the order goes to.
   if (!chat.phone) {
     const shared = m.contacts?.find((c) => c.origin === "contact_request")?.phones?.[0]?.wa_id;
     if (!shared) return [{ text: say(chat.lang, "askContact"), askContact: true }];

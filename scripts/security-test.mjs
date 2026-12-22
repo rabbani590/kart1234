@@ -49,7 +49,7 @@ const place = (c, kind, body = {}) =>
   c("POST", "/api/orders", { items: { 11: 2, 1: 1 }, address: "Home · 1-2, Main Road, Vuyyuru", pincode: "521165", payment: { kind }, ...body });
 
 const admin = client();
-let r = await admin("POST", "/api/admin/login", LIVE ? { email: "admin@kart.in", password: "live-pass-1" } : { email: "admin@kart.in", password: "kart1234" });
+let r = await admin("POST", "/api/admin/login", LIVE ? { email: "admin@pakkintibasket.in", password: "live-pass-1" } : { email: "admin@pakkintibasket.in", password: "basket1234" });
 check("admin logs in", r.status === 200, r.data);
 admin.use(r.data.token);
 await admin("PATCH", "/api/admin/settings", { openHour: 0, closeHour: 0, forceClosed: false });
@@ -63,7 +63,7 @@ if (LIVE) {
   const f = client();
   f.use(forged());
   check("a token signed with the public demo secret is refused", (await f("GET", "/api/admin/orders")).status === 401);
-  check("demo admin password refused", code(await anon("POST", "/api/admin/login", { email: "admin@kart.in", password: "kart1234" })) === "bad_login");
+  check("demo admin password refused", code(await anon("POST", "/api/admin/login", { email: "admin@pakkintibasket.in", password: "basket1234" })) === "bad_login");
   check("demo packer PIN is off", code(await anon("POST", "/api/staff/login", { staffId: "PK01", pin: "1234" })) === "staff_login_off");
   check("demo owner login is off", (await anon("POST", "/api/owner/login", { phone: "9000000001", password: "owner1234" })).status === 503);
   check("demo rider login is off", (await anon("POST", "/api/rider/login", { riderId: "RD01", pin: "1234" })).status >= 400);
@@ -147,7 +147,7 @@ if (LIVE) {
   check("packer PIN locks after 5 wrong tries", codes.join() === "bad_login,bad_login,bad_login,bad_login,bad_login,login_locked", codes);
   check("the right PIN doesn't get through the lock", code(await bad("POST", "/api/staff/login", { staffId: "PK02", pin: "1234" })) === "login_locked");
   check("another packer on the same Wi-Fi still gets in", (await bad("POST", "/api/staff/login", { staffId: "PK01", pin: "1234" })).status === 200);
-  codes = await Promise.all(Array.from({ length: 20 }, () => client({ "x-forwarded-for": "203.0.113.6" })("POST", "/api/admin/login", { email: "admin@kart.in", password: "guess" })));
+  codes = await Promise.all(Array.from({ length: 20 }, () => client({ "x-forwarded-for": "203.0.113.6" })("POST", "/api/admin/login", { email: "admin@pakkintibasket.in", password: "guess" })));
   check("20 admin guesses at once: only 5 are looked at", codes.filter((x) => x.status === 401).length === 5, codes.map((x) => x.status));
   // Many addresses, one packer: stops at 100 a day, except where that packer has logged in before.
   const home = client({ "x-forwarded-for": "203.0.113.7" });
