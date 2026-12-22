@@ -23,8 +23,9 @@ function adminCreds() {
 }
 
 function packerPin(id: string): string | null {
-  const custom = process.env.STAFF_PINS?.split(",").map((x) => x.trim().split(":"));
-  if (custom?.length) return custom.find(([k]) => k?.toUpperCase() === id)?.[1] ?? null;
+  const raw = process.env.STAFF_PINS?.trim(); // blank counts as not set
+  const custom = raw ? raw.split(",").map((x) => x.trim().split(":")) : null;
+  if (custom) return custom.find(([k]) => k?.toUpperCase() === id)?.[1] ?? null;
   return STAFF.find((s) => s.id === id)?.pin ?? null;
 }
 

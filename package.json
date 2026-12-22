@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:api": "node scripts/api-test.mjs",
-    "test:app-api": "node scripts/app-api-test.mjs"
+    "test:app-api": "node scripts/app-api-test.mjs",
+    "test:admin": "node scripts/admin-test.mjs"
   },
   "dependencies": {
     "next": "16.5.3",
