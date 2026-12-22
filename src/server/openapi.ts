@@ -163,6 +163,16 @@ const riderSummary = {
 };
 const riderDay = { deliveries: I, pay: RS, tips: RS, km: N, total: RS };
 
+const voiceItem = obj({ name: S, unit: S, icon: S, price: RS, mrp: RS, stock: I, counted: B });
+const voiceAction: Schema = {
+  type: "object",
+  description:
+    "type is add-item (name, unit, price, and the other fields of a new item), price (productId, price, mrp?), stock-set (productId, qty), stock-add (productId, add), available (productId, on), accept, preparing or ready (orderIds), reject (orderId, reason), add-section (name) or store-open (open).",
+  properties: { type: oneOf("add-item", "price", "stock-set", "stock-add", "available", "accept", "preparing", "ready", "reject", "add-section", "store-open") },
+  required: ["type"],
+  additionalProperties: true,
+};
+
 const schemas: Record<string, Schema> = {
   Rider: obj(riderProfile),
   RiderForStore: obj({
@@ -795,6 +805,39 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
       body: obj({ items: list(obj({ productId: I, "qty?": I, "add?": I })) }),
       res: obj({ stock: list(obj({ productId: I, name: S, stock: I })) }),
       errors: { 400: "bad_field", 404: "not_found" },
+    }),
+  },
+  "/api/owner/voice": {
+    get: ownerOp({
+      sum: "Voice commands: examples to try, item names for speech recognition, and what voice changed before",
+      res: obj({ examples: list(S), hints: list(S), log: list(obj({ id: S, at: MS, by: S, heard: S, action: voiceAction, say: S, status: oneOf("done") })) }),
+    }),
+    post: ownerOp({
+      sum: "Understand a spoken or typed command. Changes nothing.",
+      about: "confirm: show the choices, let the owner correct the action, then send it to /api/owner/voice/run. mustPick: no choice is clearly right, so don't preselect one. answer: just show and read it out.",
+      body: obj({ "text?": S, "texts?": d(list(S), "What the phone heard, best guess first; the first that makes sense is used") }),
+      res: obj({
+        kind: oneOf("answer", "confirm", "unknown"),
+        heard: S,
+        say: S,
+        "choices?": list(obj({ title: S, "detail?": S, "warning?": S, "now?": voiceItem, action: voiceAction })),
+        "mustPick?": B,
+        "orders?": list(ref("Order")),
+        "items?": list(voiceItem),
+        "lines?": list(obj({ k: S, v: S })),
+        "sections?": list(S),
+        "categories?": list(obj({ slug: S, name: S, icon: S, subcategories: list(S) })),
+      }),
+      errors: { 400: "missing_field, bad_field" },
+    }),
+  },
+  "/api/owner/voice/run": {
+    post: ownerOp({
+      sum: "Do what the owner confirmed, and keep a record of it",
+      about: "The same requestId twice is done once. undo is an action that puts it back.",
+      body: obj({ action: voiceAction, "heard?": S, "requestId?": S }),
+      res: obj({ id: S, say: S, "undo?": voiceAction }),
+      errors: { 400: "missing_field, bad_field, price_over_mrp", 403: "admin_only", 404: "not_found", 409: "exists, in_progress, bad_status, order_closed, cannot_cancel" },
     }),
   },
   "/api/owner/settings": {
