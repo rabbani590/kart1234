@@ -13,6 +13,7 @@ import { deleteReferrals, OPS_SQL, opsPostgres } from "./ops-postgres";
 import { PARTNERS_SQL, partnersPostgres } from "./partners-postgres";
 import { RIDERS_SQL, ridersPostgres } from "./riders-postgres";
 import { SCHEMA_SQL } from "./schema";
+import { TRIES_SQL, triesPostgres } from "./tries-postgres";
 import { SAMPLE_TXN_ID, SAMPLE_USER_IDS, sampleFix } from "./sample";
 import { seedData } from "./seed";
 import {
@@ -34,7 +35,7 @@ import {
 } from "./types";
 
 /** Every table. A backup carries this along, so it can be put back into an empty database. */
-const TABLES_SQL = [SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, REVIEWS_SQL, PARTNERS_SQL, COMPLAINTS_SQL, OPS_SQL];
+const TABLES_SQL = [SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, REVIEWS_SQL, PARTNERS_SQL, COMPLAINTS_SQL, OPS_SQL, TRIES_SQL];
 
 type Sql = postgres.Sql;
 type Tx = postgres.TransactionSql;
@@ -345,6 +346,7 @@ export const postgresStore: Store = {
   ...partnersPostgres(run),
   ...complaintsPostgres(run),
   ...opsPostgres(run),
+  ...triesPostgres(run),
   counts: () =>
     run(async (db) => {
       const [r] = await db`select (select count(*) from kart_users)::int as users, (select count(*) from kart_orders)::int as orders`;

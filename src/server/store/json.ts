@@ -11,6 +11,7 @@ import { deleteReferrals, opsJson, type OpsData } from "./ops-json";
 import { partnersJson, type PartnersData } from "./partners-json";
 import { ridersJson, type RidersData } from "./riders-json";
 import { seedData } from "./seed";
+import { triesJson } from "./tries-json";
 import {
   isOpen,
   newId,
@@ -117,6 +118,7 @@ export const jsonStore: Store = {
   ...partnersJson(load, write),
   ...complaintsJson(load, write),
   ...opsJson(load, write),
+  ...triesJson(),
   async counts() {
     const d = load();
     return { users: d.users.length, orders: d.orders.length };
