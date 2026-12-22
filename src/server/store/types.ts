@@ -4,6 +4,7 @@ import type { Order } from "@/lib/orders";
 import type { Address, GeoPoint } from "@/lib/types";
 import type { AccountsStore, KhataState, OrderCharge } from "./accounts-types";
 import type { PaymentsStore } from "./payments";
+import type { OpsStore } from "./ops-types";
 import type { PartnersStore } from "./partners-types";
 import type { RidersStore } from "./rider-types";
 
@@ -114,7 +115,7 @@ export type CounterBill = {
   cashier: string;
 };
 
-export interface Store extends AccountsStore, RidersStore, PaymentsStore, PartnersStore {
+export interface Store extends AccountsStore, RidersStore, PaymentsStore, PartnersStore, OpsStore {
   readonly kind: "json" | "postgres";
   counts(): Promise<{ users: number; orders: number }>;
 
@@ -220,6 +221,7 @@ export function scrubOrder(o: OrderRecord): OrderRecord {
   delete x.orderedBy;
   delete x.contact;
   delete x.note;
+  delete x.spot;
   if (x.issues) x.issues = x.issues.map((i) => ({ ...i, note: undefined }));
   return x;
 }

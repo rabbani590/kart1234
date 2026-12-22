@@ -280,6 +280,7 @@ export const te: Record<string, string> = {
   "Pamarru": "పామర్రు",
   "Pamidimukkala": "పమిడిముక్కల",
   "{mandal} mandal": "{mandal} మండలం",
+  "We deliver in {places}.": "{places} ప్రాంతాల్లో డెలివరీ చేస్తాం.",
   "Velpuru (Kankipadu)": "వేల్పూరు (కంకిపాడు)",
   "Vuyyuru Town": "ఉయ్యూరు టౌన్",
   "KCP Colony": "KCP కాలనీ",

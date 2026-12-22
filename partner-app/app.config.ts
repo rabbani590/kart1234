@@ -25,6 +25,13 @@ const config: ExpoConfig = {
   plugins: [
     "expo-secure-store",
     [
+      "expo-speech-recognition",
+      {
+        microphonePermission: "Pakkinti Basket Partner listens when you tap the microphone, so you can run your store by voice.",
+        speechRecognitionPermission: "Pakkinti Basket Partner turns what you say into text, so you can run your store by voice.",
+      },
+    ],
+    [
       "expo-location",
       {
         locationWhenInUsePermission: "Pakkinti Basket shows customers where you are while you carry their order, and puts your shop on the map when you ask.",

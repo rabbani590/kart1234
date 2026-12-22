@@ -6,6 +6,7 @@ import { RELATIONS } from "@/lib/family";
 import { CUSTOMER_GROUPS, CUSTOMER_SORTS, QUIET_DAYS, REGULAR_ORDERS } from "./owner-crm";
 import { SHOP_KINDS } from "@/lib/shops";
 import { OWNER_PRODUCT_FIELDS, OWNER_SETTINGS } from "./owner-powers";
+import { CHANGE_KINDS } from "./store/ops-types";
 import { STORE_STATUSES } from "./store/types";
 
 type Schema = Record<string, unknown>;
@@ -77,6 +78,8 @@ function operation(method: string, path: string, o: Op) {
 }
 
 // ---------- Schemas ----------
+
+const town = { id: S, name: S, city: d(S, "Mandal"), "cityTe?": S, pincode: S, etaMinutes: I, lat: N, lng: N, "radiusKm?": N, villages: d(list(list(S)), "[English, Telugu]"), "villagesOnly?": B };
 
 const shopKind = oneOf(...SHOP_KINDS.map((k) => k.id));
 
@@ -162,9 +165,34 @@ const riderSummary = {
   collect: d(RS, "Money to take at the door. 0 when already paid."),
   slot: orNull(d(obj({ date: S, window: S }), "Delivery time the customer picked. null means as soon as possible.")),
 };
+const riderDay = { deliveries: I, pay: d(RS, "Trip pay"), tips: RS, bonus: d(RS, "Incentives earned"), km: N, total: d(RS, "pay + tips + bonus") };
+const payPeriod = oneOf("day", "week", "month");
+const payMonth = d(S, "2026-12, India time");
+const riderMonths = list(obj({ month: payMonth, ...riderDay }));
+const riderMonth = obj({ month: payMonth, ...riderDay, days: list(obj({ date: S, ...riderDay })), incentives: list(obj({ at: MS, per: payPeriod, trips: I, amount: RS })) });
+const riderIncentive = { id: S, per: payPeriod, trips: d(I, "Deliveries needed in the period"), amount: RS, from: MS };
+const riderPayment = { id: S, at: MS, amount: RS, method: oneOf("cash", "upi", "bank"), note: S };
+const riderPayRes = obj({
+  rider: obj({ id: S, name: S, phone: S, active: B }),
+  earned: d(RS, "Everything earned since the first trip"),
+  paid: RS,
+  due: d(RS, "earned minus paid"),
+  months: riderMonths,
+  month: riderMonth,
+  payments: list(obj({ ...riderPayment, by: S, cancelled: orNull(obj({ at: MS, by: S })) })),
+});
 const dropSpot = obj({ lat: N, lng: N, exact: d(B, "false: only the middle of the village, because the customer did not mark the house") });
 const pickupSpot = obj({ name: S, lat: N, lng: N });
-const riderDay = { deliveries: I, pay: RS, tips: RS, km: N, total: RS };
+
+const voiceItem = obj({ name: S, unit: S, icon: S, price: RS, mrp: RS, stock: I, counted: B });
+const voiceAction: Schema = {
+  type: "object",
+  description:
+    "type is add-item (name, unit, price, and the other fields of a new item), price (productId, price, mrp?), stock-set (productId, qty), stock-add (productId, add), available (productId, on), accept, preparing or ready (orderIds), reject (orderId, reason), add-section (name) or store-open (open).",
+  properties: { type: oneOf("add-item", "price", "stock-set", "stock-add", "available", "accept", "preparing", "ready", "reject", "add-section", "store-open") },
+  required: ["type"],
+  additionalProperties: true,
+};
 
 const schemas: Record<string, Schema> = {
   Rider: obj(riderProfile),
@@ -506,7 +534,7 @@ const storeRes = obj({
   updatedAt: MS,
   owner: obj({ name: S, phone: S, mustChangePassword: B, passwordChangedAt: orNull(MS) }),
 });
-const ridersRes = obj({ riders: list({ allOf: [ref("RiderForStore"), obj({ today: obj({ date: S, ...riderDay }), week: obj(riderDay) })] }) });
+const ridersRes = obj({ riders: list({ allOf: [ref("RiderForStore"), obj({ today: obj({ date: S, ...riderDay }), week: obj(riderDay), month: obj(riderDay), due: d(RS, "Earned but not paid yet") })] }) });
 
 const riderEndpoints: Record<string, Record<string, Op>> = {
   "/api/rider/login": { post: { sum: "Rider login", tag: "Rider app", body: obj({ riderId: S, pin: S }), res: obj({ token: S, expiresIn: d(I, "Seconds"), rider: ref("Rider") }), errors: { 401: "bad_login", 403: "rider_blocked", 429: "login_locked" } } },
@@ -540,8 +568,10 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
   },
   "/api/rider/orders/{id}/fail": { post: { ...riderStep("Could not deliver; the bag goes back to the store", "not_picked"), body: obj({ reason: S }) } },
   "/api/rider/earnings": {
-    get: { sum: "Today, the last 7 days and cash in hand", tag: "Rider app", auth: "rider", res: obj({ today: obj({ date: S, ...riderDay }), week: obj(riderDay), days: list(obj({ date: S, ...riderDay })), cashInHand: RS, rates: obj({ base: RS, baseKm: d(N, "Km covered by base"), perKm: d(RS, "For each km beyond baseKm") }) }) },
+    get: { sum: "Today, the last 7 days, months, incentives, pay owed and cash in hand", tag: "Rider app", auth: "rider", res: obj({ today: obj({ date: S, ...riderDay }), week: obj(riderDay), days: list(obj({ date: S, ...riderDay })), month: obj({ month: payMonth, ...riderDay }), months: riderMonths, incentives: list(obj({ ...riderIncentive, done: d(I, "Trips so far in the current period") })), paid: RS, due: d(RS, "Earned but not paid yet"), cashInHand: RS, rates: obj({ base: RS, baseKm: d(N, "Km covered by base"), perKm: d(RS, "For each km beyond baseKm") }) }) },
   },
+  "/api/rider/earnings/{month}": { get: { sum: "One month, day by day", tag: "Rider app", auth: "rider", res: riderMonth, errors: { 400: "bad_field" } } },
+  "/api/rider/payments": { get: { sum: "Pay received from the store, newest first", tag: "Rider app", auth: "rider", res: obj({ payments: list(obj(riderPayment)) }) } },
   "/api/rider/history": { get: { sum: "Delivered orders, newest first", tag: "Rider app", auth: "rider", query: paged, res: obj({ orders: list(ref("RiderOrder")) }) } },
   "/api/orders/{id}/rider": {
     get: {
@@ -571,6 +601,22 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
   },
   "/api/admin/riders/{id}/deposits": {
     post: { sum: "Record cash the rider handed in", tag: "Store team", auth: "admin", body: obj({ amount: RS }), status: 201, res: riderForStoreRes, errors: { 400: "bad_field", 404: "not_found", 409: "too_much" } },
+  },
+  "/api/admin/riders/{id}/pay": {
+    get: { sum: "A rider's months, payments and what the store owes", tag: "Store team", auth: "admin", query: { month: payMonth }, res: riderPayRes, errors: { 400: "bad_field", 404: "not_found" } },
+  },
+  "/api/admin/riders/{id}/payments": {
+    post: { sum: "Record pay given to the rider", tag: "Store team", auth: "admin", about: "A record only: no money is moved. It can't be more than the store owes.", body: obj({ amount: RS, method: riderPayment.method, "note?": S }), status: 201, res: riderPayRes, errors: { 400: "bad_field", 404: "not_found", 409: "too_much" } },
+  },
+  "/api/admin/riders/{id}/payments/{paymentId}": {
+    delete: { sum: "Cancel a payment recorded by mistake", tag: "Store team", auth: "admin", about: "It stays in the admin's list as cancelled.", res: riderPayRes, errors: { 404: "not_found" } },
+  },
+  "/api/admin/rider-incentives": {
+    get: { sum: "Trip targets running now", tag: "Store team", auth: "admin", res: obj({ incentives: list(obj(riderIncentive)) }) },
+    post: { sum: "Add a trip target", tag: "Store team", auth: "admin", about: "Counts trips from the start of the current day, week (Monday) or month. In one period only the highest target reached pays.", body: obj({ per: payPeriod, trips: I, amount: RS }), status: 201, res: obj({ incentive: obj(riderIncentive) }), errors: { 400: "bad_field", 409: "exists" } },
+  },
+  "/api/admin/rider-incentives/{id}": {
+    delete: { sum: "End a trip target", tag: "Store team", auth: "admin", about: "Riders keep what they already earned, unless it is removed within 10 minutes of adding it (a mistake).", res: okBody, errors: { 404: "not_found" } },
   },
   "/api/admin/stores": {
     get: {
@@ -823,6 +869,39 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
       body: obj({ items: list(obj({ productId: I, "qty?": I, "add?": I })) }),
       res: obj({ stock: list(obj({ productId: I, name: S, stock: I })) }),
       errors: { 400: "bad_field", 404: "not_found" },
+    }),
+  },
+  "/api/owner/voice": {
+    get: ownerOp({
+      sum: "Voice commands: examples to try, item names for speech recognition, and what voice changed before",
+      res: obj({ examples: list(S), hints: list(S), log: list(obj({ id: S, at: MS, by: S, heard: S, action: voiceAction, say: S, status: oneOf("done") })) }),
+    }),
+    post: ownerOp({
+      sum: "Understand a spoken or typed command. Changes nothing.",
+      about: "confirm: show the choices, let the owner correct the action, then send it to /api/owner/voice/run. mustPick: no choice is clearly right, so don't preselect one. answer: just show and read it out.",
+      body: obj({ "text?": S, "texts?": d(list(S), "What the phone heard, best guess first; the first that makes sense is used") }),
+      res: obj({
+        kind: oneOf("answer", "confirm", "unknown"),
+        heard: S,
+        say: S,
+        "choices?": list(obj({ title: S, "detail?": S, "warning?": S, "now?": voiceItem, action: voiceAction })),
+        "mustPick?": B,
+        "orders?": list(ref("Order")),
+        "items?": list(voiceItem),
+        "lines?": list(obj({ k: S, v: S })),
+        "sections?": list(S),
+        "categories?": list(obj({ slug: S, name: S, icon: S, subcategories: list(S) })),
+      }),
+      errors: { 400: "missing_field, bad_field" },
+    }),
+  },
+  "/api/owner/voice/run": {
+    post: ownerOp({
+      sum: "Do what the owner confirmed, and keep a record of it",
+      about: "The same requestId twice is done once. undo is an action that puts it back.",
+      body: obj({ action: voiceAction, "heard?": S, "requestId?": S }),
+      res: obj({ id: S, say: S, "undo?": voiceAction }),
+      errors: { 400: "missing_field, bad_field, price_over_mrp", 403: "admin_only", 404: "not_found", 409: "exists, in_progress, bad_status, order_closed, cannot_cancel" },
     }),
   },
   "/api/owner/settings": {
@@ -1292,6 +1371,42 @@ const endpoints: Record<string, Record<string, Op>> = {
         openOrders: obj({ total: I, latest: list(ref("Order")) }),
         lowStock: obj({ total: I, items: list(obj({ productId: I, name: S, unit: S, stock: I })) }),
         customers: I,
+      }),
+    },
+  },
+  "/api/admin/areas": {
+    get: { sum: "Every delivery area, with its fee and whether it is paused", tag: "Store team", auth: "admin", res: obj({ mandals: list(S), areas: list(obj({ ...town, added: d(B, "Added by the admin: only these can be changed or removed"), paused: B, fee: RS })) }) },
+    post: {
+      sum: "Add a town or village to deliver to",
+      tag: "Store team",
+      auth: "admin",
+      about: "Customers can pick it and order there at once, unless paused is true. lat and lng are the middle of the town.",
+      body: obj({ name: S, "city?": d(S, "Mandal; the name when left out"), "cityTe?": S, pincode: S, etaMinutes: I, lat: N, lng: N, "radiusKm?": I, "villages?": list(list(S)), "villagesOnly?": d(B, "Deliver only to the villages listed, not the whole pincode"), "fee?": RS, "paused?": B }),
+      status: 201,
+      res: obj({ area: obj(town) }),
+      errors: { 400: "missing_field, bad_field, bad_pincode, bad_location", 409: "exists, too_many" },
+    },
+  },
+  "/api/admin/areas/{id}": {
+    patch: {
+      sum: "Change a town the admin added",
+      tag: "Store team",
+      auth: "admin",
+      body: obj({ "name?": S, "city?": S, "cityTe?": S, "pincode?": S, "etaMinutes?": I, "lat?": N, "lng?": N, "radiusKm?": I, "villages?": list(list(S)), "villagesOnly?": B, "fee?": RS, "paused?": B }),
+      res: obj({ area: obj(town) }),
+      errors: { 400: "bad_field, bad_pincode, bad_location", 404: "not_found", 409: "exists" },
+    },
+    delete: { sum: "Remove a town the admin added", tag: "Store team", auth: "admin", res: obj({ ok: B }), errors: { 404: "not_found", 409: "in_use: a store still delivers there" } },
+  },
+  "/api/admin/changes": {
+    get: {
+      sum: "Log of price and setting changes",
+      tag: "Store team",
+      auth: "admin",
+      query: { kind: oneOf(...CHANGE_KINDS), q: d(S, "Part of the product, setting or person's name"), after: d(S, "next from the page before"), limit: I },
+      res: obj({
+        changes: list(obj({ id: S, at: MS, by: obj({ role: oneOf("admin", "owner", "packer", "system"), id: S, name: S }), kind: oneOf(...CHANGE_KINDS), what: S, "ref?": S, "storeId?": S, fields: list(obj({ field: S, from: orNull({}), to: orNull({}) })) })),
+        next: orNull(S),
       }),
     },
   },
