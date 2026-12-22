@@ -2,10 +2,11 @@
 // replacements were offered, and the customer's answer to each replacement.
 import type { Fulfilment, PackLine } from "@/lib/orders";
 import { SUB_REPLY_SECONDS } from "@/lib/packer";
-import { catalog } from "./catalog";
+import { shopIdOf } from "@/lib/shops";
 import { getStore, type UserRecord } from "./db";
 import { ApiError } from "./http";
 import { inShop, toApiOrder } from "./orders";
+import { productLookup } from "./shop-items";
 import { isOpen, statusOf } from "./store/types";
 
 const n = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) >= 0 ? Math.min(v as number, max) : 0);
@@ -16,9 +17,9 @@ const n = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) >= 
  * A replacement keeps the customer's answer; a new or changed one waits for an answer.
  */
 export async function savePacking(id: string, body: Record<string, unknown>, staffId: string, storeId?: string) {
-  const { byId } = await catalog();
   const lines = body.lines && typeof body.lines === "object" ? (body.lines as Record<string, Record<string, unknown>>) : null;
   if (!lines) throw new ApiError(400, "bad_lines", "Send lines: { [productId]: { picked, missing?, sub? } }.");
+  const find = await productLookup(Object.values(lines).map((l) => Number((l?.sub as { productId?: unknown } | undefined)?.productId)).filter(Number.isInteger));
   const now = Date.now();
   const o = await getStore().changeOrder(id, null, (o) => {
     if (!inShop(o, storeId)) throw new ApiError(404, "not_found", "Order not found.");
@@ -33,8 +34,9 @@ export async function savePacking(id: string, body: Record<string, unknown>, sta
       const pl: PackLine = { picked: n(raw.picked, line.qty), ...(raw.missing ? { missing: n(raw.missing, line.qty) } : {}) };
       const s = raw.sub as Record<string, unknown> | undefined | null;
       if (s && typeof s === "object") {
-        const sp = byId.get(Number(s.productId));
-        if (!sp) throw new ApiError(400, "bad_lines", "The replacement product is not in the catalogue.");
+        const sp = find(Number(s.productId));
+        if (sp?.rx) throw new ApiError(409, "needs_prescription", "A prescription medicine can't be a replacement.");
+        if (!sp || shopIdOf(sp.id) !== shopIdOf(pid)) throw new ApiError(400, "bad_lines", "The replacement product is not in the catalogue.");
         const old = f.lines[pid]?.sub;
         const same = old && old.productId === sp.id && old.qty === n(s.qty, line.qty);
         // The packer may only settle an unanswered replacement after the wait.

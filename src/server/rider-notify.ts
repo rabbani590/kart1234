@@ -4,8 +4,9 @@ import { getStore, type OrderRecord } from "./db";
 import { demoRidersAllowed } from "./demo-riders";
 import { inLang } from "./notify";
 import { sendPush } from "./push";
+import { deliversFor } from "./rider-orders";
 import type { RiderRecord } from "./store/rider-types";
-import { storeIdOf, type AppNotification, type StoreStatus } from "./store/types";
+import { type AppNotification, type StoreStatus } from "./store/types";
 
 type Text = Pick<AppNotification, "title" | "body" | "titleTe" | "bodyTe">;
 type Kind = "new_order" | "assigned" | "bag_ready" | "cancelled";
@@ -48,7 +49,7 @@ export async function notifyRiders(o: OrderRecord, status: StoreStatus) {
   } else if (status === "accepted" || status === "packed") {
     after(async () => {
       try {
-        const free = (await getStore().riders()).filter((r) => r.active && r.online && storeIdOf(r) === storeIdOf(o) && (!r.demo || demoRidersAllowed()) && !o.passedBy?.includes(r.id));
+        const free = (await getStore().riders()).filter((r) => r.active && r.online && deliversFor(r, o) && (!r.demo || demoRidersAllowed()) && !o.passedBy?.includes(r.id));
         await push(free, "new_order", o.id);
       } catch (e) {
         console.warn("[push] rider message failed", e);
