@@ -3,12 +3,13 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useLang, useT } from "@/lib/i18n";
-import { deliveryPoints, type DeliveryPlaces } from "@/lib/live-map";
+import { deliveryPoints, nearArea, type DeliveryPlaces, type MapPoint } from "@/lib/live-map";
+import type { GeoPoint } from "@/lib/types";
 import { LiveMap } from "./LiveMap";
 
 type InApp = Window & { ReactNativeWebView?: { postMessage: (s: string) => void } };
 
-const isPoint = (p: unknown): p is { lat: number; lng: number } => {
+const isPoint = (p: unknown): p is GeoPoint => {
   const { lat, lng } = (p ?? {}) as Record<string, unknown>;
   return typeof lat === "number" && typeof lng === "number" && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 };
@@ -19,14 +20,19 @@ function tellApp(message: object) {
   else if (window.parent !== window) window.parent.postMessage(JSON.stringify(message), window.location.origin);
 }
 
+/** The app keeps the mark; it sends the new `spot` back to show it. */
+const answerPick = (p: GeoPoint, center: GeoPoint) => tellApp(nearArea(p, center) ? { pick: { lat: p.lat, lng: p.lng } } : { tooFar: true });
+
 /**
  * The map inside the two phone apps (a web view, or a frame in their browser versions).
- * The app sends {location, pickup, drop, view?: "rider"} as JSON whenever something moves.
+ * The app sends {location, pickup, drop, view?: "rider"} as JSON whenever something moves,
+ * or {view: "pick", center, spot, mark?} to let the customer mark the house (`mark` is where the phone is now).
  */
 export function AppMap() {
   const lang = useSearchParams().get("lang");
   const t = useT();
   const [data, setData] = useState<(DeliveryPlaces & { forRider: boolean }) | null>(null);
+  const [pick, setPick] = useState<{ center: GeoPoint; spot: GeoPoint | null } | null>(null);
 
   useEffect(() => {
     if (lang === "en" || lang === "te") useLang.setState({ lang });
@@ -39,6 +45,13 @@ export function AppMap() {
       if (!(window as InApp).ReactNativeWebView && origin !== window.location.origin) return;
       try {
         const d = typeof raw === "string" ? JSON.parse(raw) : raw;
+        if (d?.view === "pick") {
+          if (!isPoint(d.center)) return;
+          const center = { lat: d.center.lat, lng: d.center.lng };
+          setPick({ center, spot: isPoint(d.spot) ? { lat: d.spot.lat, lng: d.spot.lng } : null });
+          if (isPoint(d.mark)) answerPick(d.mark, center);
+          return;
+        }
         if (!d || typeof d !== "object" || !("pickup" in d || "drop" in d || "location" in d)) return;
         setData({
           location: isPoint(d.location) ? d.location : null,
@@ -59,11 +72,14 @@ export function AppMap() {
     };
   }, []);
 
-  const points = useMemo(() => (data ? deliveryPoints(data, t, data.forRider) : []), [data, t]);
+  const points = useMemo<MapPoint[]>(() => {
+    if (pick) return pick.spot ? [{ id: "home", kind: "home", ...pick.spot, label: t("Home") }] : [];
+    return data ? deliveryPoints(data, t, data.forRider) : [];
+  }, [data, pick, t]);
   return (
     <div className="fixed inset-0 z-[200] bg-white">
-      {points.length ? (
-        <LiveMap points={points} className="h-[calc(100dvh-26px)]" onState={(s) => tellApp({ [s]: true })} />
+      {pick || points.length ? (
+        <LiveMap key={pick ? "pick" : "live"} points={points} center={pick?.center} onPick={pick ? (p) => answerPick(p, pick.center) : undefined} className="h-[calc(100dvh-26px)]" onState={(s) => tellApp({ [s]: true })} />
       ) : (
         <p className="grid h-full place-items-center text-sm text-kart-muted">{t("Loading the map…")}</p>
       )}
