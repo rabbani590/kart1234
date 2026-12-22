@@ -64,12 +64,46 @@ plan, which sleeps after 15 idle minutes, so the next visit is slow to open. Cha
 ```bash
 npm run dev
 npm run test:api           # 26 end-to-end checks against http://localhost:3000
+npm run test:app-api       # 24 checks of the parts made for the iOS and Android apps
+npm run test:openapi       # is every route described in /api/openapi.json?
+npm run test:admin         # 40 store-side checks (admin, packers, statuses, catalogue, settings)
 ```
 
 To run against Postgres locally, start the app with `DATABASE_URL=postgres://...`.
 
 Demo customers: `9876543210` (Ravi, has orders and ₹150 wallet) and `9123456789`.
 Any other valid number signs up a new customer. The OTP is always shown on screen.
+
+## For the iOS and Android apps
+
+The full API is described at **`/api/openapi.json`** (OpenAPI 3.0). Open it in Swagger or
+Postman, or generate Swift and Kotlin code from it. It is written in `src/server/openapi.ts`.
+
+What an app does, in order:
+
+1. **On open:** `GET /api/app/config?platform=android&version=1.0.0`. Show the update screen if
+   `update.required`, the maintenance screen if `maintenance.on`, and take fees, hours,
+   payment methods and delivery areas from here instead of fixing them in the app.
+2. **Login:** `send-otp`, then `verify-otp`. Keep `token` in secure storage and send it as
+   `Authorization: Bearer <token>`.
+3. **Push:** after login, and whenever Firebase gives a new token, `POST /api/me/devices`
+   `{token, platform, lang, offers, appVersion}`. `lang` is `en` or `te`. Send `offers: true` only
+   if the customer said yes to offers. Android needs notification channels `orders` and `offers`.
+4. **Inbox:** `GET /api/me/notifications?lang=te`, and `POST /api/me/notifications/read` `{ids}` or `{all: true}`.
+5. **Logout:** `DELETE /api/me/devices?token=...`, then forget the saved token.
+6. **Delete account:** `DELETE /api/me?confirm=true`. It is refused while an order is on the way or
+   khata money is due. If the wallet has money, the app must ask first and then add
+   `&forfeitWallet=true`. Personal data is erased; the store's sales records stay without the
+   customer's name, phone or address.
+
+The store admin sends an offer to everyone with `POST /api/admin/notifications` `{title, body, titleTe?, bodyTe?}`.
+
+**Turn on real push messages:** create a Firebase project, add the iOS and Android apps to it
+(for iPhone, also upload the Apple push key there), then fill in `FIREBASE_PROJECT_ID`,
+`FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`. While they are blank, pushes are only
+written to the server log; the inbox works either way.
+
+**Update prompt and maintenance:** the `APP_*` variables. All can stay blank.
 
 ## Endpoints
 
@@ -89,11 +123,13 @@ Any other valid number signs up a new customer. The OTP is always shown on scree
 | GET | `/api/products/:idOrSlug` | | one product with stock and pack sizes |
 | GET | `/api/serviceability` | | `?pincode=521165` or `?lat=&lng=` |
 | GET | `/api/coupons` | | all coupons |
-| GET | `/api/store` | | open now?, hours, store phone |
+| GET | `/api/store` | | `?areaId=` open now?, hours, fees right now, zone paused?, phone numbers |
+| GET | `/api/catalog` | | the admin's catalogue changes and stock (the web shop applies these) |
 | POST | `/api/cart/quote` | | `{items, coupon?, tip?, areaId?}` → the exact bill |
 | GET / POST | `/api/orders` | ✓ | your orders / place an order |
 | GET | `/api/orders/:id` | ✓ | one order with live status |
 | POST | `/api/orders/:id/cancel` | ✓ | cancel before packing; paid orders refund to wallet |
+| GET / POST | `/api/whatsapp/webhook` | | called by Meta: verification and customers' messages |
 | POST | `/api/dev/reset` | | back to dummy data (needs `x-reset-key: $KART_RESET_KEY`) |
 
 Errors always look like `{"error": {"code": "otp_wrong", "message": "Incorrect OTP. Tries left: 4"}}`.
@@ -115,6 +151,76 @@ POST /api/orders
 send `address` (text) and `pincode`. `payment.kind` is one of
 `upi, card, netbanking, wallet, cod, khata`. If `expectedTotal` doesn't match the
 server's bill you get `409 price_changed` with the new quote.
+
+## Store side (admin and packers)
+
+Logins: `POST /api/admin/login {email, password}` (store admin; `ADMIN_EMAIL` / `ADMIN_PASSWORD`,
+demo `admin@kart.in` / `kart1234`) and `POST /api/staff/login {staffId, pin}` (packers PK01 to PK03,
+demo PIN `1234`, or `STAFF_PINS`). Both return a `token` (send it as `Authorization: Bearer`) and
+set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
+
+| Method | Path | Who | What it does |
+|---|---|---|---|
+| GET | `/api/admin/me` | | who is signed in, or `{staff: null}` |
+| POST | `/api/admin/logout` | | ends the store session |
+| GET | `/api/admin/dashboard` | admin | today's orders, sales and statuses, open orders, low stock, customer count |
+| GET | `/api/admin/orders` | staff | `?status=open\|new\|accepted\|picking\|packed\|out\|delivered\|cancelled&since=&limit=&offset=` |
+| GET | `/api/admin/orders/:id` | staff | one order with customer id and status history |
+| POST | `/api/admin/orders/:id/status` | staff | `{status}`: forward only; packers can't mark `delivered` (also `/api/staff/orders/:id/status`) |
+| POST | `/api/admin/orders/:id/cancel` | admin | `{reason?}` until it's out for delivery; paid orders refund to the wallet, stock goes back |
+| GET / POST | `/api/admin/products` | staff / admin | list with stock (`?q=&category=&lowStock=1`) / add a product |
+| PATCH / DELETE | `/api/admin/products/:id` | admin | edit any field (price can't go over MRP) / remove from the shop |
+| PUT | `/api/admin/products/:id/stock` | staff | `{qty}` after a shelf count |
+| POST | `/api/admin/categories` | admin | `{name, icon?, subcategories?}` |
+| POST | `/api/admin/categories/:slug/subcategories` | admin | `{name}` |
+| GET / PATCH | `/api/admin/settings` | admin | hours, late-night and surge fees, zones (fee, paused), store phone numbers |
+| GET / PUT | `/api/admin/catalog` | admin | all catalogue changes at once (the web admin panel uses this) |
+| GET | `/api/admin/customers` | admin | `?q=<phone or name>` |
+| GET | `/api/admin/customers/:id` | admin | profile, addresses and orders |
+
+**Order statuses** go `new → accepted → picking → packed → out → delivered` (or `cancelled`).
+The customer's tracking follows them: `placed` (new, accepted), `packed` (picking, packed),
+`out`, `delivered`. Nothing moves on a timer; an order is only delivered when the store
+marks it. Customers can cancel until picking starts. Every change creates a notification.
+
+The web admin panel (`/admin`) and the packer screen (`/packer`) sign in through these
+routes, load every customer's orders every 15 seconds and send their changes here.
+Catalogue changes, stock counts and store settings are saved on the server and every
+shop loads them.
+
+## Ordering on WhatsApp
+
+A customer messages the store's WhatsApp number with a list ("2 kg onion, palu 2", in
+English, Telugu script or Telugu in English letters). The reply is the bill. The first time
+it also asks for the address (typed, or a shared location). The customer taps cash or UPI
+on delivery and a real order is placed, on the same account as the app (matched by phone
+number) and marked `"via": "whatsapp"`. They can also send `same as last time`,
+`remove milk`, `milk = 3`, `change address`, `status`, `cancel order`, `telugu` or `english`.
+
+The code is in `src/server/whatsapp/`. It stays off until the settings below are filled in.
+
+To connect it:
+
+1. On [developers.facebook.com](https://developers.facebook.com) create a Business app and
+   add **WhatsApp**. Meta gives a free test number; later add the store's own number (it
+   can't be in use in the normal WhatsApp app at the same time, unless you link the two).
+2. On your host (Render or Vercel, under Environment) add:
+   - `WHATSAPP_TOKEN`: a permanent token. Meta Business settings > System users > Generate
+     token, with the `whatsapp_business_messaging` permission.
+   - `WHATSAPP_PHONE_NUMBER_ID`: on the app's WhatsApp > API setup page. It is not the phone number.
+   - `WHATSAPP_APP_SECRET`: App settings > Basic > App secret.
+   - `WHATSAPP_VERIFY_TOKEN`: any text you make up.
+3. Redeploy, then in the Meta app open WhatsApp > Configuration > Webhook. Callback URL:
+   `https://YOUR-SITE/api/whatsapp/webhook`, verify token: the text from step 2. Save, then
+   subscribe to the **messages** field.
+4. Send "Hi" to the number. Then set the same number as the store's WhatsApp number in the
+   store settings, so the site's WhatsApp button opens this chat.
+
+`DATABASE_URL` should be set too: without it chats and orders are lost on restart.
+WhatsApp charges businesses in India for replies after a free monthly amount, so check
+Meta's current rates and add a payment method there.
+
+Test without Meta: the top of `scripts/whatsapp-test.mjs` shows how (`npm run test:whatsapp`).
 
 ## Delivery rider API
 
@@ -157,6 +263,8 @@ Test with `npm run test:rider`.
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
 | `STAFF_PINS` | demo PIN | Packer logins as `ID:PIN`, comma separated |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | unset | Ordering on WhatsApp (see above) |
+| `WHATSAPP_API_VERSION` | `v26.0` | Meta API version |
 | `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |
 | `KART_RESET_KEY` | unset | Turns on `POST /api/dev/reset`, which **erases all data**. Leave unset on a live site. |
 | `NEXT_PUBLIC_SITE_URL` | the Render address on Render, else the Vercel one | Public address for the sitemap and share previews. Read at build time, so redeploy after changing it. |
@@ -168,6 +276,6 @@ The optional mobile app and WhatsApp settings (`FIREBASE_*`, `APP_*`, `WHATSAPP_
 1. Real SMS: add MSG91 / Twilio / Fast2SMS in `src/server/sms.ts`, set `OTP_MODE=sms`.
 2. Real database: done (Supabase), once `DATABASE_URL` is set on Vercel.
 3. Real payments (Razorpay/Cashfree): payment is still simulated in the browser.
-4. Move the store admin, packer, khata and store settings onto the API. They still
-   save in the browser, so admin price changes and admin-added products are not
-   known to the server (orders with admin-added products stay on that device only).
+4. Store admin, packers, catalogue, stock and store settings: done (on the server).
+   Still only in the browser: packer replacement requests and their answers, and the
+   admin's sales report and counter billing, which read this device's orders.

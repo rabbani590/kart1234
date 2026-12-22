@@ -6,7 +6,7 @@ import { jsonStore } from "./store/json";
 import { databaseUrl, postgresStore } from "./store/postgres";
 import type { Store } from "./store/types";
 
-export type { OrderRecord, UserRecord, WalletTxn } from "./store/types";
+export type { OrderRecord, UserRecord, WaChat, WalletTxn } from "./store/types";
 export { newId, OutOfStock } from "./store/types";
 export { AlreadyInFamily } from "./store/accounts-types";
 

@@ -1,0 +1,829 @@
+// The API described in OpenAPI 3.0, served at GET /api/openapi.json. App developers can
+// open it in Swagger or Postman, or generate Swift and Kotlin code from it.
+// Adding a route? Add it here too: `npm run test:openapi` lists what is missing.
+import { SITE_URL } from "@/lib/site";
+import { RELATIONS } from "@/lib/family";
+import { STORE_STATUSES } from "./store/types";
+
+type Schema = Record<string, unknown>;
+
+// ---------- Short forms ----------
+
+const S: Schema = { type: "string" };
+const I: Schema = { type: "integer" };
+const N: Schema = { type: "number" };
+const B: Schema = { type: "boolean" };
+const MS: Schema = { type: "integer", format: "int64", description: "Time in milliseconds since 1970" };
+const RS: Schema = { type: "integer", description: "Rupees" };
+const orNull = (s: Schema): Schema => ({ ...s, nullable: true });
+const d = (s: Schema, description: string): Schema => ({ ...s, description });
+const list = (items: Schema): Schema => ({ type: "array", items });
+const oneOf = (...values: readonly string[]): Schema => ({ type: "string", enum: values });
+const map = (values: Schema): Schema => ({ type: "object", additionalProperties: values });
+const ref = (name: string): Schema => ({ $ref: `#/components/schemas/${name}` });
+
+/** Object schema. A key ending in "?" is optional. */
+function obj(props: Record<string, Schema>): Schema {
+  const required = Object.keys(props).filter((k) => !k.endsWith("?"));
+  return {
+    type: "object",
+    ...(required.length ? { required } : {}),
+    properties: Object.fromEntries(Object.entries(props).map(([k, v]) => [k.replace(/\?$/, ""), v])),
+  };
+}
+
+type Op = {
+  sum: string;
+  tag: string;
+  about?: string;
+  auth?: "customer" | "staff" | "admin" | "rider";
+  /** Query parameters. A key ending in "!" is required. */
+  query?: Record<string, Schema>;
+  body?: Schema;
+  bodyOptional?: boolean;
+  res: Schema;
+  status?: number;
+  /** Error codes worth handling, by HTTP status. */
+  errors?: Record<number, string>;
+};
+
+function operation(method: string, path: string, o: Op) {
+  const parameters = [
+    ...[...path.matchAll(/\{(\w+)\}/g)].map((m) => ({ name: m[1], in: "path", required: true, schema: S })),
+    ...Object.entries(o.query ?? {}).map(([k, schema]) => ({ name: k.replace("!", ""), in: "query", required: k.endsWith("!"), schema })),
+  ];
+  const errors: Record<number, string> = { ...o.errors };
+  if (o.auth) errors[401] ??= "unauthorized";
+  if (o.auth === "admin") errors[403] ??= "forbidden";
+  const words = path.replace(/^\/api\//, "").replace(/[{}]/g, "").split(/[^a-zA-Z0-9]+/).filter(Boolean);
+  return {
+    operationId: method + words.map((w) => w[0].toUpperCase() + w.slice(1)).join(""),
+    summary: o.sum,
+    ...(o.about ? { description: o.about } : {}),
+    tags: [o.tag],
+    security: o.auth ? [{ [o.auth === "customer" ? "customerToken" : o.auth === "rider" ? "riderToken" : "staffToken"]: [] }] : [],
+    ...(parameters.length ? { parameters } : {}),
+    ...(o.body ? { requestBody: { required: !o.bodyOptional, content: { "application/json": { schema: o.body } } } } : {}),
+    responses: {
+      [o.status ?? 200]: { description: "OK", content: { "application/json": { schema: o.res } } },
+      ...Object.fromEntries(
+        Object.entries(errors).map(([code, text]) => [code, { description: text, content: { "application/json": { schema: ref("Error") } } }]),
+      ),
+    },
+  };
+}
+
+// ---------- Schemas ----------
+
+const product = {
+  id: I,
+  slug: S,
+  name: S,
+  brand: S,
+  category: d(S, "Category slug"),
+  subcategory: S,
+  unit: d(S, "Pack size, such as 500 g"),
+  price: RS,
+  mrp: RS,
+  icon: d(S, "Emoji used as the picture until real photos exist"),
+  description: S,
+  "tags?": list(S),
+  group: d(S, "Products with the same group are pack sizes of one item"),
+  rating: N,
+  ratingCount: I,
+  stock: I,
+  inStock: B,
+  discount: d(I, "Percent off the MRP"),
+};
+
+const address = {
+  label: oneOf("Home", "Work", "Parents", "Other"),
+  name: S,
+  phone: d(S, "10 digits"),
+  line1: S,
+  area: S,
+  "landmark?": S,
+  city: S,
+  state: S,
+  pincode: d(S, "6 digits"),
+};
+
+const items: Schema = d(map({ type: "integer", minimum: 1, maximum: 20 }), 'Quantity by product id, such as {"11": 2, "1": 1}');
+const fees = list(obj({ key: S, label: S, amount: RS }));
+const okBody = obj({ ok: B });
+const lang = oneOf("en", "te");
+const page = { page: I, limit: I };
+const storeStatus = oneOf(...STORE_STATUSES);
+
+const khata = {
+  status: d(oneOf("none", "pending", "approved", "paused"), "none: not asked for yet; pending: waiting for the store"),
+  limit: RS,
+  name: S,
+  phone: S,
+  appliedAt: orNull(MS),
+  approvedAt: orNull(MS),
+  due: RS,
+  overdue: d(RS, "Part of due from earlier months"),
+  spent: RS,
+  paid: RS,
+  advance: RS,
+  available: d(RS, "How much more can be bought on khata"),
+  dueBy: MS,
+  purchases: list(obj({ id: d(S, "Order id"), placedAt: MS, total: RS })),
+  payments: list(obj({ id: S, amount: RS, at: MS, method: S, "by?": S })),
+};
+const memberInput = { name: S, phone: S, relation: oneOf(...RELATIONS), "limit?": orNull(d(RS, "Monthly limit. null or 0 means no limit.")) };
+
+const riderProfile = { id: S, name: S, phone: S, vehicle: S, rating: N, online: B };
+const riderSummary = {
+  id: S,
+  stage: oneOf("offer", "accepted", "at_store", "picked", "arrived", "delivered", "failed", "cancelled"),
+  storeStatus,
+  placedAt: MS,
+  area: orNull(obj({ id: S, name: S, lat: N, lng: N })),
+  km: N,
+  payout: d(RS, "Pay for this trip, without the tip"),
+  tip: RS,
+  itemCount: I,
+  collect: d(RS, "Money to take at the door. 0 when already paid."),
+};
+const riderDay = { deliveries: I, pay: RS, tips: RS, km: N, total: RS };
+
+const schemas: Record<string, Schema> = {
+  Rider: obj(riderProfile),
+  RiderForStore: obj({
+    ...riderProfile,
+    active: B,
+    demo: B,
+    location: orNull(obj({ lat: N, lng: N, at: MS })),
+    openOrders: list(S),
+    cashInHand: d(RS, "Store cash the rider still holds"),
+    deposits: list(obj({ id: S, at: MS, amount: RS, by: S })),
+    createdAt: MS,
+  }),
+  RiderOffer: obj(riderSummary),
+  RiderOrder: d(
+    obj({
+      ...riderSummary,
+      payment: S,
+      acceptedAt: MS,
+      reachedStoreAt: orNull(MS),
+      pickedAt: orNull(MS),
+      arrivedAt: orNull(MS),
+      deliveredAt: orNull(MS),
+      failed: orNull(obj({ at: MS, reason: S })),
+      collected: orNull(obj({ method: oneOf("cash", "upi"), amount: RS, at: MS })),
+      "bagReady?": B,
+      "bags?": orNull(I),
+      "codeNeeded?": B,
+      "store?": obj({ name: S, address: S, lat: N, lng: N }),
+      "customer?": obj({ name: S, phone: S }),
+      "address?": S,
+      "mapsUrl?": S,
+      "items?": list(obj({ name: S, unit: S, icon: S, qty: I })),
+    }),
+    "Store, customer, address and items are left out once the order is finished",
+  ),
+  Error: obj({
+    error: { ...obj({ code: d(S, "Stable name to check in code"), message: d(S, "Text that can be shown to the user") }), additionalProperties: true },
+  }),
+  User: obj({ id: S, phone: S, name: orNull(S), email: orNull(S), wallet: RS, createdAt: MS }),
+  Address: obj({ id: S, ...address, "isDefault?": B }),
+  AddressInput: obj({ ...Object.fromEntries(Object.entries(address).map(([k, v]) => [k === "state" ? "state?" : k, v])), "isDefault?": B }),
+  Product: obj(product),
+  ProductWithSizes: obj({ ...product, variants: list(ref("Product")) }),
+  Category: obj({ slug: S, name: S, icon: S, subcategories: list(S) }),
+  Coupon: obj({
+    code: S,
+    title: S,
+    description: S,
+    minOrder: RS,
+    kind: oneOf("flat", "percent", "free-delivery"),
+    value: d(I, "Rupees for flat, percent for percent"),
+    "maxDiscount?": RS,
+  }),
+  ServiceArea: obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, lat: N, lng: N }),
+  Quote: obj({
+    items: list(obj({ productId: I, name: S, unit: S, price: RS, mrp: RS, qty: I, lineTotal: RS })),
+    count: I,
+    subtotal: RS,
+    mrpTotal: RS,
+    saved: RS,
+    delivery: RS,
+    handling: RS,
+    fees,
+    coupon: orNull(S),
+    discount: RS,
+    tip: RS,
+    total: d(RS, "What the customer pays. Send it as expectedTotal when placing the order."),
+    toFreeDelivery: RS,
+    areaId: S,
+    store: obj({ open: B, opensAt: S, closesAt: S, "zonePaused?": B }),
+  }),
+  OrderInput: obj({
+    items,
+    "addressId?": d(S, "A saved address. Or send address and pincode."),
+    "address?": S,
+    "pincode?": S,
+    payment: obj({ kind: d(oneOf("upi", "card", "netbanking", "wallet", "kart_wallet", "cod", "khata"), "wallet is another company's wallet such as Paytm; kart_wallet is the customer's Kart balance"), "label?": S }),
+    "coupon?": S,
+    "tip?": { type: "integer", minimum: 0, maximum: 500 },
+    "areaId?": S,
+    "expectedTotal?": d(RS, "The total shown to the customer. The order is refused with price_changed if it is no longer right."),
+    "forOther?": d(obj({ name: S, phone: S, "hidePrices?": B }), "Someone else receives the order"),
+    "orderedBy?": d(obj({ id: S }), "Family owner only: the family member this order is for"),
+  }),
+  Order: obj({
+    id: S,
+    placedAt: MS,
+    status: d(oneOf("placed", "packed", "out", "delivered", "cancelled"), "Step to show the customer"),
+    storeStatus: d(storeStatus, "Exact status set by the store"),
+    "statusHistory?": list(obj({ status: storeStatus, at: MS, "by?": S })),
+    progress: obj({
+      step: d(I, "0 placed, 1 packing, 2 out for delivery, 3 delivered"),
+      delivered: B,
+      cancelled: B,
+      secondsLeft: d(I, "Rough time until delivery"),
+      fraction: N,
+    }),
+    canCancel: B,
+    lines: list(obj({ productId: I, slug: S, name: S, icon: S, unit: S, price: RS, mrp: RS, qty: I })),
+    subtotal: RS,
+    saved: RS,
+    delivery: RS,
+    handling: RS,
+    "fees?": fees,
+    "coupon?": S,
+    "discount?": RS,
+    "tip?": RS,
+    total: RS,
+    address: S,
+    "areaId?": S,
+    payment: S,
+    "paymentKind?": S,
+    "paid?": B,
+    "riderAssigned?": d(B, "False until a rider takes the order. Don't show rider before that."),
+    "deliveryCode?": d(S, "Customer only: the 4-digit code to tell the rider at the door"),
+    rider: obj({ name: S, phone: S, rating: N, vehicle: S }),
+    "cancelledAt?": MS,
+    "cancel?": obj({ reason: S, by: oneOf("customer", "store"), refund: RS, "refundTo?": oneOf("wallet", "source", "none") }),
+    "forOther?": obj({ name: S, phone: S, hidePrices: B }),
+    "orderedBy?": obj({ id: S, name: S }),
+    "issues?": list(ref("Issue")),
+    "fulfilment?": d({ type: "object" }, "Packing details used by the store screens"),
+    "userId?": d(S, "Customer id, only for the store team"),
+  }),
+  Issue: obj({
+    id: S,
+    productId: I,
+    qty: I,
+    kind: oneOf("missing", "damaged", "wrong", "expired"),
+    "note?": S,
+    "photo?": B,
+    at: MS,
+    refund: RS,
+    status: d(oneOf("refunded", "review"), "Small refunds are paid at once; bigger ones wait for the store"),
+  }),
+  Wallet: obj({
+    balance: RS,
+    transactions: list(obj({ id: S, at: MS, amount: d(RS, "Negative when money was spent"), note: S })),
+    shared: orNull(d(obj({ family: S, owner: S }), "Set when this is the family's shared wallet")),
+    "ownBalance?": d(RS, "A family member's own money, usable again after leaving the family"),
+  }),
+  Khata: obj(khata),
+  KhataForStore: obj({ userId: S, ...khata }),
+  Family: obj({
+    id: S,
+    name: S,
+    code: d(S, "Invite code to share"),
+    me: d(S, "Member id of the person logged in"),
+    isOwner: B,
+    homeAddress: orNull(d(obj({ ...address, "isDefault?": B }), "Shared home address")),
+    spentThisMonth: RS,
+    members: list(
+      obj({
+        id: S,
+        name: S,
+        phone: S,
+        relation: oneOf(...RELATIONS),
+        owner: B,
+        joined: d(B, "Has logged in and joined with the code"),
+        limit: orNull(d(RS, "Monthly limit. null means no limit.")),
+        spent: RS,
+        left: orNull(RS),
+      }),
+    ),
+  }),
+  FamilyMemberInput: obj(memberInput),
+  RegularList: obj({
+    items: map(I),
+    lines: list(obj({ product: ref("Product"), qty: I })),
+    total: RS,
+    updatedAt: MS,
+    lastAddedAt: d(MS, "When the list was last added to the cart; 0 if never"),
+  }),
+  Notification: obj({
+    id: S,
+    kind: oneOf("order", "offer"),
+    at: MS,
+    title: S,
+    body: S,
+    orderId: orNull(S),
+    read: B,
+  }),
+  AppConfig: obj({
+    update: obj({
+      required: d(B, "Block the app until it is updated"),
+      available: B,
+      minVersion: orNull(S),
+      latestVersion: orNull(S),
+      storeUrl: orNull(S),
+    }),
+    maintenance: obj({ on: B, message: orNull(S) }),
+    store: obj({ open: B, "why?": oneOf("hours", "admin"), opensAt: S, closesAt: S, late: B, phone: S, whatsapp: S }),
+    delivery: obj({ fee: RS, freeAbove: RS, handlingFee: RS }),
+    payments: obj({ methods: list(obj({ kind: S, label: S, hint: S })), codLimit: RS }),
+    login: obj({ otpLength: I, otpExpiresIn: d(I, "Seconds"), resendIn: d(I, "Seconds") }),
+    serviceAreas: list(obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, paused: B })),
+    currency: S,
+    languages: list(S),
+    links: obj({ privacy: S, terms: S, refunds: S, help: S }),
+  }),
+  StaffLogin: obj({ token: S, expiresIn: d(I, "Seconds"), staff: ref("Staff") }),
+  Staff: obj({ id: S, name: S, role: oneOf("admin", "packer") }),
+  ProductInput: obj({
+    name: S,
+    brand: S,
+    category: d(S, "Category slug"),
+    subcategory: S,
+    unit: S,
+    price: RS,
+    mrp: RS,
+    "icon?": S,
+    "description?": S,
+    "tags?": list(S),
+    "group?": S,
+    "stock?": I,
+  }),
+  CatalogChanges: obj({ edits: map({ type: "object" }), added: list({ type: "object" }), deleted: list(I), extraCategories: list(ref("Category")), extraSubcategories: map(list(S)) }),
+  StoreSettings: obj({
+    openHour: d(I, "0 to 23, India time"),
+    closeHour: d(I, "0 to 23. Before openHour means after midnight."),
+    forceClosed: B,
+    surgeOn: B,
+    surgeFee: RS,
+    surgeReason: S,
+    autoSurge: B,
+    lateFrom: I,
+    lateFee: RS,
+    zones: map(obj({ paused: B, fee: RS })),
+    storePhone: S,
+    whatsapp: S,
+  }),
+  Customer: obj({ id: S, phone: S, name: orNull(S), email: orNull(S), wallet: RS, createdAt: MS, lastLoginAt: orNull(MS) }),
+};
+
+/** Same object with every field optional, for PATCH. */
+const partial = (name: string): Schema => ({ type: "object", properties: schemas[name].properties });
+
+// ---------- Endpoints ----------
+
+const orderRes = obj({ order: ref("Order") });
+const productRes = obj({ product: ref("Product") });
+const khataRes = obj({ khata: { allOf: [ref("Khata"), obj({ deliveredOrders: I, trustedAt: d(I, "Delivered orders needed for approval at once") })] } });
+const familyRes = obj({ family: ref("Family") });
+const paged = { limit: I, offset: I };
+const setStatus: Op = {
+  sum: "Move an order to the next status",
+  tag: "Store team",
+  auth: "staff",
+  about: "Forward only. Packers can't mark an order delivered. The customer's tracking and notifications follow this.",
+  body: obj({ status: oneOf("accepted", "picking", "packed", "out", "delivered") }),
+  res: orderRes,
+  errors: { 400: "bad_status", 403: "forbidden", 404: "not_found", 409: "order_closed, status_backwards" },
+};
+
+const riderOrderRes = obj({ order: ref("RiderOrder") });
+const riderStep = (sum: string, errors = ""): Op => ({
+  sum,
+  tag: "Rider app",
+  auth: "rider",
+  res: riderOrderRes,
+  errors: { 404: "not_found", 409: ["order_closed", errors].filter(Boolean).join(", ") },
+});
+const riderForStoreRes = obj({ rider: ref("RiderForStore") });
+
+const riderEndpoints: Record<string, Record<string, Op>> = {
+  "/api/rider/login": { post: { sum: "Rider login", tag: "Rider app", body: obj({ riderId: S, pin: S }), res: obj({ token: S, expiresIn: d(I, "Seconds"), rider: ref("Rider") }), errors: { 401: "bad_login", 403: "rider_blocked", 429: "login_locked" } } },
+  "/api/rider/logout": { post: { sum: "Log out and go offline", tag: "Rider app", auth: "rider", body: obj({ "deviceToken?": S }), bodyOptional: true, res: okBody } },
+  "/api/rider/me": {
+    get: { sum: "The rider and the cash in hand", tag: "Rider app", auth: "rider", res: obj({ rider: { allOf: [ref("Rider"), obj({ cashInHand: RS })] } }) },
+    patch: { sum: "Go online or offline", tag: "Rider app", auth: "rider", body: obj({ online: B }), res: obj({ rider: ref("Rider") }), errors: { 400: "bad_field" } },
+  },
+  "/api/rider/devices": {
+    post: { sum: "Save this phone for push messages", tag: "Rider app", auth: "rider", body: obj({ token: S, platform: oneOf("ios", "android", "web"), "lang?": oneOf("en", "te") }), res: obj({ device: obj({ platform: S, lang: S, updatedAt: MS }) }), errors: { 400: "missing_field, bad_field" } },
+  },
+  "/api/rider/location": {
+    post: { sum: "Send the rider's position", tag: "Rider app", auth: "rider", about: "Every 10 to 20 seconds while carrying an order.", body: obj({ lat: N, lng: N }), res: okBody, errors: { 400: "bad_field" } },
+  },
+  "/api/rider/orders": {
+    get: { sum: "Orders in hand and orders waiting for a rider", tag: "Rider app", auth: "rider", about: "available is empty while offline.", res: obj({ online: B, active: list(ref("RiderOrder")), available: list(ref("RiderOffer")) }) },
+  },
+  "/api/rider/orders/{id}": { get: { sum: "One of the rider's own orders", tag: "Rider app", auth: "rider", res: riderOrderRes, errors: { 404: "not_found" } } },
+  "/api/rider/orders/{id}/accept": { post: { ...riderStep("Take an order"), errors: { 404: "not_found", 409: "offline, taken, not_available, too_many" } } },
+  "/api/rider/orders/{id}/pass": { post: { ...riderStep("Refuse an order, or give it back before pickup"), res: okBody, errors: { 404: "not_found", 409: "already_picked" } } },
+  "/api/rider/orders/{id}/at-store": { post: riderStep("Reached the store") },
+  "/api/rider/orders/{id}/pickup": { post: riderStep("Picked up the bag", "not_packed") },
+  "/api/rider/orders/{id}/arrived": { post: riderStep("Reached the customer", "not_picked") },
+  "/api/rider/orders/{id}/deliver": {
+    post: {
+      ...riderStep("Hand over the order"),
+      about: "Cash on delivery also needs collected. noCodeReason can replace the code when the customer can't give it; the admin sees it.",
+      body: obj({ "code?": d(S, "The customer's 4-digit code"), "collected?": oneOf("cash", "upi"), "noCodeReason?": S }),
+      errors: { 400: "code_needed, wrong_code, bad_field", 404: "not_found", 409: "collect_payment, not_picked, order_closed", 429: "code_locked" },
+    },
+  },
+  "/api/rider/orders/{id}/fail": { post: { ...riderStep("Could not deliver; the bag goes back to the store", "not_picked"), body: obj({ reason: S }) } },
+  "/api/rider/earnings": {
+    get: { sum: "Today, the last 7 days and cash in hand", tag: "Rider app", auth: "rider", res: obj({ today: obj({ date: S, ...riderDay }), week: obj(riderDay), days: list(obj({ date: S, ...riderDay })), cashInHand: RS, rates: obj({ base: RS, perKm: RS }) }) },
+  },
+  "/api/rider/history": { get: { sum: "Delivered orders, newest first", tag: "Rider app", auth: "rider", query: paged, res: obj({ orders: list(ref("RiderOrder")) }) } },
+  "/api/orders/{id}/rider": {
+    get: {
+      sum: "The rider and live position",
+      tag: "Orders",
+      auth: "customer",
+      about: "location is null unless the rider has the bag and sent a position in the last 5 minutes.",
+      res: obj({ assigned: B, stage: orNull(S), rider: orNull(obj({ name: S, phone: S, rating: N, vehicle: S })), location: orNull(obj({ lat: N, lng: N, at: MS })) }),
+      errors: { 404: "not_found" },
+    },
+  },
+  "/api/admin/riders": {
+    get: { sum: "Every rider", tag: "Store team", auth: "admin", res: obj({ riders: list(ref("RiderForStore")) }) },
+    post: { sum: "Add a rider", tag: "Store team", auth: "admin", about: "The answer has the ID the rider logs in with.", body: obj({ name: S, phone: S, "vehicle?": S, pin: d(S, "4 to 6 digits") }), status: 201, res: riderForStoreRes, errors: { 400: "missing_field, bad_field" } },
+  },
+  "/api/admin/riders/{id}": {
+    patch: { sum: "Change or block a rider", tag: "Store team", auth: "admin", about: "A new PIN or active=false logs the rider out.", body: obj({ "name?": S, "phone?": S, "vehicle?": S, "pin?": S, "active?": B }), res: riderForStoreRes, errors: { 400: "bad_field", 404: "not_found" } },
+  },
+  "/api/admin/riders/{id}/deposits": {
+    post: { sum: "Record cash the rider handed in", tag: "Store team", auth: "admin", body: obj({ amount: RS }), status: 201, res: riderForStoreRes, errors: { 400: "bad_field", 404: "not_found", 409: "too_much" } },
+  },
+  "/api/admin/orders/{id}/rider": {
+    put: { sum: "Give an order to a rider", tag: "Store team", auth: "admin", about: "riderId null puts the order back on offer.", body: obj({ riderId: orNull(S) }), res: orderRes, errors: { 400: "bad_rider", 404: "not_found", 409: "order_closed, already_picked, already_out" } },
+  },
+};
+
+const endpoints: Record<string, Record<string, Op>> = {
+  ...riderEndpoints,
+  "/api/app/config": {
+    get: {
+      sum: "Settings the app needs when it opens",
+      tag: "App",
+      about: "Forced or optional update, maintenance message, store hours, fees, payment methods, delivery areas and links.",
+      query: { "platform!": oneOf("ios", "android"), version: d(S, "Installed app version, such as 1.2.0") },
+      res: ref("AppConfig"),
+      errors: { 400: "bad_field" },
+    },
+  },
+  "/api/openapi.json": { get: { sum: "This description of the API", tag: "App", res: { type: "object" } } },
+  "/api/health": { get: { sum: "Is the API up?", tag: "App", res: { ...obj({ ok: B, database: S }), additionalProperties: true }, errors: { 503: "Database can't be reached" } } },
+
+  "/api/auth/send-otp": {
+    post: {
+      sum: "Send a login code",
+      tag: "Login",
+      body: obj({ phone: d(S, "10 digits, no +91") }),
+      res: obj({ otpToken: d(S, "Send it back with the code"), expiresIn: I, resendIn: I, "demoOtp?": d(S, "The code itself, only while SMS is a dummy") }),
+      errors: { 400: "invalid_phone", 429: "otp_cooldown, otp_limit", 502: "sms_failed" },
+    },
+  },
+  "/api/auth/verify-otp": {
+    post: {
+      sum: "Log in with the code",
+      tag: "Login",
+      about: "Keep the token in the phone's secure storage (Keychain or Keystore) and send it as Authorization: Bearer. It lasts 30 days.",
+      body: obj({ phone: S, otp: S, otpToken: S }),
+      res: obj({ user: ref("User"), isNew: B, token: S, expiresIn: d(I, "Seconds") }),
+      errors: { 400: "invalid_phone, invalid_otp, otp_wrong, otp_expired, otp_used, otp_session", 429: "otp_locked" },
+    },
+  },
+  "/api/auth/me": { get: { sum: "Who is logged in", tag: "Login", res: obj({ user: { type: "object", nullable: true, allOf: [ref("User")] } }) } },
+  "/api/auth/logout": {
+    post: { sum: "Log out", tag: "Login", about: "Clears the web cookie. An app also deletes its saved token, after DELETE /api/me/devices.", res: okBody },
+  },
+
+  "/api/me": {
+    get: { sum: "Profile and saved addresses", tag: "Account", auth: "customer", res: obj({ user: ref("User"), addresses: list(ref("Address")) }) },
+    patch: { sum: "Change name or email", tag: "Account", auth: "customer", body: obj({ "name?": S, "email?": S }), res: obj({ user: ref("User") }), errors: { 400: "bad_field, bad_email" } },
+    delete: {
+      sum: "Delete the account",
+      tag: "Account",
+      auth: "customer",
+      about:
+        "Can't be undone. Removes the profile, addresses, wallet, devices and notifications, and logs out everywhere. The store keeps its sales records without the customer's details. The phone number can sign up again.",
+      query: { "confirm!": oneOf("true"), forfeitWallet: d(oneOf("true", "false"), "Send true after the customer agrees to lose their wallet money") },
+      res: okBody,
+      errors: { 400: "confirm_needed", 409: "open_orders, khata_due, wallet_balance" },
+    },
+  },
+  "/api/me/addresses": {
+    get: { sum: "Saved addresses", tag: "Account", auth: "customer", res: obj({ addresses: list(ref("Address")) }) },
+    post: { sum: "Add an address", tag: "Account", auth: "customer", body: ref("AddressInput"), status: 201, res: obj({ address: ref("Address") }), errors: { 400: "missing_field, bad_field, too_many_addresses" } },
+  },
+  "/api/me/addresses/{id}": {
+    patch: { sum: "Change an address", tag: "Account", auth: "customer", body: partial("AddressInput"), res: obj({ address: ref("Address") }), errors: { 400: "bad_field", 404: "not_found" } },
+    delete: { sum: "Remove an address", tag: "Account", auth: "customer", res: okBody, errors: { 404: "not_found" } },
+  },
+  "/api/me/devices": {
+    post: {
+      sum: "Turn on push messages for this phone",
+      tag: "Notifications",
+      auth: "customer",
+      about: "Call after login, when the app opens, and whenever Firebase gives a new token. Android: create the notification channels \"orders\" and \"offers\".",
+      body: obj({
+        token: d(S, "Firebase registration token or installation ID (FID)"),
+        platform: oneOf("ios", "android", "web"),
+        "lang?": lang,
+        "offers?": d(B, "The customer agreed to offer messages. Default false."),
+        "appVersion?": S,
+      }),
+      status: 201,
+      res: obj({ device: obj({ platform: S, lang, offers: B, appVersion: orNull(S), updatedAt: MS }) }),
+      errors: { 400: "missing_field, bad_field" },
+    },
+    delete: { sum: "Stop push messages on this phone", tag: "Notifications", auth: "customer", about: "Call before logging out.", query: { "token!": S }, res: okBody, errors: { 400: "missing_field" } },
+  },
+  "/api/me/notifications": {
+    get: {
+      sum: "Notification inbox, newest first",
+      tag: "Notifications",
+      auth: "customer",
+      query: { limit: { type: "integer", minimum: 1, maximum: 100, default: 30 }, before: d(MS, "nextBefore from the last page"), lang },
+      res: obj({ unread: I, notifications: list(ref("Notification")), nextBefore: orNull(MS) }),
+    },
+  },
+  "/api/me/notifications/read": {
+    post: { sum: "Mark notifications as read", tag: "Notifications", auth: "customer", body: obj({ "ids?": list(S), "all?": B }), res: obj({ unread: I }), errors: { 400: "bad_field" } },
+  },
+
+  "/api/categories": { get: { sum: "Categories", tag: "Shop", res: obj({ categories: list({ allOf: [ref("Category"), obj({ productCount: I })] }) }) } },
+  "/api/products": {
+    get: {
+      sum: "Search and list products",
+      tag: "Shop",
+      query: {
+        q: d(S, "Search text, in English, Telugu or spoken names such as kandipappu"),
+        category: S,
+        subcategory: S,
+        brand: S,
+        tag: S,
+        sort: oneOf("relevance", "price-asc", "price-desc", "discount"),
+        inStock: oneOf("1"),
+        page: I,
+        limit: { type: "integer", minimum: 1, maximum: 100, default: 24 },
+      },
+      res: obj({ items: list(ref("Product")), total: I, ...page }),
+    },
+  },
+  "/api/products/{id}": { get: { sum: "One product, by id or slug, with its pack sizes", tag: "Shop", res: obj({ product: ref("ProductWithSizes") }), errors: { 404: "not_found" } } },
+  "/api/coupons": { get: { sum: "Coupons", tag: "Shop", res: obj({ coupons: list(ref("Coupon")) }) } },
+  "/api/serviceability": {
+    get: {
+      sum: "Do we deliver here?",
+      tag: "Shop",
+      query: { pincode: S, lat: N, lng: N },
+      res: obj({ serviceable: B, "area?": ref("ServiceArea"), "areas?": list(ref("ServiceArea")), "pincode?": S, "lat?": N, "lng?": N }),
+      errors: { 400: "bad_pincode, missing_field" },
+    },
+  },
+  "/api/store": {
+    get: {
+      sum: "Is the store open, and which extra fees apply now",
+      tag: "Shop",
+      query: { areaId: S },
+      res: obj({ open: B, "why?": S, opensAt: S, closesAt: S, late: B, areaId: S, zonePaused: B, fees, storePhone: S, whatsapp: S, settings: { type: "object" } }),
+    },
+  },
+  "/api/catalog": {
+    get: { sum: "The store's catalogue changes and all stock", tag: "Shop", about: "Used by the website. Apps should use /api/products.", res: obj({ catalog: ref("CatalogChanges"), stock: map(I), at: MS }) },
+  },
+  "/api/cart/quote": {
+    post: {
+      sum: "The exact bill for a cart",
+      tag: "Orders",
+      body: obj({ items, "coupon?": S, "tip?": RS, "areaId?": S }),
+      res: ref("Quote"),
+      errors: { 400: "empty_cart, unknown_product, too_many_items, bad_coupon, coupon_not_valid" },
+    },
+  },
+  "/api/orders": {
+    get: { sum: "The customer's orders, newest first", tag: "Orders", auth: "customer", query: { limit: { type: "integer", minimum: 1, maximum: 200, default: 50 } }, res: obj({ orders: list(ref("Order")) }) },
+    post: {
+      sum: "Place an order",
+      tag: "Orders",
+      auth: "customer",
+      body: ref("OrderInput"),
+      status: 201,
+      res: orderRes,
+      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid", 409: "store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit" },
+    },
+  },
+  "/api/orders/{id}": { get: { sum: "One order with live status", tag: "Orders", auth: "customer", res: orderRes, errors: { 404: "not_found" } } },
+  "/api/orders/{id}/cancel": {
+    post: {
+      sum: "Cancel before packing starts",
+      tag: "Orders",
+      auth: "customer",
+      about: "Money already paid goes to the Kart wallet.",
+      body: obj({ "reason?": S }),
+      bodyOptional: true,
+      res: orderRes,
+      errors: { 404: "not_found", 409: "already_cancelled, cannot_cancel" },
+    },
+  },
+  "/api/orders/{id}/issues": {
+    post: {
+      sum: "Report a problem with an item",
+      tag: "Orders",
+      auth: "customer",
+      about: "Within 48 hours of delivery.",
+      body: obj({ productId: I, "qty?": I, kind: oneOf("missing", "damaged", "wrong", "expired"), "note?": S, "photo?": B }),
+      status: 201,
+      res: obj({ issue: ref("Issue"), order: ref("Order") }),
+      errors: { 400: "bad_field", 404: "not_found", 409: "not_delivered, too_late, already_reported" },
+    },
+  },
+
+  "/api/me/wallet": { get: { sum: "Kart wallet balance and history", tag: "Wallet and khata", auth: "customer", res: ref("Wallet") } },
+  "/api/me/wallet/topup": {
+    post: { sum: "Add money to the Kart wallet", tag: "Wallet and khata", auth: "customer", body: obj({ amount: { ...RS, minimum: 10, maximum: 10000 }, "method?": oneOf("UPI", "Card", "Netbanking") }), res: ref("Wallet"), errors: { 400: "bad_field, wallet_full" } },
+  },
+  "/api/me/khata": {
+    get: { sum: "The customer's khata (credit book)", tag: "Wallet and khata", auth: "customer", res: khataRes },
+    post: { sum: "Ask for a khata", tag: "Wallet and khata", auth: "customer", about: "Regular customers are approved at once; others wait for the store.", body: obj({ "name?": S }), status: 201, res: khataRes, errors: { 400: "missing_field", 409: "khata_exists" } },
+  },
+  "/api/me/khata/pay": {
+    post: { sum: "Pay money due on the khata", tag: "Wallet and khata", auth: "customer", body: obj({ amount: RS, "method?": oneOf("UPI") }), res: khataRes, errors: { 400: "bad_field, too_much", 409: "nothing_due" } },
+  },
+  "/api/me/regular-list": {
+    get: { sum: "The monthly shopping list", tag: "Account", auth: "customer", res: obj({ list: ref("RegularList") }) },
+    put: {
+      sum: "Save the monthly shopping list",
+      tag: "Account",
+      auth: "customer",
+      body: obj({ "items?": d(map(I), "Replaces the whole list"), "addedToCart?": d(B, "true when the list was just added to the cart") }),
+      res: obj({ list: ref("RegularList") }),
+      errors: { 400: "bad_field, too_many_items" },
+    },
+  },
+  "/api/family": {
+    get: { sum: "The family account, or null", tag: "Family", auth: "customer", res: obj({ family: { type: "object", nullable: true, allOf: [ref("Family")] } }) },
+    post: { sum: "Start a family account", tag: "Family", auth: "customer", body: obj({ name: S, "myName?": S, "members?": list(ref("FamilyMemberInput")) }), status: 201, res: familyRes, errors: { 400: "bad_field, too_many_members", 409: "already_in_family" } },
+    patch: {
+      sum: "Change the family name, home address or code",
+      tag: "Family",
+      auth: "customer",
+      about: "Owner only.",
+      body: obj({ "name?": S, "homeAddress?": { type: "object", nullable: true, allOf: [ref("AddressInput")] }, "newCode?": d(B, "true makes a new invite code; the old one stops working") }),
+      res: familyRes,
+      errors: { 400: "bad_field", 403: "owner_only", 404: "no_family" },
+    },
+  },
+  "/api/family/join": { post: { sum: "Join a family with its code", tag: "Family", auth: "customer", about: "The owner must have added this phone number first.", body: obj({ code: S }), res: familyRes, errors: { 404: "bad_code", 409: "already_in_family" } } },
+  "/api/family/leave": {
+    post: { sum: "Leave the family", tag: "Family", auth: "customer", about: "When the owner leaves, the family account is deleted.", res: obj({ family: { type: "object", nullable: true } }), errors: { 404: "no_family" } },
+  },
+  "/api/family/members": {
+    post: { sum: "Add a family member", tag: "Family", auth: "customer", about: "Owner only.", body: ref("FamilyMemberInput"), status: 201, res: familyRes, errors: { 400: "bad_field, too_many_members", 403: "owner_only", 404: "no_family" } },
+  },
+  "/api/family/members/{id}": {
+    patch: { sum: "Change a family member", tag: "Family", auth: "customer", about: "Owner only.", body: partial("FamilyMemberInput"), res: familyRes, errors: { 400: "bad_field", 403: "owner_only", 404: "not_found, no_family", 409: "member_joined" } },
+    delete: { sum: "Remove a family member", tag: "Family", auth: "customer", about: "Owner only.", res: familyRes, errors: { 400: "is_owner", 403: "owner_only", 404: "not_found, no_family" } },
+  },
+  "/api/family/orders": {
+    get: { sum: "The family's orders", tag: "Family", auth: "customer", about: "The owner sees everyone's, members see their own.", query: { limit: { type: "integer", minimum: 1, maximum: 100, default: 30 } }, res: obj({ orders: list(ref("Order")) }), errors: { 404: "no_family" } },
+  },
+
+  "/api/admin/khata": { get: { sum: "Every khata, requests first", tag: "Store team", auth: "admin", res: obj({ khatas: list(ref("KhataForStore")) }) } },
+  "/api/admin/khata/{userId}": {
+    patch: {
+      sum: "Approve, pause or close a khata, or change its limit",
+      tag: "Store team",
+      auth: "admin",
+      body: obj({ "action?": oneOf("approve", "pause", "resume", "close"), "limit?": RS }),
+      res: obj({ khata: ref("KhataForStore") }),
+      errors: { 400: "missing_field, bad_field", 404: "not_found", 409: "bad_status" },
+    },
+  },
+  "/api/admin/khata/{userId}/payments": {
+    post: { sum: "Record cash paid at the store", tag: "Store team", auth: "admin", body: obj({ amount: RS }), status: 201, res: obj({ khata: ref("KhataForStore") }), errors: { 400: "bad_field, too_much", 404: "not_found", 409: "nothing_due" } },
+  },
+
+  "/api/admin/login": { post: { sum: "Store admin login", tag: "Store team", body: obj({ email: S, password: S }), res: ref("StaffLogin"), errors: { 401: "bad_login" } } },
+  "/api/staff/login": { post: { sum: "Packer login", tag: "Store team", body: obj({ staffId: S, pin: S }), res: ref("StaffLogin"), errors: { 401: "bad_login" } } },
+  "/api/admin/logout": { post: { sum: "Log out of the store panel", tag: "Store team", res: okBody } },
+  "/api/admin/me": { get: { sum: "Which team member is logged in", tag: "Store team", res: obj({ staff: { type: "object", nullable: true, allOf: [ref("Staff")] } }) } },
+  "/api/admin/orders": {
+    get: {
+      sum: "Every customer's orders",
+      tag: "Store team",
+      auth: "staff",
+      query: { status: oneOf("open", ...STORE_STATUSES), since: MS, ...paged },
+      res: obj({ orders: list(ref("Order")), total: I }),
+      errors: { 400: "bad_status" },
+    },
+  },
+  "/api/admin/orders/{id}": { get: { sum: "One order", tag: "Store team", auth: "staff", res: orderRes, errors: { 404: "not_found" } } },
+  "/api/admin/orders/{id}/status": { post: setStatus },
+  "/api/staff/orders/{id}/status": { post: { ...setStatus, about: "Same as /api/admin/orders/{id}/status." } },
+  "/api/admin/orders/{id}/cancel": {
+    post: { sum: "Store cancels an order", tag: "Store team", auth: "admin", body: obj({ "reason?": S }), bodyOptional: true, res: orderRes, errors: { 404: "not_found", 409: "cannot_cancel" } },
+  },
+  "/api/admin/products": {
+    get: { sum: "Products with stock", tag: "Store team", auth: "staff", query: { q: S, category: S, lowStock: oneOf("1"), ...page }, res: obj({ items: list(ref("Product")), total: I, ...page }) },
+    post: { sum: "Add a product", tag: "Store team", auth: "admin", body: ref("ProductInput"), status: 201, res: productRes, errors: { 400: "missing_field, bad_field, price_over_mrp" } },
+  },
+  "/api/admin/products/{id}": {
+    patch: { sum: "Change a product", tag: "Store team", auth: "admin", body: partial("ProductInput"), res: productRes, errors: { 400: "bad_field, price_over_mrp", 404: "not_found" } },
+    delete: { sum: "Remove a product from the shop", tag: "Store team", auth: "admin", res: okBody, errors: { 404: "not_found" } },
+  },
+  "/api/admin/products/{id}/stock": {
+    put: { sum: "Set the units on the shelf", tag: "Store team", auth: "staff", body: obj({ qty: I }), res: obj({ productId: I, stock: I }), errors: { 400: "bad_field", 404: "not_found" } },
+  },
+  "/api/admin/categories": {
+    post: { sum: "Add a category", tag: "Store team", auth: "admin", body: obj({ name: S, "icon?": S, "subcategories?": list(S) }), status: 201, res: obj({ category: ref("Category") }), errors: { 409: "exists" } },
+  },
+  "/api/admin/categories/{slug}/subcategories": {
+    post: { sum: "Add a sub-category", tag: "Store team", auth: "admin", body: obj({ name: S }), status: 201, res: obj({ category: ref("Category") }), errors: { 404: "not_found", 409: "exists" } },
+  },
+  "/api/admin/catalog": {
+    get: { sum: "All catalogue changes", tag: "Store team", auth: "admin", res: obj({ catalog: ref("CatalogChanges") }) },
+    put: { sum: "Replace all catalogue changes", tag: "Store team", auth: "admin", about: "Used by the web admin panel.", body: ref("CatalogChanges"), res: obj({ catalog: ref("CatalogChanges") }), errors: { 400: "bad_catalog", 413: "too_big" } },
+  },
+  "/api/admin/settings": {
+    get: { sum: "Store hours, fees, zones and phone numbers", tag: "Store team", auth: "admin", res: obj({ settings: ref("StoreSettings") }) },
+    patch: { sum: "Change store settings", tag: "Store team", auth: "admin", body: partial("StoreSettings"), res: obj({ settings: ref("StoreSettings") }), errors: { 400: "bad_field" } },
+  },
+  "/api/admin/customers": {
+    get: { sum: "Customers", tag: "Store team", auth: "admin", query: { q: d(S, "Phone or name"), ...paged }, res: obj({ customers: list({ allOf: [ref("Customer"), obj({ addresses: d(I, "How many are saved") })] }), total: I }) },
+  },
+  "/api/admin/customers/{id}": {
+    get: {
+      sum: "One customer with addresses and orders",
+      tag: "Store team",
+      auth: "admin",
+      res: obj({ customer: { allOf: [ref("Customer"), obj({ addresses: list(ref("Address")) })] }, orders: list(ref("Order")) }),
+      errors: { 404: "not_found" },
+    },
+  },
+  "/api/admin/dashboard": {
+    get: {
+      sum: "Today's sales, open orders and low stock",
+      tag: "Store team",
+      auth: "admin",
+      res: obj({
+        today: obj({ orders: I, revenue: RS, cancelled: I, averageOrder: RS, byStatus: map(I) }),
+        openOrders: obj({ total: I, latest: list(ref("Order")) }),
+        lowStock: obj({ total: I, items: list(obj({ productId: I, name: S, unit: S, stock: I })) }),
+        customers: I,
+      }),
+    },
+  },
+  "/api/admin/notifications": {
+    post: {
+      sum: "Send an offer to every customer",
+      tag: "Store team",
+      auth: "admin",
+      about: "Goes to every customer's inbox, and as a push to phones that agreed to offers. Can't be taken back.",
+      body: obj({ title: { ...S, maxLength: 80 }, body: { ...S, maxLength: 300 }, "titleTe?": d({ ...S, maxLength: 80 }, "Telugu"), "bodyTe?": d({ ...S, maxLength: 300 }, "Telugu") }),
+      status: 201,
+      res: obj({ customers: I, devices: I, push: oneOf("firebase", "dummy") }),
+      errors: { 400: "missing_field, bad_field" },
+    },
+  },
+};
+
+export function openApiSpec() {
+  return {
+    openapi: "3.0.3",
+    info: {
+      title: "Kart API",
+      version: "1.0.0",
+      description:
+        'Grocery delivery API for the Kart website and the iOS and Android apps.\n\nErrors always look like {"error": {"code": "otp_wrong", "message": "..."}}: check code in the app, show message to the user. Prices are whole rupees and times are milliseconds since 1970.',
+    },
+    servers: [{ url: SITE_URL }],
+    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Wallet and khata", "Family", "Rider app", "Store team"].map((name) => ({ name })),
+    paths: Object.fromEntries(
+      Object.entries(endpoints).map(([path, ops]) => [path, Object.fromEntries(Object.entries(ops).map(([m, o]) => [m, operation(m, path, o)]))]),
+    ),
+    components: {
+      securitySchemes: {
+        customerToken: { type: "http", scheme: "bearer", description: "token from POST /api/auth/verify-otp" },
+        staffToken: { type: "http", scheme: "bearer", description: "token from POST /api/admin/login or /api/staff/login" },
+        riderToken: { type: "http", scheme: "bearer", description: "token from POST /api/rider/login" },
+      },
+      schemas,
+    },
+  };
+}
