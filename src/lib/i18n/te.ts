@@ -1,3 +1,4 @@
+import { tePay } from "./te-pay";
 import { serviceAreas } from "@/lib/data/serviceability";
 import { teRecipes } from "@/lib/i18n/te-recipes";
 import { teLocal } from "@/lib/i18n/te-local";
@@ -948,5 +949,6 @@ export const te: Record<string, string> = {
   ...teEasy,
   ...teShops,
   ...teDelete,
+  ...tePay,
   ...Object.fromEntries(serviceAreas.flatMap((a) => a.villages)),
 };

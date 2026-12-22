@@ -24,11 +24,11 @@ export function khataOf(d: Data, userId: string): KhataState {
 const spentBy = (d: Data, id: string, since: number) =>
   d.orders.filter((o) => o.orderedBy?.id === id && !o.cancelledAt && o.placedAt >= since).reduce((n, o) => n + o.total, 0);
 
-export function moveWallet(d: Data, userId: string, amount: number, note: string) {
+export function moveWallet(d: Data, userId: string, amount: number, note: string, id = newId("wt")) {
   const u = d.users.find((x) => x.id === userId);
   if (!u) throw new Error("user not found");
   u.wallet += amount;
-  d.txns.unshift({ id: newId("wt"), userId, at: Date.now(), amount, note });
+  d.txns.unshift({ id, userId, at: Date.now(), amount, note });
 }
 
 /** Runs the checks for createOrder. The wallet is charged afterwards, once the order has its number. */
@@ -65,10 +65,11 @@ export function addKhataPayment(d: Data, userId: string, p: KhataPayment) {
 
 export function accountsJson(load: () => Data, write: <T>(fn: (d: Data) => T) => T): AccountsStore {
   return {
-    async creditWallet(userId, amount, note, check) {
+    async creditWallet(userId, amount, note, check, id) {
       write((d) => {
+        if (id && d.txns.some((t) => t.id === id)) return;
         check?.(d.users.find((u) => u.id === userId)?.wallet ?? 0);
-        moveWallet(d, userId, amount, note);
+        moveWallet(d, userId, amount, note, id);
       });
     },
     async khata(userId) {

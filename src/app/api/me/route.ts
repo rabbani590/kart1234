@@ -1,13 +1,13 @@
 import type { NextRequest } from "next/server";
 import { ok, readJson, route } from "@/server/http";
 import { deleteAccount } from "@/server/account";
-import { clearSessionCookie, publicUser, requireUser } from "@/server/auth";
+import { clearSessionCookie, publicMe, requireUser } from "@/server/auth";
 import { updateProfile } from "@/server/users";
 
 // GET /api/me -> { user, addresses }
 export const GET = route(async (req: Request) => {
   const u = await requireUser(req);
-  return ok({ user: publicUser(u), addresses: u.addresses });
+  return ok({ user: await publicMe(u), addresses: u.addresses });
 });
 
 // PATCH /api/me  { name?, email? }

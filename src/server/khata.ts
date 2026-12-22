@@ -65,7 +65,19 @@ function payment(s: KhataState, amount: number, method: string, by: "customer" |
   return { payment: { id: newId("kp"), amount, at: Date.now(), method, by } };
 }
 
-/** The customer pays online. Cash is only recorded by the store, which has seen it. */
+/** What the customer wants to pay online, checked before they pay it. */
+export async function khataAmount(user: UserRecord, raw: unknown) {
+  const amount = int(raw, "amount", 1, MAX_LIMIT * 10);
+  payment(await getStore().khata(user.id), amount, "", "customer");
+  return amount;
+}
+
+/** Money the customer really paid (payments.ts). If the khata was settled meanwhile, it counts as paid ahead. */
+export async function addPaidKhata(user: UserRecord, amount: number, id: string) {
+  await getStore().changeKhata(user.id, (s) => (s.payments.some((p) => p.id === id) ? {} : { payment: { id, amount, at: Date.now(), method: "online payment", by: "customer" } }));
+}
+
+/** Pretend payment, on test copies of the site only. Cash is only recorded by the store, which has seen it. */
 export async function payKhata(user: UserRecord, body: Record<string, unknown>) {
   const amount = int(body.amount, "amount", 1, MAX_LIMIT * 10);
   const method = str(body.method, "method", { max: 20, required: false }) || "UPI";

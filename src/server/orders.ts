@@ -20,8 +20,9 @@ import { notifyRiders } from "./rider-notify";
 import { alertOwner } from "./owner-alerts";
 import { refundOf } from "@/lib/packer";
 import { summaryOf } from "./khata";
-import { requireDemoPayments } from "./payments-mode";
+import { payMode, requireDemoPayments } from "./payments-mode";
 import { getSettings } from "./settings";
+import { pretendMoney } from "./wallet-real";
 import { isOpen, MAIN_STORE, STORE_STATUSES, statusOf, storeIdOf, type StoreStatus } from "./store/types";
 import { productLookup } from "./shop-items";
 import { shopForOrder, shopHours, shopOnOrder } from "./shops";
@@ -31,7 +32,8 @@ import { getStore, OutOfStock, type OrderRecord, type UserRecord } from "./db";
 // "wallet" is another company's wallet (Paytm, PhonePe); "kart_wallet" is the balance kept with Pakkinti Basket.
 const PAYMENT_KINDS = ["upi", "card", "netbanking", "wallet", "kart_wallet", "cod", "khata"] as const;
 type PaymentKind = (typeof PAYMENT_KINDS)[number];
-const PAYMENT_LABELS: Record<PaymentKind, string> = {
+const PAYMENT_LABELS: Record<PaymentKind | "online", string> = {
+  online: "Paid online",
   upi: "UPI",
   card: "Card",
   netbanking: "Net banking",
@@ -43,6 +45,8 @@ const PAYMENT_LABELS: Record<PaymentKind, string> = {
 const MAX_QTY = 20; // of one product in one order
 const COD_LABELS = ["Cash on delivery", "UPI on delivery", "Pay by UPI on delivery"];
 const unpaid = (kind: string) => kind === "cod" || kind === "khata";
+/** False for orders of the test days that were marked paid although no money moved: nothing to give back. */
+const moneyCame = (o: OrderRecord) => !!o.paid && (payMode() === "demo" || !!o.paymentId || ["cod", "khata", "kart_wallet"].includes(o.paymentKind ?? ""));
 
 // ---------- Input parsing ----------
 
@@ -181,6 +185,7 @@ export const customerCanCancel = (o: OrderRecord) => {
 export function toApiOrder(o: OrderRecord, now = Date.now(), forStore = false) {
   const rest: Omit<OrderRecord, "userId"> & { userId?: string; riderAssigned: boolean } = { ...o, riderAssigned: !!o.dispatch };
   delete rest.walletUserId;
+  delete rest.paymentId;
   if (forStore) delete rest.deliveryCode; // only the customer may read it out
   else {
     delete rest.userId;
@@ -225,7 +230,19 @@ function resolveAddress(user: UserRecord, body: Record<string, unknown>): { text
 export const formatAddress = (a: Address) =>
   [a.line1, a.area, a.landmark && `Near ${a.landmark}`, a.city, `${a.state} ${a.pincode}`].filter(Boolean).join(", ");
 
-export async function placeOrder(user: UserRecord, body: Record<string, unknown>, via?: OrderRecord["via"]) {
+/** An order the customer has paid online (payments.ts): it is placed with the bill they paid. */
+export type Prepaid = { paymentId: string; bill: Quote; at: number };
+
+export async function placeOrder(user: UserRecord, body: Record<string, unknown>, via?: OrderRecord["via"], prepaid?: Prepaid) {
+  return (await makeOrder(user, body, { via, prepaid })) as ReturnType<typeof toApiOrder>;
+}
+
+/** Every check placeOrder makes, without placing it: what will the customer have to pay online? */
+export async function billToPay(user: UserRecord, body: Record<string, unknown>) {
+  return (await makeOrder(user, body, { online: true })) as Quote;
+}
+
+async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via, prepaid, online }: { via?: OrderRecord["via"]; prepaid?: Prepaid; online?: true }) {
   const now = Date.now();
   const items = await parseItems(body.items);
   const address = resolveAddress(user, body);
@@ -236,29 +253,31 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
   if (!area) throw new ApiError(400, "not_serviceable", notServedText(address.pincode));
 
   const pay = (body.payment ?? {}) as Record<string, unknown>;
-  const kind = (typeof pay === "string" ? pay : pay.kind) as PaymentKind;
-  if (!PAYMENT_KINDS.includes(kind)) throw new ApiError(400, "bad_payment", `payment.kind must be one of: ${PAYMENT_KINDS.join(", ")}.`);
+  const kind = prepaid || online ? "online" : ((typeof pay === "string" ? pay : pay.kind) as PaymentKind);
+  if (kind !== "online" && !PAYMENT_KINDS.includes(kind)) throw new ApiError(400, "bad_payment", `payment.kind must be one of: ${PAYMENT_KINDS.join(", ")}.`);
   if (["upi", "card", "netbanking", "wallet"].includes(kind)) requireDemoPayments("Online payment isn't connected yet. Please choose cash on delivery.");
   // The shop, rider and sales report read this label, so it can't say something the kind doesn't:
   // no "Paid by UPI" on a cash order.
   const label = str(pay.label, "payment.label", { max: 80, required: false });
-  const labelOk = kind === "cod" ? COD_LABELS.includes(label) : kind !== "khata" && kind !== "kart_wallet" && !/on delivery|cash|khata/i.test(label);
+  const labelOk = kind === "cod" ? COD_LABELS.includes(label) : !["khata", "kart_wallet", "online"].includes(kind) && !/on delivery|cash|khata/i.test(label);
   const payLabel = (labelOk && label) || PAYMENT_LABELS[kind];
 
-  const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, userId: user.id }, now);
+  const bill = prepaid?.bill ?? await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, userId: user.id }, now);
   const shop = await sellerOf(items, area.id);
   const platformFee = platformFeeFor(!!shop.local);
   if (shop.local && !shop.local.areaIds.includes(area.id)) throw new ApiError(409, "shop_not_here", `${shop.name} doesn't deliver to ${area.name}. Pick another address or another shop.`);
   if (shop.local && kind === "khata") throw new ApiError(400, "khata_not_here", "Khata works on Pakkinti Basket's own products, not on orders from local shops.");
-  if (shop.closed) throw new ApiError(409, "store_closed", `${shop.name} is closed right now. Please try again later.`);
+  // How local shops get their share of online payments is not decided yet.
+  if (shop.local && kind === "online") throw new ApiError(400, "online_not_here", "Orders from local shops are paid in cash on delivery for now.");
+  if (shop.closed && !prepaid) throw new ApiError(409, "store_closed", `${shop.name} is closed right now. Please try again later.`);
   if (bill.store.zonePaused) throw new ApiError(409, "zone_paused", `Deliveries to ${area.name} are paused right now. Please try again later.`);
   if (!bill.store.open) throw new ApiError(409, "store_closed", shop.local ? `${shop.name} is closed now. It opens at ${bill.store.opensAt}.` : `The store is closed now. We open at ${bill.store.opensAt}.`);
   if (kind === "cod" && bill.total > COD_LIMIT) throw new ApiError(400, "cod_limit", `Cash on delivery is available up to ₹${COD_LIMIT}. Choose another payment method.`);
-  if (typeof body.expectedTotal === "number" && body.expectedTotal !== bill.total) {
+  if (!prepaid && typeof body.expectedTotal === "number" && body.expectedTotal !== bill.total) {
     throw new ApiError(409, "price_changed", `Prices changed: your total is now ₹${bill.total}. Please check and try again.`, { quote: bill });
   }
 
-  const slot = parseSlot(body.slot, now);
+  const slot = parseSlot(body.slot, prepaid?.at ?? now);
   if (slot && shop.local) throw new ApiError(400, "bad_slot", "Local shops deliver right away. A later time can't be picked.");
   const note = str(body.note, "note", { max: 120, required: false });
   const forOther = body.forOther as Order["forOther"] | undefined;
@@ -268,6 +287,16 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
   const me = family?.members.find((m) => m.userId === user.id);
   const wanted = (body.orderedBy as { id?: unknown } | undefined)?.id;
   const buyer = (me?.owner && family!.members.find((m) => m.id === wanted)) || me;
+
+  if (online) {
+    // Looked at again when the order is placed; this is so that nobody pays for something they can't get.
+    const [stock, spent] = await Promise.all([getStore().stock(Object.keys(items).map(Number), shop.id), buyer?.limit ? getStore().memberSpend([buyer.id], startOfMonthIST(now)) : null]);
+    const short = Object.entries(items).flatMap(([id, wanted]) => ((stock[Number(id)] ?? 0) < wanted ? [{ productId: Number(id), wanted, available: stock[Number(id)] ?? 0 }] : []));
+    if (short.length) throw await soldOut(short);
+    if (buyer?.limit) checkLimit(buyer.name, buyer.limit, spent?.[buyer.id] ?? 0, bill.total);
+    return bill;
+  }
+  const pretend = kind === "kart_wallet" ? await pretendMoney(family?.ownerId ?? user.id) : 0;
 
   try {
     // Stock is checked and taken in the same step, so two orders can't both get the last unit.
@@ -280,7 +309,8 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       statusHistory: [{ status: "new", at: now, by: "customer" }],
       lines: Object.entries(items).map(([pid, qty]): OrderLine => {
         const p = find(Number(pid))!;
-        return { productId: p.id, slug: p.slug, name: p.name, icon: p.icon, unit: p.unit, price: p.price, mrp: p.mrp, qty };
+        const { price, mrp } = bill.items.find((x) => x.productId === p.id) ?? p; // as on the bill
+        return { productId: p.id, slug: p.slug, name: p.name, icon: p.icon, unit: p.unit, price, mrp, qty };
       }),
       subtotal: bill.subtotal,
       saved: bill.saved,
@@ -291,6 +321,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       payment: payLabel,
       paymentKind: kind,
       paid: !unpaid(kind),
+      ...(prepaid ? { paymentId: prepaid.paymentId } : {}),
       rider: SAMPLE_DATA ? DEMO_RIDERS[Math.floor(Math.random() * DEMO_RIDERS.length)].card : NO_RIDER,
       areaId: area.id,
       ...(shop.id !== MAIN_STORE ? { storeId: shop.id } : {}),
@@ -316,12 +347,10 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       khata: kind === "khata",
       coupon: bill.coupon ?? undefined,
       member: buyer?.limit ? { id: buyer.id, since: startOfMonthIST(now) } : undefined,
-      check: ({ balance, khata, memberSpent = 0, couponUsed: used }) => {
+      check: ({ balance: all, khata, memberSpent = 0, couponUsed: used }) => {
         if (used) throw couponUsed(bill.coupon!); // two orders at once can't both use it
-        if (buyer?.limit && memberSpent + bill.total > buyer.limit) {
-          const left = Math.max(0, buyer.limit - memberSpent);
-          throw new ApiError(409, "family_limit", `${buyer.name} can spend ₹${buyer.limit} a month on the family account. ₹${left} is left.`, { limit: buyer.limit, spent: memberSpent, left });
-        }
+        if (buyer?.limit) checkLimit(buyer.name, buyer.limit, memberSpent, bill.total);
+        const balance = Math.max(0, all - pretend);
         if (kind === "kart_wallet" && balance < bill.total) {
           throw new ApiError(409, "wallet_low", `Your Pakkinti wallet has ₹${balance}. Add money or choose another payment method.`, { balance });
         }
@@ -336,13 +365,20 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
     alertOwner(order, "new");
     return toApiOrder(order, now);
   } catch (e) {
-    if (e instanceof OutOfStock) {
-      const find = await productLookup(e.items.map((x) => x.productId));
-      const items = e.items.map((x) => ({ ...x, name: find(x.productId)?.name ?? "" }));
-      throw new ApiError(409, "out_of_stock", "Some items sold out. Update your cart to continue.", { items });
-    }
-    throw e;
+    throw e instanceof OutOfStock ? await soldOut(e.items) : e;
   }
+}
+
+async function soldOut(short: OutOfStock["items"]) {
+  const find = await productLookup(short.map((x) => x.productId));
+  const items = short.map((x) => ({ ...x, name: find(x.productId)?.name ?? "" }));
+  return new ApiError(409, "out_of_stock", "Some items sold out. Update your cart to continue.", { items });
+}
+
+/** What a family member may still spend this month. */
+function checkLimit(name: string, limit: number, spent: number, total: number) {
+  const left = Math.max(0, limit - spent);
+  if (total > left) throw new ApiError(409, "family_limit", `${name} can spend ₹${limit} a month on the family account. ₹${left} is left.`, { limit, spent, left });
 }
 
 export async function listOrders(user: UserRecord, limit = 50) {
@@ -372,7 +408,7 @@ export async function cancelOrder(user: UserRecord, id: string, reason: string) 
 
 function cancelled(o: OrderRecord, reason: string, by: "customer" | "store", now: number) {
   const back = o.packRefund ?? 0; // already refunded at packing for items that weren't there
-  const refund = o.paid ? o.total - back : 0;
+  const refund = moneyCame(o) ? o.total - back : 0;
   // A cancelled khata order drops off the dues by itself, so its packing refund is taken back.
   const undo = o.paymentKind === "khata" ? back : 0;
   const order: OrderRecord = {
@@ -449,7 +485,7 @@ export function settlePacking(o: OrderRecord) {
   const amount = Math.min(refundOf(order), order.total);
   order.packRefund = amount;
   const khata = order.paymentKind === "khata";
-  if (!amount || (!order.paid && !khata)) return { order };
+  if (!amount || (!moneyCame(order) && !khata)) return { order };
   return { order, refund: amount, refundTo: khata ? ("khata" as const) : ("wallet" as const), refundNote: `Refund for items not in order #${order.id}` };
 }
 

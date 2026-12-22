@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import type { PayMode } from "@/lib/checkout/payments";
+import { startOnlinePayment } from "@/lib/pay-online";
 import { Field, Loading, PageTitle, PrimaryButton } from "@/components/account/ui";
 import { useKhataNow } from "@/components/khata/useKhataNow";
 import { dateTime } from "@/lib/format-date";
@@ -11,7 +14,8 @@ import { useUser } from "@/lib/store/user";
 import { useAccount } from "@/lib/store/account";
 
 // The shopper's credit book: apply, see what's due, and settle it.
-export function KhataView() {
+export function KhataView({ payMode }: { payMode: PayMode }) {
+  const router = useRouter();
   const t = useT();
   const k = useKhataNow();
   const user = useUser((s) => s.user);
@@ -112,13 +116,23 @@ export function KhataView() {
           </div>
           {k.overdue > 0 && <p className="mt-3 rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-700">{t("{amount} from last month is overdue.", { amount: rupee(k.overdue) })}</p>}
 
-          {k.due > 0 && (
+          {k.due > 0 && payMode === "off" && <p className="mt-4 rounded-2xl bg-kart-offwhite p-4 text-sm">💵 {t("To pay, give cash at the store. They will add it to your khata.")}</p>}
+          {k.due > 0 && payMode !== "off" && (
             <form
               className="mt-4 rounded-3xl border border-kart-line p-5"
               onSubmit={async (e) => {
                 e.preventDefault();
                 const n = Math.min(Number(amount || k.due), k.due);
-                if (!(n > 0) || !(await run(() => k.pay(n, "UPI")))) return;
+                if (!(n > 0)) return;
+                if (payMode === "gateway") {
+                  await run(async () => {
+                    const r = await startOnlinePayment({ purpose: "khata", amount: n });
+                    if (r.ok) router.push(`/pay/${r.data.payment.id}`);
+                    return r.ok ? null : r.error;
+                  });
+                  return;
+                }
+                if (!(await run(() => k.pay(n, "UPI")))) return;
                 setPaidMsg(t("{amount} paid. Thank you!", { amount: rupee(n) }));
                 setAmount("");
               }}
@@ -134,10 +148,10 @@ export function KhataView() {
                   className="h-11 w-full rounded-xl border border-kart-line px-3.5 text-base outline-none focus:border-kart-green"
                 />
               </label>
-              <PrimaryButton type="submit" className="mt-4 w-full">{t("Pay {amount} by UPI", { amount: rupee(Math.min(Number(amount || k.due), k.due)) })}</PrimaryButton>
+              <PrimaryButton type="submit" className="mt-4 w-full">{t(payMode === "gateway" ? "Pay {amount}" : "Pay {amount} by UPI", { amount: rupee(Math.min(Number(amount || k.due), k.due)) })}</PrimaryButton>
               {error && <p role="alert" className="mt-2 text-sm font-semibold text-red-600">{t(error)}</p>}
               <p className="mt-2 text-sm text-kart-muted">💵 {t("Paying cash? Give it at the store and they will add it to your khata.")}</p>
-              <p className="mt-2 text-xs text-kart-muted">{t("Demo mode: no money is charged.")}</p>
+              {payMode === "demo" && <p className="mt-2 text-xs text-kart-muted">{t("Demo mode: no money is charged.")}</p>}
             </form>
           )}
           {paidMsg && <p className="mt-3 rounded-2xl bg-kart-mint p-3 font-semibold text-kart-green-deep" role="status">✅ {paidMsg}</p>}

@@ -57,8 +57,8 @@ export type OrderCharge = {
 };
 
 export interface AccountsStore {
-  /** Adds money to a wallet. `check` sees the balance first and can throw. */
-  creditWallet(userId: string, amount: number, note: string, check?: (balance: number) => void): Promise<void>;
+  /** Adds money to a wallet. `check` sees the balance first and can throw. With an `id` the money is added only once. */
+  creditWallet(userId: string, amount: number, note: string, check?: (balance: number) => void, id?: string): Promise<void>;
 
   khata(userId: string): Promise<KhataState>;
   /** Read-change-save of one khata, safe against two requests at once. */

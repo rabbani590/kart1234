@@ -1,5 +1,6 @@
 // Login sessions: a signed token in an httpOnly cookie (web) or an
 // "Authorization: Bearer <token>" header (for a future mobile app).
+import { realBalance } from "./wallet-real";
 import { cookies } from "next/headers";
 import { sign, verify } from "./crypto";
 import { ApiError } from "./http";
@@ -56,3 +57,6 @@ export function loginPhone(phone: string) {
 export function publicUser(u: UserRecord) {
   return { id: u.id, phone: u.phone, name: u.name ?? null, email: u.email ?? null, wallet: u.wallet, createdAt: u.createdAt };
 }
+
+/** For the customer: the wallet money they can really spend. */
+export const publicMe = async (u: UserRecord) => ({ ...publicUser(u), wallet: await realBalance(u.id, u.wallet) });

@@ -5,8 +5,8 @@ import path from "node:path";
 
 const BASE = process.argv[2] ?? process.env.KART_API ?? "http://localhost:3000";
 const root = path.join(import.meta.dirname, "..", "src", "app", "api");
-// For developers only, and the address that only WhatsApp (Meta) calls.
-const SKIP = new Set(["POST /api/dev/reset", "GET /api/whatsapp/webhook", "POST /api/whatsapp/webhook"]);
+// For developers only, and the addresses that only WhatsApp (Meta) and Cashfree call.
+const SKIP = new Set(["POST /api/dev/reset", "GET /api/whatsapp/webhook", "POST /api/whatsapp/webhook", "POST /api/payments/webhook"]);
 
 const inCode = new Set();
 for (const f of fs.readdirSync(root, { recursive: true })) {

@@ -51,9 +51,9 @@ async function lockUsers(tx: Tx, ids: string[]) {
   return new Map(rows.map((r) => [String(r.id), Number(r.wallet)]));
 }
 
-export async function moveWallet(tx: Tx, userId: string, amount: number, note: string) {
+export async function moveWallet(tx: Tx, userId: string, amount: number, note: string, id = newId("wt")) {
   await tx`update kart_users set wallet = wallet + ${amount} where id = ${userId}`;
-  await tx`insert into kart_wallet_txns (id, user_id, at, amount, note) values (${newId("wt")}, ${userId}, ${Date.now()}, ${amount}, ${note})`;
+  await tx`insert into kart_wallet_txns (id, user_id, at, amount, note) values (${id}, ${userId}, ${Date.now()}, ${amount}, ${note})`;
 }
 
 export const addKhataPayment = (tx: Tx, userId: string, p: KhataState["payments"][number]) =>
@@ -133,10 +133,13 @@ function familyError(e: unknown): never {
 export function accountsPostgres(run: <T>(fn: (db: Sql) => Promise<T>) => Promise<T>): AccountsStore {
   const inTx = <T>(fn: (tx: Tx) => Promise<T>) => run((db) => db.begin(fn) as Promise<T>);
   return {
-    creditWallet: (userId, amount, note, check) =>
+    creditWallet: (userId, amount, note, check, id) =>
       inTx(async (tx) => {
-        check?.((await lockUsers(tx, [userId])).get(userId) ?? 0);
-        await moveWallet(tx, userId, amount, note);
+        const balance = (await lockUsers(tx, [userId])).get(userId);
+        if (id && (await tx`select 1 from kart_wallet_txns where id = ${id}`).length) return;
+        if (id && balance === undefined) throw new Error("user not found");
+        check?.(balance ?? 0);
+        await moveWallet(tx, userId, amount, note, id);
       }),
     khata: (userId) => run((db) => khataOf(db, userId)),
     changeKhata: (userId, fn) =>

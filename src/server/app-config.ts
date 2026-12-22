@@ -7,7 +7,7 @@ import { SITE_URL } from "@/lib/site";
 import { storeState } from "@/lib/store-rules";
 import { ApiError } from "./http";
 import { OTP_LENGTH, OTP_TTL_SECONDS, RESEND_SECONDS } from "./otp";
-import { onlinePayments } from "./payments-mode";
+import { payMode } from "./payments-mode";
 import { getSettings } from "./settings";
 
 const VERSION = /^\d+(\.\d+){0,3}$/;
@@ -52,9 +52,11 @@ export async function appConfig(platform: string | null, version: string | null)
     payments: {
       methods: [
         { kind: "kart_wallet", label: "Pakkinti Wallet", hint: "Pay from your Pakkinti Basket balance" },
-        ...PAYMENT_TABS.filter((p) => onlinePayments() || p.kind === "cod" || p.kind === "khata").map(({ kind, label, hint }) => ({ kind, label, hint })),
+        ...PAYMENT_TABS.filter((p) => p.kind === "cod" || p.kind === "khata" || (p.kind !== "online" && payMode() === "demo")).map(({ kind, label, hint }) => ({ kind, label, hint })),
       ],
       codLimit: COD_LIMIT,
+      // Real online payment: POST /api/payments. Not in `methods`, because older apps would place unpaid orders with it.
+      online: payMode() === "gateway",
     },
     login: { otpLength: OTP_LENGTH, otpExpiresIn: OTP_TTL_SECONDS, resendIn: RESEND_SECONDS },
     serviceAreas: serviceAreas.map(({ id, name, city, pincode, etaMinutes, villages }) => ({

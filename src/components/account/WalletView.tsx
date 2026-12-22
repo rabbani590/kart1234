@@ -1,6 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import type { PayMode } from "@/lib/checkout/payments";
+import { startOnlinePayment } from "@/lib/pay-online";
 import { rupee } from "@/lib/format";
 import { dateTime } from "@/lib/format-date";
 import { useRehydrate } from "@/lib/store/wishlist";
@@ -11,7 +14,8 @@ import { useT } from "@/lib/i18n";
 const QUICK = [100, 200, 500, 1000];
 const METHODS = ["UPI", "Card", "Netbanking"];
 
-export function WalletView() {
+export function WalletView({ payMode }: { payMode: PayMode }) {
+  const router = useRouter();
   useRehydrate(useWallet);
   const tr = useT();
   const { balance, txns, shared, ownBalance, addMoney, load } = useWallet();
@@ -52,12 +56,19 @@ export function WalletView() {
           {ownBalance > 0 && <p className="mt-1 text-sm text-white/80">{tr("Your own {amount} is safe and comes back when you leave the family.", { amount: rupee(ownBalance) })}</p>}
         </div>
 
-        <form
+        {payMode === "off" && <p className="mt-4 rounded-2xl bg-kart-offwhite p-4 text-sm text-kart-muted">{tr("Adding money online will open soon. Refunds still come here.")}</p>}
+        {payMode !== "off" && <form
           className="mt-4 rounded-3xl border border-kart-line p-5"
           onSubmit={async (e) => {
             e.preventDefault();
             if (!valid || busy) return;
             setBusy(true);
+            if (payMode === "gateway") {
+              const r = await startOnlinePayment({ purpose: "wallet", amount });
+              if (r.ok) return router.push(`/pay/${r.data.payment.id}`);
+              setBusy(false);
+              return setError(r.error);
+            }
             const err = await addMoney(amount, method);
             setBusy(false);
             setError(err ?? "");
@@ -97,7 +108,7 @@ export function WalletView() {
               </button>
             ))}
           </div>
-          <fieldset className="mt-4">
+          {payMode === "demo" && <fieldset className="mt-4">
             <legend className="mb-1.5 text-sm text-kart-muted">{tr("Pay with")}</legend>
             <div className="flex flex-wrap gap-2">
               {METHODS.map((m) => (
@@ -107,7 +118,7 @@ export function WalletView() {
                 </label>
               ))}
             </div>
-          </fieldset>
+          </fieldset>}
           <button
             type="submit"
             disabled={!valid || busy}
@@ -117,7 +128,7 @@ export function WalletView() {
           </button>
           {error && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{tr(error)}</p>}
           {done && <p className="mt-2 text-center text-sm font-semibold text-kart-green-dark">✓ {done} ({tr("demo, no real payment")})</p>}
-        </form>
+        </form>}
       </section>
 
       <section className="rounded-3xl border border-kart-line p-5">

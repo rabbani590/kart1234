@@ -1,11 +1,16 @@
-// Payment options shown at checkout. Everything here is mocked: no money moves.
-// Swap processPayment() for a real gateway (Razorpay / Cashfree / PayU) later.
+// Payment options shown at checkout. Which ones depends on PayMode: real online payment happens on
+// Cashfree's page (src/server/payments.ts); the UPI, card, bank and wallet forms here are
+// pretend ones for test copies of the site, where no money moves.
 
 import { KHATA_PAYMENT } from "@/lib/khata";
 
-export type PaymentKind = "upi" | "card" | "netbanking" | "wallet" | "cod" | "khata";
+/** gateway: real online payment. demo: pretend payments, test copies only. off: cash, khata and Pakkinti Wallet only. */
+export type PayMode = "gateway" | "demo" | "off";
+
+export type PaymentKind = "online" | "upi" | "card" | "netbanking" | "wallet" | "cod" | "khata";
 
 export type PaymentChoice =
+  | { kind: "online" }
   | { kind: "upi"; app: string; vpa?: string }
   | { kind: "card"; number: string; name: string; expiry: string; cvv: string }
   | { kind: "netbanking"; bank: string }
@@ -14,6 +19,7 @@ export type PaymentChoice =
   | { kind: "khata"; available: number };
 
 export const PAYMENT_TABS: { kind: PaymentKind; label: string; icon: string; hint: string }[] = [
+  { kind: "online", label: "Pay online", icon: "📲", hint: "UPI (GPay, PhonePe, Paytm), cards and net banking" },
   { kind: "upi", label: "UPI", icon: "📲", hint: "GPay, PhonePe, Paytm, BHIM or any UPI ID" },
   { kind: "card", label: "Credit / Debit card", icon: "💳", hint: "Visa, Mastercard, RuPay, Amex" },
   { kind: "netbanking", label: "Net banking", icon: "🏦", hint: "All major Indian banks" },
@@ -21,6 +27,14 @@ export const PAYMENT_TABS: { kind: PaymentKind; label: string; icon: string; hin
   { kind: "cod", label: "Cash on delivery", icon: "💵", hint: "Pay cash or scan UPI at your door" },
   { kind: "khata", label: "Khata (pay later)", icon: "📒", hint: "Add it to your credit book and pay by the end of the month" },
 ];
+
+/** The options for this order. Local shops' orders can't be paid online or by khata. */
+export const paymentTabs = (mode: PayMode, localShop: boolean) =>
+  PAYMENT_TABS.filter((t) => {
+    if (t.kind === "khata") return !localShop;
+    if (t.kind === "online") return mode === "gateway" && !localShop;
+    return mode === "demo" || t.kind === "cod" || t.kind === "wallet";
+  }).map((t) => (t.kind === "wallet" && mode !== "demo" ? { ...t, label: "Pakkinti Wallet", hint: "Pay from your Pakkinti Basket balance" } : t));
 
 export const UPI_APPS = [
   { id: "gpay", name: "Google Pay", icon: "🟢" },
@@ -126,6 +140,8 @@ export function expiryOk(v: string, now: Date) {
 export function validatePayment(p: PaymentChoice | null, grand: number, now: Date): string | null {
   if (!p) return "Choose a payment method";
   switch (p.kind) {
+    case "online":
+      return null;
     case "upi":
       if (p.app === "other" && !isValidVpa(p.vpa ?? "")) return "Enter a valid UPI ID, like name@okbank";
       return null;
@@ -150,6 +166,8 @@ export function validatePayment(p: PaymentChoice | null, grand: number, now: Dat
 
 export function describePayment(p: PaymentChoice): string {
   switch (p.kind) {
+    case "online":
+      return "Online payment";
     case "upi":
       return p.app === "other"
         ? `UPI · ${p.vpa || "your UPI ID"}`

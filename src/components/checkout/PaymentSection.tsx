@@ -10,13 +10,14 @@ import {
   formatExpiry,
   KART_WALLET,
   MORE_BANKS,
-  PAYMENT_TABS,
+  paymentTabs,
   POPULAR_BANKS,
   UPI_APPS,
   WALLETS,
   digitsOnly,
   type PaymentChoice,
   type PaymentKind,
+  type PayMode,
 } from "@/lib/checkout/payments";
 import Link from "next/link";
 import { rupee } from "@/lib/format";
@@ -25,6 +26,7 @@ import { useWallet } from "@/lib/store/wallet";
 import { useT } from "@/lib/i18n";
 
 const DEFAULTS: Record<PaymentKind, PaymentChoice> = {
+  online: { kind: "online" },
   upi: { kind: "upi", app: "gpay" },
   card: { kind: "card", number: "", name: "", expiry: "", cvv: "" },
   netbanking: { kind: "netbanking", bank: "" },
@@ -37,16 +39,19 @@ export function PaymentSection({
   value,
   onChange,
   grand,
-  khataOk = true,
+  mode,
+  local = false,
 }: {
   value: PaymentChoice;
   onChange: (p: PaymentChoice) => void;
   grand: number;
-  khataOk?: boolean; // khata is only for Pakkinti Basket's own products
+  mode: PayMode;
+  local?: boolean; // a local shop's order
 }) {
   // Remember what was typed in each tab while switching between them.
   const t = useT();
-  const [drafts, setDrafts] = useState(DEFAULTS);
+  const [drafts, setDrafts] = useState(mode === "demo" ? DEFAULTS : { ...DEFAULTS, wallet: { kind: "wallet" as const, wallet: KART_WALLET } });
+  const tabs = paymentTabs(mode, local);
   const khata = useKhataNow();
   const update = (p: PaymentChoice) => {
     setDrafts((d) => ({ ...d, [p.kind]: p }));
@@ -57,7 +62,7 @@ export function PaymentSection({
     <Section step={3} title="Payment" summary={t(describePayment(value))}>
       <div className="grid gap-3 md:grid-cols-[220px_1fr]">
         <div role="tablist" aria-label={t("Payment methods")} className="grid grid-cols-2 gap-2 md:flex md:flex-col">
-          {PAYMENT_TABS.filter((tab) => khataOk || tab.kind !== "khata").map((tab) => {
+          {tabs.map((tab) => {
             const active = value.kind === tab.kind;
             return (
               <button
@@ -78,16 +83,19 @@ export function PaymentSection({
         </div>
 
         <div role="tabpanel" className="rounded-2xl bg-kart-offwhite p-3.5">
-          <p className="mb-3 text-[13px] text-kart-muted">{t(PAYMENT_TABS.find((tab) => tab.kind === value.kind)?.hint ?? "")}</p>
+          <p className="mb-3 text-[13px] text-kart-muted">{t(tabs.find((tab) => tab.kind === value.kind)?.hint ?? "")}</p>
+          {value.kind === "online" && <p className="text-sm">{t("You pay on the secure page of Cashfree Payments. Your order is placed as soon as you have paid.")}</p>}
           {value.kind === "upi" && <UpiPanel value={value} onChange={update} />}
           {value.kind === "card" && <CardPanel value={value} onChange={update} />}
           {value.kind === "netbanking" && <BankPanel value={value} onChange={update} />}
-          {value.kind === "wallet" && <WalletPanel value={value} onChange={update} grand={grand} />}
+          {value.kind === "wallet" && <WalletPanel value={value} onChange={update} grand={grand} mode={mode} />}
           {value.kind === "cod" && <CodPanel value={value} onChange={update} grand={grand} />}
           {value.kind === "khata" && <KhataPanel grand={grand} />}
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-kart-muted">
-            🔒 {t("Payments are secured and encrypted. Demo mode: no money is charged.")}
-          </p>
+          {mode === "demo" && (
+            <p className="mt-3 flex items-center gap-1.5 text-xs text-kart-muted">
+              🔒 {t("Payments are secured and encrypted. Demo mode: no money is charged.")}
+            </p>
+          )}
         </div>
       </div>
     </Section>
@@ -233,12 +241,12 @@ function BankPanel({ value, onChange }: P<"netbanking">) {
   );
 }
 
-function WalletPanel({ value, onChange, grand }: P<"wallet"> & { grand: number }) {
+function WalletPanel({ value, onChange, grand, mode }: P<"wallet"> & { grand: number; mode: PayMode }) {
   const t = useT();
   const { balance, shared } = useWallet();
   return (
     <div role="radiogroup" aria-label={t("Wallets")} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-      {WALLETS.map((w) => (
+      {WALLETS.filter((w) => mode === "demo" || w.id === KART_WALLET).map((w) => (
         <Choice
           key={w.id}
           selected={value.wallet === w.id}

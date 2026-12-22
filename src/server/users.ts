@@ -2,7 +2,7 @@
 import type { Address, AddressLabel } from "@/lib/types";
 import { ApiError, str } from "./http";
 import { getStore, newId, type UserRecord } from "./db";
-import { publicUser } from "./auth";
+import { publicMe } from "./auth";
 
 const LABELS: AddressLabel[] = ["Home", "Work", "Parents", "Other"];
 
@@ -14,7 +14,7 @@ export async function updateProfile(user: UserRecord, body: Record<string, unkno
     ...(name !== undefined ? { name: name || null } : {}),
     ...(email !== undefined ? { email: email || null } : {}),
   });
-  return publicUser(u);
+  return await publicMe(u);
 }
 
 export function parseAddress(body: Record<string, unknown>, base?: Address): Omit<Address, "id"> {

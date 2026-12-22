@@ -2,10 +2,12 @@ import type { NextRequest } from "next/server";
 import { int, ok, readJson, route } from "@/server/http";
 import { requireUser } from "@/server/auth";
 import { listOrders, placeOrder } from "@/server/orders";
+import { settleOpenPayments } from "@/server/payments";
 
 // GET /api/orders?limit=50 -> your orders, newest first, each with live status
 export const GET = route(async (req: NextRequest) => {
   const u = await requireUser(req);
+  await settleOpenPayments(u);
   return ok({ orders: await listOrders(u, int(req.nextUrl.searchParams.get("limit"), "limit", 1, 200, 50)) });
 });
 

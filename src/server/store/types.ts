@@ -3,6 +3,7 @@
 import type { Order } from "@/lib/orders";
 import type { Address } from "@/lib/types";
 import type { AccountsStore, KhataState, OrderCharge } from "./accounts-types";
+import type { PaymentsStore } from "./payments";
 import type { RidersStore } from "./rider-types";
 
 export type WalletTxn = { id: string; at: number; amount: number; note: string };
@@ -33,6 +34,7 @@ export type OrderRecord = Order & {
   via?: "whatsapp"; // where it was ordered, when not the app or website
   paymentKind?: string;
   paid?: boolean;
+  paymentId?: string; // the online payment it was paid with (PaymentRecord)
   storeId?: string; // which shop serves it (MAIN_STORE when left out)
   fleet?: string; // local shop orders: the store whose riders deliver it (the branch serving the area)
   walletUserId?: string; // whose Pakkinti wallet refunds go to, when that isn't the customer (family owner)
@@ -111,7 +113,7 @@ export type CounterBill = {
   cashier: string;
 };
 
-export interface Store extends AccountsStore, RidersStore {
+export interface Store extends AccountsStore, RidersStore, PaymentsStore {
   readonly kind: "json" | "postgres";
   counts(): Promise<{ users: number; orders: number }>;
 

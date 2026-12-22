@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { accountsJson, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge, type AccountsData } from "./accounts-json";
+import { paymentsJson, type PaymentsData } from "./payments";
 import { ridersJson, type RidersData } from "./riders-json";
 import { seedData } from "./seed";
 import {
@@ -27,7 +28,7 @@ import {
   scrubOrder,
 } from "./types";
 
-type Data = AccountsData & RidersData & {
+type Data = AccountsData & RidersData & PaymentsData & {
   version: 2;
   docs?: Record<string, unknown>;
   devices?: Device[];
@@ -108,6 +109,7 @@ export const jsonStore: Store = {
   kind: "json",
   ...accountsJson(load, write),
   ...ridersJson(load, write),
+  ...paymentsJson(load, write),
   async counts() {
     const d = load();
     return { users: d.users.length, orders: d.orders.length };
@@ -248,6 +250,7 @@ export const jsonStore: Store = {
       const u = user(d, id);
       check?.(copy(u), copy(d.orders.filter((o) => o.userId === id)), khataOf(d, id));
       deleteAccounts(d, id);
+      for (const x of Object.values(d.payments ?? {})) if (x.p.userId === id) delete x.p.order; // the address
       d.users[d.users.indexOf(u)] = { id, phone: deletedPhone(id), createdAt: u.createdAt, addresses: [], wallet: 0 };
       d.orders = d.orders.map((o) => (o.userId === id ? scrubOrder(o) : o));
       d.txns = d.txns.filter((t) => t.userId !== id);

@@ -25,8 +25,5 @@ services:
       # Made by Render once and kept.
       - key: KART_SECRET
         generateValue: true
-      # "sms" only after a real SMS provider is added in src/server/sms.ts.
-      - key: OTP_MODE
-        value: demo
       # Optional settings are listed in .env.example. Add the ones you need under
       # Environment in Render; they stay when this file changes.

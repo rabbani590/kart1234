@@ -13,7 +13,9 @@ import {
   describePayment,
   KART_WALLET,
   processPayment,
+  paymentTabs,
   validatePayment,
+  type PayMode,
   type PaymentChoice,
 } from "@/lib/checkout/payments";
 import { productById } from "@/lib/api";
@@ -26,6 +28,7 @@ import { useLocation } from "@/lib/store/location";
 import { useUser } from "@/lib/store/user";
 import { refreshMoney } from "@/lib/account-sync";
 import { apiFetch } from "@/lib/backend";
+import { keepReceipt, startOnlinePayment } from "@/lib/pay-online";
 import { useWallet } from "@/lib/store/wallet";
 import { useRehydrate } from "@/lib/store/wishlist";
 import { rupee } from "@/lib/format";
@@ -39,15 +42,15 @@ import { useCartShop } from "@/lib/store/shops";
 import type { OrderShop } from "@/lib/orders";
 import { isForParents, useForParents } from "@/lib/store/for-parents";
 
-export function CheckoutView() {
+export function CheckoutView({ payMode }: { payMode: PayMode }) {
   const ready = useStoresReady();
   const loggedIn = useUser((s) => !!s.user);
   if (!ready) return <CheckoutSkeleton />;
   if (!loggedIn) return <LoginPrompt />;
-  return <Checkout />;
+  return <Checkout payMode={payMode} />;
 }
 
-function Checkout() {
+function Checkout({ payMode }: { payMode: PayMode }) {
   const router = useRouter();
   const items = useCart((s) => s.items);
   const clearCart = useCart((s) => s.clear);
@@ -58,7 +61,7 @@ function Checkout() {
   const [slot, setSlot] = useState<DeliverySlot>({ kind: "instant" });
   const [tip, setTip] = useState(0);
   const [note, setNote] = useState("");
-  const [payment, setPayment] = useState<PaymentChoice>({ kind: "upi", app: "gpay" });
+  const [chosenPayment, setPayment] = useState<PaymentChoice>(payMode === "gateway" ? { kind: "online" } : payMode === "demo" ? { kind: "upi", app: "gpay" } : { kind: "cod", mode: "cash" });
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -67,7 +70,6 @@ function Checkout() {
   const buyer = useFamilyBuyer();
   useRehydrate(useWallet);
   const walletBalance = useWallet((s) => s.balance);
-  const byKartWallet = payment.kind === "wallet" && payment.wallet === KART_WALLET;
 
   const address = addresses.find((a) => a.id === selectedId) ?? defaultAddress({ addresses });
   // Fees, pauses and the order itself go by where the address is.
@@ -76,6 +78,9 @@ function Checkout() {
   const { fees } = useStoreNow(area);
   const blocker = useOrderBlocker(area);
   const local = useCartShop(area?.id);
+  // The option picked, unless this order can't be paid that way (a local shop's items came into the cart).
+  const payment: PaymentChoice = paymentTabs(payMode, !!local).some((x) => x.kind === chosenPayment.kind) ? chosenPayment : { kind: "cod", mode: "cash" };
+  const byKartWallet = payment.kind === "wallet" && payment.wallet === KART_WALLET;
   const eta = local ? (local.reach?.etaMinutes ?? local.shop?.etaMinutes ?? 30) : undefined;
   const stockIssues = useStockIssues(items);
   const t = computeTotals(items, fees);
@@ -114,54 +119,20 @@ function Checkout() {
       : undefined;
     const orderSlot = slot.kind === "scheduled" && !local ? { date: slot.date, window: slot.window } : undefined;
     const orderedBy = buyer.member ? { id: buyer.member.id, name: buyer.member.name } : undefined;
-    const server = await apiFetch<{ order: { id: string; shop?: OrderShop } }>("/api/orders", {
-      body: {
-        items,
-        address: `${address.label} · ${formatAddress(address)}`,
-        pincode: address.pincode,
-        areaId,
-        payment: { kind: byKartWallet ? "kart_wallet" : payment.kind, label: describePayment(payment) },
-        coupon: discount ? coupon?.code : undefined,
-        tip,
-        fees: t.fees,
-        forOther,
-        orderedBy,
-        slot: orderSlot,
-        note: note.trim() || undefined,
-      },
-    });
-    // Items the store admin added in this browser only aren't on the server yet; keep those orders on this device.
-    // Khata and Pakkinti Wallet orders need the server, which keeps those books.
-    // On the live site every order does: one saved only on this phone would never reach the store.
-    const needsServer = !SAMPLE_DATA || !!local || payment.kind === "khata" || byKartWallet;
-    if (!server.ok && (needsServer || server.code !== "unknown_product")) {
-      setPlacing(false);
-      void refreshMoney(); // the balance or limit shown here may be old
-      if (server.status === 401) {
-        useUser.getState().forget();
-        useUser.getState().setLoginOpen(true);
-      }
-      setError(tr(server.error));
-      return;
-    }
-    // Hand the order to tracking (/order/[id]) and keep a detailed receipt for the placed page.
-    const tracked = useOrders.getState().placeOrder({
-      id: server.ok ? server.data.order.id : undefined,
-      shop: server.ok ? server.data.order.shop : undefined,
-      waitForStore: server.ok, // tracking follows the status the store sets
+    const wanted = {
       items,
       address: `${address.label} · ${formatAddress(address)}`,
-      payment: describePayment(payment),
-      totals: { ...t, grand },
+      pincode: address.pincode,
       areaId,
+      coupon: discount ? coupon?.code : undefined,
       tip,
-      orderedBy,
+      fees: t.fees,
       forOther,
+      orderedBy,
       slot: orderSlot,
       note: note.trim() || undefined,
-    });
-    const order: PlacedOrder = {
-      id: tracked.id,
+    };
+    const receipt: Omit<PlacedOrder, "id"> = {
       placedAt: new Date().toISOString(),
       items: Object.entries(items).flatMap(([id, qty]) => {
         const p = productById(Number(id));
@@ -185,9 +156,52 @@ function Checkout() {
         saved: t.saved + discount,
       },
     };
-    recordOrder(order);
+    const refused = (r: { status: number; error: string }) => {
+      setPlacing(false);
+      void refreshMoney(); // the balance or limit shown here may be old
+      if (r.status === 401) {
+        useUser.getState().forget();
+        useUser.getState().setLoginOpen(true);
+      }
+      setError(tr(r.error));
+    };
+    if (payment.kind === "online") {
+      // Pay first: the server places the order once the money has come (/pay/[id] shows the result).
+      const started = await startOnlinePayment({ purpose: "order", order: { ...wanted, expectedTotal: grand } });
+      if (!started.ok) return refused(started);
+      keepReceipt(started.data.payment.id, receipt);
+      router.push(`/pay/${started.data.payment.id}`);
+      return;
+    }
+    const server = await apiFetch<{ order: { id: string; shop?: OrderShop } }>("/api/orders", {
+      body: { ...wanted, payment: { kind: byKartWallet ? "kart_wallet" : payment.kind, label: describePayment(payment) } },
+    });
+    // Items the store admin added in this browser only aren't on the server yet; keep those orders on this device.
+    // Khata and Pakkinti Wallet orders need the server, which keeps those books.
+    // On the live site every order does: one saved only on this phone would never reach the store.
+    const needsServer = !SAMPLE_DATA || !!local || payment.kind === "khata" || byKartWallet;
+    if (!server.ok && (needsServer || server.code !== "unknown_product")) {
+      return refused(server);
+    }
+    // Hand the order to tracking (/order/[id]) and keep a detailed receipt for the placed page.
+    const tracked = useOrders.getState().placeOrder({
+      id: server.ok ? server.data.order.id : undefined,
+      shop: server.ok ? server.data.order.shop : undefined,
+      waitForStore: server.ok, // tracking follows the status the store sets
+      items,
+      address: `${address.label} · ${formatAddress(address)}`,
+      payment: describePayment(payment),
+      totals: { ...t, grand },
+      areaId,
+      tip,
+      orderedBy,
+      forOther,
+      slot: orderSlot,
+      note: note.trim() || undefined,
+    });
+    recordOrder({ ...receipt, id: tracked.id });
     void refreshMoney();
-    router.replace(`/order/${order.id}/placed`);
+    router.replace(`/order/${tracked.id}/placed`);
     clearCart();
   }
 
@@ -209,7 +223,7 @@ function Checkout() {
           <AddressSection />
           <DeliverySection slot={slot} onSlot={setSlot} tip={tip} onTip={setTip} note={note} onNote={setNote} eta={eta} />
           <FamilyOrderingAs grand={grand} />
-          <PaymentSection value={payment} onChange={(p) => { setPayment(p); setError(null); }} grand={grand} khataOk={!local} />
+          <PaymentSection value={payment} onChange={(p) => { setPayment(p); setError(null); }} grand={grand} mode={payMode} local={!!local} />
         </div>
 
         <aside className="flex min-w-0 flex-col gap-3 rounded-3xl bg-kart-offwhite p-3.5 lg:sticky lg:top-24">
@@ -326,6 +340,8 @@ function Processing({ payment, grand }: { payment: PaymentChoice; grand: number 
   const msg =
     payment.kind === "upi"
       ? "Approve the payment request in your UPI app"
+      : payment.kind === "online"
+        ? "Opening the payment page"
       : payment.kind === "card"
         ? "Verifying with your bank (OTP)"
         : payment.kind === "netbanking"

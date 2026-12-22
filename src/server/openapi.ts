@@ -441,6 +441,18 @@ const schemas: Record<string, Schema> = {
     whatsapp: S,
   }),
   StoreNow: obj({ open: B, closedBy: orNull(d(oneOf("hours", "admin"), "admin: someone closed the store by hand")), opensAt: S, closesAt: S }),
+  Payment: obj({
+    id: S,
+    purpose: oneOf("order", "wallet", "khata"),
+    amount: RS,
+    status: d(oneOf("pending", "paid", "done", "failed", "wallet"), "paid: the money came, the order is being placed. wallet: paid, but the order couldn't be placed (message says why), so the money is in the Pakkinti wallet"),
+    orderId: orNull(S),
+    message: orNull(S),
+    expiresAt: MS,
+    test: d(B, "Pretend money, on test copies"),
+    payUrl: d(S, "Open this in the browser"),
+    sessionId: orNull(S),
+  }),
   Customer: obj({ id: S, phone: S, name: orNull(S), email: orNull(S), wallet: RS, createdAt: MS, lastLoginAt: orNull(MS) }),
 };
 
@@ -1055,6 +1067,22 @@ const endpoints: Record<string, Record<string, Op>> = {
       res: obj({ issue: ref("Issue"), order: ref("Order") }),
       errors: { 400: "bad_field", 404: "not_found", 409: "not_delivered, too_late, already_reported" },
     },
+  },
+
+  "/api/payments": {
+    post: {
+      sum: "Start a real online payment",
+      tag: "Payments",
+      auth: "customer",
+      about: "Only when payments.online is true in /api/app/config. Open payUrl in the phone's browser (UPI apps need a real browser, not a web view). Then ask GET /api/payments/{id} every few seconds, and when the app comes back to the front, until the status is done, wallet or failed. The order is placed by the server once the money has come: don't send POST /api/orders as well.",
+      body: obj({ purpose: oneOf("order", "wallet", "khata"), "order?": d({ type: "object", additionalProperties: true }, "For purpose order: the body of POST /api/orders, without payment. Send expectedTotal too"), "amount?": d(RS, "For wallet and khata") }),
+      status: 201,
+      res: obj({ payment: ref("Payment") }),
+      errors: { 400: "bad_field, nothing_to_pay, online_not_here, wallet_full, too_much, and the 400 errors of POST /api/orders", 409: "nothing_due, and the 409 errors of POST /api/orders", 429: "too_many", 501: "payments_not_ready", 502: "payment_unavailable" },
+    },
+  },
+  "/api/payments/{id}": {
+    get: { sum: "How a payment stands", tag: "Payments", about: "Asks the payment company first. Needs no login: the id is secret.", res: obj({ payment: ref("Payment") }), errors: { 404: "not_found", 502: "payment_unavailable" } },
   },
 
   "/api/me/wallet": { get: { sum: "Pakkinti wallet balance and history", tag: "Wallet and khata", auth: "customer", res: ref("Wallet") } },
