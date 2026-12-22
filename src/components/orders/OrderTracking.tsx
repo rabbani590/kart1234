@@ -7,13 +7,13 @@ import { useNow } from "@/lib/store/orders";
 import { useUser } from "@/lib/store/user";
 import { useServerOrder } from "@/lib/store-sync";
 import { CancelButton, CancelledNote, IssueList, ReportIssueButton, SubstitutionApprovals } from "./OrderActions";
-import { canCancel, formatOrderDate, itemCount, orderProgress, ORDER_STEPS, stepStartedAt, type Order } from "@/lib/orders";
+import { canCancel, formatOrderDate, itemCount, orderProgress, stepsOf, stepStartedAt, type Order } from "@/lib/orders";
 import { orderSlotLabel } from "@/lib/delivery-slot";
 import { rupee } from "@/lib/format";
 import { apiFetch } from "@/lib/backend";
 import { deliveryPoints, type DeliveryPlaces } from "@/lib/live-map";
 import { LiveMap } from "@/components/map/LiveMap";
-import { BillDetails, LoadingCard, NotFoundCard, OrderLines, OrderShopCard, ReorderButton, StatusBadge, useOrder } from "./shared";
+import { BillDetails, LoadingCard, PickupCard, NotFoundCard, OrderLines, OrderShopCard, ReorderButton, StatusBadge, useOrder } from "./shared";
 import { useT } from "@/lib/i18n";
 import { ShareWithParents } from "@/components/easy/ShareWithParents";
 
@@ -35,6 +35,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
   const t = useT();
   const p = orderProgress(order, now);
   const live = !p.delivered && !p.cancelled;
+  const steps = stepsOf(order);
   // Only orders on the server have a real rider.
   const rider = useRiderNow(order.id, live && p.step >= 2 && order.riderAssigned === true);
   const minutes = rider?.etaMinutes ?? Math.max(1, Math.ceil(p.secondsLeft / 60));
@@ -52,7 +53,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
           </p>
           </div>
         </div>
-        <StatusBadge progress={p} />
+        <StatusBadge progress={p} order={order} />
       </div>
 
       {/* ETA banner */}
@@ -69,13 +70,20 @@ function Tracking({ order, now }: { order: Order; now: number }) {
           </>
         ) : p.delivered ? (
           <>
-            <b className="block text-xl">{t("Delivered")} 🎉</b>
-            <span className="text-sm opacity-90">{t("Your order reached you. Thanks for shopping with Pakkinti Basket.")}</span>
+            <b className="block text-xl">{t(steps[3].label)} 🎉</b>
+            <span className="text-sm opacity-90">{t(order.pickup ? "Thank you for shopping with us!" : "Your order reached you. Thanks for shopping with Pakkinti Basket.")}</span>
           </>
         ) : (
           <div className="flex items-end justify-between gap-4">
             <div>
-              {order.shop && p.step < 2 ? (
+              {order.pickup ? (
+                <>
+                  <b className="block text-2xl">{t(steps[p.step].label)}</b>
+                  <span className="text-sm opacity-90">
+                    {order.slot && p.step < 2 ? `${t("Collection time")}: ${orderSlotLabel(order.slot, now, t)}` : t(p.step < 2 ? "We send you a message when you can come" : steps[p.step].note)}
+                  </span>
+                </>
+              ) : order.shop && p.step < 2 ? (
                 // Cooking or packing takes a shop as long as it takes: no countdown until the rider has it.
                 <>
                   <b className="block text-xl">{t("{shop} is getting your order ready", { shop: order.shop.name })}</b>
@@ -86,26 +94,26 @@ function Tracking({ order, now }: { order: Order; now: number }) {
                 <>
                   <span className="text-sm opacity-90">{t("Delivery time")}</span>
                   <b className="block text-2xl">{orderSlotLabel(order.slot, now, t)}</b>
-                  <span className="text-sm opacity-90">{t(ORDER_STEPS[p.step].note)}</span>
+                  <span className="text-sm opacity-90">{t(steps[p.step].note)}</span>
                 </>
               ) : (
                 <>
                   <span className="text-sm opacity-90">{t("Estimated time")}</span>
                   <b className="block text-3xl">{t("About {n} min", { n: minutes })}</b>
-                  <span className="text-sm opacity-90">{t(ORDER_STEPS[p.step].note)}</span>
+                  <span className="text-sm opacity-90">{t(steps[p.step].note)}</span>
                 </>
               )}
             </div>
             <span className="text-5xl" aria-hidden>
-              {p.step >= 2 ? "🛵" : "🛍️"}
+              {order.pickup ? "🏪" : p.step >= 2 ? "🛵" : "🛍️"}
             </span>
           </div>
         )}
       </section>
 
-      <OrderShopCard order={order} />
+      {order.pickup ? !p.cancelled && <PickupCard order={order} code={live ? order.deliveryCode : undefined} /> : <OrderShopCard order={order} />}
 
-      {live && order.deliveryCode && (
+      {live && order.deliveryCode && !order.pickup && (
         <section className="mt-4 flex items-center justify-between gap-4 rounded-2xl border-[1.5px] border-kart-green bg-kart-mint p-4">
           <div>
             <b className="block">{t("Delivery code")}</b>
@@ -127,12 +135,12 @@ function Tracking({ order, now }: { order: Order; now: number }) {
 
       {/* Steps */}
       <ol className="mt-4 rounded-2xl border border-kart-line bg-white p-4">
-        {ORDER_STEPS.map((s, i) => {
+        {steps.map((s, i) => {
           const done = !p.cancelled && i <= p.step;
           const current = live && i === p.step;
           return (
             <li key={s.key} className="relative flex gap-3 pb-5 last:pb-0">
-              {i < ORDER_STEPS.length - 1 && (
+              {i < steps.length - 1 && (
                 <span
                   className={`absolute top-7 left-[13px] h-[calc(100%-24px)] w-0.5 ${
                     !p.cancelled && i < p.step ? "bg-kart-green" : "bg-kart-line"
@@ -163,7 +171,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
       </ol>
 
       {/* Rider */}
-      {!p.cancelled && order.riderAssigned === false ? (
+      {order.pickup ? null : !p.cancelled && order.riderAssigned === false ? (
         // Orders from the server name a rider only once a real one has taken the order.
         !p.delivered && (
           <section className="mt-4 flex items-center gap-3 rounded-2xl border border-kart-line bg-white p-4">
@@ -195,10 +203,14 @@ function Tracking({ order, now }: { order: Order; now: number }) {
       )}
 
       <section className="mt-4 rounded-2xl border border-kart-line bg-white p-4 text-sm">
-        <b className="block">{t("Delivering to")}</b>
-        <span className="text-kart-muted">{order.address}</span>
+        {!order.pickup && (
+          <>
+            <b className="block">{t("Delivering to")}</b>
+            <span className="text-kart-muted">{order.address}</span>
+          </>
+        )}
         {order.note && <span className="mt-1 block">📝 {order.note}</span>}
-        <b className="mt-3 block">{t("Payment")}</b>
+        <b className={order.pickup ? "block" : "mt-3 block"}>{t("Payment")}</b>
         <span className="text-kart-muted">{t(order.payment)}</span>
       </section>
 

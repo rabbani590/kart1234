@@ -23,8 +23,8 @@ export const BASE_KM = 5;
 export const PER_KM_PAY = 6; // for each km beyond BASE_KM
 /** Where to collect: the local shop, or the Pakkinti Basket store. */
 const pickupOf = (o: OrderRecord) => (o.shop ? { name: o.shop.name, address: o.shop.address, lat: o.shop.lat, lng: o.shop.lng, phone: o.shop.phone } : STORE);
-/** Riders deliver their own store's orders, and local shops' orders in the areas that store serves. */
-export const deliversFor = (r: RiderRecord, o: OrderRecord) => storeIdOf(r) === storeIdOf(o) || (!!o.shop && storeIdOf(r) === (o.fleet ?? MAIN_STORE));
+/** Riders never get an order the customer collects. They deliver their own store's orders, and local shops' orders in the areas that store serves. */
+export const deliversFor = (r: RiderRecord, o: OrderRecord) => !o.pickup && (storeIdOf(r) === storeIdOf(o) || (!!o.shop && storeIdOf(r) === (o.fleet ?? MAIN_STORE)));
 const tripPay = (km: number) => Math.round(BASE_PAY + PER_KM_PAY * Math.max(0, km - BASE_KM));
 const MAX_AT_ONCE = 3; // orders one rider can carry
 const MAX_WRONG_CODES = 5;
@@ -275,6 +275,7 @@ export async function assignRider(id: string, riderId: unknown, storeId?: string
   let before: string | undefined;
   const o = await getStore().changeOrder(id, null, (o) => {
     if (storeId && storeIdOf(o) !== storeId) throw new ApiError(404, "not_found", "Order not found.");
+    if (rider && o.pickup) throw new ApiError(409, "pickup_order", "The customer collects this order from the store, so it needs no rider.");
     if (rider && !deliversFor(rider, o)) throw new ApiError(400, "other_store", `${rider.name} delivers for another store.`);
     const s = statusOf(o);
     if (!isOpen(s)) throw new ApiError(409, "order_closed", `This order is already ${s}.`);

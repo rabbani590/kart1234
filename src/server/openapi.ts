@@ -309,6 +309,7 @@ const schemas: Record<string, Schema> = {
     delivery: RS,
     handling: RS,
     fees,
+    pickup: orNull(d(obj({ name: S, address: S, phone: S, "lat?": N, "lng?": N }), "Where the customer can collect it themselves; null when they can't")),
     coupon: orNull(S),
     discount: RS,
     tip: RS,
@@ -331,19 +332,21 @@ const schemas: Record<string, Schema> = {
     "expectedTotal?": d(RS, "The total shown to the customer. The order is refused with price_changed if it is no longer right."),
     "forOther?": d(obj({ name: S, phone: S, "hidePrices?": B }), "Someone else receives the order"),
     "slot?": d(obj({ date: S, window: S }), "Delivery time picked by the customer: today or tomorrow in India (2026-12-23) and one of 7 – 9 AM, 9 – 11 AM, 12 – 2 PM, 5 – 7 PM, 7 – 9 PM. Left out: as soon as possible. Not for local shops."),
+    "pickup?": d(B, "true: the customer collects it at the store (see pickup in the quote). No address or tip; areaId picks the store; cod is then paid at the store."),
     "note?": d(S, "Delivery instructions, up to 120 characters"),
     "orderedBy?": d(obj({ id: S }), "Family owner only: the family member this order is for"),
   }),
   Order: obj({
     id: S,
     placedAt: MS,
-    status: d(oneOf("placed", "packed", "out", "delivered", "cancelled"), "Step to show the customer"),
+    status: d(oneOf("placed", "packed", "out", "ready", "delivered", "cancelled"), "Step to show the customer. ready: packed, for an order they collect themselves"),
     storeStatus: d(storeStatus, "Exact status set by the store"),
     "storeId?": d(S, "The store serving the order's area; left out for the main store"),
+    "pickup?": d(obj({ name: S, address: S, phone: S, "lat?": N, "lng?": N }), "The customer collects it here with deliveryCode; no rider"),
     "shop?": d(obj({ id: S, name: S, kind: shopKind, icon: S, phone: S, address: S, lat: N, lng: N, "etaMinutes?": I, "rideMinutes?": I }), "The local shop it was ordered from"),
     "statusHistory?": list(obj({ status: storeStatus, at: MS, "by?": S })),
     progress: obj({
-      step: d(I, "0 placed, 1 packing, 2 out for delivery, 3 delivered"),
+      step: d(I, "0 placed, 1 packing, 2 out for delivery (or ready to collect), 3 delivered (or collected)"),
       delivered: B,
       cancelled: B,
       secondsLeft: d(I, "Rough time until delivery"),
@@ -511,10 +514,10 @@ const setStatus: Op = {
   sum: "Move an order to the next status",
   tag: "Store team",
   auth: "staff",
-  about: "Forward only. Packers can't mark an order delivered. The customer's tracking and notifications follow this.",
-  body: obj({ status: oneOf("accepted", "picking", "packed", "out", "delivered") }),
+  about: "Forward only. Packers can't mark an order delivered, except one the customer collects. The customer's tracking and notifications follow this.",
+  body: obj({ status: oneOf("accepted", "picking", "packed", "out", "delivered"), "code?": d(S, "Store pickup: the code the customer showed") }),
   res: orderRes,
-  errors: { 400: "bad_status", 403: "forbidden", 404: "not_found", 409: "order_closed, status_backwards" },
+  errors: { 400: "bad_status", 403: "forbidden", 404: "not_found", 409: "order_closed, status_backwards, wrong_code" },
 };
 
 const riderOrderRes = obj({ order: ref("RiderOrder") });
@@ -796,9 +799,9 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
     post: ownerOp({
       sum: "Move an order to the next status",
       about: "Forward only. The customer's tracking and notifications follow this.",
-      body: obj({ status: oneOf("accepted", "picking", "packed", "out", "delivered") }),
+      body: obj({ status: oneOf("accepted", "picking", "packed", "out", "delivered"), "code?": d(S, "Store pickup: the code the customer showed") }),
       res: orderRes,
-      errors: { 400: "bad_status", 404: "not_found", 409: "order_closed, status_backwards" },
+      errors: { 400: "bad_status", 404: "not_found", 409: "order_closed, status_backwards, wrong_code" },
     }),
   },
   "/api/owner/orders/{id}/cancel": {
@@ -1147,7 +1150,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       sum: "Is the store open, and which extra fees apply now",
       tag: "Shop",
       query: { areaId: S },
-      res: obj({ open: B, "why?": S, opensAt: S, closesAt: S, late: B, areaId: S, zonePaused: B, fees, storePhone: S, whatsapp: S, settings: { type: "object" } }),
+      res: obj({ open: B, "why?": S, opensAt: S, closesAt: S, late: B, areaId: S, zonePaused: B, fees, storePhone: S, whatsapp: S, pickup: obj({ on: B, address: S }), settings: { type: "object" } }),
     },
   },
   "/api/catalog": {
@@ -1157,9 +1160,9 @@ const endpoints: Record<string, Record<string, Op>> = {
     post: {
       sum: "The exact bill for a cart",
       tag: "Orders",
-      body: obj({ items, "coupon?": S, "tip?": RS, "areaId?": S }),
+      body: obj({ items, "coupon?": S, "tip?": RS, "areaId?": S, "pickup?": d(B, "Bill for collecting it at the store: no delivery charge, no tip") }),
       res: ref("Quote"),
-      errors: { 400: "empty_cart, unknown_product, too_many_items, bad_coupon, coupon_not_valid", 409: "coupon_used" },
+      errors: { 400: "empty_cart, unknown_product, too_many_items, bad_coupon, coupon_not_valid", 409: "coupon_used, pickup_off" },
     },
   },
   "/api/orders": {
@@ -1171,7 +1174,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       body: ref("OrderInput"),
       status: 201,
       res: orderRes,
-      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid, khata_not_here", 409: "one_shop, needs_prescription, shop_not_here, shop_unavailable, store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit, coupon_used", 501: "payments_not_ready" },
+      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid, khata_not_here", 409: "pickup_off, one_shop, needs_prescription, shop_not_here, shop_unavailable, store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit, coupon_used", 501: "payments_not_ready" },
     },
   },
   "/api/orders/{id}": { get: { sum: "One order with live status", tag: "Orders", auth: "customer", res: orderRes, errors: { 404: "not_found" } } },

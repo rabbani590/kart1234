@@ -18,6 +18,7 @@ import {
   type PaymentChoice,
   type PaymentKind,
 } from "@/lib/checkout/payments";
+import { PAY_AT_STORE } from "@/lib/orders";
 import Link from "next/link";
 import { rupee } from "@/lib/format";
 import { useKhataNow } from "@/components/khata/useKhataNow";
@@ -38,10 +39,12 @@ export function PaymentSection({
   onChange,
   grand,
   khataOk = true,
+  pickup = false,
 }: {
   value: PaymentChoice;
   onChange: (p: PaymentChoice) => void;
   grand: number;
+  pickup?: boolean; // collected from the store: "cash on delivery" becomes "pay at the store"
   khataOk?: boolean; // khata is only for Pakkinti Basket's own products
 }) {
   // Remember what was typed in each tab while switching between them.
@@ -54,7 +57,7 @@ export function PaymentSection({
   };
 
   return (
-    <Section step={3} title="Payment" summary={t(describePayment(value))}>
+    <Section step={3} title="Payment" summary={t(describePayment(value, pickup))}>
       <div className="grid gap-3 md:grid-cols-[220px_1fr]">
         <div role="tablist" aria-label={t("Payment methods")} className="grid grid-cols-2 gap-2 md:flex md:flex-col">
           {PAYMENT_TABS.filter((tab) => khataOk || tab.kind !== "khata").map((tab) => {
@@ -71,19 +74,19 @@ export function PaymentSection({
                 }`}
               >
                 <span className="text-xl">{tab.icon}</span>
-                <span>{t(tab.label)}</span>
+                <span>{t(pickup && tab.kind === "cod" ? PAY_AT_STORE : tab.label)}</span>
               </button>
             );
           })}
         </div>
 
         <div role="tabpanel" className="rounded-2xl bg-kart-offwhite p-3.5">
-          <p className="mb-3 text-[13px] text-kart-muted">{t(PAYMENT_TABS.find((tab) => tab.kind === value.kind)?.hint ?? "")}</p>
+          <p className="mb-3 text-[13px] text-kart-muted">{t(pickup && value.kind === "cod" ? "Pay cash or UPI when you collect your order" : (PAYMENT_TABS.find((tab) => tab.kind === value.kind)?.hint ?? ""))}</p>
           {value.kind === "upi" && <UpiPanel value={value} onChange={update} />}
           {value.kind === "card" && <CardPanel value={value} onChange={update} />}
           {value.kind === "netbanking" && <BankPanel value={value} onChange={update} />}
           {value.kind === "wallet" && <WalletPanel value={value} onChange={update} grand={grand} />}
-          {value.kind === "cod" && <CodPanel value={value} onChange={update} grand={grand} />}
+          {value.kind === "cod" && !(pickup && grand <= COD_LIMIT) && <CodPanel value={value} onChange={update} grand={grand} />}
           {value.kind === "khata" && <KhataPanel grand={grand} />}
           <p className="mt-3 flex items-center gap-1.5 text-xs text-kart-muted">
             🔒 {t("Payments are secured and encrypted. Demo mode: no money is charged.")}

@@ -3,9 +3,9 @@
 import { randomInt } from "node:crypto";
 import { couponDiscount, couponError, findCoupon } from "@/lib/checkout/coupons";
 import { COD_LIMIT } from "@/lib/checkout/payments";
-import { canCancel, NO_RIDER, ORDER_STEPS, orderProgress, shopSecondsLeft, type Order, type OrderLine } from "@/lib/orders";
+import { canCancel, NO_RIDER, ORDER_STEPS, orderProgress, PAY_AT_STORE, stepsOf, shopSecondsLeft, type Order, type OrderLine } from "@/lib/orders";
 import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
-import { computeTotals, platformFeeFor } from "@/lib/pricing";
+import { computeTotals, pickupTotals, platformFeeFor } from "@/lib/pricing";
 import { openWindows, type OrderSlot } from "@/lib/delivery-slot";
 import { feesFor, storeState } from "@/lib/store-rules";
 import type { Address, GeoPoint } from "@/lib/types";
@@ -22,6 +22,7 @@ import { notifyRiders } from "./rider-notify";
 import { alertOwner } from "./owner-alerts";
 import { refundOf } from "@/lib/packer";
 import { summaryOf } from "./khata";
+import { pickupPlace } from "./pickup";
 import { requireDemoPayments } from "./payments-mode";
 import { getSettings } from "./settings";
 import { isOpen, MAIN_STORE, STORE_STATUSES, statusOf, storeIdOf, type StoreStatus } from "./store/types";
@@ -43,7 +44,7 @@ const PAYMENT_LABELS: Record<PaymentKind, string> = {
   khata: KHATA_PAYMENT,
 };
 const MAX_QTY = 20; // of one product in one order
-const COD_LABELS = ["Cash on delivery", "UPI on delivery", "Pay by UPI on delivery"];
+const COD_LABELS = ["Cash on delivery", "UPI on delivery", "Pay by UPI on delivery", PAY_AT_STORE];
 const unpaid = (kind: string) => kind === "cod" || kind === "khata";
 
 // ---------- Input parsing ----------
@@ -116,12 +117,16 @@ const couponUsed = (code: string) => new ApiError(409, "coupon_used", `You have 
 
 export type Quote = Awaited<ReturnType<typeof quote>>;
 
-export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string; userId?: string }, now = Date.now()) {
+export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string; userId?: string; pickup?: boolean }, now = Date.now()) {
   const [find, settings] = await Promise.all([productLookup(Object.keys(input.items).map(Number)), getSettings()]);
   const areaId = input.areaId && areaById(input.areaId) ? input.areaId : serviceAreas[0].id;
   const [recent, shop] = await Promise.all([getStore().ordersSince(now - 3600_000), sellerOf(input.items, areaId)]);
   const fees = feesFor(settings, areaId, now, recent);
-  const t = computeTotals(input.items, fees, find);
+  // Always in the answer, so the app knows whether to offer it; `input.pickup` is the customer's choice.
+  const place = await pickupPlace(shop.id, shop.local);
+  if (input.pickup && !place) throw new ApiError(409, "pickup_off", "This order can't be collected from the store right now. Please choose delivery.");
+  const full = computeTotals(input.items, fees, find);
+  const t = input.pickup ? pickupTotals(full) : full;
   let couponCode: string | undefined;
   let discount = 0;
   if (input.coupon) {
@@ -134,7 +139,7 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
     couponCode = c.code;
     discount = couponDiscount(c, t);
   }
-  const tip = input.tip ?? 0;
+  const tip = input.pickup ? 0 : (input.tip ?? 0);
   const store = shop.local ? shopHours(shop.local, now) : storeState(settings, now);
   return {
     items: Object.entries(input.items).map(([id, qty]) => {
@@ -154,6 +159,7 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
     total: Math.max(0, t.grand - discount + tip),
     toFreeDelivery: t.toFreeDelivery,
     areaId,
+    pickup: place,
     accepts: { coupons: !shop.local, khata: !shop.local },
     store: {
       id: shop.id,
@@ -197,16 +203,16 @@ export function toApiOrder(o: OrderRecord, now = Date.now(), forStore = false) {
   }
   // Tracking follows what the store sets; nothing moves on a timer.
   const st = statusOf(o);
-  const step = STEP_OF[st];
+  const step = o.pickup && st === "packed" ? 2 : STEP_OF[st];
   return {
     ...rest,
-    status: st === "cancelled" ? "cancelled" : ORDER_STEPS[step].key,
+    status: st === "cancelled" ? "cancelled" : stepsOf(o)[step].key,
     storeStatus: st,
     progress: {
       step,
       delivered: st === "delivered",
       cancelled: st === "cancelled",
-      secondsLeft: st === "cancelled" || st === "delivered" ? 0 : o.shop ? shopSecondsLeft(o.shop, o.placedAt, now, st === "out" ? o.statusHistory?.findLast((h) => h.status === "out")?.at : undefined) : ETA_MIN[step] * 60,
+      secondsLeft: st === "cancelled" || st === "delivered" || o.pickup ? 0 : o.shop ? shopSecondsLeft(o.shop, o.placedAt, now, st === "out" ? o.statusHistory?.findLast((h) => h.status === "out")?.at : undefined) : ETA_MIN[step] * 60,
       fraction: step / (ORDER_STEPS.length - 1),
     },
     canCancel: customerCanCancel(o),
@@ -230,11 +236,12 @@ export const formatAddress = (a: Address) =>
 export async function placeOrder(user: UserRecord, body: Record<string, unknown>, via?: OrderRecord["via"]) {
   const now = Date.now();
   const items = await parseItems(body.items);
-  const address = resolveAddress(user, body);
+  const pickup = body.pickup === true;
+  const address: ReturnType<typeof resolveAddress> = pickup ? { text: "", pincode: "" } : resolveAddress(user, body);
 
   // Delivery area, from the pincode and village; the area the app picked settles the rest.
   const picked = typeof body.areaId === "string" ? body.areaId : "";
-  const area = address.pincode ? areaForAddress(address.pincode, address.text, picked) : areaById(picked);
+  const area = pickup ? (areaById(picked) ?? serviceAreas[0]) : address.pincode ? areaForAddress(address.pincode, address.text, picked) : areaById(picked);
   if (!area) throw new ApiError(400, "not_serviceable", notServedText(address.pincode));
 
   // Marked somewhere else (the shopper's own place, for an order to their parents): better no mark than a wrong one.
@@ -247,16 +254,16 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
   // The shop, rider and sales report read this label, so it can't say something the kind doesn't:
   // no "Paid by UPI" on a cash order.
   const label = str(pay.label, "payment.label", { max: 80, required: false });
-  const labelOk = kind === "cod" ? COD_LABELS.includes(label) : kind !== "khata" && kind !== "kart_wallet" && !/on delivery|cash|khata/i.test(label);
-  const payLabel = (labelOk && label) || PAYMENT_LABELS[kind];
+  const labelOk = kind === "cod" ? COD_LABELS.includes(label) : kind !== "khata" && kind !== "kart_wallet" && !/on delivery|at the store|cash|khata/i.test(label);
+  const payLabel = pickup && kind === "cod" ? PAY_AT_STORE : (labelOk && label !== PAY_AT_STORE && label) || PAYMENT_LABELS[kind];
 
-  const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, userId: user.id }, now);
+  const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, userId: user.id, pickup }, now);
   const shop = await sellerOf(items, area.id);
   const platformFee = platformFeeFor(!!shop.local);
-  if (shop.local && !shop.local.areaIds.includes(area.id)) throw new ApiError(409, "shop_not_here", `${shop.name} doesn't deliver to ${area.name}. Pick another address or another shop.`);
+  if (!pickup && shop.local && !shop.local.areaIds.includes(area.id)) throw new ApiError(409, "shop_not_here", `${shop.name} doesn't deliver to ${area.name}. Pick another address or another shop.`);
   if (shop.local && kind === "khata") throw new ApiError(400, "khata_not_here", "Khata works on Pakkinti Basket's own products, not on orders from local shops.");
   if (shop.closed) throw new ApiError(409, "store_closed", `${shop.name} is closed right now. Please try again later.`);
-  if (bill.store.zonePaused) throw new ApiError(409, "zone_paused", `Deliveries to ${area.name} are paused right now. Please try again later.`);
+  if (!pickup && bill.store.zonePaused) throw new ApiError(409, "zone_paused", `Deliveries to ${area.name} are paused right now. Please try again later.`);
   if (!bill.store.open) throw new ApiError(409, "store_closed", shop.local ? `${shop.name} is closed now. It opens at ${bill.store.opensAt}.` : `The store is closed now. We open at ${bill.store.opensAt}.`);
   if (kind === "cod" && bill.total > COD_LIMIT) throw new ApiError(400, "cod_limit", `Cash on delivery is available up to ₹${COD_LIMIT}. Choose another payment method.`);
   if (typeof body.expectedTotal === "number" && body.expectedTotal !== bill.total) {
@@ -266,7 +273,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
   const slot = parseSlot(body.slot, now);
   if (slot && shop.local) throw new ApiError(400, "bad_slot", "Local shops deliver right away. A later time can't be picked.");
   const note = str(body.note, "note", { max: 120, required: false });
-  const forOther = body.forOther as Order["forOther"] | undefined;
+  const forOther = pickup ? undefined : (body.forOther as Order["forOther"] | undefined);
 
   // Family account: the owner can order for anyone in it, everyone else only as themselves.
   const family = await getStore().familyOf(user.id);
@@ -292,12 +299,13 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       delivery: bill.delivery,
       handling: bill.handling,
       total: bill.total,
-      address: address.text,
+      address: pickup ? `Store pickup · ${bill.pickup!.name}, ${bill.pickup!.address}` : address.text,
+      ...(pickup ? { pickup: bill.pickup! } : {}),
       ...(spot ? { spot } : {}),
       payment: payLabel,
       paymentKind: kind,
       paid: !unpaid(kind),
-      rider: SAMPLE_DATA ? DEMO_RIDERS[Math.floor(Math.random() * DEMO_RIDERS.length)].card : NO_RIDER,
+      rider: SAMPLE_DATA && !pickup ? DEMO_RIDERS[Math.floor(Math.random() * DEMO_RIDERS.length)].card : NO_RIDER,
       areaId: area.id,
       ...(shop.id !== MAIN_STORE ? { storeId: shop.id } : {}),
       ...(shop.local ? { shop: shopOnOrder(shop.local, area), fleet: shop.fleet } : {}),
@@ -411,27 +419,35 @@ export function advanced(o: OrderRecord, next: StoreStatus, by: string, now: num
     order.dispatch = { ...o.dispatch, collected: o.dispatch.collected ?? { method: "cash", amount: o.total - (o.packRefund ?? 0), at: now } };
     order.paid = true;
   }
+  if (next === "delivered" && isCod(o) && o.pickup) order.paid = true; // paid at the counter
   return order;
 }
 
 /** Whether an owner of `storeId` may see this order (no storeId: the admin, every order). */
 export const inShop = (o: OrderRecord, storeId?: string) => !storeId || storeIdOf(o) === storeId;
 
-/** Moves an order forward (never back). Packers can't mark delivered. */
-export async function setOrderStatus(id: string, to: unknown, staff: { id: string; role: StaffRole }, storeId?: string) {
+/**
+ * Moves an order forward (never back). Packers can't mark delivered, except an order the customer
+ * collects. For that one "out" means handed to the customer, so it is delivered. `code`: what the
+ * customer showed; when the store types one it must be right.
+ */
+export async function setOrderStatus(id: string, to: unknown, staff: { id: string; role: StaffRole }, storeId?: string, code?: unknown) {
   if (typeof to !== "string" || !STORE_STATUSES.includes(to as StoreStatus) || to === "cancelled" || to === "new") {
     throw new ApiError(400, "bad_status", "status must be one of: accepted, picking, packed, out, delivered. To cancel use /cancel.");
   }
-  const next = to as StoreStatus;
-  if (staff.role === "packer" && !PACKER_CAN.includes(next)) throw new ApiError(403, "forbidden", "Only the store admin can mark an order delivered.");
+  let next = to as StoreStatus;
+  const given = str(code, "code", { max: 10, required: false });
   const now = Date.now();
   const o = await getStore().changeOrder(id, null, (o) => {
     if (!inShop(o, storeId)) throw new ApiError(404, "not_found", "Order not found.");
+    next = o.pickup && to === "out" ? "delivered" : (to as StoreStatus);
+    if (staff.role === "packer" && !o.pickup && !PACKER_CAN.includes(next)) throw new ApiError(403, "forbidden", "Only the store admin can mark an order delivered.");
     const from = statusOf(o);
     if (!isOpen(from)) throw new ApiError(409, "order_closed", `This order is already ${from}.`);
     if (o.storeStatus && STORE_STATUSES.indexOf(next) <= STORE_STATUSES.indexOf(from)) {
       throw new ApiError(409, "status_backwards", `This order is already ${from}; it can only move forward.`);
     }
+    if (o.pickup && next === "delivered" && given && given !== o.deliveryCode) throw new ApiError(409, "wrong_code", "That is not the code of this order. Ask the customer to open the order and read it again.");
     const order = advanced(o, next, staff.id, now);
     const withPacker: OrderRecord = { ...order, fulfilment: { ...order.fulfilment!, packer: order.fulfilment!.packer ?? staff.id } };
     return withPacker.fulfilment?.packedAt ? settlePacking(withPacker) : { order: withPacker };

@@ -1,6 +1,7 @@
 // Payment options shown at checkout. Everything here is mocked: no money moves.
 // Swap processPayment() for a real gateway (Razorpay / Cashfree / PayU) later.
 
+import { PAY_AT_STORE } from "@/lib/orders";
 import { KHATA_PAYMENT } from "@/lib/khata";
 
 export type PaymentKind = "upi" | "card" | "netbanking" | "wallet" | "cod" | "khata";
@@ -148,7 +149,7 @@ export function validatePayment(p: PaymentChoice | null, grand: number, now: Dat
   }
 }
 
-export function describePayment(p: PaymentChoice): string {
+export function describePayment(p: PaymentChoice, pickup = false): string {
   switch (p.kind) {
     case "upi":
       return p.app === "other"
@@ -165,6 +166,7 @@ export function describePayment(p: PaymentChoice): string {
     case "wallet":
       return WALLETS.find((w) => w.id === p.wallet)?.name ?? "Wallet";
     case "cod":
+      if (pickup) return PAY_AT_STORE;
       return p.mode === "cash" ? "Cash on delivery" : "Pay by UPI on delivery";
     case "khata":
       return KHATA_PAYMENT;

@@ -34,6 +34,12 @@ export type CartTotals = {
   fees: Fee[]; // platform fee, then surge, late-night and zone charges (see src/lib/store/store-settings.ts)
 };
 
+/** The bill when the customer collects the order: no delivery, distance, busy-hour or late-night charge. */
+export function pickupTotals(t: CartTotals): CartTotals {
+  const fees = t.fees.filter((f) => f.key === PLATFORM_FEE_LINE.key);
+  return { ...t, delivery: 0, toFreeDelivery: 0, fees, grand: t.subtotal + t.handling + fees.reduce((n, f) => n + f.amount, 0) };
+}
+
 export function computeTotals(
   items: Record<number, number>,
   extraFees: Fee[] = [],

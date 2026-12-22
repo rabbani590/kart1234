@@ -9,7 +9,7 @@ import { useCart } from "@/lib/store/cart";
 import { hydrateAccount, useAccount } from "@/lib/store/account";
 import { useUser } from "@/lib/store/user";
 import type { OrderSlot } from "@/lib/delivery-slot";
-import type { Fee } from "@/lib/orders";
+import type { Fee, PickupPlace } from "@/lib/orders";
 import type { Address } from "@/lib/types";
 
 export type DeliveryAddress = Address;
@@ -20,7 +20,8 @@ export type PlacedOrder = {
   id: string;
   placedAt: string; // ISO
   items: { id: number; name: string; unit: string; icon: string; price: number; qty: number }[];
-  address: DeliveryAddress;
+  address?: DeliveryAddress; // left out when the customer collects it
+  pickup?: PickupPlace;
   shop?: { name: string; etaMinutes: number }; // a local shop's order
   slot: DeliverySlot;
   payment: string; // human readable, e.g. "UPI · Google Pay"

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/store/cart";
 import { useOrders, useOrdersHydrated } from "@/lib/store/orders";
 import { productById } from "@/lib/api";
-import { ORDER_STEPS, type Order, type OrderProgress } from "@/lib/orders";
+import { PAY_AT_STORE, paysLater, pickupMapUrl, stepsOf, type Order, type OrderProgress } from "@/lib/orders";
 import { rupee } from "@/lib/format";
 import { refundOf } from "@/lib/packer";
 import { useT, useUnit } from "@/lib/i18n";
@@ -21,14 +21,14 @@ export function useOrder(id: string): Order | null | undefined {
   return order ?? null;
 }
 
-export function StatusBadge({ progress }: { progress: OrderProgress | null }) {
+export function StatusBadge({ progress, order }: { progress: OrderProgress | null; order: Order }) {
   const t = useT();
   if (!progress) return <span className="h-6 w-20 animate-pulse rounded-full bg-kart-mint" />;
   const [label, cls] = progress.cancelled
     ? ["Cancelled", "bg-red-50 text-red-700"]
     : progress.delivered
-      ? ["Delivered", "bg-kart-mint text-kart-green-dark"]
-      : [ORDER_STEPS[progress.step].label, "bg-amber-50 text-amber-700"];
+      ? [stepsOf(order)[3].label, "bg-kart-mint text-kart-green-dark"]
+      : [stepsOf(order)[progress.step].label, "bg-amber-50 text-amber-700"];
   return <span className={`rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ${cls}`}>{t(label)}</span>;
 }
 
@@ -83,15 +83,51 @@ export function OrderShopCard({ order }: { order: Order }) {
   );
 }
 
+/** Where to collect the order, and the code to show there. */
+export function PickupCard({ order, code }: { order: Order; code?: string }) {
+  const t = useT();
+  const p = order.pickup;
+  if (!p) return null;
+  return (
+    <section className="mt-4 rounded-2xl border-[1.5px] border-kart-green bg-kart-mint p-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1 basis-44">
+          <span className="text-sm text-kart-muted">{t("Collect from")}</span>
+          <b className="block">🏪 {p.name}</b>
+          <span className="text-sm">{p.address}</span>
+        </div>
+        {code && (
+          <div>
+            <span className="block text-sm text-kart-muted">{t("Show this code")}</span>
+            <span className="text-3xl font-extrabold tracking-[0.2em] text-kart-green-deep tabular-nums">{code}</span>
+          </div>
+        )}
+      </div>
+      <div className="mt-3 flex gap-2">
+        <a href={pickupMapUrl(p)} target="_blank" rel="noreferrer" className="flex-1 rounded-xl bg-kart-green px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-kart-green-dark">
+          {t("Show the way")}
+        </a>
+        {p.phone && (
+          <a href={`tel:${p.phone.replace(/\s/g, "")}`} className="flex-1 rounded-xl border-[1.5px] border-kart-green bg-white px-4 py-2.5 text-center text-sm font-bold text-kart-green">
+            {t("Call the store")}
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function BillDetails({ order }: { order: Order }) {
   const t = useT();
   return (
     <div className="rounded-2xl border border-kart-line bg-white p-4 text-sm">
       <h2 className="mb-2 text-base font-bold">{t("Bill details")}</h2>
       <Row label={t("Items total")}>{rupee(order.subtotal)}</Row>
-      <Row label={t("Delivery charge")}>
-        {order.delivery ? rupee(order.delivery) : <span className="font-bold text-kart-green">{t("FREE")}</span>}
-      </Row>
+      {!order.pickup && (
+        <Row label={t("Delivery charge")}>
+          {order.delivery ? rupee(order.delivery) : <span className="font-bold text-kart-green">{t("FREE")}</span>}
+        </Row>
+      )}
       {order.handling > 0 && <Row label={t("Handling charge")}>{rupee(order.handling)}</Row>}
       {order.fees?.map((f) => (
         <Row key={f.key} label={t(f.label)}>
@@ -100,7 +136,7 @@ export function BillDetails({ order }: { order: Order }) {
       ))}
       {order.tip ? <Row label={t("Delivery partner tip")}>{rupee(order.tip)}</Row> : null}
       <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
-        <span>{t(/on delivery/i.test(order.payment) ? "Total (pay on delivery)" : /khata/i.test(order.payment) ? "Total (on khata)" : "Total paid")}</span>
+        <span>{t(order.payment === PAY_AT_STORE ? "Total (pay at the store)" : paysLater(order) ? "Total (pay on delivery)" : /khata/i.test(order.payment) ? "Total (on khata)" : "Total paid")}</span>
         <span>{rupee(order.total)}</span>
       </div>
       {order.saved > 0 && (
