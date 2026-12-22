@@ -50,6 +50,8 @@ export function databaseInfo() {
 
 const g = globalThis as unknown as { __kartSql?: Sql; __kartReady?: Promise<void>; __kartUsedAt?: number; __kartProblem?: { at: string; code: string } };
 
+const MAX_CONNECTIONS = process.env.VERCEL ? 3 : 5;
+
 function sql(): Sql {
   if (!g.__kartSql) {
     const url = databaseUrl();
@@ -57,7 +59,7 @@ function sql(): Sql {
     g.__kartSql = postgres(url, {
       // Supabase's transaction pooler (port 6543) can't keep prepared statements.
       prepare: false,
-      max: process.env.VERCEL ? 1 : 5,
+      max: MAX_CONNECTIONS,
       idle_timeout: 20,
       connect_timeout: 5,
       ssl: local || /sslmode=disable/.test(url) ? false : "require",
@@ -234,7 +236,8 @@ async function inTime<T>(db: Sql, ms: number, work: Promise<T>): Promise<T> {
 }
 
 function note(e: unknown) {
-  const code = (e as { code?: string }).code ?? (e instanceof Error && /no answer/.test(e.message) ? "NO_ANSWER" : "UNKNOWN");
+  const code = (e as { code?: string }).code ?? (e instanceof Error && /no answer/.test(e.message) ? "NO_ANSWER" : "");
+  if (!code) return; // not the database's: "out of stock", for example
   g.__kartProblem = { at: new Date().toISOString(), code };
 }
 
@@ -259,7 +262,26 @@ async function connected(): Promise<Sql> {
 
 let checking: Promise<Sql> | undefined;
 
-async function run<T>(fn: (db: Sql) => Promise<T>): Promise<T> {
+// One job per connection. With more jobs than connections, postgres.js sends the next query before
+// the last one is answered, and Supabase's transaction pooler then sometimes never answers.
+let free = MAX_CONNECTIONS;
+const waiting: (() => void)[] = [];
+
+async function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  if (free > 0) free--;
+  else await new Promise<void>((go) => waiting.push(go));
+  try {
+    return await job();
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else free++;
+  }
+}
+
+const run = <T>(fn: (db: Sql) => Promise<T>): Promise<T> => inTurn(() => work(fn));
+
+async function work<T>(fn: (db: Sql) => Promise<T>): Promise<T> {
   let db = g.__kartSql;
   if (!db || !g.__kartUsedAt || Date.now() - g.__kartUsedAt > PING_AFTER_MS) {
     // One check is enough for requests that come together.
@@ -269,7 +291,10 @@ async function run<T>(fn: (db: Sql) => Promise<T>): Promise<T> {
     db = await checking;
   }
   await inTime(db, 40_000, ready());
-  const r = await inTime(db, STUCK_MS, fn(db));
+  const r = await inTime(db, STUCK_MS, fn(db)).catch((e) => {
+    note(e);
+    throw e;
+  });
   g.__kartUsedAt = Date.now();
   return r;
 }
