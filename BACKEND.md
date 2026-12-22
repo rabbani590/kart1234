@@ -298,7 +298,7 @@ The quote answers `pickup: {name, address, phone, lat?, lng?}` when the customer
 distance, busy-hour or late-night charge; the platform fee stays. `areaId` picks the store. Cash orders say "Pay at the
 store" and count as paid when handed over. Riders never see these orders. When the store marks it `packed` the customer's
 step is `ready` and they get their code (`deliveryCode`); the store then posts `{status: "delivered", code?}` (packers may
-too; `out` means the same here). The admin switches pickup on or off and sets the main store's address under Hours, zones &
+too; `out` means the same here). The admin switches pickup on or off and sets the main store's address (blank on a live site, and then not offered) under Hours, zones &
 fees; branches and local shops use their own address. Test: `npm run test:pickup`.
 
 ### Complaints

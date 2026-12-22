@@ -3,6 +3,7 @@
 import { serviceAreas } from "@/lib/data/serviceability";
 import { SUPPORT_PHONE } from "@/lib/data/help";
 import type { Fee, Order } from "@/lib/orders";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 
 export type ZoneRule = { paused: boolean; fee: number };
 
@@ -38,7 +39,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   storePhone: SUPPORT_PHONE,
   whatsapp: SUPPORT_PHONE,
   pickup: true,
-  pickupAddress: "Main Road, near Bus Stand, Vuyyuru",
+  pickupAddress: SAMPLE_DATA ? "Main Road, near Bus Stand, Vuyyuru" : "", // nobody is sent to an invented address
 };
 
 // Busy-hour rule: this many open orders in the last BUSY_WINDOW minutes adds BUSY_FEE.
