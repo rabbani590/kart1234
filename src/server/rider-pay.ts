@@ -4,6 +4,7 @@
 import { logChange } from "./changes";
 import { getStore, newId } from "./db";
 import { ApiError, int, str } from "./http";
+import { riderPayout } from "./partners";
 import { BASE_KM, BASE_PAY, PER_KM_PAY } from "./rider-orders";
 import { riderProfile } from "./riders";
 import type { RiderPayment, RiderRecord, RiderTrip } from "./store/rider-types";
@@ -202,10 +203,11 @@ async function findRider(id: string) {
 /** The admin's pay page for one rider. */
 export async function riderPay(id: string, month?: string | null) {
   const r = await findRider(id);
-  const b = await book(id);
+  const [b, payTo] = await Promise.all([book(id), riderPayout(r.applicationId)]);
   const paid = paidTo(r);
   return {
     rider: { id: r.id, name: r.name, phone: r.phone, active: r.active },
+    payTo, // UPI or bank details from registering; null for riders the admin added
     earned: b.earned,
     paid,
     due: b.earned - paid,

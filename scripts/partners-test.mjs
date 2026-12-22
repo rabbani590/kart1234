@@ -241,6 +241,8 @@ check("a rejected one can be opened again", r.data.application.status === "chang
 await ride("POST", "/api/partner/submit", { consent: true });
 r = await admin("POST", `${rideUrl}/decision`, { action: "approve" });
 check("the admin approves the rider", /^RD\d+$/.test(r.data.application?.resultId), r);
+const riderPay = await admin("GET", `/api/admin/riders/${r.data.application.resultId}/pay`);
+check("the admin's pay page shows where to pay the rider", riderPay.data.payTo?.account === "123456789012", riderPay.data);
 const riderId = r.data.application.resultId;
 r = await anon("POST", "/api/rider/login", { riderId: ridePhone, pin: "482913" });
 check("the rider logs in with the phone number", r.data.rider?.id === riderId, r);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/backend";
 import { rupee } from "@/lib/format";
 import type { Pay } from "@/lib/riders-client";
@@ -11,8 +11,10 @@ import { btnGhost, btnPrimary, Card, inputCls, inputFit, PageHead } from "./ui";
 type Per = "day" | "week" | "month";
 type Incentive = { id: string; per: Per; trips: number; amount: number };
 type Payment = { id: string; at: number; amount: number; method: "cash" | "upi" | "bank"; note: string; cancelled: { at: number } | null };
+type PayTo = { upi?: string; holder?: string; account?: string; ifsc?: string };
 type PayPage = {
   rider: { id: string; name: string; phone: string; active: boolean };
+  payTo: PayTo | null;
   earned: number;
   paid: number;
   due: number;
@@ -131,7 +133,7 @@ export function RiderPay() {
           <Big k={data.due < 0 ? "Paid extra" : "To pay now"} v={rupee(Math.abs(data.due))} strong />
         </dl>
       </Card>
-      <PayForm key={data.payments.length} due={data.due} base={base} reload={load} />
+      <PayForm key={data.payments.length} due={data.due} payTo={data.payTo} base={base} reload={load} />
 
       <Card
         title="Monthly earnings"
@@ -190,7 +192,7 @@ export function RiderPay() {
   );
 }
 
-function PayForm({ due, base, reload }: { due: number; base: string; reload: () => Promise<void> }) {
+function PayForm({ due, payTo, base, reload }: { due: number; payTo: PayTo | null; base: string; reload: () => Promise<void> }) {
   const [f, setF] = useState({ amount: due > 0 ? String(due) : "", method: "cash", note: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -205,6 +207,13 @@ function PayForm({ due, base, reload }: { due: number; base: string; reload: () 
   return (
     <Card title="Record a payment">
       <p className="text-sm text-kart-muted">Pay the rider first, then write it down here. This page doesn&apos;t send any money. The rider sees the payment in the app.</p>
+      {(payTo?.upi || payTo?.account) && (
+        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl bg-kart-mint p-3 text-sm">
+          {([["UPI", payTo.upi], ["Account name", payTo.holder], ["Account number", payTo.account], ["IFSC", payTo.ifsc]] as const).map(
+            ([k, v]) => v && <Fragment key={k}><dt className="text-kart-muted">{k}</dt><dd className="font-bold break-all select-all">{v}</dd></Fragment>,
+          )}
+        </dl>
+      )}
       {due <= 0 ? (
         <p className="mt-3 text-sm font-semibold">Nothing to pay now.</p>
       ) : (
