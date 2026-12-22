@@ -19,7 +19,10 @@
     "test:stores": "node scripts/stores-test.mjs",
     "test:shops": "node scripts/shops-test.mjs",
     "test:voice": "node scripts/voice-test.mjs",
-    "test:ops": "node scripts/ops-test.mjs"
+    "test:ops": "node scripts/ops-test.mjs",
+    "test:backup": "node scripts/backup-test.mjs",
+    "test:problems": "node scripts/problems-test.mjs",
+    "test:load": "node scripts/load-test.mjs"
   },
   "dependencies": {
     "maplibre-gl": "^6.23.1",

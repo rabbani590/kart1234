@@ -36,6 +36,9 @@ function obj(props: Record<string, Schema>): Schema {
   };
 }
 
+const PROBLEM = obj({ id: S, source: oneOf("server", "browser"), place: S, message: S, firstAt: MS, lastAt: MS, count: I, "solvedAt?": MS });
+const BACKUP = obj({ possible: B, on: B, late: B, last: orNull(obj({ at: MS, bytes: I, rows: I })), photosAt: orNull(MS) });
+
 type Op = {
   sum: string;
   tag: string;
@@ -1342,6 +1345,38 @@ const endpoints: Record<string, Record<string, Op>> = {
         lowStock: obj({ total: I, items: list(obj({ productId: I, name: S, unit: S, stock: I })) }),
         customers: I,
       }),
+    },
+  },
+  "/api/problems": {
+    post: { sum: "Report a page that broke in the browser", tag: "App", body: obj({ place: d(S, "The page, such as /cart"), message: S }), res: obj({ ok: B }), errors: { 429: "too_many" } },
+  },
+  "/api/admin/problems": {
+    get: { sum: "What went wrong on the site lately, newest first", tag: "Store team", auth: "admin", res: obj({ problems: list(PROBLEM) }) },
+    post: { sum: "Mark a problem as solved, or all of them without an id", tag: "Store team", auth: "admin", body: obj({ "id?": S }), res: obj({ problems: list(PROBLEM) }) },
+  },
+  "/api/admin/backup": {
+    get: { sum: "Are nightly backups on, and when did the last one arrive safely?", tag: "Store team", auth: "admin", res: BACKUP },
+    post: { sum: "Make a new backup key (older ones stop working)", tag: "Store team", auth: "admin", res: obj({ key: S, site: S }), errors: { 409: "no_database" } },
+    delete: { sum: "Stop backups: the key stops working", tag: "Store team", auth: "admin", res: BACKUP },
+  },
+  "/api/backup": {
+    get: {
+      sum: "The whole database as a gzipped file",
+      tag: "Store team",
+      about: "Only for the backup script in the shop's Google Drive, with `Authorization: Bearer <backup key>`.",
+      query: { photosAfter: d(S, "Send it to get the photos instead, starting after this place; empty = from the first") },
+      res: d(S, "Gzip file, one JSON object per line"),
+      errors: { 401: "bad_key" },
+    },
+  },
+  "/api/backup/confirm": {
+    post: {
+      sum: "The backup file was saved; check that it is complete",
+      tag: "Store team",
+      about: "With `Authorization: Bearer <backup key>`.",
+      body: obj({ sha256: S }),
+      res: obj({ ok: B, rows: I, "next?": d(S, "photosAfter for the next photos"), "more?": B }),
+      errors: { 401: "bad_key", 409: "not_the_same" },
     },
   },
   "/api/admin/changes": {

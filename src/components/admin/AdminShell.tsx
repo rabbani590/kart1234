@@ -30,6 +30,7 @@ const NAV = [
   { href: "/admin/shops", label: "Local shops", icon: "🍛" },
   { href: "/admin/packers", label: "Packers", icon: "🧺" },
   { href: "/admin/mandi", label: "Mandi prices", icon: "📊" },
+  { href: "/admin/health", label: "Problems & backups", icon: "🩺" },
 ];
 
 // Staff login is kept in the browser; load it once on the client.
