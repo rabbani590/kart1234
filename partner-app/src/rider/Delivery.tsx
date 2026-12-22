@@ -70,7 +70,10 @@ export function Delivery({ id, onChange }: { id: string; onChange: () => Promise
           <T>{o.store.address}</T>
           {!o.bagReady && <Note tone="warn">{t("The store is still packing this order.")}</Note>}
           {o.bagReady && <Note>{o.bags ? t("Ready: {n} bags", { n: o.bags }) : t("The bag is ready.")}</Note>}
-          <Button kind="plain" label={`🧭 ${t("Open map")}`} onPress={() => openUrl(`https://www.google.com/maps/dir/?api=1&destination=${o.store!.lat},${o.store!.lng}`)} />
+          <Row>
+            {o.store.phone ? <Button kind="plain" style={{ flex: 1 }} label={`📞 ${t("Call")}`} onPress={() => callPhone(o.store!.phone!)} /> : null}
+            <Button kind="plain" style={{ flex: 1 }} label={`🧭 ${t("Open map")}`} onPress={() => openUrl(`https://www.google.com/maps/dir/?api=1&destination=${o.store!.lat},${o.store!.lng}`)} />
+          </Row>
         </Card>
       )}
 

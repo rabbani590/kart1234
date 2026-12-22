@@ -18,8 +18,8 @@ import { C } from "@/lib/theme";
 import type { Product } from "@/lib/types";
 
 const BANNERS = [
-  { title: "₹100 off your first order", text: "Use code WELCOME100 on orders above ₹499", icon: "🎁", colors: ["#0E9F4F", "#0A7A3C"], to: "/coupons" },
-  { title: "₹50 off in Vuyyuru", text: "Use code VUYYURU50 on orders above ₹249", icon: "🛵", colors: ["#F08A24", "#C95F0A"], to: "/coupons" },
+  { title: "Order by voice", text: "Say what you need in Telugu or English.", icon: "🎙️", colors: ["#0E9F4F", "#0A7A3C"], to: "/voice" },
+  { title: "Shop by pictures", text: "Tap a picture to hear its name and price.", icon: "🖼️", colors: ["#F08A24", "#C95F0A"], to: "/pictures" },
   { title: "Cook in one tap", text: "Every ingredient for biryani, pappu and more", icon: "🍛", colors: ["#7A3E9D", "#552470"], to: "/recipes" },
 ] as const;
 
@@ -129,7 +129,7 @@ export default function Home() {
         {!list.length && !loading && !error && !!loadedAt && (
           <>
             <ShopsNear />
-            <Empty icon="🧺" title={t("Our own shelves are being filled")} text={t("Pakkinti Basket's groceries will show here soon.")} action={t("Call the store")} onAction={() => router.push("/help")} />
+            <Empty icon="🧺" title={t("Products are coming soon")} text={t("We're filling our shelves. Please check again soon.")} action={t("Call the store")} onAction={() => router.push("/help")} />
           </>
         )}
         {list.length > 0 && (
@@ -150,7 +150,7 @@ export default function Home() {
                     <View style={{ flex: 1, gap: 4 }}>
                       <Txt size={20} heavy color={C.white}>{t(b.title)}</Txt>
                       <Txt size={13} color={C.white}>{t(b.text)}</Txt>
-                      <View style={h.bannerBtn}><Txt size={13} bold>{t("Shop now")}</Txt></View>
+                      <View style={h.bannerBtn}><Txt size={13} bold>{t("Open")}</Txt></View>
                     </View>
                     <Emoji size={58}>{b.icon}</Emoji>
                   </LinearGradient>

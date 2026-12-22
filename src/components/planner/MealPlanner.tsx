@@ -8,6 +8,7 @@ import { kitBySlug, KITS, type Kit } from "@/lib/data/recipes";
 import { productForGroup } from "@/lib/recipes";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
+import { SoonNote } from "@/components/catalog/LiveShop";
 import { useCatalogVersion } from "@/lib/store/catalog-admin";
 import { DAYS, MEALS, slotKey, useMealPlan, useMealPlanHydrated, type Meal } from "@/lib/store/meal-plan";
 import type { Product } from "@/lib/types";
@@ -209,6 +210,8 @@ export function MealPlanner() {
               </p>
             )}
           </>
+        ) : planned.length ? (
+          <SoonNote always />
         ) : (
           <p className="mt-2 text-kart-muted">{t("Pick a few meals above, or tap “Plan my week for me”. Your grocery list appears here.")}</p>
         )}

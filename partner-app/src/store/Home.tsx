@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { plural, rupee } from "../format";
 import { useNav } from "../nav";
-import { useSession } from "../session";
+import { isMainStore, useSession } from "../session";
 import { c } from "../theme";
 import { Button, Card, Empty, ErrorText, Heading, Loading, Page, Row, Sheet, Stat, Stats, T, useAction } from "../ui";
 import type { useLoad } from "../usePoll";
+import { ShopProblems } from "./ShopSettings";
 import { KhataList } from "./Khata";
 import { OrderCard } from "./Orders";
 import { Refunds } from "./Refunds";
@@ -25,16 +26,17 @@ export function StoreHome({ home, goTo }: { home: ReturnType<typeof useLoad<Home
 
   if (!data) return <Page title={session!.name}>{error ? <ErrorText text={error} /> : <Loading />}</Page>;
   // The main store's own switch is the one that closes every store.
-  const closedHere = data.store.closedBy === "owner" || (data.store.closedBy === "admin" && !session!.branch);
+  const closedHere = data.store.closedBy === "owner" || (data.store.closedBy === "admin" && isMainStore(session!));
   const { store, today, waiting, openOrders, lowStock } = data;
   return (
     <Page title={session!.name} onRefresh={reload}>
       <ErrorText text={action.error || error} />
+      {session!.kind && <ShopProblems />}
       <Card style={store.open ? { backgroundColor: c.mint, borderColor: c.green } : { backgroundColor: c.redBg, borderColor: c.red }}>
         <Row style={{ justifyContent: "space-between" }}>
           <View style={{ flex: 1 }}>
             <T bold size={18}>{store.open ? "Store is open" : "Store is closed"}</T>
-            <T small muted>{store.open ? `Closes at ${store.closesAt}` : closedHere ? "Customers can't order until you open it." : store.closedBy === "admin" ? "The Pakkinti Basket admin has closed all stores for now." : `Opens at ${store.opensAt}`}</T>
+            <T small muted>{store.open ? (store.opensAt === store.closesAt ? "Open all day" : `Closes at ${store.closesAt}`) : closedHere ? "Customers can't order until you open it." : store.closedBy === "admin" ? "The Pakkinti Basket admin has closed all stores for now." : `Opens at ${store.opensAt}`}</T>
           </View>
           {store.open && <Button kind="danger" label="Close" onPress={() => setAskClose(true)} />}
           {closedHere && <Button label="Open now" onPress={() => setClosed(false)} />}
@@ -53,7 +55,7 @@ export function StoreHome({ home, goTo }: { home: ReturnType<typeof useLoad<Home
 
       <Todo icon="🔔" text={waiting.newOrders ? `${plural(waiting.newOrders, "new order")} to accept` : ""} onPress={() => goTo("orders")} />
       <Todo icon="↩️" text={waiting.refundRequests ? `${plural(waiting.refundRequests, "refund request")} to answer` : ""} onPress={() => nav.open(<Refunds onChange={reload} />)} />
-      <Todo icon="📒" text={waiting.khataRequests && !session!.branch ? `${plural(waiting.khataRequests, "khata request")} to answer` : ""} onPress={() => nav.open(<KhataList onChange={reload} />)} />
+      <Todo icon="📒" text={waiting.khataRequests && isMainStore(session!) ? `${plural(waiting.khataRequests, "khata request")} to answer` : ""} onPress={() => nav.open(<KhataList onChange={reload} />)} />
       <Todo icon="📦" text={lowStock.total ? `${plural(lowStock.total, "product")} running low` : ""} onPress={() => goTo("stock")} />
 
       <Heading>Open orders ({openOrders.total})</Heading>

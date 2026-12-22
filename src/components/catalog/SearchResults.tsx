@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ProductGrid } from "@/components/catalog/ProductGrid";
 import { searchProducts } from "@/lib/api";
-import { useCatalogVersion } from "@/lib/store/catalog-admin";
+import { SoonNote } from "@/components/catalog/LiveShop";
+import { useCatalogVersion, useShopState } from "@/lib/store/catalog-admin";
 import { useT } from "@/lib/i18n";
 
 const TRENDING = ["milk", "bread", "eggs", "banana", "atta", "chips", "paneer", "chicken"];
@@ -14,6 +15,7 @@ export function SearchResults() {
   const t = useT();
   useCatalogVersion(); // re-run with the admin's added and edited products
   const results = searchProducts(q);
+  const state = useShopState();
 
   if (!q.trim()) {
     return (
@@ -44,6 +46,8 @@ export function SearchResults() {
       </section>
     );
   }
+
+  if (state !== "ready") return <SoonNote />;
 
   return (
     <section className="mt-6">

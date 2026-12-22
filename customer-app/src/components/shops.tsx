@@ -53,7 +53,7 @@ export function ShopsNear() {
 
 export function OpenTag({ shop: s }: { shop: LocalShop }) {
   const t = useT();
-  return <Txt size={12} bold color={s.open ? C.greenDark : C.red}>{s.open ? t("Open") : t("Closed. Opens at {time}", { time: s.opensAt })}</Txt>;
+  return <Txt size={12} bold color={s.open ? C.greenDark : C.red}>{s.open ? t("Open now") : t("Closed. Opens at {time}", { time: s.opensAt })}</Txt>;
 }
 
 export function ShopCard({ shop: s }: { shop: LocalShop }) {

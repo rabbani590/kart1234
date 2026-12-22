@@ -75,3 +75,25 @@ export type Sales = {
   byPayment: { kind: string; orders: number; sales: number }[];
   topProducts: { productId: number; name: string; unit: string; qty: number; sales: number }[];
 };
+// A local shop's own item. subcategory is the section it is listed under ("Biryani").
+// counted false = the owner only switches it between available and sold out.
+export type ShopItem = Product & { subcategory: string; counted: boolean; available: boolean; description?: string; veg?: boolean; rx?: boolean; pending?: boolean };
+export type ShopItems = { items: ShopItem[]; total: number; sections: string[]; kind: { id: string; name: string; icon: string; sections: string[] } };
+export type ReadyItem = { name: string; unit: string; price: number; mrp: number; icon: string; description?: string };
+export type ShopDetails = {
+  id: string;
+  name: string;
+  kind: string;
+  address: string;
+  phone: string;
+  licence: string;
+  licenceName: string | null;
+  legalName: string;
+  gstin: string;
+  pharmacist: string;
+  checked: boolean; // the admin has checked the licence
+  openHour: number;
+  closeHour: number;
+  prepMinutes: number;
+  problems: string[]; // why customers can't see the shop yet
+};

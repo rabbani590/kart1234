@@ -2,7 +2,7 @@
 // stock, add categories. Every change is saved in the "catalog" document (see catalog.ts).
 import { products as baseProducts } from "@/lib/data/products";
 import type { Category, Product } from "@/lib/types";
-import { catalog, saveCatalog, withStock, type CatalogDoc, type ProductEdit } from "./catalog";
+import { catalog, changeCatalog, saveCatalog, withStock, type CatalogDoc, type ProductEdit } from "./catalog";
 import { getStore } from "./db";
 import { ApiError, int, str } from "./http";
 
@@ -66,12 +66,21 @@ export async function addProduct(body: Record<string, unknown>) {
   const fields = (await parseFields(body, true)) as Required<Omit<ProductEdit, "tags">> & { tags?: string[] };
   checkPrice(fields);
   const qty = int(body.stock, "stock", 0, 100000, 0);
-  const { doc, products } = await catalog();
-  const taken = new Set([...baseProducts.map((p) => p.id), ...products.map((p) => p.id), ...doc.added.map((p) => p.id), ...doc.deleted]);
+  let product!: Product;
+  await changeCatalog((doc) => {
+    product = newProduct(doc, fields, body);
+    return { ...doc, added: [...doc.added, product] };
+  });
+  await getStore().setStock(product.id, qty);
+  return withStock(product, { [product.id]: qty });
+}
+
+function newProduct(doc: CatalogDoc, fields: Required<Omit<ProductEdit, "tags">> & { tags?: string[] }, body: Record<string, unknown>): Product {
+  const taken = new Set([...baseProducts.map((p) => p.id), ...doc.added.map((p) => p.id), ...doc.deleted]);
   // The web admin panel picks the id itself (it shows the product before the server answers); keep it if free.
   const wanted = Number(body.id);
   const id = Number.isInteger(wanted) && wanted > 1000 && !taken.has(wanted) ? wanted : Math.max(1000, ...taken) + 1;
-  const product: Product = {
+  return {
     id,
     slug: `${slugify(fields.name)}-${slugify(fields.unit)}-${id}`,
     group: typeof body.group === "string" && body.group ? slugify(body.group) : `${slugify(fields.name)}-${id}`,
@@ -80,24 +89,21 @@ export async function addProduct(body: Record<string, unknown>) {
     tags: fields.tags ?? [],
     ...fields,
   };
-  await saveCatalog({ ...doc, added: [...doc.added, product] });
-  await getStore().setStock(id, qty);
-  return withStock(product, { [id]: qty });
 }
 
 /** storeId: whose stock a `stock` field sets (the main shop's when left out). */
 export async function editProduct(id: number, body: Record<string, unknown>, storeId?: string) {
-  const { doc, byId } = await catalog();
+  const { byId } = await catalog();
   const current = byId.get(id);
   if (!current) throw new ApiError(404, "not_found", "Product not found.");
   const fields = await parseFields(body, false);
   checkPrice({ price: fields.price ?? current.price, mrp: fields.mrp ?? current.mrp });
   if (Object.keys(fields).length) {
-    const isAdded = doc.added.some((p) => p.id === id);
-    const next: CatalogDoc = isAdded
-      ? { ...doc, added: doc.added.map((p) => (p.id === id ? { ...p, ...fields } : p)) }
-      : { ...doc, edits: { ...doc.edits, [id]: { ...doc.edits[id], ...fields } } };
-    await saveCatalog(next);
+    await changeCatalog((doc) =>
+      doc.added.some((p) => p.id === id)
+        ? { ...doc, added: doc.added.map((p) => (p.id === id ? { ...p, ...fields } : p)) }
+        : { ...doc, edits: { ...doc.edits, [id]: { ...doc.edits[id], ...fields } } },
+    );
   }
   if (body.stock !== undefined) await getStore().setStock(id, int(body.stock, "stock", 0, 100000), storeId);
   const stock = await getStore().stock([id], storeId);
@@ -105,14 +111,13 @@ export async function editProduct(id: number, body: Record<string, unknown>, sto
 }
 
 export async function deleteProduct(id: number) {
-  const { doc, byId } = await catalog();
+  const { byId } = await catalog();
   if (!byId.get(id)) throw new ApiError(404, "not_found", "Product not found.");
-  const isAdded = doc.added.some((p) => p.id === id);
-  await saveCatalog({
+  await changeCatalog((doc) => ({
     ...doc,
     added: doc.added.filter((p) => p.id !== id),
-    deleted: isAdded ? doc.deleted : [...new Set([...doc.deleted, id])],
-  });
+    deleted: doc.added.some((p) => p.id === id) ? doc.deleted : [...new Set([...doc.deleted, id])],
+  }));
 }
 
 export async function setProductStock(id: number, qty: unknown, storeId?: string) {
@@ -126,23 +131,23 @@ export async function setProductStock(id: number, qty: unknown, storeId?: string
 export async function addCategory(body: Record<string, unknown>) {
   const name = str(body.name, "name", { max: 40 });
   const icon = str(body.icon, "icon", { max: 16, required: false }) || "🛒";
-  const { doc, categories } = await catalog();
+  const { categories } = await catalog();
   if (categories.some((c) => c.name.trim().toLowerCase() === name.toLowerCase())) throw new ApiError(409, "exists", "A category with this name already exists.");
   let slug = slugify(name) || `category-${categories.length + 1}`;
   while (categories.some((c) => c.slug === slug)) slug += "-2";
   const subs = Array.isArray(body.subcategories) ? (body.subcategories as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 30) : [];
   const category: Category = { slug, name, icon, subcategories: subs };
-  await saveCatalog({ ...doc, extraCategories: [...doc.extraCategories, category] });
+  await changeCatalog((doc) => ({ ...doc, extraCategories: [...doc.extraCategories, category] }));
   return category;
 }
 
 export async function addSubcategory(slug: string, body: Record<string, unknown>) {
   const name = str(body.name, "name", { max: 40 });
-  const { doc, categories } = await catalog();
+  const { categories } = await catalog();
   const c = categories.find((x) => x.slug === slug);
   if (!c) throw new ApiError(404, "not_found", "Category not found.");
   if (c.subcategories.some((x) => x.toLowerCase() === name.toLowerCase())) throw new ApiError(409, "exists", "This sub-category already exists.");
-  await saveCatalog({ ...doc, extraSubcategories: { ...doc.extraSubcategories, [slug]: [...(doc.extraSubcategories[slug] ?? []), name] } });
+  await changeCatalog((doc) => ({ ...doc, extraSubcategories: { ...doc.extraSubcategories, [slug]: [...(doc.extraSubcategories[slug] ?? []), name] } }));
   return { ...c, subcategories: [...c.subcategories, name] };
 }
 

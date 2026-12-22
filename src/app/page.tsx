@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { CategoryTiles } from "@/components/catalog/CategoryTiles";
-import { ProductRow } from "@/components/catalog/ProductRow";
+import { BrandRow, LiveRow, SoonNote } from "@/components/catalog/LiveShop";
 import { Countdown } from "@/components/home/Countdown";
 import { OfferCarousel } from "@/components/home/OfferCarousel";
 import { AskKartAI } from "@/components/home/AskKartAI";
 import { OrderAgain } from "@/components/home/OrderAgain";
-import { brandSlug, getBestsellers, getBrands, getCategories, getDeals, getProducts } from "@/lib/api";
+import { getCategories } from "@/lib/api";
 import { T } from "@/components/i18n/T";
 import { RecipeRow } from "@/components/recipes/RecipeCard";
 import { COLLECTIONS, KITS, kitsIn } from "@/lib/data/recipes";
@@ -17,22 +17,11 @@ import { EasyTiles } from "@/components/easy/EasyTiles";
 
 const FEATURED = ["andhra-chicken-curry", "chicken-biryani", "gongura-mutton", "tomato-pappu", "gutti-vankaya", "paneer-butter-masala", "fish-pulusu", "sambar", "egg-curry", "pulihora"];
 
+const COOL = ["Soft Drinks", "Milk Drinks & Lassi", "Juices", "Ice Creams", "Water & Soda"];
+
 export default async function HomePage() {
-  const [categories, bestsellers, fruits, dairy, snacks] = await Promise.all([
-    getCategories(),
-    getBestsellers(),
-    getProducts("fruits-vegetables"),
-    getProducts("dairy-breakfast"),
-    getProducts("snacks"),
-  ]);
-  const deals = getDeals(20);
-  const drinks = await getProducts("drinks");
-  const coolDrinks = ["Soft Drinks", "Milk Drinks & Lassi", "Juices", "Ice Creams", "Water & Soda"]
-    .flatMap((sub) => drinks.filter((p) => p.subcategory === sub))
-    .filter((p, i, a) => a.findIndex((x) => x.group === p.group) === i);
+  const categories = await getCategories();
   const featured = FEATURED.map((s) => KITS.find((k) => k.slug === s)!).filter(Boolean);
-  const brands = getBrands().slice(0, 12);
-  const farmFresh = (await getProducts()).filter((p) => p.tags?.includes("farm"));
 
   return (
     <>
@@ -40,6 +29,8 @@ export default async function HomePage() {
       <HomeQuick />
 
       <OfferCarousel />
+
+      <SoonNote />
 
       <EasyTiles />
 
@@ -80,18 +71,18 @@ export default async function HomePage() {
 
       <OrderAgain variant="row" />
 
-      <ProductRow
+      <LiveRow
         title="Farm fresh from Vuyyuru farmers"
-        products={farmFresh}
+        pick={{ tag: "farm" }}
         href="/farm-fresh"
         extra={<span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-800">🌱 <T>Picked this morning</T></span>}
       />
 
       <MandiTeaser />
 
-      <ProductRow
+      <LiveRow
         title="Deals of the day"
-        products={deals}
+        pick={{ minOff: 20 }}
         extra={
           <span className="flex items-center gap-2 text-sm text-kart-muted">
             <T>Ends in</T> <Countdown />
@@ -99,33 +90,17 @@ export default async function HomePage() {
         }
       />
 
-      <ProductRow title="Bestsellers" products={bestsellers} />
+      <LiveRow title="Bestsellers" pick={{ tag: "bestseller" }} />
 
-      <ProductRow title="Cool drinks & refreshers" products={coolDrinks} href="/c/drinks" />
+      <LiveRow title="Cool drinks & refreshers" pick={{ category: "drinks", subcategories: COOL }} href="/c/drinks" />
 
       <RecipeRow title="Party & festival packs" subtitle="House party, sudden guests, Sankranti, pooja and more" kits={[...kitsIn("packs"), ...kitsIn("drinks").filter((k) => k.slug === "cool-drinks-party" || k.slug === "summer-coolers")]} href="/recipes?c=packs" />
 
-      <section className="mt-9">
-        <h2 className="mb-3.5 text-xl font-bold tracking-tight"><T>Shop by brand</T></h2>
-        <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
-          {brands.map((b) => (
-            <Link
-              key={b.brand}
-              href={`/brand/${brandSlug(b.brand)}`}
-              className="flex w-24 shrink-0 flex-col items-center gap-1.5 text-center text-xs font-semibold"
-            >
-              <span className="grid size-20 place-items-center rounded-full border border-kart-line bg-white text-3xl shadow-kart">
-                {b.icon}
-              </span>
-              <T>{b.brand}</T>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <BrandRow />
 
-      <ProductRow title="Fruits & Vegetables" products={fruits} href="/c/fruits-vegetables" />
-      <ProductRow title="Dairy & Breakfast" products={dairy} href="/c/dairy-breakfast" />
-      <ProductRow title="Snacks & Munchies" products={snacks} href="/c/snacks" />
+      <LiveRow title="Fruits & Vegetables" pick={{ category: "fruits-vegetables" }} href="/c/fruits-vegetables" />
+      <LiveRow title="Dairy & Breakfast" pick={{ category: "dairy-breakfast" }} href="/c/dairy-breakfast" />
+      <LiveRow title="Snacks & Munchies" pick={{ category: "snacks" }} href="/c/snacks" />
 
       <section className="mt-11 grid gap-5 rounded-[18px] bg-kart-offwhite p-6 md:grid-cols-3">
         {[

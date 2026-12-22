@@ -70,8 +70,9 @@ function sql(): Sql {
 // What setUp() leaves behind. It is noted in the database once done, so later server copies
 // skip the setup: its locks made every one of them wait right after a new version went live.
 const SETUP_KEY = "setup";
+// The number goes up when setUp() itself changes.
 const setupVersion = () =>
-  createHash("sha256").update(JSON.stringify([SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, products.map((p) => p.id), SAMPLE_DATA])).digest("hex").slice(0, 16);
+  createHash("sha256").update(JSON.stringify([2, SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, products.map((p) => p.id), SAMPLE_DATA])).digest("hex").slice(0, 16);
 
 async function isSetUp() {
   try {
@@ -124,7 +125,7 @@ async function seed(tx: Tx) {
   }
   for (const o of s.orders) await insertOrder(tx, o);
   const rows = Object.entries(s.stock).map(([id, qty]) => ({ product_id: Number(id), qty }));
-  await tx`insert into kart_stock ${tx(rows, "product_id", "qty")} on conflict do nothing`;
+  if (rows.length) await tx`insert into kart_stock ${tx(rows, "product_id", "qty")} on conflict do nothing`;
 }
 
 /**
@@ -132,6 +133,8 @@ async function seed(tx: Tx) {
  * to remove them, 2026-12-22). A sample login someone really used keeps what they added.
  */
 async function removeSamples(tx: Tx) {
+  // Shelf counts of the sample products, which are not on sale here.
+  await tx`delete from kart_stock where product_id = any(${products.map((p) => p.id)})`;
   for (const r of await tx`select * from kart_users where id = any(${SAMPLE_USER_IDS}) for update`) {
     const id = String(r.id);
     const all = (await tx`select * from kart_orders where user_id = ${id}`).map(toOrder);
@@ -161,7 +164,7 @@ async function removeSamples(tx: Tx) {
 async function addNewProducts(tx: Tx) {
   const have = new Set((await tx`select product_id from kart_stock`).map((r) => Number(r.product_id)));
   const stock = seedData().stock;
-  const rows = products.filter((p) => !have.has(p.id)).map((p) => ({ product_id: p.id, qty: stock[p.id] ?? 0 }));
+  const rows = products.filter((p) => !have.has(p.id) && p.id in stock).map((p) => ({ product_id: p.id, qty: stock[p.id] }));
   if (rows.length) await tx`insert into kart_stock ${tx(rows, "product_id", "qty")} on conflict do nothing`;
 }
 

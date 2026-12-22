@@ -63,7 +63,7 @@ export default function RecipeScreen() {
               <Emoji size={24}>{p?.icon ?? "🧺"}</Emoji>
               <View style={{ flex: 1 }}>
                 <Txt bold>{p ? t(p.name) : x.group.replace(/-/g, " ")}</Txt>
-                <Txt size={12} color={C.muted}>{p?.inStock ? `${unit(p.unit)} × ${x.qty}${x.optional ? ` · ${t("You may have this at home")}` : ""}` : t("Sold out")}</Txt>
+                <Txt size={12} color={C.muted}>{p?.inStock ? `${unit(p.unit)} × ${x.qty}${x.optional ? ` · ${t("You may have this at home")}` : ""}` : t(p ? "Sold out" : "Not in our shop yet")}</Txt>
               </View>
               {p && <Txt bold>{rupee(p.price * x.qty)}</Txt>}
             </Pressable>

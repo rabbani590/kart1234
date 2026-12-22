@@ -3,7 +3,8 @@
 import { categories } from "@/lib/data/categories";
 import { products } from "@/lib/data/products";
 import { areasForPincode, serviceAreas, SERVICE_RADIUS_KM } from "@/lib/data/serviceability";
-import type { Product, Serviceability, ServiceArea, SortKey } from "@/lib/types";
+import { SAMPLE_DATA } from "@/lib/sample-data";
+import type { Category, Product, Serviceability, ServiceArea, SortKey } from "@/lib/types";
 import { te } from "@/lib/i18n/te";
 import { matchesLocalName } from "@/lib/search/local-names";
 
@@ -11,6 +12,14 @@ import { matchesLocalName } from "@/lib/search/local-names";
 // The admin panel keeps its changes in this browser (src/lib/store/catalog-admin.ts),
 // which hands them here once loaded. Server renders never have an overlay, so they
 // show the base catalogue; client code that reads from here sees the edited one.
+//
+// On the live site the base products are samples and are never on sale: the shop sells only
+// what the store added. They stay in the code as the ready list the admin adds products from.
+export const baseCatalogue: Product[] = SAMPLE_DATA ? products : [];
+
+/** Common grocery items to copy a new product from. Their prices are samples: always ask for the real one. */
+export const readyList = (): Product[] => products;
+
 export type CatalogOverlay = { edits: Record<number, Partial<Product>>; added: Product[]; deleted: number[] };
 let overlay: CatalogOverlay | null = null;
 let live: Product[] | null = null;
@@ -21,7 +30,7 @@ export function setCatalogOverlay(o: CatalogOverlay | null) {
 }
 
 export function allProducts(): Product[] {
-  if (!overlay) return products;
+  if (!overlay) return baseCatalogue;
   live ??= applyOverlay(overlay);
   return live;
 }
@@ -30,7 +39,7 @@ export function allProducts(): Product[] {
 export function applyOverlay(o: CatalogOverlay): Product[] {
   const gone = new Set(o.deleted);
   const list = [
-    ...products.filter((p) => !gone.has(p.id)).map((p) => (o.edits[p.id] ? { ...p, ...o.edits[p.id] } : p)),
+    ...baseCatalogue.filter((p) => !gone.has(p.id)).map((p) => (o.edits[p.id] ? { ...p, ...o.edits[p.id] } : p)),
     ...o.added.filter((p) => !gone.has(p.id)),
   ];
   // Products the admin saved before the rename still carry the old house brand.
@@ -55,6 +64,9 @@ export async function getCategories() {
 export async function getCategory(slug: string) {
   return categories.find((c) => c.slug === slug) ?? null;
 }
+
+/** A picture for a section: its first common item's, also when the store doesn't sell it yet. */
+export const subcategoryIcon = (c: Category, sub: string) => products.find((p) => p.category === c.slug && p.subcategory === sub)?.icon ?? c.icon;
 
 export async function getProducts(category?: string) {
   return category ? onePerGroup(allProducts().filter((p) => p.category === category)) : allProducts();
@@ -168,9 +180,11 @@ export function getDeals(minOff = 20) {
   return onePerGroup(allProducts().filter((p) => discountOf(p) >= minOff));
 }
 
-export function getBrands() {
+export const getBrands = () => brandsIn(allProducts());
+
+export function brandsIn(list: Product[]) {
   const map = new Map<string, { brand: string; icon: string; count: number }>();
-  for (const p of allProducts()) {
+  for (const p of list) {
     const b = map.get(p.brand) ?? { brand: p.brand, icon: p.icon, count: 0 };
     b.count++;
     map.set(p.brand, b);

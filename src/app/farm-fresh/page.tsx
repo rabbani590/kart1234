@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LiveGrid } from "@/components/catalog/LiveShop";
 import { ProductGrid } from "@/components/catalog/ProductGrid";
 import { FarmerCard } from "@/components/farm/FarmerCard";
 import { T } from "@/components/i18n/T";
@@ -39,7 +40,8 @@ export default async function FarmFreshPage() {
             </section>
           );
         })}
-        {rest.length > 0 && <ProductGrid products={rest} />}
+        {/* The live site has no invented farmers: it lists what the store marked as farm-fresh. */}
+        {FARMS.length ? rest.length > 0 && <ProductGrid products={rest} /> : <LiveGrid pick={{ tag: "farm" }} />}
       </div>
     </div>
   );

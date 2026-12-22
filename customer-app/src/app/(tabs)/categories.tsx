@@ -24,7 +24,7 @@ export default function Categories() {
         <Btn small kind="soft" title={`🍛 ${t("Recipes")}: ${t("What are you cooking today?")}`} onPress={() => router.push("/recipes")} />
       </View>
       <ScrollView contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 12, padding: 16, paddingBottom: 110 }}>
-        {!filled.length && <View style={{ flex: 1 }}>{error ? <Empty icon="📶" title={t("Can't load the shop")} text={t(error)} action={t("Try again")} onAction={() => void load(true)} /> : loadedAt ? <Empty icon="🧺" title={t("Our own shelves are being filled")} text={t("Pakkinti Basket's groceries will show here soon.")} action={t("Shops near you")} onAction={() => router.push("/shops")} /> : <Loading />}</View>}
+        {!filled.length && <View style={{ flex: 1 }}>{error ? <Empty icon="📶" title={t("Can't load the shop")} text={t(error)} action={t("Try again")} onAction={() => void load(true)} /> : loadedAt ? <Empty icon="🧺" title={t("Products are coming soon")} text={t("We're filling our shelves. Please check again soon.")} action={t("Shops near you")} onAction={() => router.push("/shops")} /> : <Loading />}</View>}
         {filled.map((c) => (
           <Pressable key={c.slug} onPress={() => router.push(`/category/${c.slug}`)} accessibilityRole="button"
             style={({ pressed }) => ({ width: w, backgroundColor: C.white, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 10, gap: 6, alignItems: "center", opacity: pressed ? 0.7 : 1 })}>
