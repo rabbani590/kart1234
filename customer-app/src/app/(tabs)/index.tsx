@@ -152,7 +152,7 @@ export default function Home() {
 
             <Tiles title={t("Shopping made easy")} tiles={EASY} />
             <FestivalBanner />
-            <Tiles title={t("Only at your local Kart")} tiles={LOCAL} />
+            <Tiles title={t("Only at your local Pakkinti Basket")} tiles={LOCAL} />
             <AskKartAI />
 
             <View style={{ marginTop: 24 }}>

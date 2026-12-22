@@ -56,7 +56,7 @@ export default function Profile() {
       <Btn kind="danger" title={t("Delete my account")} onPress={() => setSure(true)} />
       <Sheet open={sure} title={t("Delete your account?")} onClose={() => { setSure(false); setWallet(false); setDeleteError(""); }}>
         <Txt>{t("Your name, addresses, wallet and lists are erased. This can't be undone.")}</Txt>
-        {wallet && <Notice kind="warn">{t("You will lose the {amount} in your Kart wallet.", { amount: rupee(user?.wallet ?? 0) })}</Notice>}
+        {wallet && <Notice kind="warn">{t("You will lose the {amount} in your Pakkinti wallet.", { amount: rupee(user?.wallet ?? 0) })}</Notice>}
         {deleteError ? <Notice kind="error">{t(deleteError)}</Notice> : null}
         <Btn kind="danger" title={t(wallet ? "Delete and lose the money" : "Delete my account")} busy={busy} onPress={() => void remove()} />
         <Btn kind="plain" title={t("Keep my account")} onPress={() => { setSure(false); setWallet(false); setDeleteError(""); }} />

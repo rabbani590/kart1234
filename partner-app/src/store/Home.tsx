@@ -34,7 +34,7 @@ export function StoreHome({ home, goTo }: { home: ReturnType<typeof useLoad<Home
         <Row style={{ justifyContent: "space-between" }}>
           <View style={{ flex: 1 }}>
             <T bold size={18}>{store.open ? "Store is open" : "Store is closed"}</T>
-            <T small muted>{store.open ? `Closes at ${store.closesAt}` : closedHere ? "Customers can't order until you open it." : store.closedBy === "admin" ? "The Kart admin has closed all stores for now." : `Opens at ${store.opensAt}`}</T>
+            <T small muted>{store.open ? `Closes at ${store.closesAt}` : closedHere ? "Customers can't order until you open it." : store.closedBy === "admin" ? "The Pakkinti Basket admin has closed all stores for now." : `Opens at ${store.opensAt}`}</T>
           </View>
           {store.open && <Button kind="danger" label="Close" onPress={() => setAskClose(true)} />}
           {closedHere && <Button label="Open now" onPress={() => setClosed(false)} />}

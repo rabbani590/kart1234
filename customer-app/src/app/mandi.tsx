@@ -34,7 +34,7 @@ export default function Mandi() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: C.ink, paddingHorizontal: 12, paddingVertical: 9 }}>
                 <Txt size={12} bold color={C.white} style={{ flex: 1 }}>{t("Vegetable")}</Txt>
                 <View style={num}><Txt size={11.5} bold color={C.white} style={{ textAlign: "right" }}>{t("Mandi /kg")}</Txt></View>
-                <View style={num}><Txt size={11.5} bold color={C.white} style={{ textAlign: "right" }}>{t("Kart /kg")}</Txt></View>
+                <View style={num}><Txt size={11.5} bold color={C.white} style={{ textAlign: "right" }}>{t("Our /kg")}</Txt></View>
                 <View style={{ width: 74 }} />
               </View>
               {rows.map((r) => {

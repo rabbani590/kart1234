@@ -86,7 +86,7 @@ export default function AddressScreen() {
           <Field style={{ flex: 1.3 }} label={t("Village or town")} value={f.city} maxLength={60} onChangeText={(city) => set({ city })} error={err("city")} />
           <Field style={{ flex: 1 }} label={t("Pincode")} value={f.pincode} keyboardType="number-pad" maxLength={6} onChangeText={(v) => set({ pincode: v.replace(/\D/g, "") })} error={err("pincode")} />
         </View>
-        {outside ? <Notice kind="warn">{t("We don't deliver there yet. Kart is in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}</Notice> : null}
+        {outside ? <Notice kind="warn">{t("We don't deliver there yet. Pakkinti Basket is in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}</Notice> : null}
       </Card>
       <Card style={{ gap: 14 }}>
         <Field label={t("Receiver's name")} value={f.name} maxLength={60} onChangeText={(name) => set({ name })} error={err("name")} />

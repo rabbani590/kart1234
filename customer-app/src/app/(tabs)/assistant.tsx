@@ -19,7 +19,7 @@ const HELLO: Msg = { id: 0, mine: false, text: "" }; // shown in the language pi
 
 const toCheckout = () => router.push(useSession.getState().loggedIn ? "/checkout" : "/login?next=/checkout");
 
-/** Kart AI: say what you're cooking or paste a list, and it fills the cart. Links can bring a question in `q`. */
+/** Pakkinti AI: say what you're cooking or paste a list, and it fills the cart. Links can bring a question in `q`. */
 export default function Assistant() {
   const { q } = useLocalSearchParams<{ q?: string }>();
   const t = useT();
@@ -71,7 +71,7 @@ export default function Assistant() {
       <View style={[a.head, { paddingTop: top + 10 }]}>
         <View style={a.logo}><Icon name="sparkles" size={20} color={C.white} /></View>
         <View style={{ flex: 1 }}>
-          <Txt size={18} heavy accessibilityRole="header">Kart AI</Txt>
+          <Txt size={18} heavy accessibilityRole="header">Pakkinti AI</Txt>
           <Txt size={12} color={C.muted} numberOfLines={1}>{t("Your shopping assistant")}</Txt>
         </View>
         {msgs.length > 1 && (
@@ -104,7 +104,7 @@ export default function Assistant() {
       <View style={a.bar}>
         <TextInput
           value={mic.listening ? mic.heard : text} onChangeText={setText} editable={!mic.listening} onSubmitEditing={() => void send(text)} returnKeyType="send" submitBehavior="submit" multiline maxLength={1000}
-          placeholder={t(mic.listening ? "Listening…" : "Try “chicken biryani for 4”")} placeholderTextColor="#94A69B" accessibilityLabel={t("Message Kart AI")} style={a.input}
+          placeholder={t(mic.listening ? "Listening…" : "Try “chicken biryani for 4”")} placeholderTextColor="#94A69B" accessibilityLabel={t("Message Pakkinti AI")} style={a.input}
         />
         <Round icon="camera-outline" label={t("Snap your shopping list")} onPress={() => router.push("/scan-list")} />
         {can && <Round icon={mic.listening ? "stop" : "mic"} red={mic.listening} label={t(mic.listening ? "Stop listening" : "Speak")} onPress={() => void mic.toggle()} />}

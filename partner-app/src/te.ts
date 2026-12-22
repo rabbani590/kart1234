@@ -12,10 +12,10 @@ export const te: Record<string, string> = {
   "Log in": "లాగిన్",
   "Log out": "లాగ్ అవుట్",
   "The store gives you your rider ID and PIN.": "రైడర్ ID, PIN స్టోర్ వాళ్లు ఇస్తారు.",
-  "The Kart admin gives you your store login.": "స్టోర్ లాగిన్ వివరాలు Kart అడ్మిన్ ఇస్తారు.",
+  "The Pakkinti Basket admin gives you your store login.": "స్టోర్ లాగిన్ వివరాలు పక్కింటి బాస్కెట్ అడ్మిన్ ఇస్తారు.",
   "Please log in again.": "దయచేసి మళ్లీ లాగిన్ అవ్వండి.",
   // Errors from the server
-  "Couldn't reach Kart. Check your internet and try again.": "Kart కు కనెక్ట్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",
+  "Couldn't reach Pakkinti Basket. Check your internet and try again.": "పక్కింటి బాస్కెట్‌కు కనెక్ట్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",
   "Something went wrong. Please try again.": "ఏదో తప్పు జరిగింది. మళ్లీ ప్రయత్నించండి.",
   "Wrong rider ID or PIN.": "రైడర్ ID లేదా PIN తప్పు.",
   "Too many wrong tries. Please wait 15 minutes.": "చాలాసార్లు తప్పుగా ఇచ్చారు. 15 నిమిషాల తర్వాత ప్రయత్నించండి.",
@@ -57,7 +57,8 @@ export const te: Record<string, string> = {
   "with {amount} tip": "{amount} టిప్‌తో",
   No: "వద్దు",
   Accept: "తీసుకుంటాను",
-  "Kart delivery": "Kart డెలివరీ",
+  "Pakkinti Basket": "పక్కింటి బాస్కెట్",
+  "Pakkinti Basket delivery": "పక్కింటి బాస్కెట్ డెలివరీ",
   "Sharing your location with the customer": "మీ లొకేషన్ కస్టమర్‌కు కనిపిస్తోంది",
   // Delivery
   Bag: "బ్యాగ్",

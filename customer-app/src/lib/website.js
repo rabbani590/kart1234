@@ -852,7 +852,7 @@ function readSpoken(text) {
 }
 function welcome(lang = "en") {
   return {
-    text: translate(lang, "Hi! I'm Kart AI 👋 Tell me what you're cooking or what you need, and I'll fill your cart. You can type, or tap the mic and speak."),
+    text: translate(lang, "Hi! I'm Pakkinti AI 👋 Tell me what you're cooking or what you need, and I'll fill your cart. You can type, or tap the mic and speak."),
     chips: CHIPS_START
   };
 }

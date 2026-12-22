@@ -146,7 +146,7 @@ export default function Checkout() {
           </Pressable>
         ))}
         <Btn small kind="soft" icon="add" title={t("Add a new address")} onPress={() => router.push("/address")} />
-        {address && config && !area && <Notice kind="warn">{t("We don't deliver there yet. Kart is in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}</Notice>}
+        {address && config && !area && <Notice kind="warn">{t("We don't deliver there yet. Pakkinti Basket is in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}</Notice>}
         {area && <Txt size={13} bold color={C.greenDark}>⚡ {t("About {n} minutes", { n: area.etaMinutes })}</Txt>}
         {address && isForParents(address) && <ParentsOptions name={address.name} phone={address.phone} />}
       </Card>

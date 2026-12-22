@@ -8,7 +8,7 @@ import { C } from "@/lib/theme";
 const TABS: { name: string; title: string; icon: IconName; on: IconName }[] = [
   { name: "index", title: "Home", icon: "home-outline", on: "home" },
   { name: "categories", title: "Categories", icon: "grid-outline", on: "grid" },
-  { name: "assistant", title: "Kart AI", icon: "sparkles-outline", on: "sparkles" },
+  { name: "assistant", title: "Pakkinti AI", icon: "sparkles-outline", on: "sparkles" },
   { name: "again", title: "Order again", icon: "repeat-outline", on: "repeat" },
   { name: "account", title: "Account", icon: "person-outline", on: "person" },
 ];

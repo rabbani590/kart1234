@@ -1,4 +1,4 @@
-// Kart brand colours, the same as the website (src/app/globals.css there).
+// Pakkinti Basket brand colours, the same as the website (src/app/globals.css there).
 export const C = {
   green: "#0E9F4F",
   greenDark: "#0A7A3C",

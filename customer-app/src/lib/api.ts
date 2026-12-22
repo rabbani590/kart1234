@@ -1,8 +1,8 @@
-// Talks to the Kart server. Every call answers {ok: true, data} or {ok: false, error}, and never throws.
+// Talks to the Pakkinti Basket server. Every call answers {ok: true, data} or {ok: false, error}, and never throws.
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 
-// The browser version is served by the Kart website itself; the phone app uses EXPO_PUBLIC_API_URL or the live site.
+// The browser version is served by the Pakkinti Basket website itself; the phone app uses EXPO_PUBLIC_API_URL or the live site.
 export const API_URL = Platform.OS === "web" ? "" : (process.env.EXPO_PUBLIC_API_URL || "https://kart1234.vercel.app").replace(/\/+$/, "");
 export const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 export const PLATFORM = Platform.OS === "ios" ? "ios" : "android";
@@ -45,7 +45,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
     if (res.status === 401 && sent && sent === token) onLoggedOut();
     return { ok: false, code, status: res.status, extra, error: message ?? "Something went wrong. Please try again." };
   } catch {
-    return { ok: false, code: "offline", status: 0, extra: {}, error: "Can't reach Kart. Check your internet and try again." };
+    return { ok: false, code: "offline", status: 0, extra: {}, error: "Can't reach Pakkinti Basket. Check your internet and try again." };
   } finally {
     clearTimeout(timer);
   }

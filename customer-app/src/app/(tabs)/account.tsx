@@ -37,7 +37,7 @@ export default function Account() {
             </Pressable>
           ) : (
             <>
-              <Txt size={22} heavy color={C.white}>{t("Welcome to Kart")}</Txt>
+              <Txt size={22} heavy color={C.white}>{t("Welcome to Pakkinti Basket")}</Txt>
               <Txt color={C.mint}>{t("Log in to order, track and save your address.")}</Txt>
             </>
           )}
@@ -76,12 +76,12 @@ export default function Account() {
             <LinkRow icon="call-outline" title={t("Help and contact")} sub={t("Call or WhatsApp the store")} onPress={() => router.push("/help")} />
           </Card>
           <Card style={list}>
-            <LinkRow icon="information-circle-outline" title={t("About Kart")} onPress={() => void Linking.openURL(`${API_URL}/about`)} />
+            <LinkRow icon="information-circle-outline" title={t("About Pakkinti Basket")} onPress={() => void Linking.openURL(`${API_URL}/about`)} />
             <LinkRow icon="document-text-outline" title={t("Terms of use")} onPress={() => void Linking.openURL(links?.terms ?? `${API_URL}/terms`)} />
             <LinkRow icon="lock-closed-outline" title={t("Privacy policy")} onPress={() => void Linking.openURL(links?.privacy ?? `${API_URL}/privacy`)} />
           </Card>
           {loggedIn && <Btn kind="plain" icon="log-out-outline" title={t("Log out")} onPress={() => void logout()} />}
-          <Txt size={12} color={C.muted} center>Kart {APP_VERSION}</Txt>
+          <Txt size={12} color={C.muted} center>Pakkinti Basket {APP_VERSION}</Txt>
         </View>
       </ScrollView>
       <CartBar aboveTabs />

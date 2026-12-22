@@ -1,4 +1,4 @@
-// Family account: one shared address and Kart wallet, with monthly limits. The server keeps it.
+// Family account: one shared address and Pakkinti wallet, with monthly limits. The server keeps it.
 import { create } from "zustand";
 import { api } from "./api";
 import { useSession } from "./session";

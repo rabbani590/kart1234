@@ -2,9 +2,9 @@
 # Installs the APK on the running emulator, opens it and checks that the login screen shows.
 set -euo pipefail
 mkdir -p smoke
-adb install kart-partner.apk
+adb install pakkinti-basket-partner.apk
 adb logcat -c
-adb shell am start -W -n com.kartvuyyuru.partner/.MainActivity
+adb shell am start -W -n com.pakkintibasket.partner/.MainActivity
 found=""
 for _ in $(seq 1 20); do
   sleep 3

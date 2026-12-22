@@ -17,7 +17,7 @@ import type { Order } from "@/lib/types";
 
 const STEPS = [
   { label: "Order placed", note: "We have received your order", at: ["new"] },
-  { label: "Packing your items", note: "A Kart partner is packing your order", at: ["picking", "packed"] },
+  { label: "Packing your items", note: "A Pakkinti Basket partner is packing your order", at: ["picking", "packed"] },
   { label: "Out for delivery", note: "Your rider is on the way", at: ["out"] },
   { label: "Delivered", note: "Enjoy your groceries!", at: ["delivered"] },
 ];
@@ -89,13 +89,13 @@ export default function OrderScreen() {
               <Txt size={21} heavy color={C.white}>{t("Order cancelled")}</Txt>
               <Txt size={13} color={C.white}>
                 {o.cancel?.by === "store" ? t("The store cancelled this order.") : ""}{" "}
-                {o.cancel?.refund ? t("{amount} was refunded to your Kart wallet.", { amount: rupee(o.cancel.refund) }) : t("No payment was taken.")}
+                {o.cancel?.refund ? t("{amount} was refunded to your Pakkinti wallet.", { amount: rupee(o.cancel.refund) }) : t("No payment was taken.")}
               </Txt>
             </>
           ) : p.delivered ? (
             <>
               <Txt size={22} heavy color={C.white}>{t("Delivered")} 🎉</Txt>
-              <Txt size={13} color={C.white}>{t("Thanks for shopping with Kart.")}</Txt>
+              <Txt size={13} color={C.white}>{t("Thanks for shopping with Pakkinti Basket.")}</Txt>
             </>
           ) : (
             <>
@@ -275,7 +275,7 @@ function CancelSheet({ order, open, onClose, onDone }: { order: Order; open: boo
   const [error, setError] = useState("");
   return (
     <Sheet open={open} title={t("Cancel this order?")} onClose={onClose}>
-      <Txt color={C.muted}>{order.paid ? t("{amount} goes back to your Kart wallet right away.", { amount: rupee(order.total) }) : t("You haven't paid anything, so there is nothing to refund.")}</Txt>
+      <Txt color={C.muted}>{order.paid ? t("{amount} goes back to your Pakkinti wallet right away.", { amount: rupee(order.total) }) : t("You haven't paid anything, so there is nothing to refund.")}</Txt>
       {REASONS.map((r) => (
         <Pressable key={r} onPress={() => setReason(r)} accessibilityRole="radio" accessibilityState={{ selected: r === reason }} style={{ flexDirection: "row", gap: 10, alignItems: "center", paddingVertical: 7 }}>
           <Radio on={r === reason} /><Txt size={15}>{t(r)}</Txt>

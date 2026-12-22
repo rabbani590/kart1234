@@ -1,4 +1,4 @@
-// Home shortcuts: the last order or the regular list again in one tap, and Kart AI.
+// Home shortcuts: the last order or the regular list again in one tap, and Pakkinti AI.
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -90,8 +90,8 @@ export function AskKartAI() {
   return (
     <LinearGradient colors={[C.greenDeep, C.green]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ marginTop: 24, marginHorizontal: 16, borderRadius: 22, padding: 16, gap: 12 }}>
       <Pressable onPress={() => router.push("/assistant")} accessibilityRole="button" style={{ gap: 3 }}>
-        <Txt size={19} heavy color={C.white}>✨ {t("Ask Kart AI")}</Txt>
-        <Txt size={13} color={C.white}>{t("Say what you're cooking or paste your list. Kart AI fills the cart for you.")}</Txt>
+        <Txt size={19} heavy color={C.white}>✨ {t("Ask Pakkinti AI")}</Txt>
+        <Txt size={13} color={C.white}>{t("Say what you're cooking or paste your list. Pakkinti AI fills the cart for you.")}</Txt>
       </Pressable>
       <Pressable onPress={() => router.push("/scan-list")} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, padding: 10, backgroundColor: "rgba(255,255,255,0.16)" }}>
         <Emoji size={24}>📷</Emoji>

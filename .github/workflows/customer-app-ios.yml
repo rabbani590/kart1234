@@ -41,19 +41,19 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -version
-          xcodebuild -workspace ios/Kart.xcworkspace -scheme Kart -configuration Release -sdk iphonesimulator \
+          xcodebuild -workspace ios/PakkintiBasket.xcworkspace -scheme PakkintiBasket -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tail -n 60
       - name: Open it in the simulator
         run: |
           mkdir -p smoke
           id=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
-          xcrun simctl install "$id" build/Build/Products/Release-iphonesimulator/Kart.app
-          xcrun simctl launch "$id" com.kartvuyyuru.shop
+          xcrun simctl install "$id" build/Build/Products/Release-iphonesimulator/PakkintiBasket.app
+          xcrun simctl launch "$id" com.pakkintibasket.shop
           sleep 25
           xcrun simctl io "$id" screenshot smoke/home.png
           # Still running? A crash at start ends the process.
-          xcrun simctl spawn "$id" launchctl list | grep com.kartvuyyuru.shop
+          xcrun simctl spawn "$id" launchctl list | grep com.pakkintibasket.shop
       - uses: actions/upload-artifact@v5
         if: always()
         with:

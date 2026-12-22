@@ -4,7 +4,7 @@ import type { Product } from "./types";
 
 export function setProducts(list: Product[]): void;
 
-// Kart AI
+// Pakkinti AI
 export type Pick = { id: number; qty: number; note?: string };
 export type Action = "add-all" | "checkout" | "view-cart" | "clear-cart";
 export type About = { name: string; people: number; budget: number | null };

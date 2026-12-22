@@ -70,7 +70,7 @@ export default function RecipeScreen() {
           );
         })}
       </Card>
-      <Btn kind="soft" icon="sparkles" title={t("Ask Kart AI to fit this in a budget")} onPress={() => router.push(`/assistant?q=${encodeURIComponent(`${kit.name} for ${people} under ₹${Math.max(100, Math.round((total * 0.8) / 50) * 50)}`)}`)} />
+      <Btn kind="soft" icon="sparkles" title={t("Ask Pakkinti AI to fit this in a budget")} onPress={() => router.push(`/assistant?q=${encodeURIComponent(`${kit.name} for ${people} under ₹${Math.max(100, Math.round((total * 0.8) / 50) * 50)}`)}`)} />
       <Card style={{ gap: 12 }}>
         <Txt size={16} heavy>{t("How to cook")}</Txt>
         {kit.steps.map((step, i) => (

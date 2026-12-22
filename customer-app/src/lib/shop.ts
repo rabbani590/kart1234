@@ -86,7 +86,7 @@ export const useShop = create<Shop>()(
   ),
 );
 
-// Kart AI and the list readers match against the same products.
+// Pakkinti AI and the list readers match against the same products.
 useShop.subscribe((s, was) => {
   if (s.products !== was.products) setProducts(s.products);
 });

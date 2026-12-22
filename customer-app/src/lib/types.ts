@@ -1,4 +1,4 @@
-// Shapes of the Kart API (see /api/openapi.json on the website). Money is whole rupees, times are ms.
+// Shapes of the Pakkinti Basket API (see /api/openapi.json on the website). Money is whole rupees, times are ms.
 export type Product = {
   id: number;
   slug: string;
