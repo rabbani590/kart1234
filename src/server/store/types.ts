@@ -1,7 +1,7 @@
 // What every data store (JSON file or Supabase Postgres) must offer. The rest of the
 // backend only talks to this interface, through getStore() in ../db.ts.
 import type { Order } from "@/lib/orders";
-import type { Address } from "@/lib/types";
+import type { Address, GeoPoint } from "@/lib/types";
 import type { AccountsStore, KhataState, OrderCharge } from "./accounts-types";
 import type { PartnersStore } from "./partners-types";
 import type { RidersStore } from "./rider-types";
@@ -82,8 +82,8 @@ export type WaChat = {
   cart: Record<number, number>;
   cartAt: number;
   step?: "address"; // the next message is (part of) a delivery address
-  draft?: { line?: string; areaId?: string; pincode?: string; map?: string }; // address being collected
-  address?: { text: string; pincode: string; areaId: string; line?: string }; // line is set when it isn't saved to the account yet
+  draft?: { line?: string; areaId?: string; pincode?: string; map?: string; spot?: GeoPoint }; // address being collected
+  address?: { text: string; pincode: string; areaId: string; line?: string; spot?: GeoPoint }; // line is set when it isn't saved to the account yet
   bill?: { key: string; total: number }; // the bill last shown; its buttons carry the key
   placed?: { key: string; orderId: string }; // so a second tap on the same bill doesn't order twice
   phone?: string; // for customers whose WhatsApp hides the number, once they share it

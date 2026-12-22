@@ -120,7 +120,6 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
         <Row label={tr("Delivery charge")}>
           {t.delivery ? rupee(t.delivery) : <span className="font-bold text-kart-green">{tr("FREE")}</span>}
         </Row>
-        <Row label={tr("Handling charge")}>{rupee(t.handling)}</Row>
         <FeeRows fees={t.fees} />
         <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
           <span>{tr("Grand total")}</span>

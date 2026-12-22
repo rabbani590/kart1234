@@ -92,7 +92,7 @@ export function BillDetails({ order }: { order: Order }) {
       <Row label={t("Delivery charge")}>
         {order.delivery ? rupee(order.delivery) : <span className="font-bold text-kart-green">{t("FREE")}</span>}
       </Row>
-      <Row label={t("Handling charge")}>{rupee(order.handling)}</Row>
+      {order.handling > 0 && <Row label={t("Handling charge")}>{rupee(order.handling)}</Row>}
       {order.fees?.map((f) => (
         <Row key={f.key} label={t(f.label)}>
           {rupee(f.amount)}

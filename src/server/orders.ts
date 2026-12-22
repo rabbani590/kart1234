@@ -5,14 +5,16 @@ import { couponDiscount, couponError, findCoupon } from "@/lib/checkout/coupons"
 import { COD_LIMIT } from "@/lib/checkout/payments";
 import { canCancel, NO_RIDER, ORDER_STEPS, orderProgress, shopSecondsLeft, type Order, type OrderLine } from "@/lib/orders";
 import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
-import { computeTotals } from "@/lib/pricing";
+import { computeTotals, platformFeeFor } from "@/lib/pricing";
 import { openWindows, type OrderSlot } from "@/lib/delivery-slot";
 import { feesFor, storeState } from "@/lib/store-rules";
-import type { Address } from "@/lib/types";
+import type { Address, GeoPoint } from "@/lib/types";
+import { nearArea } from "@/lib/live-map";
 import { ApiError, int, str } from "./http";
 import { areaForAddress, notServedText, serviceAreas } from "@/lib/data/serviceability";
 import { MAX_ITEM_ID, shopIdOf, shopOfItems } from "@/lib/shops";
 import { areaById } from "./catalog";
+import { parseSpot } from "./users";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { DEMO_RIDERS } from "./demo-riders";
 import { notifyOrder } from "./notify";
@@ -211,15 +213,15 @@ export function toApiOrder(o: OrderRecord, now = Date.now(), forStore = false) {
   };
 }
 
-function resolveAddress(user: UserRecord, body: Record<string, unknown>): { text: string; pincode: string; contact?: { name: string; phone: string } } {
+function resolveAddress(user: UserRecord, body: Record<string, unknown>): { text: string; pincode: string; contact?: { name: string; phone: string }; spot?: GeoPoint } {
   if (body.addressId) {
     const a = user.addresses.find((x) => x.id === body.addressId);
     if (!a) throw new ApiError(400, "bad_address", "That address was not found. Pick another one.");
-    return { text: `${a.label} · ${formatAddress(a)}`, pincode: a.pincode, contact: { name: a.name, phone: a.phone } };
+    return { text: `${a.label} · ${formatAddress(a)}`, pincode: a.pincode, contact: { name: a.name, phone: a.phone }, spot: a.spot };
   }
   const text = str(body.address, "address", { max: 300 });
   const pincode = str(body.pincode, "pincode", { max: 6, required: false }) || (text.match(/\b(\d{6})\b/)?.[1] ?? "");
-  return { text, pincode };
+  return { text, pincode, spot: parseSpot(body.spot) ?? undefined };
 }
 
 export const formatAddress = (a: Address) =>
@@ -235,6 +237,9 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
   const area = address.pincode ? areaForAddress(address.pincode, address.text, picked) : areaById(picked);
   if (!area) throw new ApiError(400, "not_serviceable", notServedText(address.pincode));
 
+  // Marked somewhere else (the shopper's own place, for an order to their parents): better no mark than a wrong one.
+  const spot = address.spot && nearArea(address.spot, area) ? address.spot : undefined;
+
   const pay = (body.payment ?? {}) as Record<string, unknown>;
   const kind = (typeof pay === "string" ? pay : pay.kind) as PaymentKind;
   if (!PAYMENT_KINDS.includes(kind)) throw new ApiError(400, "bad_payment", `payment.kind must be one of: ${PAYMENT_KINDS.join(", ")}.`);
@@ -247,6 +252,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
 
   const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, userId: user.id }, now);
   const shop = await sellerOf(items, area.id);
+  const platformFee = platformFeeFor(!!shop.local);
   if (shop.local && !shop.local.areaIds.includes(area.id)) throw new ApiError(409, "shop_not_here", `${shop.name} doesn't deliver to ${area.name}. Pick another address or another shop.`);
   if (shop.local && kind === "khata") throw new ApiError(400, "khata_not_here", "Khata works on Pakkinti Basket's own products, not on orders from local shops.");
   if (shop.closed) throw new ApiError(409, "store_closed", `${shop.name} is closed right now. Please try again later.`);
@@ -287,6 +293,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       handling: bill.handling,
       total: bill.total,
       address: address.text,
+      ...(spot ? { spot } : {}),
       payment: payLabel,
       paymentKind: kind,
       paid: !unpaid(kind),
@@ -300,6 +307,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       ...(slot ? { slot } : {}),
       ...(note ? { note } : {}),
       ...(bill.tip ? { tip: bill.tip } : {}),
+      ...(platformFee ? { platformFee } : {}),
       ...(bill.fees.length ? { fees: bill.fees } : {}),
       ...(bill.coupon ? { coupon: bill.coupon, discount: bill.discount } : {}),
       ...(forOther && typeof forOther.name === "string" && typeof forOther.phone === "string"

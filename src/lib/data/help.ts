@@ -17,7 +17,7 @@ export const faqSections: FaqSection[] = [
     faqs: [
       { q: "How fast will my order arrive?", a: "Most orders in Vuyyuru reach you in 10 to 15 minutes. During rain or festivals it can take up to 30 minutes, and the app always shows a live estimate before you pay." },
       { q: "Where do you deliver?", a: "We currently deliver across Vuyyuru, Andhra Pradesh. Enter your address at checkout to confirm it's in range. More towns in Krishna district are coming soon." },
-      { q: "Is there a delivery fee?", a: "Delivery is free on orders above ₹199. Below that we charge ₹25. A small handling fee of ₹4 applies to every order." },
+      { q: "Is there a delivery fee?", a: "Delivery is free on orders above ₹199. Below that we charge ₹25. A platform fee of ₹3 applies to every order." },
       { q: "Can I schedule an order for later?", a: "Not yet. Every order is dispatched right away. Scheduled slots are on our roadmap." },
     ],
   },

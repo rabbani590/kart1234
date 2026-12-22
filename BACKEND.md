@@ -15,8 +15,13 @@ picks it up automatically). Route handlers are in `src/app/api/`, the logic is i
   dummy data (2 customers, 3 past orders, stock for every product) by itself on
   first connect. Without `DATABASE_URL` it falls back to a JSON file
   (`.data/kart-db.json` locally, `/tmp` on Vercel, which resets).
-- **Server checks every order:** prices, delivery/handling/late-night/zone fees,
+- **Server checks every order:** prices, delivery/platform/late-night/zone fees,
   coupon, tip, store hours (6 AM to 1 AM IST), cash-on-delivery limit and stock.
+- **Platform fee:** ₹3 on every order (`PLATFORM_FEE` in `src/lib/pricing.ts`), no
+  commission. The customer pays it as a line in `fees` (key `platform`); set
+  `PLATFORM_FEE_PAID_BY` to `"shop"` to collect it from local shops instead. Each order
+  keeps it in `platformFee`, and `/admin/report` adds it up per shop. It replaced the ₹4
+  handling charge; older orders still show theirs.
 
 ## Connect Supabase
 
@@ -351,13 +356,30 @@ Demo riders `RD01` to `RD03` (PIN `1234`) work only while `ADMIN_PASSWORD` is no
 | PATCH | `/api/admin/riders/:id` | admin: `{name, phone, vehicle, pin, active}` |
 | POST | `/api/admin/riders/:id/deposits` | admin: `{amount}` cash handed in |
 | PUT | `/api/admin/orders/:id/rider` | admin: `{riderId}`, or `null` to put it back on offer |
-| GET | `/api/orders/:id/rider` | customer: the rider and live location |
+| GET | `/api/orders/:id/rider` | customer: the rider, live location (only while the bag is on its way), `pickup`, `drop`, `etaMinutes` (a rough estimate) |
+| GET | `/api/admin/deliveries` | admin: orders riders have now, with live positions, for `/admin/map` |
 
 Riders see an order once the store accepts it, and the customer's name, phone and address only
 between accepting and delivering. The customer gets a 4-digit `deliveryCode` in the order and in
 the "Out for delivery" message. Trip pay is ₹25 for up to 5 km,
 plus ₹6 for each km beyond 5, plus the tip (`tripPay` in `src/server/rider-orders.ts`).
 Test with `npm run test:rider`.
+
+### Live map
+
+Maps are free: pictures from OpenFreeMap (no account or key, no uptime promise), drawn with MapLibre in
+`src/components/map/LiveMap.tsx`. Keep the credit line under the map; the licence asks for it. There is no
+road routing, so times are estimates by distance (`src/lib/live-map.ts`) and directions open Google Maps by a link.
+
+A customer can mark the house on the map: `spot: {lat, lng}` on an address or an order. Without it `drop.exact`
+is false and `drop` is the middle of the village.
+
+The phone apps show the page `/live-map?lang=en|te` in a web view (or a frame in their browser versions):
+
+- The page posts `{"listening":true}`, then `{"ready":true}` or `{"failed":true}` once it has points to draw.
+- After `listening`, and whenever something moves, the app posts JSON
+  `{location, pickup, drop, view?}`, the same fields as `/api/orders/:id/rider`. `view: "rider"` is for the rider's own screen.
+- A frame must be on the same site; other senders are ignored.
 
 ## Settings (environment variables)
 

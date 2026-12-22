@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { slotLabel } from "@/components/checkout/DeliverySection";
 import { formatAddress, useCheckout, useMounted } from "@/lib/store/checkout";
+import { FeeRows } from "@/components/store/StoreStatus";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
 import { T } from "@/components/i18n/T";
@@ -95,7 +96,8 @@ export function OrderPlaced({ id }: { id: string }) {
               ? rupee(order.bill.delivery)
               : t("FREE")}
           </Row>
-          <Row label="Handling charge">{rupee(order.bill.handling)}</Row>
+          {order.bill.handling > 0 && <Row label="Handling charge">{rupee(order.bill.handling)}</Row>}
+          <FeeRows fees={order.bill.fees ?? []} />
           {order.bill.discount > 0 && order.coupon !== "FREEDEL" && (
             <Row label={`Coupon (${order.coupon})`}>−{rupee(order.bill.discount)}</Row>
           )}
