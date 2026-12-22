@@ -3,18 +3,15 @@
 import Link from "next/link";
 import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
-import { monthSpend, useFamily, useFamilyHydrated } from "@/lib/store/family";
-import { useNow, useOrders } from "@/lib/store/orders";
+import { useFamily, useFamilyHydrated } from "@/lib/store/family";
 
 /** Who in the family is placing this order, and whether it fits their monthly limit. */
 export function useFamilyBuyer() {
   const ready = useFamilyHydrated();
   const f = useFamily();
-  const orders = useOrders((s) => s.orders);
-  const now = useNow();
   const t = useT();
   const member = ready && f.name ? (f.members.find((m) => m.id === f.meId) ?? null) : null;
-  const spent = member && now ? monthSpend(orders, member.id, now) : 0;
+  const spent = member?.spent ?? 0;
   const overLimit = (grand: number): string | null =>
     member?.limit && spent + grand > member.limit
       ? t("{name} can spend {limit} a month on the family account. {left} is left.", {
@@ -37,8 +34,8 @@ export function FamilyOrderingAs({ grand }: { grand: number }) {
         <h2 className="text-lg font-extrabold">👨‍👩‍👧 {t("Ordering for {family}", { family: family.name })}</h2>
         <Link href="/account/family" className="shrink-0 text-sm font-semibold text-kart-green">{t("Manage")}</Link>
       </div>
-      <p className="mt-0.5 text-sm text-kart-muted">{t("Who is placing this order?")}</p>
-      <div role="radiogroup" aria-label={t("Who is placing this order?")} className="no-scrollbar mt-2.5 flex gap-2 overflow-x-auto">
+      <p className="mt-0.5 text-sm text-kart-muted">{family.isOwner ? t("Who is placing this order?") : t("Ordering as {name}", { name: member.name })}</p>
+      {family.isOwner && <div role="radiogroup" aria-label={t("Who is placing this order?")} className="no-scrollbar mt-2.5 flex gap-2 overflow-x-auto">
         {family.members.map((m) => (
           <button
             key={m.id}
@@ -53,7 +50,7 @@ export function FamilyOrderingAs({ grand }: { grand: number }) {
             {m.name} <span className="font-normal text-kart-muted">· {t(m.relation)}</span>
           </button>
         ))}
-      </div>
+      </div>}
       {member.limit ? (
         <p className={`mt-2 text-[13px] ${warn ? "font-semibold text-red-600" : "text-kart-muted"}`}>
           {warn ?? t("{name} has spent {spent} of {limit} this month.", { name: member.name, spent: rupee(spent), limit: rupee(member.limit) })}

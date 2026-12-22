@@ -8,6 +8,7 @@ import {
   describePayment,
   formatCardNumber,
   formatExpiry,
+  KART_WALLET,
   MORE_BANKS,
   PAYMENT_TABS,
   POPULAR_BANKS,
@@ -20,6 +21,7 @@ import {
 import Link from "next/link";
 import { rupee } from "@/lib/format";
 import { useKhataNow } from "@/components/khata/useKhataNow";
+import { useWallet } from "@/lib/store/wallet";
 import { useT } from "@/lib/i18n";
 
 const DEFAULTS: Record<PaymentKind, PaymentChoice> = {
@@ -78,7 +80,7 @@ export function PaymentSection({
           {value.kind === "upi" && <UpiPanel value={value} onChange={update} />}
           {value.kind === "card" && <CardPanel value={value} onChange={update} />}
           {value.kind === "netbanking" && <BankPanel value={value} onChange={update} />}
-          {value.kind === "wallet" && <WalletPanel value={value} onChange={update} />}
+          {value.kind === "wallet" && <WalletPanel value={value} onChange={update} grand={grand} />}
           {value.kind === "cod" && <CodPanel value={value} onChange={update} grand={grand} />}
           {value.kind === "khata" && <KhataPanel grand={grand} />}
           <p className="mt-3 flex items-center gap-1.5 text-xs text-kart-muted">
@@ -229,8 +231,9 @@ function BankPanel({ value, onChange }: P<"netbanking">) {
   );
 }
 
-function WalletPanel({ value, onChange }: P<"wallet">) {
+function WalletPanel({ value, onChange, grand }: P<"wallet"> & { grand: number }) {
   const t = useT();
+  const { balance, shared } = useWallet();
   return (
     <div role="radiogroup" aria-label={t("Wallets")} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {WALLETS.map((w) => (
@@ -242,6 +245,12 @@ function WalletPanel({ value, onChange }: P<"wallet">) {
         >
           <span className="mr-1.5">{w.icon}</span>
           {w.name}
+          {w.id === KART_WALLET && (
+            <span className={`block text-[13px] font-semibold ${balance < grand ? "text-red-600" : "text-kart-green-dark"}`}>
+              {t(balance < grand ? "{amount} available, not enough for this order" : "{amount} available", { amount: rupee(balance) })}
+              {shared && ` · ${shared.family}`}
+            </span>
+          )}
         </Choice>
       ))}
     </div>

@@ -1,8 +1,7 @@
 // Payment options shown at checkout. Everything here is mocked: no money moves.
 // Swap processPayment() for a real gateway (Razorpay / Cashfree / PayU) later.
 
-// Same text as KHATA_PAYMENT in src/lib/store/khata.ts (kept here so this file stays server-safe).
-const KHATA_PAYMENT = "Kart Khata · pay by month end";
+import { KHATA_PAYMENT } from "@/lib/khata";
 
 export type PaymentKind = "upi" | "card" | "netbanking" | "wallet" | "cod" | "khata";
 
@@ -18,7 +17,7 @@ export const PAYMENT_TABS: { kind: PaymentKind; label: string; icon: string; hin
   { kind: "upi", label: "UPI", icon: "📲", hint: "GPay, PhonePe, Paytm, BHIM or any UPI ID" },
   { kind: "card", label: "Credit / Debit card", icon: "💳", hint: "Visa, Mastercard, RuPay, Amex" },
   { kind: "netbanking", label: "Net banking", icon: "🏦", hint: "All major Indian banks" },
-  { kind: "wallet", label: "Wallets", icon: "👛", hint: "Paytm, PhonePe, Amazon Pay and more" },
+  { kind: "wallet", label: "Wallets", icon: "👛", hint: "Kart Wallet, Paytm, PhonePe, Amazon Pay and more" },
   { kind: "cod", label: "Cash on delivery", icon: "💵", hint: "Pay cash or scan UPI at your door" },
   { kind: "khata", label: "Khata (pay later)", icon: "📒", hint: "Add it to your credit book and pay by the end of the month" },
 ];
@@ -55,7 +54,11 @@ export const MORE_BANKS = [
   "Andhra Pradesh Grameena Vikas Bank",
 ];
 
+/** The balance kept with Kart itself; the server takes the money when the order is placed. */
+export const KART_WALLET = "kart";
+
 export const WALLETS = [
+  { id: KART_WALLET, name: "Kart Wallet", icon: "👛" },
   { id: "paytm", name: "Paytm Wallet", icon: "🔵" },
   { id: "phonepe", name: "PhonePe Wallet", icon: "🟣" },
   { id: "amazonpay", name: "Amazon Pay", icon: "🟠" },

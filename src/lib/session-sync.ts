@@ -1,10 +1,12 @@
 "use client";
 
 // Keeps this browser in step with the server: who is logged in, and their orders.
+import { refreshMoney } from "@/lib/account-sync";
 import { apiFetch } from "@/lib/backend";
 import { fetchMe } from "@/lib/auth";
 import type { Order } from "@/lib/orders";
 import { useOrders } from "@/lib/store/orders";
+import { useRegularList } from "@/lib/store/regular-list";
 import { useUser } from "@/lib/store/user";
 
 let running: Promise<void> | null = null;
@@ -28,4 +30,9 @@ async function run() {
 
   const r = await apiFetch<{ orders: Order[] }>("/api/orders?limit=100");
   if (r.ok) useOrders.getState().mergeServerOrders(r.data.orders);
+
+  // Sample wallet and khata from before the server kept them.
+  for (const key of ["kart-wallet", "kart-khata"]) localStorage.removeItem(key);
+  await refreshMoney();
+  await useRegularList.getState().load();
 }

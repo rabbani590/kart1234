@@ -5,7 +5,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { productById } from "@/lib/api";
 import { computeTotals, type CartTotals } from "@/lib/store/cart";
-import { useWallet } from "@/lib/store/wallet";
+import { refreshMoney } from "@/lib/account-sync";
 import { apiFetch } from "@/lib/backend";
 import { pushStatus, pushStoreCancel, stampedStatuses } from "@/lib/store-sync";
 import { canCancel, orderProgress, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine } from "@/lib/orders";
@@ -29,7 +29,7 @@ type OrdersState = {
   // Orders from the server (another device, or placed before this browser had them).
   mergeServerOrders: (orders: Order[]) => void;
   // Customers can cancel until packing starts; the store can cancel any open order.
-  // Online payments are refunded to the Kart wallet straight away.
+  // The server refunds online payments to the Kart wallet.
   cancelOrder: (id: string, reason?: string, by?: "customer" | "store") => void;
   // Store side (packer screen): change how the order is being picked and packed.
   updateFulfilment: (id: string, change: (f: Fulfilment) => Fulfilment) => void;
@@ -163,9 +163,8 @@ export const useOrders = create<OrdersState>()(
               : x,
           ),
         }));
-        if (refund) useWallet.getState().credit(refund, `Refund for cancelled order #${id}`);
-        // Tell the server too (orders placed before the backend existed just get a 404).
-        if (by === "customer") void apiFetch(`/api/orders/${encodeURIComponent(id)}/cancel`, { body: { reason } });
+        // The server cancels it too and pays the refund (orders it doesn't know just get a 404).
+        if (by === "customer") void apiFetch(`/api/orders/${encodeURIComponent(id)}/cancel`, { body: { reason } }).then(refreshMoney);
         else pushStoreCancel(id, reason);
       },
       updateOrder: (id, change) => {

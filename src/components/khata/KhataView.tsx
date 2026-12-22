@@ -1,42 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Field, Loading, PageTitle, PrimaryButton } from "@/components/account/ui";
 import { useKhataNow } from "@/components/khata/useKhataNow";
 import { dateTime } from "@/lib/format-date";
 import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
-import { deliveredCount, KHATA_TRUSTED_ORDERS, useKhata } from "@/lib/store/khata";
-import { useNow, useOrders } from "@/lib/store/orders";
 import { useUser } from "@/lib/store/user";
 import { useAccount } from "@/lib/store/account";
-
-const PAY_METHODS = ["UPI", "Cash at store"];
 
 // The shopper's credit book: apply, see what's due, and settle it.
 export function KhataView() {
   const t = useT();
   const k = useKhataNow();
-  const actions = useKhata();
-  const orders = useOrders((s) => s.orders);
-  const now = useNow();
   const user = useUser((s) => s.user);
   const profile = useAccount((s) => s.profile);
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
   const [tried, setTried] = useState(false);
   const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState(PAY_METHODS[0]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const setLoginOpen = useUser((s) => s.setLoginOpen);
+  const { load, loggedIn } = k;
+  useEffect(() => {
+    if (loggedIn) void load(); // the store may have approved it or taken cash since
+  }, [loggedIn, load]);
   const [paidMsg, setPaidMsg] = useState("");
   if (!k.ready) return <Loading />;
 
-  const delivered = deliveredCount(orders, now);
+  // Runs a change on the server and shows its error, if any. True = it worked.
+  const run = async (change: () => Promise<string | null>) => {
+    if (busy) return false;
+    setBusy(true);
+    const err = await change();
+    setBusy(false);
+    setError(err ?? "");
+    return !err;
+  };
+  const delivered = k.deliveredOrders;
 
   if (k.status === "none") {
     const nm = name || profile.name || user?.name || "";
-    const ph = phone || profile.phone || user?.phone || "";
-    const ok = nm.trim().length >= 2 && /^[6-9]\d{9}$/.test(ph);
+    const ok = nm.trim().length >= 2;
     return (
       <div>
         <PageTitle>📒 {t("Khata")}</PageTitle>
@@ -57,26 +63,28 @@ export function KhataView() {
           className="mt-4 grid gap-3 rounded-3xl border border-kart-line p-5 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!loggedIn) return setLoginOpen(true);
             setTried(true);
-            if (ok) actions.apply(nm.trim(), ph, delivered);
+            if (ok) void run(() => k.apply(nm.trim()));
           }}
         >
           <Field label="Full name" value={nm} onChange={(e) => setName(e.target.value)} error={tried && nm.trim().length < 2 ? "Enter your name" : undefined} />
-          <Field label="Mobile number" value={ph} inputMode="numeric" maxLength={10} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} error={tried && !/^[6-9]\d{9}$/.test(ph) ? "Enter a valid 10-digit mobile number" : undefined} />
+          {user && <p className="self-end pb-3 text-sm text-kart-muted">+91 {user.phone}</p>}
           <p className="text-sm text-kart-muted sm:col-span-2">
-            {delivered >= KHATA_TRUSTED_ORDERS
+            {delivered >= k.trustedAt
               ? t("You're a regular with {n} delivered orders, so your khata opens right away.", { n: delivered })
-              : t("The store approves new khatas. Regulars with {n}+ delivered orders get it at once.", { n: KHATA_TRUSTED_ORDERS })}
+              : t("The store approves new khatas. Regulars with {n}+ delivered orders get it at once.", { n: k.trustedAt })}
           </p>
-          <PrimaryButton type="submit" className="sm:col-span-2">{t("Open my khata")}</PrimaryButton>
+          <PrimaryButton type="submit" className="sm:col-span-2">{t(loggedIn ? "Open my khata" : "Log in or sign up")}</PrimaryButton>
+          {error && <p role="alert" className="text-sm font-semibold text-red-600 sm:col-span-2">{t(error)}</p>}
         </form>
       </div>
     );
   }
 
   const entries = [
-    ...k.bought.map((o) => ({ id: o.id, at: o.placedAt, label: t("Order #{id}", { id: o.id }), amount: o.total, href: `/account/orders/${o.id}` })),
-    ...k.payments.map((p) => ({ id: p.id, at: p.at, label: t("Paid by {method}", { method: t(p.method) }), amount: -p.amount, href: "" })),
+    ...k.purchases.map((o) => ({ id: o.id, at: o.placedAt, label: t("Order #{id}", { id: o.id }), amount: o.total, href: `/account/orders/${o.id}` })),
+    ...k.payments.map((p) => ({ id: p.id, at: p.at, label: p.method.startsWith("Refund") ? t(p.method) : t("Paid by {method}", { method: t(p.method) }), amount: -p.amount, href: "" })),
   ].sort((a, b) => b.at - a.at);
   const used = k.limit ? Math.min(100, Math.round((k.due / k.limit) * 100)) : 0;
 
@@ -107,11 +115,10 @@ export function KhataView() {
           {k.due > 0 && (
             <form
               className="mt-4 rounded-3xl border border-kart-line p-5"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 const n = Math.min(Number(amount || k.due), k.due);
-                if (!(n > 0)) return;
-                actions.pay(n, method);
+                if (!(n > 0) || !(await run(() => k.pay(n, "UPI")))) return;
                 setPaidMsg(t("{amount} paid. Thank you!", { amount: rupee(n) }));
                 setAmount("");
               }}
@@ -127,14 +134,9 @@ export function KhataView() {
                   className="h-11 w-full rounded-xl border border-kart-line px-3.5 text-base outline-none focus:border-kart-green"
                 />
               </label>
-              <div className="mt-3 flex gap-2">
-                {PAY_METHODS.map((m) => (
-                  <button key={m} type="button" onClick={() => setMethod(m)} className={`rounded-full border-[1.5px] px-3.5 py-1.5 text-sm font-bold ${method === m ? "border-kart-green bg-kart-mint" : "border-kart-line"}`}>
-                    {t(m)}
-                  </button>
-                ))}
-              </div>
-              <PrimaryButton type="submit" className="mt-4 w-full">{t("Pay {amount}", { amount: rupee(Math.min(Number(amount || k.due), k.due)) })}</PrimaryButton>
+              <PrimaryButton type="submit" className="mt-4 w-full">{t("Pay {amount} by UPI", { amount: rupee(Math.min(Number(amount || k.due), k.due)) })}</PrimaryButton>
+              {error && <p role="alert" className="mt-2 text-sm font-semibold text-red-600">{t(error)}</p>}
+              <p className="mt-2 text-sm text-kart-muted">💵 {t("Paying cash? Give it at the store and they will add it to your khata.")}</p>
               <p className="mt-2 text-xs text-kart-muted">{t("Demo mode: no money is charged.")}</p>
             </form>
           )}

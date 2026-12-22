@@ -4,10 +4,11 @@
 // reason (refund to the Kart wallet), and report missing or damaged items after delivery.
 import { useState } from "react";
 import { rupee } from "@/lib/format";
-import { orderProgress, stepStartedAt, type IssueKind, type Order } from "@/lib/orders";
+import { orderProgress, stepStartedAt, type Issue, type IssueKind, type Order } from "@/lib/orders";
 import { SUB_REPLY_SECONDS } from "@/lib/packer";
 import { useNow, useOrders } from "@/lib/store/orders";
-import { useWallet } from "@/lib/store/wallet";
+import { refreshMoney } from "@/lib/account-sync";
+import { apiFetch } from "@/lib/backend";
 import { useT, useUnit } from "@/lib/i18n";
 
 // ---- Replacements ----
@@ -164,8 +165,6 @@ export function CancelledNote({ order }: { order: Order }) {
 // ---- Report a problem after delivery ----
 
 export const REPORT_HOURS = 48;
-// Claims up to this much per order are refunded at once; larger ones go to the store team.
-const AUTO_REFUND_LIMIT = 200;
 
 const KINDS: { key: IssueKind; label: string; icon: string }[] = [
   { key: "missing", label: "Missing", icon: "❓" },
@@ -203,7 +202,6 @@ export function ReportIssueButton({ order }: { order: Order }) {
 
 function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) {
   const update = useOrders((s) => s.updateOrder);
-  const credit = useWallet((s) => s.credit);
   const t = useT();
   const unit = useUnit();
   const reported = (id: number) => (order.issues ?? []).filter((i) => i.productId === id).reduce((n, i) => n + i.qty, 0);
@@ -217,35 +215,29 @@ function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) 
   const line = order.lines.find((l) => l.productId === pid);
   const max = line ? line.qty - reported(line.productId) : 0;
   const amount = line ? line.price * Math.min(qty, max) : 0;
-  const claimed = (order.issues ?? []).reduce((n, i) => n + i.refund, 0);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const needPhoto = kind === "damaged" || kind === "expired";
 
-  function submit() {
-    if (!line || !max) return;
+  // The server checks the report. Small refunds are paid at once; larger ones go to the store team.
+  async function submit() {
+    if (!line || !max || busy) return;
     const q = Math.min(qty, max);
-    const auto = claimed + amount <= AUTO_REFUND_LIMIT;
-    update(order.id, (o) => ({
-      ...o,
-      issues: [
-        ...(o.issues ?? []),
-        {
-          id: `I${Date.now()}`,
-          productId: line.productId,
-          qty: q,
-          kind,
-          note: note.trim() || undefined,
-          photo,
-          at: Date.now(),
-          refund: amount,
-          status: auto ? "refunded" : "review",
-        },
-      ],
-    }));
-    if (auto) credit(amount, `Refund: ${line.name} (${issueLabel(kind).toLowerCase()}), order #${order.id}`);
+    setBusy(true);
+    const r = await apiFetch<{ issue: Issue }>(`/api/orders/${encodeURIComponent(order.id)}/issues`, {
+      body: { productId: line.productId, qty: q, kind, note: note.trim() || undefined, photo },
+    });
+    setBusy(false);
+    if (!r.ok) return setError(t(r.error));
+    const { issue } = r.data;
+    update(order.id, (o) => ({ ...o, issues: [...(o.issues ?? []), issue] }));
+    void refreshMoney();
+    const auto = issue.status === "refunded";
+    const khata = /khata/i.test(order.payment);
     setDone(
       auto
-        ? t("{amount} is in your Kart wallet. Sorry about that!", { amount: rupee(amount) })
-        : t("Thanks. Our team will check this within 24 hours and refund {amount} to your wallet.", { amount: rupee(amount) }),
+        ? t(khata ? "{amount} is taken off your khata. Sorry about that!" : "{amount} is in your Kart wallet. Sorry about that!", { amount: rupee(issue.refund) })
+        : t("Thanks. Our team will check this within 24 hours and refund {amount} to your wallet.", { amount: rupee(issue.refund) }),
     );
   }
 
@@ -341,12 +333,13 @@ function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) 
 
           <button
             type="button"
-            disabled={!line || (needPhoto && !photo)}
+            disabled={busy || !line || (needPhoto && !photo)}
             onClick={submit}
             className="mt-3 h-12 w-full rounded-xl bg-kart-green font-bold text-white hover:bg-kart-green-dark disabled:opacity-50"
           >
             {t("Get refund of {amount}", { amount: rupee(amount) })}
           </button>
+          {error && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{error}</p>}
           {needPhoto && !photo && <p className="mt-1 text-center text-xs text-kart-muted">{t("A photo helps us refund you faster.")}</p>}
         </>
       )}
