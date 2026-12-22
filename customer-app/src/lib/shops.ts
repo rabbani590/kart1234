@@ -16,6 +16,9 @@ export type LocalShop = {
   name: string;
   kind: string;
   icon: string;
+  logo?: string; // photo ids, blank when there is none
+  photo?: string;
+  about?: string;
   address: string;
   phone: string;
   areaName: string;
@@ -31,6 +34,8 @@ export type LocalShop = {
   allDay: boolean;
   etaMinutes: number;
   itemCount: number;
+  rating?: number;
+  ratingCount?: number; // 0 until a customer rates it
   sample: string[];
 };
 export type ShopPage = { shop: LocalShop; delivers: boolean; sections: string[]; items: Product[] };

@@ -1,7 +1,8 @@
 // Local shops: the row on the home screen, shop cards, a shop's items, and the "Start a new cart?" question.
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Image, Pressable, ScrollView, View } from "react-native";
+import { photoSrc } from "@/lib/api";
 import { useCart, useCartLines, useCartShop } from "@/lib/cart";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
@@ -13,6 +14,7 @@ import { hasOptions } from "@/lib/website";
 import { ChooseButton } from "./options";
 import { AddButton, SectionTitle } from "./product";
 import { Btn, Emoji, Notice, Sheet, Txt } from "./ui";
+import { RatingText } from "./reviews";
 import { VegMark } from "./veg-mark";
 
 /** Shops that deliver to the picked village, loaded again each time the screen opens. */
@@ -65,18 +67,24 @@ export function ClosedNotice({ shop: s }: { shop: LocalShop }) {
   return <Notice kind="warn">{s.inHours ? t("{shop} is closed right now. Please check back soon.", { shop: s.name }) : t("{shop} is closed. It opens at {time}.", { shop: s.name, time: s.opensAt })}</Notice>;
 }
 
+/** The photo of a shop or item, or its emoji when it has none. */
+export function Pic({ photo, icon, size, radius }: { photo?: string; icon: string; size: number; radius: number }) {
+  return photo ? <Image source={{ uri: photoSrc(photo) }} style={{ width: size, height: size, borderRadius: radius }} /> : <Emoji size={size * 0.56}>{icon}</Emoji>;
+}
+
 export function ShopCard({ shop: s }: { shop: LocalShop }) {
   const t = useT();
   return (
     <Pressable onPress={() => router.push(`/shop/${s.id}`)} accessibilityRole="button" accessibilityLabel={s.name}
       style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "center", backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 12, opacity: pressed ? 0.8 : 1 })}>
-      <View style={{ width: 62, height: 62, borderRadius: 16, backgroundColor: C.mint, alignItems: "center", justifyContent: "center", opacity: s.open ? 1 : 0.5 }}><Emoji size={34}>{s.icon}</Emoji></View>
+      <View style={{ width: 62, height: 62, borderRadius: 16, backgroundColor: C.mint, alignItems: "center", justifyContent: "center", opacity: s.open ? 1 : 0.5 }}><Pic photo={s.logo || s.photo} icon={s.icon} size={62} radius={16} /></View>
       <View style={{ flex: 1, gap: 2 }}>
         <Txt size={16} heavy numberOfLines={1}>{s.name}</Txt>
         {s.sample.length > 0 && <Txt size={12} color={C.muted} numberOfLines={1}>{s.sample.map((x) => t(x)).join(", ")}</Txt>}
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8 }}>
           <OpenTag shop={s} />
           {s.open && <Txt size={12} color={C.muted}>⚡ {t("About {n} minutes", { n: s.etaMinutes })}</Txt>}
+          <RatingText of={s} />
           {!!s.areaName && <Txt size={12} color={C.muted}>📍 {t(s.areaName)}</Txt>}
         </View>
       </View>
@@ -89,7 +97,7 @@ export function ShopItemRow({ item: p, closed }: { item: Product; closed?: boole
   const unit = useUnit();
   return (
     <View style={{ flexDirection: "row", gap: 12, alignItems: "center", backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 12 }}>
-      <View style={{ width: 54, height: 54, borderRadius: 14, backgroundColor: C.offwhite, alignItems: "center", justifyContent: "center", opacity: p.inStock ? 1 : 0.45 }}><Emoji size={31}>{p.icon}</Emoji></View>
+      <View style={{ width: p.photo ? 72 : 54, height: p.photo ? 72 : 54, borderRadius: 14, backgroundColor: C.offwhite, alignItems: "center", justifyContent: "center", opacity: p.inStock ? 1 : 0.45 }}><Pic photo={p.photo} icon={p.icon} size={p.photo ? 72 : 54} radius={14} /></View>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
           {p.veg !== undefined && <VegMark veg={p.veg} />}
@@ -105,6 +113,7 @@ export function ShopItemRow({ item: p, closed }: { item: Product; closed?: boole
             </Txt>
           </>
         )}
+        <RatingText of={p} />
         {p.description ? <Txt size={12} color={C.muted} numberOfLines={3}>{t(p.description)}</Txt> : null}
       </View>
       {!closed && <View style={{ width: 84 }}>{hasOptions(p) ? <ChooseButton item={p} /> : <AddButton product={p} />}</View>}

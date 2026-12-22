@@ -31,7 +31,7 @@ export function OrderDetail({ id }: { id: string }) {
             {order.orderedBy && <> · 👤 {t("Ordered by {name}", { name: order.orderedBy.name })}</>}
           </p>
         </div>
-        <StatusBadge progress={p} />
+        <StatusBadge progress={p} order={order} />
       </div>
 
       <div className="mt-4 flex flex-wrap gap-3">
@@ -69,12 +69,12 @@ export function OrderDetail({ id }: { id: string }) {
             <dd>#{order.id}</dd>
             <dt className="text-kart-muted">{t("Payment")}</dt>
             <dd>{t(order.payment)}</dd>
-            <dt className="text-kart-muted">{t("Delivered to")}</dt>
+            <dt className="text-kart-muted">{t(order.pickup ? "Collected from" : "Delivered to")}</dt>
             <dd>{order.address}</dd>
-            <dt className="text-kart-muted">{t("Delivery partner")}</dt>
+            {!order.pickup && <><dt className="text-kart-muted">{t("Delivery partner")}</dt>
             <dd>
               {order.riderAssigned === false ? "–" : [order.rider.name, order.rider.rating && `★ ${order.rider.rating}`].filter(Boolean).join(" · ")}
-            </dd>
+            </dd></>}
           </dl>
         </div>
       </div>

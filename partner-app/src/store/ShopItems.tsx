@@ -3,12 +3,16 @@ import { useState } from "react";
 import { View } from "react-native";
 import { suggestEmojis } from "../emoji/emoji-library";
 import { rupee } from "../format";
+import { photoSrc } from "../api";
+import { PhotoBox, Thumb } from "../PhotoBox";
 import { useNav } from "../nav";
 import { useSession } from "../session";
 import { c } from "../theme";
 import { Button, Card, Chips, Empty, ErrorText, Field, Loading, Note, OnOff, Page, Pill, Row, Sheet, T, useAction } from "../ui";
 import { useLoad } from "../usePoll";
 import { EmojiPicker } from "./EmojiPicker";
+import { AddMany, ChangePrices } from "./ManyItems";
+import { drafts, draftsReady, fromDrafts, OptionRows } from "./Options";
 import { useSettled } from "./Stock";
 import type { ReadyItem, ShopItem, ShopItems as Loaded } from "./types";
 
@@ -65,6 +69,10 @@ export function ShopItems() {
         </>
       }
     >
+      <Row>
+        <Button kind="plain" label="⬆ Add many" style={{ flex: 1 }} onPress={() => nav.open(<AddMany done={done} />)} />
+        {!!data?.total && <Button kind="plain" label="₹ Change prices" style={{ flex: 1 }} onPress={() => nav.open(<ChangePrices param="section" groups={sections.map((x) => ({ key: x, label: x }))} done={done} />)} />}
+      </Row>
       <ErrorText text={saveError || error} />
       {saved ? <Note>{saved}</Note> : null}
       {!data && !error && <Loading />}
@@ -78,10 +86,11 @@ export function ShopItems() {
       {data?.items.map((p) => (
         <Card key={p.id}>
           <Row>
-            <T size={28}>{p.icon}</T>
+            <Thumb uri={photoSrc(p.photo)} icon={p.icon} size={52} label={p.name} />
             <View style={{ flex: 1 }}>
               <T bold>{p.name}</T>
-              <T small muted>{[p.unit, rupee(p.price) + (p.mrp > p.price ? ` (MRP ${rupee(p.mrp)})` : ""), p.veg === undefined ? "" : p.veg ? "🟢 Veg" : "🔴 Non-veg"].filter(Boolean).join(" · ")}</T>
+              <T small muted>{[...(p.sizes?.length ? p.sizes.map((s) => `${s.name} ${rupee(s.price)}${s.off ? " (sold out)" : ""}`) : [p.unit, rupee(p.price) + (p.mrp > p.price ? ` (MRP ${rupee(p.mrp)})` : "")]), p.veg === undefined ? "" : p.veg ? "🟢 Veg" : "🔴 Non-veg"].filter(Boolean).join(" · ")}</T>
+              {p.addons?.length ? <T small muted>Add-ons: {p.addons.map((a) => `${a.name}${a.off ? " (sold out)" : ""}`).join(", ")}</T> : null}
               {p.rx ? <Pill tone="quiet" text="Not sold online" /> : p.pending ? <Pill tone="warn" text="Waiting for approval" /> : null}
             </View>
             <Button kind="plain" label="Edit" onPress={() => open(p)} />
@@ -122,6 +131,9 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
   const [available, setAvailable] = useState(item ? item.available : true);
   const [veg, setVeg] = useState(item?.veg === undefined ? "" : item.veg ? "yes" : "no");
   const [rx, setRx] = useState(item?.rx === undefined ? "" : item.rx ? "yes" : "no");
+  const [photo, setPhoto] = useState({ id: item?.photo ?? "", uri: photoSrc(item?.photo) });
+  const [sizes, setSizes] = useState(() => drafts(item?.sizes));
+  const [addons, setAddons] = useState(() => drafts(item?.addons));
   const [askDelete, setAskDelete] = useState(false);
   const icon = picked || (suggestEmojis(f.name, 1)[0] ?? "🛒");
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -129,8 +141,10 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
   const missing = [
     !f.name.trim() && "name",
     !f.section.trim() && "section",
-    !f.unit.trim() && "size",
-    !Number(f.price) && "price",
+    !sizes.length && !f.unit.trim() && "size",
+    !sizes.length && !Number(f.price) && "price",
+    !draftsReady(sizes, false) && "a name and price for each size",
+    !draftsReady(addons, true) && "a name and price for each add-on",
     counted && stock === "" && "stock",
     restaurant && !veg && "veg or non-veg",
     medical && !rx && "prescription",
@@ -142,17 +156,18 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
     const body = {
       name: f.name.trim(),
       section: f.section.trim(),
-      unit: f.unit.trim(),
+      unit: f.unit.trim() || sizes[0].name.trim(),
       description: f.description.trim(),
       icon,
-      price: Number(f.price),
-      mrp: Number(f.mrp || f.price),
+      ...(photo.id !== (item?.photo ?? "") ? { photo: photo.id } : {}),
+      ...(sizes.length ? {} : { price: Number(f.price), mrp: Number(f.mrp || f.price) }), // with sizes, the prices are on them
+      ...(medical ? {} : { sizes: fromDrafts(sizes), addons: fromDrafts(addons) }),
       ...(same ? {} : count),
       ...(veg ? { veg: veg === "yes" } : {}),
       ...(rx ? { rx: rx === "yes" } : {}),
     };
     if (await run(() => (item ? call("PATCH", `/api/owner/products/${item.id}`, body) : call("POST", "/api/owner/products", body)))) {
-      await done(`Saved. ${body.name} costs ${rupee(body.price)}.`);
+      await done(`Saved. ${body.name} costs ${sizes.length ? fromDrafts(sizes).map((s) => `${s.name} ${rupee(s.price)}`).join(", ") : rupee(Number(f.price))}.`);
       nav.back();
     }
   };
@@ -181,14 +196,28 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
       <ErrorText text={error} />
       {!item && !restaurant && <Button kind="plain" label="📋 Copy from common products" onPress={() => nav.open(<ReadyList onPick={copy} />)} />}
       <Field label="Name" placeholder={restaurant ? "Chicken biryani" : medical ? "Cough syrup" : "Tomato"} value={f.name} onChangeText={set("name")} maxLength={80} />
+      <PhotoBox
+        title="Photo (optional)"
+        hint="Customers see it instead of the picture below."
+        uri={photo.uri}
+        icon={icon}
+        onPick={async (p) => {
+          const r = await call<{ photo: string }>("POST", "/api/owner/photos", { data: p.data });
+          setPhoto({ id: r.photo, uri: p.uri });
+        }}
+        onRemove={photo.id ? async () => setPhoto({ id: "", uri: undefined }) : undefined}
+      />
       <EmojiPicker value={icon} productName={f.name} onPick={setPicked} />
       <Field label="Section" placeholder="Where it is listed in your shop" value={f.section} onChangeText={set("section")} maxLength={40} />
       {sections.length > 0 && <Chips value={f.section} onChange={set("section")} options={sections.map((x) => ({ key: x, label: x }))} />}
-      <Row style={{ alignItems: "flex-end" }}>
+      {!sizes.length && <Row style={{ alignItems: "flex-end" }}>
         <View style={{ flex: 1 }}><Field label="Size" placeholder={restaurant ? "1 plate" : "1 kg"} value={f.unit} onChangeText={set("unit")} maxLength={30} /></View>
         <View style={{ flex: 1 }}><Field label="Price ₹" inputMode="numeric" value={f.price} onChangeText={(v) => set("price")(digits(v))} /></View>
         {!restaurant && <View style={{ flex: 1 }}><Field label="MRP ₹" inputMode="numeric" value={f.mrp} onChangeText={(v) => set("mrp")(digits(v))} /></View>}
-      </Row>
+      </Row>}
+      {!medical && (
+        <OptionRows what="Size" title="Sizes" hint={restaurant ? "Half, full, family pack: each with its own price. Leave it empty when there is only one." : "Only when the customer picks a size and all sizes share one stock count."} example={restaurant ? "Half" : "500 g"} list={sizes} max={10} onChange={setSizes} />
+      )}
       {restaurant && (
         <>
           <T small bold>Veg or non-veg?</T>
@@ -202,7 +231,8 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
           {rx === "yes" && <Note tone="warn">Medicines that need a prescription are not sold online, so customers won't see it.</Note>}
         </>
       )}
-      {medical && rx !== "yes" && <T small muted>The Pakkinti Basket admin approves each item before customers see it. A new name, size or description needs approval again. A new price or stock doesn't.</T>}
+      {!medical && <OptionRows what="Add-on" title="Add-ons" hint="Extras the customer can add, such as raita. The price is added to the item." example={restaurant ? "Raita" : "Gift wrap"} list={addons} max={16} veg={restaurant} onChange={setAddons} />}
+      {medical && rx !== "yes" && <T small muted>The Pakkinti Basket admin approves each item before customers see it. A new name, size, photo or description needs approval again. A new price or stock doesn't.</T>}
       <Card>
         <Row style={{ justifyContent: "space-between" }}>
           <View style={{ flex: 1 }}>

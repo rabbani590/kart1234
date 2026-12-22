@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FestivalBanner, KitRow, kitsOf, MandiTeaser, Tiles, type Tile } from "@/components/local";
 import { CartBar, ProductRow, SectionTitle } from "@/components/product";
 import { AskKartAI, QuickCards } from "@/components/quick";
+import { RecentlyViewed } from "@/components/recently-viewed";
 import { ShopsNear } from "@/components/shops";
 import { Btn, Emoji, Empty, Icon, Loading, Notice, Txt } from "@/components/ui";
 import { useLang, useT } from "@/lib/i18n";
@@ -55,6 +56,7 @@ export default function Home() {
   const { lang, setLang } = useLang();
   const orders = useOrders((s) => s.orders);
   const [refreshing, setRefreshing] = useState(false);
+  const featured = config?.promotions?.featured;
 
   const rows = useMemo(() => {
     const pick = (f: (p: (typeof list)[number]) => boolean) => onePerGroup(list.filter(f));
@@ -159,6 +161,7 @@ export default function Home() {
             </ScrollView>
 
             <ShopsNear />
+            {featured && <ProductRow title={(lang === "te" && featured.titleTe) || t(featured.title)} products={featured.productIds.flatMap((id) => byId.get(id) ?? [])} />}
             <Tiles title={t("Shopping made easy")} tiles={EASY} />
             <FestivalBanner />
             <Tiles title={t("Only at your local Pakkinti Basket")} tiles={LOCAL} />
@@ -189,6 +192,7 @@ export default function Home() {
             </View>
             <KitRow title={t("Popular curry kits")} sub={t("Andhra favourites for 4, scale to any number")} kits={kitsOf(FEATURED)} onAll={() => router.push("/recipes?c=curries")} />
 
+            <RecentlyViewed />
             <ProductRow title={t("Order again")} products={bought} onAll={() => router.push("/again")} />
             <ProductRow title={t("Farm fresh from Vuyyuru farmers")} products={rows.farm} onAll={() => router.push("/farm-fresh")} />
             <MandiTeaser />

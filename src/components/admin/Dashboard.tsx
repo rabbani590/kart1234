@@ -8,6 +8,7 @@ import { restockSuggestions, topSellers } from "@/lib/admin/helpers";
 import { LOW_STOCK, useCatalogAdmin } from "@/lib/store/catalog-admin";
 import { isOpenStatus, STATUS_LABEL, STORE_STATUSES } from "@/lib/store/order-status";
 import { useNow } from "@/lib/store/orders";
+import { PeopleTotals } from "./PeopleTotals";
 import { btnGhost, Card, PageHead, StatusPill, StockPill, timeAgo, useAdminCatalog, useAdminOrders } from "./ui";
 
 export function Dashboard() {
@@ -86,6 +87,14 @@ export function Dashboard() {
             </Link>
           );
         })}
+      </div>
+
+      <div className="mt-5">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-extrabold">Customers, shops and riders</h2>
+          <Link href="/admin/reports" className="text-sm font-bold text-kart-green hover:underline">See reports</Link>
+        </div>
+        <PeopleTotals />
       </div>
 
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

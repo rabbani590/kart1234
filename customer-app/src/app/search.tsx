@@ -3,7 +3,9 @@ import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FilterBar, NoMatch, useFilters } from "@/components/filters";
 import { CartBar, ProductCard, ProductRow } from "@/components/product";
+import { RecentlyViewed } from "@/components/recently-viewed";
 import { Btn, Card, Chip, Empty, goBack, Icon, Loading, Txt } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLang, useT, translate } from "@/lib/i18n";
@@ -51,13 +53,15 @@ export default function Search() {
   }, [text, areaId]);
 
   const done = found?.q === text;
-  const shown = useMemo(() => {
+  const hits = useMemo(() => {
     const extra = done ? found!.items.map((p) => byId.get(p.id) ?? p) : [];
     return onePerGroup([...(extra.length ? extra : local), ...local]).sort((a, b) => Number(b.inStock) - Number(a.inStock));
   }, [done, found, local, byId]);
+  const state = useFilters(hits);
+  const { shown } = state;
 
   const remember = () => {
-    if (text.length < 2 || !shown.length) return;
+    if (text.length < 2 || !hits.length) return;
     const next = [text, ...recent.filter((x) => x !== text)].slice(0, 8);
     setRecent(next);
     void AsyncStorage.setItem(RECENT, JSON.stringify(next)).catch(() => {});
@@ -71,7 +75,7 @@ export default function Search() {
           <Icon name="search" size={19} color={C.muted} />
           <TextInput value={q} onChangeText={setQ} autoFocus returnKeyType="search" onSubmitEditing={remember} onBlur={remember} autoCorrect={false}
             placeholder={t("Search in English or Telugu")} placeholderTextColor="#94A69B" accessibilityLabel={t("Search")}
-            style={[{ flex: 1, fontSize: 16, color: C.ink, height: "100%" }, { outlineStyle: "none" } as object]} />
+            style={[{ flex: 1, minWidth: 0, fontSize: 16, color: C.ink, height: "100%" }, { outlineStyle: "none" } as object]} />
           {q ? <Pressable onPress={() => setQ("")} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Clear")}><Icon name="close-circle" size={19} color={C.muted} /></Pressable> : null}
         </View>
       </View>
@@ -83,6 +87,7 @@ export default function Search() {
           </View>
           {recent.length > 0 && <Suggest title={t("Recent searches")} items={recent} onPick={setQ} />}
           <Suggest title={t("Try searching for")} items={IDEAS} onPick={setQ} />
+          <View style={{ marginTop: -10 }}><RecentlyViewed /></View>
           <ProductRow title={t("Bestsellers")} products={onePerGroup(list.filter((p) => p.tags?.includes("bestseller")))} />
         </ScrollView>
       ) : (
@@ -100,13 +105,16 @@ export default function Search() {
             </>
           )}
           ListHeaderComponent={
+            <View style={{ gap: 10 }}>
+            {hits.length > 1 && <View style={{ marginHorizontal: -14, marginTop: -10 }}><FilterBar state={state} pad={14} /></View>}
             <Card onPress={() => router.push(`/shops?q=${encodeURIComponent(text)}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12 }}>
               <Txt size={22}>🏪</Txt>
               <Txt bold style={{ flex: 1 }}>{t("Look for “{q}” in local shops", { q: text })}</Txt>
               <Icon name="chevron-forward" size={18} color={C.muted} />
             </Card>
+            </View>
           }
-          ListEmptyComponent={done ? <Empty icon="🔍" title={t("Nothing found for “{q}”", { q: text })} text={t("Check the spelling, or try another name.")} action={t("Ask Pakkinti AI")} onAction={() => router.push(`/assistant?q=${encodeURIComponent(text)}`)} /> : <Loading />}
+          ListEmptyComponent={hits.length ? <NoMatch state={state} /> : done ? <Empty icon="🔍" title={t("Nothing found for “{q}”", { q: text })} text={t("Check the spelling, or try another name.")} action={t("Ask Pakkinti AI")} onAction={() => router.push(`/assistant?q=${encodeURIComponent(text)}`)} /> : <Loading />}
         />
       )}
       <CartBar />

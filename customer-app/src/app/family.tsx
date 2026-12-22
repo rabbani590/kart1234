@@ -154,7 +154,7 @@ function Mine({ family: f }: { family: Family }) {
             <Txt size={12} color={C.muted}>#{o.id} · {dateTime(o.placedAt)}</Txt>
             <Txt size={13} numberOfLines={1}>{o.lines.map((l) => l.icon).join(" ")}</Txt>
           </View>
-          <View style={{ alignItems: "flex-end", gap: 4 }}><Txt size={16} heavy>{rupee(o.total)}</Txt><StatusTag status={o.status} /></View>
+          <View style={{ alignItems: "flex-end", gap: 4 }}><Txt size={16} heavy>{rupee(o.total)}</Txt><StatusTag status={o.status} pickup={!!o.pickup} /></View>
         </Card>
       ))}
 

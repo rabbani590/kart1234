@@ -5,6 +5,7 @@ import { NeedLogin } from "@/components/account";
 import { Bill } from "@/components/bill";
 import { DeliveryTime, RiderNote } from "@/components/delivery-time";
 import { OrderingFor, overLimit, ParentsOptions } from "@/components/others";
+import { PickupChoice } from "@/components/pickup";
 import { ClosedNotice } from "@/components/shops";
 import { Btn, Card, Empty, Icon, Notice, Page, Radio, Txt, type IconName } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -16,7 +17,7 @@ import { useT } from "@/lib/i18n";
 import { useOrders } from "@/lib/orders";
 import { useQuote } from "@/lib/quote";
 import { defaultAddress, useSession } from "@/lib/session";
-import { areaFor, useShop } from "@/lib/shop";
+import { areaFor, useArea, useShop } from "@/lib/shop";
 import { C } from "@/lib/theme";
 import type { OrderSlot } from "@/lib/website";
 import type { Khata, Order, PaymentKind, Wallet } from "@/lib/types";
@@ -45,8 +46,12 @@ export default function Checkout() {
   const placing = useRef(false);
 
   const address = addresses.find((a) => a.id === chosen) ?? defaultAddress(addresses);
-  const area = address && config ? areaFor(config.serviceAreas, address, areaId) : undefined;
-  const q = useQuote(area?.id ?? areaId ?? undefined);
+  const [wantsPickup, setWantsPickup] = useState(false);
+  const here = useArea();
+  // The area picks the store, so an order to collect goes by where the customer is, not by an address.
+  const area = wantsPickup ? here : address && config ? areaFor(config.serviceAreas, address, areaId) : undefined;
+  const q = useQuote(area?.id ?? areaId ?? undefined, wantsPickup);
+  const pickup = wantsPickup;
   const total = q.quote?.total ?? 0;
   const shop = useCartShop();
 
@@ -66,7 +71,7 @@ export default function Checkout() {
   /** Why this way to pay can't be used now, or a note about it. */
   function payNote(kind: PaymentKind, hint: string): { text: string; off?: boolean } {
     if (kind === "cod" && config && total > config.payments.codLimit) return { off: true, text: t("Cash on delivery is available for orders up to ₹{n}", { n: config.payments.codLimit }) };
-    if (kind === "cod") return { text: t("Pay cash or UPI to the rider") };
+    if (kind === "cod") return { text: t(pickup ? "Pay cash or UPI when you collect your order" : "Pay cash or UPI to the rider") };
     if (kind === "kart_wallet") {
       const have = money.wallet?.balance ?? 0;
       return have < total ? { off: true, text: t("Balance {amount}. Add money in Wallet.", { amount: rupee(have) }) } : { text: t("Balance {amount}", { amount: rupee(have) }) };
@@ -84,18 +89,18 @@ export default function Checkout() {
   const payOff = methods.find((m) => m.kind === pay) ? payNote(pay, "").off : true;
 
   async function place() {
-    if (placing.current || !address || !q.quote) return;
+    if (placing.current || (!pickup && !address) || !q.quote) return;
     placing.current = true;
     setBusy(true);
     setError("");
     const r = await api<{ order: Order }>("/api/orders", {
       body: {
-        items: JSON.parse(q.items), addressId: address.id, areaId: area?.id, tip, expectedTotal: q.quote.total,
+        items: JSON.parse(q.items), ...(pickup ? { pickup } : { addressId: address!.id }), areaId: area?.id, tip: pickup ? 0 : tip, expectedTotal: q.quote.total,
         ...(q.quote.coupon ? { coupon } : {}),
         payment: { kind: pay },
         ...(slot && !shop ? { slot } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
-        ...(isForParents(address) ? { forOther: { name: address.name, phone: address.phone, hidePrices } } : {}),
+        ...(!pickup && address && isForParents(address) ? { forOther: { name: address.name, phone: address.phone, hidePrices } } : {}),
         ...(family?.isOwner && buyer ? { orderedBy: { id: buyer.id } } : {}),
       },
     });
@@ -124,6 +129,7 @@ export default function Checkout() {
       }
     }
     setError(r.error);
+    if (r.code === "pickup_off") setWantsPickup(false);
     if (r.code === "bad_slot") setSlot(null); // it started meanwhile
     if (r.code.includes("coupon")) setCoupon(null); // the bill is worked out again without it
     if (r.code === "price_changed" || r.code === "out_of_stock") {
@@ -140,11 +146,12 @@ export default function Checkout() {
         <>
           {error ? <Notice kind="error">{t(error)}</Notice> : null}
           <Btn title={q.quote ? `${t("Place order")} · ${rupee(total)}` : t("Place order")} busy={busy || (q.loading && !q.quote)}
-            disabled={!address || !area || !q.quote || payOff || overLimit(buyer, total) || !q.quote.store.open || q.quote.store.zonePaused || q.quote.store.delivers === false} onPress={() => void place()} />
+            disabled={(!pickup && (!address || !area || q.quote?.store.zonePaused || q.quote?.store.delivers === false)) || !q.quote || payOff || overLimit(buyer, total) || !q.quote.store.open} onPress={() => void place()} />
         </>
       }
     >
-      <Card style={{ gap: 12 }}>
+      {(q.place || pickup) && (q.place ? <PickupChoice place={q.place} pickup={pickup} onChange={setWantsPickup} /> : q.error ? <Btn kind="soft" title={t("Deliver to me")} onPress={() => setWantsPickup(false)} /> : null)}
+      {!pickup && <Card style={{ gap: 12 }}>
         <Txt size={16} heavy>{t("Delivery address")}</Txt>
         {addresses.map((a) => (
           <Pressable key={a.id} onPress={() => setChosen(a.id)} accessibilityRole="radio" accessibilityState={{ selected: a.id === address?.id }} style={{ flexDirection: "row", gap: 10 }}>
@@ -159,10 +166,10 @@ export default function Checkout() {
         <Btn small kind="soft" icon="add" title={t("Add a new address")} onPress={() => router.push("/address")} />
         {address && config && !area && <Notice kind="warn">{t("We don't deliver there yet. Pakkinti Basket is in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}</Notice>}
         {address && isForParents(address) && <ParentsOptions name={address.name} phone={address.phone} />}
-      </Card>
+      </Card>}
 
-      {area && <DeliveryTime slot={slot} onSlot={setSlot} minutes={shop?.etaMinutes ?? area.etaMinutes} nowOnly={!!shop} />}
-      <RiderNote note={note} onNote={setNote} />
+      {area && <DeliveryTime slot={slot} onSlot={setSlot} minutes={shop?.etaMinutes ?? area.etaMinutes} nowOnly={!!shop} pickup={pickup} />}
+      <RiderNote note={note} onNote={setNote} pickup={pickup} />
 
       <OrderingFor total={total} />
 
@@ -176,7 +183,7 @@ export default function Checkout() {
               <Radio on={pay === m.kind && !note.off} />
               <Icon name={PAY_ICON[m.kind] ?? "card-outline"} color={C.greenDark} />
               <View style={{ flex: 1 }}>
-                <Txt bold size={15}>{t(m.label)}</Txt>
+                <Txt bold size={15}>{t(pickup && m.kind === "cod" ? "Pay at the store" : m.label)}</Txt>
                 <Txt size={12} color={C.muted}>{m.kind === "wallet" ? t("Paytm, PhonePe, Amazon Pay and more") : note.text}</Txt>
               </View>
             </Pressable>
@@ -187,10 +194,10 @@ export default function Checkout() {
 
       {shop && <Card onPress={() => router.push(`/shop/${shop.id}`)}><Txt bold>{shop.icon} {t("Ordering from {shop}", { shop: shop.name })}</Txt></Card>}
       {q.quote && !q.quote.store.open && (shop ? <ClosedNotice shop={shop} /> : <Notice kind="warn">{t("The store is closed now. We open at {time}.", { time: q.quote.store.opensAt })}</Notice>)}
-      {shop && q.quote?.store.delivers === false && <Notice kind="warn">{t("{shop} doesn't deliver to {area}.", { shop: shop.name, area: t(area?.name ?? "") })}</Notice>}
-      {q.quote?.store.zonePaused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area?.name ?? "") })}</Notice>}
+      {!pickup && shop && q.quote?.store.delivers === false && <Notice kind="warn">{t("{shop} doesn't deliver to {area}.", { shop: shop.name, area: t(area?.name ?? "") })}</Notice>}
+      {!pickup && q.quote?.store.zonePaused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area?.name ?? "") })}</Notice>}
       {q.couponError ? <Notice kind="warn">{t(q.couponError)}</Notice> : null}
-      {q.quote && <Bill bill={q.quote} />}
+      {q.quote && <Bill bill={q.quote} pickup={pickup} />}
       {q.error ? <><Notice kind="error">{t(q.error)}</Notice><Btn kind="plain" title={t("Try again")} onPress={q.retry} /></> : null}
       <Txt size={12} color={C.muted} center>{t("You can cancel free of charge until we start packing.")}{user?.phone ? ` ${t("Updates go to +91 {phone}.", { phone: user.phone })}` : ""}</Txt>
     </Page>

@@ -32,6 +32,14 @@ const config: ExpoConfig = {
       },
     ],
     [
+      "expo-image-picker",
+      {
+        photosPermission: "Pakkinti Basket Partner uses the photos you choose for your papers, your shop and your items.",
+        cameraPermission: "Pakkinti Basket Partner uses the camera to take photos of your papers, your shop and your items.",
+        microphonePermission: "Pakkinti Basket Partner listens when you tap the microphone, so you can run your store by voice.", // same as above: one app has one text
+      },
+    ],
+    [
       "expo-location",
       {
         locationWhenInUsePermission: "Pakkinti Basket shows customers where you are while you carry their order, and puts your shop on the map when you ask.",

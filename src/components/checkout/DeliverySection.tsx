@@ -20,6 +20,7 @@ export function DeliverySection({
   note,
   onNote,
   eta,
+  pickup = false,
 }: {
   slot: DeliverySlot;
   onSlot: (s: DeliverySlot) => void;
@@ -27,6 +28,7 @@ export function DeliverySection({
   onTip: (t: number) => void;
   note: string;
   onNote: (n: string) => void;
+  pickup?: boolean; // the customer collects it: a collection time, and no tip
   eta?: number; // a local shop's time to get ready and ride; no slots to pick then
 }) {
   const t = useT();
@@ -39,17 +41,17 @@ export function DeliverySection({
     onSlot({ kind: "scheduled", date, window: scheduled && open.includes(scheduled.window) ? scheduled.window : open[0] });
   };
   return (
-    <Section step={2} title="Delivery time" done summary={slotLabel(slot, t, eta)}>
-      <div role="radiogroup" aria-label={t("Delivery time")} className="grid gap-2.5 sm:grid-cols-2">
+    <Section step={2} title={pickup ? "Collection time" : "Delivery time"} done summary={pickup && !scheduled ? t("As soon as it is ready") : slotLabel(slot, t, eta)}>
+      <div role="radiogroup" aria-label={t(pickup ? "Collection time" : "Delivery time")} className="grid gap-2.5 sm:grid-cols-2">
         <Choice selected={slot.kind === "instant"} onSelect={() => onSlot({ kind: "instant" })}>
-          <b className="block">⚡ {t("Instant delivery")}</b>
-          <span className="text-[13px] text-kart-muted">{eta ? t("Arrives in about {n} minutes", { n: eta }) : t("Arrives in about 10 minutes")}</span>
+          <b className="block">⚡ {t(pickup ? "As soon as it is ready" : "Instant delivery")}</b>
+          <span className="text-[13px] text-kart-muted">{pickup ? t("We send you a message when you can come") : eta ? t("Arrives in about {n} minutes", { n: eta }) : t("Arrives in about 10 minutes")}</span>
         </Choice>
         {!eta && <Choice
           selected={!!scheduled}
           onSelect={() => !scheduled && pick(days[0])}
         >
-          <b className="block">🗓 {t("Schedule for later")}</b>
+          <b className="block">🗓 {t(pickup ? "Collect later" : "Schedule for later")}</b>
           <span className="text-[13px] text-kart-muted">{t("Pick a 2-hour slot today or tomorrow")}</span>
         </Choice>}
       </div>
@@ -83,7 +85,7 @@ export function DeliverySection({
         </div>
       )}
 
-      <div className="mt-4">
+      {!pickup && <div className="mt-4">
         <p className="text-sm font-bold">{t("Tip your delivery partner")}</p>
         <p className="mb-2 text-[13px] text-kart-muted">{t("100% of the tip goes to them.")}</p>
         <div className="flex flex-wrap gap-2">
@@ -93,14 +95,14 @@ export function DeliverySection({
             </Choice>
           ))}
         </div>
-      </div>
+      </div>}
 
       <label className="mt-4 block text-sm font-bold">
-        {t("Delivery instructions (optional)")}
+        {t(pickup ? "Note for the store (optional)" : "Delivery instructions (optional)")}
         <input
           value={note}
           onChange={(e) => onNote(e.target.value.slice(0, 120))}
-          placeholder={t("e.g. Don't ring the bell, leave at the gate")}
+          placeholder={t(pickup ? "e.g. My brother will collect it" : "e.g. Don't ring the bell, leave at the gate")}
           className="mt-1.5 w-full rounded-xl border-[1.5px] border-kart-line px-3.5 py-2.5 text-[15px] font-normal outline-none focus:border-kart-green"
         />
       </label>

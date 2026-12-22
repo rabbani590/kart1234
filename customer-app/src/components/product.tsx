@@ -65,17 +65,17 @@ export const ProductCard = memo(function ProductCard({ product: p, width }: { pr
         </Txt>
       </Pressable>
       <View style={a.buy}>
-        <View style={{ flexShrink: 1 }}>
+        <View>
           <Txt size={15} heavy>{rupee(p.price)}</Txt>
           {p.mrp > p.price && <Txt size={11} color={C.muted} style={{ textDecorationLine: "line-through" }}>{rupee(p.mrp)}</Txt>}
         </View>
-        <View style={{ width: 76 }}><AddButton product={p} /></View>
+        <View style={{ flexGrow: 1, flexBasis: 60, maxWidth: 84 }}><AddButton product={p} /></View>
       </View>
     </View>
   );
 });
 
-export function SectionTitle({ title, sub, onAll }: { title: string; sub?: string; onAll?: () => void }) {
+export function SectionTitle({ title, sub, onAll, allLabel }: { title: string; sub?: string; onAll?: () => void; allLabel?: string }) {
   const t = useT();
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 16, marginBottom: 10, gap: 8 }}>
@@ -84,17 +84,17 @@ export function SectionTitle({ title, sub, onAll }: { title: string; sub?: strin
         {sub ? <Txt size={12} color={C.muted}>{sub}</Txt> : null}
       </View>
       {onAll && (
-        <Pressable onPress={onAll} hitSlop={10} accessibilityRole="button"><Txt bold color={C.green}>{t("See all")}</Txt></Pressable>
+        <Pressable onPress={onAll} hitSlop={10} accessibilityRole="button"><Txt bold color={C.green}>{allLabel ?? t("See all")}</Txt></Pressable>
       )}
     </View>
   );
 }
 
-export function ProductRow({ title, sub, products, onAll }: { title: string; sub?: string; products: Product[]; onAll?: () => void }) {
+export function ProductRow({ title, sub, products, onAll, allLabel }: { title: string; sub?: string; products: Product[]; onAll?: () => void; allLabel?: string }) {
   if (!products.length) return null;
   return (
     <View style={{ marginTop: 24 }}>
-      <SectionTitle title={title} sub={sub} onAll={onAll} />
+      <SectionTitle title={title} sub={sub} onAll={onAll} allLabel={allLabel} />
       <FlatList
         horizontal
         data={products.slice(0, 15)}
@@ -145,7 +145,7 @@ const a = StyleSheet.create({
   card: { backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 10 },
   pic: { height: 96, borderRadius: 12, backgroundColor: C.offwhite, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   off: { position: "absolute", top: 0, left: 0, backgroundColor: C.green, borderBottomRightRadius: 10, paddingHorizontal: 7, paddingVertical: 3 },
-  buy: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8, minHeight: 36, gap: 4 },
+  buy: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", marginTop: 8, minHeight: 36, gap: 4 },
   barWrap: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 12 },
   bar: { ...shadow, elevation: 6, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: C.greenDark, borderRadius: 16, padding: 10, paddingRight: 12 },
   barPic: { width: 36, height: 36, borderRadius: 11, backgroundColor: C.white, borderWidth: 1.5, borderColor: C.mint2, alignItems: "center", justifyContent: "center" },

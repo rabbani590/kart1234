@@ -10,6 +10,8 @@ import { readyList, searchIn } from "@/lib/api";
 import { apiFetch } from "@/lib/backend";
 import { rupee } from "@/lib/format";
 import { kindInfo, MAX_ADDONS, MAX_SIZES, type ShopItemView } from "@/lib/shops";
+import { Pic } from "@/components/ui/Pic";
+import { PhotoField } from "./PhotoField";
 import { btnGhost, btnPrimary, inputCls } from "./ui";
 
 type Item = ShopItemView & { section: string; available: boolean; counted: boolean };
@@ -67,7 +69,7 @@ export function ShopItemsAdmin({ shop, onChanged }: { shop: AdminShop; onChanged
         {list?.items.map((p) => (
           <li key={p.id} className="py-3">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-kart-offwhite text-2xl" aria-hidden>{p.icon}</span>
+              <Pic photo={p.photo} icon={p.icon} className="size-11 rounded-xl bg-kart-offwhite text-2xl" />
               <div className="min-w-40 flex-1 text-sm">
                 <b className="block">{p.name}</b>
                 <span className="text-kart-muted">
@@ -111,6 +113,7 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
     price: item ? String(item.price) : "",
     mrp: item && item.mrp !== item.price ? String(item.mrp) : "",
     icon: item?.icon ?? kind.icon,
+    photo: item?.photo ?? "",
     description: item?.description ?? "",
     veg: yesNo(item?.veg),
     rx: yesNo(item?.rx),
@@ -139,6 +142,7 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
       ...(sized ? {} : { price: Number(f.price), mrp: Number(f.mrp || f.price) }),
       ...(shop.kind === "medical" ? {} : { sizes: fromDrafts(sizes), addons: fromDrafts(addons) }),
       icon: f.icon,
+      photo: f.photo,
       description: f.description,
       ...(f.veg ? { veg: f.veg === "yes" } : {}),
       ...(f.rx ? { rx: f.rx === "yes" } : {}),
@@ -207,7 +211,8 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
         </label>
         {f.counted && <label className={label}>Pieces in stock<input className={inputCls} required type="number" min={0} max={49999} value={f.stock} onChange={(e) => set({ stock: e.target.value })} /></label>}
         <label className={`${label} sm:col-span-2`}>Description (optional)<input className={inputCls} maxLength={500} value={f.description} onChange={(e) => set({ description: e.target.value })} /></label>
-        <div className={label}>Picture<EmojiPicker value={f.icon} productName={f.name} onPick={(icon) => set({ icon })} /></div>
+        <PhotoField shopId={shop.id} label="Photo" photo={f.photo} icon={f.icon} onPick={(photo) => set({ photo })} />
+        <div className={label}>Emoji, shown when there is no photo<EmojiPicker value={f.icon} productName={f.name} onPick={(icon) => set({ icon })} /></div>
       </div>
       <div className="flex gap-2">
         <button type="submit" className={btnPrimary} disabled={busy}>{busy ? "Saving…" : item ? "Save item" : "Add item"}</button>

@@ -2,6 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { NeedLogin } from "@/components/account";
+import { MarkHouse } from "@/components/map";
 import { Btn, Card, Chip, Field, goBack, Icon, Notice, Page, Txt } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useCheckout } from "@/lib/checkout";
@@ -25,6 +26,10 @@ export default function AddressScreen() {
     label: forParents ? "Parents" : "Home", name: forParents ? "" : user?.name ?? "", phone: forParents ? "" : user?.phone ?? "", line1: "", area: "", landmark: "",
     city: area?.city ?? "Vuyyuru", state: "Andhra Pradesh", pincode: area?.pincode ?? "521165", isDefault: !addresses.length && !forParents,
   });
+  const servedArea = config ? areaFor(config.serviceAreas, f, null) : undefined;
+  const [markedIn, setMarkedIn] = useState(servedArea?.id);
+  // A mark left over from another village would send the rider the wrong way.
+  const spot = markedIn === servedArea?.id ? f.spot ?? null : null;
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -40,14 +45,14 @@ export default function AddressScreen() {
     phone: !/^[6-9]\d{9}$/.test(f.phone) && "Enter a 10-digit mobile number",
   };
   const err = (k: string) => (tried && errors[k] ? t(errors[k] as string) : undefined);
-  const outside = !errors.pincode && config && !areaFor(config.serviceAreas, f, null);
+  const outside = !errors.pincode && config && !servedArea;
 
   async function save() {
     setTried(true);
     if (Object.values(errors).some(Boolean)) return;
     setBusy(true);
     setError("");
-    const r = await api<{ address: Address }>(id ? `/api/me/addresses/${id}` : "/api/me/addresses", { method: id ? "PATCH" : "POST", body: { ...f, landmark: f.landmark?.trim() ?? "" } });
+    const r = await api<{ address: Address }>(id ? `/api/me/addresses/${id}` : "/api/me/addresses", { method: id ? "PATCH" : "POST", body: { ...f, spot, landmark: f.landmark?.trim() ?? "" } });
     if (r.ok) {
       await refresh();
       if (!id) useCheckout.getState().pickAddress(r.data.address.id); // the order goes to the address just added
@@ -88,6 +93,7 @@ export default function AddressScreen() {
         </View>
         {outside ? <Notice kind="warn">{t("We don't deliver there yet. Pakkinti Basket is in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}</Notice> : null}
       </Card>
+      <MarkHouse spot={spot} area={servedArea ?? area} onChange={(v) => { set({ spot: v }); setMarkedIn(servedArea?.id); }} />
       <Card style={{ gap: 14 }}>
         <Field label={t("Receiver's name")} value={f.name} maxLength={60} onChangeText={(name) => set({ name })} error={err("name")} />
         <Field label={t("Receiver's mobile")} value={f.phone} keyboardType="number-pad" maxLength={10} onChangeText={(v) => set({ phone: v.replace(/\D/g, "") })} error={err("phone")} />

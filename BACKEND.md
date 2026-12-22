@@ -73,6 +73,7 @@ npm run test:api           # 26 end-to-end checks against http://localhost:3000
 npm run test:accounts      # 48 checks: wallet, khata, family, regular list
 npm run test:app-api       # 24 checks of the parts made for the iOS and Android apps
 npm run test:owner         # 58 checks of the store owner app API
+npm run test:partners      # 67 checks: registration, private papers, approval, photos
 npm run test:problems      # error list and the site watch
 npm run test:openapi       # is every route described in /api/openapi.json?
 npm run test:admin         # 40 store-side checks (admin, packers, statuses, catalogue, settings)
@@ -227,6 +228,8 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | GET | `/api/auth/me` | | `{user}` or `{user: null}` |
 | POST | `/api/auth/logout` | | ends the session |
 | GET / PATCH | `/api/me` | ✓ | profile (`name`, `email`) and addresses |
+| GET | `/api/promotions` | | the featured row of the home page and the referral offer (`null` while off) |
+| GET / POST | `/api/me/referral` | ✓ | my invite code and friends / `{code}` uses a friend's code |
 | GET / POST | `/api/me/complaints` | ✓ | my complaints / `{topic, text, orderId?, photos?}` writes one |
 | GET / POST | `/api/me/complaints/:id` | ✓ | one complaint (marks the answer read) / `{text, photos?}` adds a message, `{close: true}` closes it |
 | GET | `/api/me/photos/:id` | ✓ | a photo I sent |
@@ -288,6 +291,16 @@ send `address` (text) and `pincode`. `payment.kind` is one of
 `409` with code `wallet_low`, `khata_not_active`, `khata_limit` or `family_limit`. If `expectedTotal` doesn't match the
 server's bill you get `409 price_changed` with the new quote.
 
+### Store pickup
+
+The quote answers `pickup: {name, address, phone, lat?, lng?}` when the customer can collect the order themselves, else
+`null` (`src/server/pickup.ts`). Send `pickup: true` with the quote and the order: no address, no tip, no delivery,
+distance, busy-hour or late-night charge; the platform fee stays. `areaId` picks the store. Cash orders say "Pay at the
+store" and count as paid when handed over. Riders never see these orders. When the store marks it `packed` the customer's
+step is `ready` and they get their code (`deliveryCode`); the store then posts `{status: "delivered", code?}` (packers may
+too; `out` means the same here). The admin switches pickup on or off and sets the main store's address under Hours, zones &
+fees; branches and local shops use their own address. Test: `npm run test:pickup`.
+
 ### Complaints
 
 Customers write from Account, Help or an order, with up to 3 photos a message; the admin answers on
@@ -297,6 +310,27 @@ complaints, 30 messages a day and 40 photos per customer. Photos are base64 in t
 and private: only that customer and the admin can open them (a refund photo also the order's store, at
 `/api/owner/orders/:id/photos/:photoId`). Deleting the account deletes complaints and photos.
 Test: `npm run test:complaints`.
+
+## Registration of stores, restaurants and riders
+
+People register in the Partner app; the admin answers on `/admin/partners`. Logic in `src/server/partners.ts`.
+Test: `npm run test:partners`.
+
+1. `POST /api/auth/send-otp`, then `POST /api/partner/register` with the code, `role` (`store` or `rider`) and a password
+   they choose (riders: a 6-digit PIN). `POST /api/partner/login` opens it again.
+2. `PATCH /api/partner/me` saves the form, `PUT /api/partner/papers/:kind` a photo (base64), `POST /api/partner/submit` sends it.
+3. The admin approves, asks for a correction, or rejects (`POST /api/admin/partners/:id/decision`). Approving makes a local
+   shop or a rider, and the chosen password or PIN becomes the login. Riders can log in with their phone number or rider ID.
+
+**Private papers:** identity proof, licences and bank details are kept in the database (`kart_files`, `kart_applications`),
+never behind a public link. Only the person's own login and the admin login get them. While login codes are shown on screen
+(demo codes), a code alone does not open an existing registration, and the admin is told to call the number first.
+On a live site registration stays closed until `ADMIN_PASSWORD` is set, because the demo admin login is public.
+A form that was not sent is deleted after 14 days.
+
+**Photos:** `src/server/photos.ts`. Up to 2 MB each and 350 MB together, so orders still fit in Supabase's free 500 MB.
+Public ones (shop logo, shop, items) are at `/photos/:id`; upload with `POST /api/owner/photos` or
+`POST /api/admin/stores/:id/photos`, then send the id as `photo` or `logo`.
 
 ## Store side (admin and packers)
 
@@ -329,6 +363,13 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 | PUT | `/api/staff/orders/:id/packing` | staff | picked, missing and replacement items; replacements wait for the customer |
 | GET / POST | `/api/admin/counter-bills` | admin | walk-in counter bills (catalogue prices, stock comes off) |
 | GET | `/api/admin/reports/sales` | admin | `?date=YYYY-MM-DD`: online orders and counter bills, by payment, items sold |
+| GET | `/api/admin/reports/range` | admin | `?from=&to=` (up to 366 days): totals of customers, shops and riders, sales by day, store, town, payment, rider and product |
+| GET | `/api/admin/changes` | admin | `?kind=&q=&after=&limit=`: who changed which price or setting, newest first |
+| GET / POST | `/api/admin/areas` | admin | towns we deliver to / add one |
+| PATCH / DELETE | `/api/admin/areas/:id` | admin | change or remove a town that was added |
+| GET / PATCH | `/api/admin/promotions` | admin | featured products, the referral offer and how it is doing |
+| POST | `/api/admin/messages/preview` | admin | checks a message to all customers and counts them; sends nothing |
+| GET / POST | `/api/admin/messages` | admin | sent messages / send one: `{title, body, titleTe?, bodyTe?, customers, key}` |
 | GET | `/api/admin/customers` | admin | `?q=<phone, name or note>&group=all\|new\|regular\|quiet\|khata&sort=recent\|spent\|orders` |
 | GET / PATCH | `/api/admin/customers/:id` | admin | profile, addresses, orders and ratings / `{note?, blocked?, reason?}` |
 | GET / POST | `/api/admin/coupons` | admin | coupons with their use / make one |
@@ -361,6 +402,19 @@ shop loads them.
   per customer, never on local shops' orders, and can have dates, a limit on uses and "first order only".
 - **Blocked customers** get 403 `account_blocked` when they order, also on WhatsApp.
 - Check it all with `npm run test:reviews`.
+
+## Change log, towns, promotions, referrals and messages
+
+- **Change log**: call `logChange()` (`src/server/changes.ts`) after saving any price or setting. Who did it
+  comes from the login of the request.
+- **Towns** the admin adds are kept in the `areas` document next to the first ones in
+  `src/lib/data/serviceability.ts`. The shop gets them from `/api/store` as `addedAreas`.
+- **Referrals** are off until the admin sets a reward. The friend enters the code before their first order.
+  Both rewards go to the wallets once, when the friend's first big enough order is delivered. The amounts
+  are the ones promised when the friend joined. A customer can bring up to 25 friends.
+- **Messages to all customers** go to the notifications page, and as a push to phones that agreed to
+  offers. Sending needs the number of customers from the preview, and a `key` that makes it go out once.
+- Check it all with `npm run test:ops`.
 
 ## Ordering on WhatsApp
 
@@ -460,6 +514,9 @@ The phone apps show the page `/live-map?lang=en|te` in a web view (or a frame in
 - The page posts `{"listening":true}`, then `{"ready":true}` or `{"failed":true}` once it has points to draw.
 - After `listening`, and whenever something moves, the app posts JSON
   `{location, pickup, drop, view?}`, the same fields as `/api/orders/:id/rider`. `view: "rider"` is for the rider's own screen.
+- To mark a house, the app posts `{view: "pick", center, spot, mark?}`: the middle of the delivery area, the place marked
+  so far (or null) and, for "I'm here now", the phone's own place. The page answers `{"pick":{lat,lng}}` or
+  `{"tooFar":true}`; the app then posts the new `spot`.
 - A frame must be on the same site; other senders are ignored.
 
 ## Settings (environment variables)

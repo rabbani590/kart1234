@@ -3,6 +3,7 @@ import { isMainShop, LOCAL_SHOP_SETTINGS, onlyAllowed, ownerSettingsBody, SHOP_S
 import { storeStatus } from "@/server/owner-shop";
 import { getSettings, updateSettings } from "@/server/settings";
 import { requireOwner, type OwnerSession } from "@/server/owner";
+import { setShopPictures } from "@/server/photos";
 import { localShop } from "@/server/shop-items";
 import { shopForOwner } from "@/server/shops";
 import { editOwnShop, setStoreClosed } from "@/server/stores";
@@ -29,10 +30,11 @@ export const PATCH = route(async (req: Request) => {
     return ok({ settings, store: await storeStatus(o.storeId) });
   }
   if (o.storeKind) {
-    // Local shop: its own switch, hours, time to get ready, phone, address and licence number.
-    const { forceClosed, ...rest } = onlyAllowed(body, LOCAL_SHOP_SETTINGS);
+    // Local shop: its own switch, hours, time to get ready, phone, address, licence number, logo and photo.
+    const { forceClosed, logo, photo, ...rest } = onlyAllowed(body, LOCAL_SHOP_SETTINGS);
     if (forceClosed !== undefined && typeof forceClosed !== "boolean") throw new ApiError(400, "bad_field", "forceClosed must be true or false.");
     if (Object.keys(rest).length) await editOwnShop(o.storeId, rest);
+    await setShopPictures(o.storeId, { logo, photo });
     if (forceClosed !== undefined) await setStoreClosed(o.storeId, forceClosed);
     return ok(await ownerSettings(o));
   }
