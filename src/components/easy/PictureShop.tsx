@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { allProducts, onePerGroup } from "@/lib/api";
+import { SoonNote } from "@/components/catalog/LiveShop";
 import { categories } from "@/lib/data/categories";
 import { useCart } from "@/lib/store/cart";
 import { useCatalogVersion } from "@/lib/store/catalog-admin";
@@ -81,6 +82,7 @@ function Products({ slug, icon, name }: { slug: string; icon: string; name: stri
         <span className="text-4xl" aria-hidden>{icon}</span> {t(name)}
       </h1>
       <p className="text-[15px] text-kart-muted">🔊 {t("Tap a picture to hear its name and price.")}</p>
+      {!list.length && <SoonNote always />}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {list.map((p) => (
           <PictureCard key={p.id} p={p} />

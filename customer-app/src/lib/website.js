@@ -1,5 +1,45 @@
 // Made by `npm run sync` from the website's code. Don't edit; types are in website.d.ts.
 
+// ../src/lib/sample-data.ts
+var SAMPLE_DATA = false;
+
+// ../src/lib/checkout/coupons.ts
+var COUPONS = !SAMPLE_DATA ? [] : [
+  {
+    code: "WELCOME100",
+    title: "₹100 off your first order",
+    description: "On orders above ₹499",
+    minOrder: 499,
+    kind: "flat",
+    value: 100
+  },
+  {
+    code: "VUYYURU50",
+    title: "₹50 off in Vuyyuru",
+    description: "Launch offer on orders above ₹249",
+    minOrder: 249,
+    kind: "flat",
+    value: 50
+  },
+  {
+    code: "FRESH10",
+    title: "10% off, up to ₹75",
+    description: "On orders above ₹199",
+    minOrder: 199,
+    kind: "percent",
+    value: 10,
+    maxDiscount: 75
+  },
+  {
+    code: "FREEDEL",
+    title: "Free delivery",
+    description: "No delivery charge on any order",
+    minOrder: 0,
+    kind: "free-delivery",
+    value: 0
+  }
+];
+
 // scripts/website-shim.ts
 import kits from "../data/recipes.json";
 import dictionary from "../data/telugu.json";
@@ -9,6 +49,8 @@ var products = [];
 var setProducts = (list) => {
   products = list;
 };
+var allProducts = () => products;
+var readyList = () => [];
 var discountOf = (p) => p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 100) : 0;
 function variantsOf(p) {
   const all = products.filter((x) => x.group === p.group).sort((a, b) => a.price - b.price);
@@ -20,6 +62,11 @@ function onePerGroup(list) {
   return list.filter((p) => !seen.has(p.group) && seen.add(p.group));
 }
 var getDeals = (minOff = 20) => onePerGroup(products.filter((p) => p.inStock && discountOf(p) >= minOff));
+
+// ../src/lib/search/loose-spelling.ts
+function looseSpelling(s) {
+  return s.toLowerCase().replace(/[^a-z]/g, "").replace(/m(?=[^aeioumpby])/g, "n").replace(/(ph|f)/g, "p").replace(/([kgcjtdpbs])h/g, "$1").replace(/ee|ii/g, "i").replace(/oo|uu/g, "u").replace(/w/g, "v").replace(/z/g, "j").replace(/(.)\1+/g, "$1");
+}
 
 // ../src/lib/search/local-names.ts
 var LOCAL_NAMES = {
@@ -388,9 +435,6 @@ function teluguToLatin(text) {
   }
   return out;
 }
-function looseSpelling(s) {
-  return s.toLowerCase().replace(/[^a-z]/g, "").replace(/m(?=[^aeioumpby])/g, "n").replace(/(ph|f)/g, "p").replace(/([kgcjtdpbs])h/g, "$1").replace(/ee|ii/g, "i").replace(/oo|uu/g, "u").replace(/w/g, "v").replace(/z/g, "j").replace(/(.)\1+/g, "$1");
-}
 var keyCache = /* @__PURE__ */ new Map();
 function looseKeys(p, withSection = true) {
   const id = `${p.name}|${p.subcategory}|${p.group}|${withSection}`;
@@ -679,15 +723,20 @@ function fromTelugu(input, reorder = true) {
   for (const [from, to] of TELUGU) if (typeof from !== "string") s = s.replace(from, to);
   const words = TELUGU.filter((e) => typeof e[0] === "string").sort((a, b) => b[0].length - a[0].length);
   for (const [from, to] of words) s = s.split(from).join(` ${to} `);
-  const known = /* @__PURE__ */ new Set([...products.flatMap((p) => [p.name, p.subcategory]), ...KITS.map((k) => k.name)]);
+  const known = /* @__PURE__ */ new Set([...[...readyList(), ...allProducts()].flatMap((p) => [p.name, p.subcategory]), ...KITS.map((k) => k.name)]);
   teNames ??= Object.entries(te).filter(([en]) => known.has(en)).map(([en, tel]) => [tel.replace(/\s*\(.*?\)\s*/g, " ").trim(), en.toLowerCase()]).filter(([tel]) => tel.length > 1).sort((a, b) => b[0].length - a[0].length);
   for (const [tel, en] of teNames) if (s.includes(tel)) s = s.split(tel).join(` ${en} `);
   if (reorder) s = s.replace(/([a-z][a-z ()]*?)\s+(\d+(?:\.\d+)?)\s*(kg|l|g|ml)\b/g, "$2 $3 $1");
   return s.replace(/\s+/g, " ").trim();
 }
-var byGroup = (g) => variantsOf(products.find((p) => p.group === g))?.[0];
-var allGroups = () => onePerGroup(products);
-var price = (picks) => picks.reduce((s, p) => s + (products.find((x) => x.id === p.id)?.price ?? 0) * p.qty, 0);
+var sizesOf = (g) => {
+  const p = allProducts().find((x) => x.group === g);
+  return p ? variantsOf(p) : [];
+};
+var byGroup = (g) => sizesOf(g)[0];
+var itemName = (g) => readyList().find((p) => p.group === g)?.name ?? g.replace(/-/g, " ");
+var allGroups = () => onePerGroup(allProducts());
+var price = (picks) => picks.reduce((s, p) => s + (allProducts().find((x) => x.id === p.id)?.price ?? 0) * p.qty, 0);
 var picksTotal = price;
 function parsePeople(t) {
   const m = t.match(/(?:for|serves?|feed)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b/) ?? t.match(/(\d+)\s*(?:people|persons|members|guests|pax)/);
@@ -720,7 +769,7 @@ function recipePicks(r, people) {
 function fitBudget(picks, budget) {
   const out = picks.map((p) => ({ ...p }));
   const dropped = [];
-  const name = (id) => products.find((x) => x.id === id)?.name ?? "";
+  const name = (id) => allProducts().find((x) => x.id === id)?.name ?? "";
   while (price(out) > budget) {
     const opt = out.findLastIndex((p) => p.note === "optional");
     if (opt >= 0) {
@@ -765,11 +814,12 @@ function parseListItem(raw, fuzzy = false) {
   let group;
   const hits = words.filter((w) => SYNONYMS[w]);
   if (hits.length) {
-    const nameOf = (g2) => products.find((p) => p.group === g2)?.name.toLowerCase() ?? "";
+    const nameOf = (g2) => allProducts().find((p) => p.group === g2)?.name.toLowerCase() ?? "";
     const fits = hits.find((h) => hits.every((o) => o === h || nameOf(SYNONYMS[h]).includes(o)));
     group = SYNONYMS[fits ?? hits[hits.length - 1]];
   }
-  if (!group) for (const w of words) group ??= groupForWord(w, products);
+  if (group && !sizesOf(group).length) group = void 0;
+  if (!group) for (const w of words) group ??= groupForWord(w, allProducts());
   if (!group) {
     let best = 0;
     for (const p of allGroups()) {
@@ -784,12 +834,13 @@ function parseListItem(raw, fuzzy = false) {
   let guess = false;
   if (!group && fuzzy)
     for (const w of words) {
-      group ??= fuzzyGroupForWord(w, products);
+      group ??= fuzzyGroupForWord(w, allProducts());
       if (group) guess = true;
     }
   if (!group) return { miss: raw.trim() };
   const g = (r) => guess ? { ...r, guess } : r;
-  const variants = variantsOf(products.find((p) => p.group === group));
+  const variants = sizesOf(group);
+  if (!variants.length) return { miss: raw.trim() };
   if (/egg/.test(group) && (!unit || /^(dozen|pcs|pieces?)$/.test(unit)) && qty >= 6) {
     const exact = variants.find((v) => parseInt(v.unit) === qty);
     if (exact) return g({ pick: { id: exact.id, qty: 1 } });
@@ -874,6 +925,8 @@ function ask(input, ctx, lang = "en") {
     if (!picks2.length) return { text: tr("Your cart is empty."), chips: CHIPS_START };
     return { text: tr("Here's your cart: {items}, ₹{total}.", { items: items(picks2.length), total: price(picks2) }), picks: picks2, actions: ["checkout"], chips: ["Place my order", "Clear my cart"] };
   }
+  const greeting = /^(hi|hello|hey|namaste|namaskaram|help|what can you do)\b/.test(t);
+  if (!greeting && !allProducts().length) return { text: tr("We're filling our shelves. Products are coming soon.") };
   if (/\b(reorder|re-order|order again|last order|previous order|same as last|my usual|usuals|repeat)\b/.test(t)) {
     const last = ctx.pastOrders[0];
     if (/\busual/.test(t) && ctx.pastOrders.length > 1) {
@@ -888,6 +941,7 @@ function ask(input, ctx, lang = "en") {
   }
   if (/\b(deal|deals|offer|offers|discount|cheap|sale)\b/.test(t)) {
     const deals = getDeals(20).sort((a, b) => discountOf(b) - discountOf(a)).slice(0, 8);
+    if (!deals.length) return { text: tr("There are no deals today."), chips: CHIPS_START };
     return {
       text: tr("Today's best deals, up to {n}% off:", { n: discountOf(deals[0]) }),
       picks: deals.map((p) => ({ id: p.id, qty: 1, note: `${discountOf(p)}% ${tr("off")}` })),
@@ -896,9 +950,10 @@ function ask(input, ctx, lang = "en") {
     };
   }
   if (/\b(coupon|code|promo)\b/.test(t)) {
+    if (!COUPONS.length) return { text: tr("There are no offers right now."), chips: CHIPS_START };
     return { text: tr("Coupon codes you can use at checkout: WELCOME100 (₹100 off on ₹499+), VUYYURU50 (₹50 off on ₹249+), FRESH10 (10% off up to ₹75) and FREEDEL (free delivery)."), chips: CHIPS_START };
   }
-  if (/^(hi|hello|hey|namaste|namaskaram|help|what can you do)\b/.test(t)) return welcome(lang);
+  if (greeting) return welcome(lang);
   if (/\b(dinner|lunch|cook|idea|ideas|what should i)\b/.test(t) && !findRecipe(t)) {
     return { text: tr("Here are a few ideas. Tap one and I'll add everything you need:"), chips: ["Chicken biryani for 4", "Sambar and rice", "Paneer butter masala", "Egg curry", "Veg biryani for 3"] };
   }
@@ -909,18 +964,20 @@ function ask(input, ctx, lang = "en") {
   if (recipe) {
     const people = parsePeople(t) ?? change?.people ?? recipe.serves ?? 4;
     let picks2 = recipePicks(recipe, people);
+    const lacking = recipe.lines.filter((l) => !l.optional && !byGroup(l.group)).map((l) => tr(itemName(l.group)));
+    if (!picks2.length) return { text: tr("We don't have the items for {name} yet. They are coming soon.", { name: tr(recipe.name) }), chips: CHIPS_START };
     let dropped = [];
     if (budget) ({ picks: picks2, dropped } = fitBudget(picks2, budget));
     const name = tr(recipe.name);
     const serving = /weekly|monthly|kit|essentials|snacks|pack|coolers/i.test(recipe.name) ? name : tr("{name} for {n}", { name, n: people });
-    let text = tr("{what}: here's everything you need, ₹{total}.", { what: serving, total: price(picks2) });
+    let text = lacking.length ? tr("{what}: here's what our shop has, ₹{total}.", { what: serving, total: price(picks2) }) : tr("{what}: here's everything you need, ₹{total}.", { what: serving, total: price(picks2) });
     if (budget)
       text += " " + (price(picks2) <= budget ? tr("That fits your ₹{budget} budget.", { budget }) : tr("That's the closest I can get to ₹{budget}.", { budget }));
     if (recipe.tip) text += ` ${tr("Tip:")} ${tr(recipe.tip)}`;
     return {
       text,
       picks: picks2,
-      skipped: dropped.length ? dropped.map((d) => tr("{name} (left out to fit budget)", { name: tr(d) })) : void 0,
+      skipped: dropped.length || lacking.length ? [...lacking.map((name2) => tr("{name} (not in our shop yet)", { name: name2 })), ...dropped.map((d) => tr("{name} (left out to fit budget)", { name: tr(d) }))] : void 0,
       actions: ["add-all", "checkout"],
       chips: ["Place my order", "Make it for 6", "Under ₹500"],
       about: { name: recipe.name, people, budget }
@@ -1185,9 +1242,6 @@ var perKg = (p) => {
 function istDate(now, offsetDays = 0) {
   return new Date(now + 5.5 * 36e5 + offsetDays * 864e5).toISOString().slice(0, 10);
 }
-
-// ../src/lib/sample-data.ts
-var SAMPLE_DATA = false;
 
 // ../src/lib/data/farms.ts
 var SAMPLE_FARMS = [

@@ -6,8 +6,13 @@ import Link from "next/link";
 import { CategoryView } from "@/components/catalog/CategoryView";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { AddToCart } from "@/components/ui/AddToCart";
-import { allProducts, productById } from "@/lib/api";
-import { adminCategories, useCatalogAdmin, useCatalogHydrated, useCatalogVersion } from "@/lib/store/catalog-admin";
+import { ProductRow } from "@/components/catalog/ProductRow";
+import { SoonNote } from "@/components/catalog/LiveShop";
+import { RecipeRow } from "@/components/recipes/RecipeCard";
+import { allProducts, onePerGroup, productById, variantsOf } from "@/lib/api";
+import { KITS } from "@/lib/data/recipes";
+import { rupee } from "@/lib/format";
+import { adminCategories, useCatalogAdmin, useCatalogHydrated, useCatalogVersion, useShopState } from "@/lib/store/catalog-admin";
 import type { Category } from "@/lib/types";
 import { useT, useUnit } from "@/lib/i18n";
 
@@ -38,10 +43,15 @@ export function AdminProductView({ slug }: { slug: string }) {
   useCatalogVersion();
   const t = useT();
   const unit = useUnit();
+  const state = useShopState();
   if (!ready) return <Loading />;
   const p = allProducts().find((x) => x.slug === slug);
-  if (!p) return <Missing what="This product isn't available" />;
+  if (!p) return state === "loading" || state === "failed" ? <SoonNote /> : <Missing what="This product isn't available" />;
+  const sizes = variantsOf(p);
+  const similar = onePerGroup(allProducts().filter((x) => x.category === p.category && x.group !== p.group)).slice(0, 12);
+  const cookWith = KITS.filter((k) => k.lines.some((l) => l.group === p.group)).slice(0, 10);
   return (
+    <>
     <div className="mt-4 grid gap-8 md:grid-cols-2">
       <div className="grid aspect-square place-items-center rounded-3xl border border-kart-line bg-kart-offwhite text-[160px]">
         <span aria-hidden>{p.icon}</span>
@@ -52,6 +62,24 @@ export function AdminProductView({ slug }: { slug: string }) {
         <p className="mt-1 text-kart-muted">
           {t(p.brand)} · {unit(p.unit)}
         </p>
+        {sizes.length > 1 && (
+          <div className="mt-5">
+            <p className="mb-2 text-sm font-bold">{t("Pack size")}</p>
+            <div className="flex flex-wrap gap-2.5">
+              {sizes.map((v) => (
+                <Link
+                  key={v.id}
+                  href={`/p/${v.slug}`}
+                  aria-current={v.id === p.id ? "page" : undefined}
+                  className={`rounded-xl border-2 px-4 py-2.5 text-sm ${v.id === p.id ? "border-kart-green bg-kart-mint" : "border-kart-line hover:border-kart-green"}`}
+                >
+                  <b className="block">{unit(v.unit)}</b>
+                  {rupee(v.price)}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-kart-line p-4">
           <div>
             <PriceBlock id={p.id} price={p.price} mrp={p.mrp} large />
@@ -67,6 +95,9 @@ export function AdminProductView({ slug }: { slug: string }) {
         )}
       </div>
     </div>
+    <RecipeRow title="Recipes with this item" kits={cookWith} href="/recipes" />
+    <ProductRow title="You might also like" products={similar} href={`/c/${p.category}`} />
+    </>
   );
 }
 

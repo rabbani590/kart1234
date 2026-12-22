@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { SoonNote } from "@/components/catalog/LiveShop";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { RecipeRow } from "@/components/recipes/RecipeCard";
 import { useCountdown } from "@/components/festivals/FestivalBanner";
@@ -76,7 +77,7 @@ function FestivalDetail({ status }: { status: FestivalStatus }) {
   const countdown = useCountdown();
   const f = status.festival;
   const kits = f.kits.map(kitBySlug).filter((k): k is Kit => !!k);
-  const products = f.groups.map(productForGroup).filter((p): p is Product => !!p);
+  const products = f.groups.map((g) => productForGroup(g)).filter((p): p is Product => !!p);
   return (
     <section className="mt-4" role="tabpanel">
       <div className={`rounded-3xl bg-gradient-to-br ${f.tint} p-5`}>
@@ -95,6 +96,7 @@ function FestivalDetail({ status }: { status: FestivalStatus }) {
       </div>
       {kits.length > 0 && <RecipeRow title="Ready kits for the festival" subtitle="Everything in one tap. Change the number of people inside." kits={kits} />}
       {products.length > 0 && <ProductRow title="Festival shopping" products={products} />}
+      <SoonNote />
     </section>
   );
 }

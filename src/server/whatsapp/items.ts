@@ -24,7 +24,7 @@ export function cleanText(text: string) {
 export async function readItems(text: string): Promise<ReadItems> {
   const { byId, doc } = await catalog();
   const out: ReadItems = { picks: [], unsure: [], missing: [] };
-  // The reader knows the built-in catalogue; use what the store sells today instead.
+  const added = new Set(doc.added.map((p) => p.id));
   const live = (id: number) => byId.get(id);
 
   // "chicken biryani for 4": everything for that dish.
@@ -42,7 +42,9 @@ export async function readItems(text: string): Promise<ReadItems> {
   for (const line of text.slice(0, 3000).split(/\n/)) {
     for (const item of readSpoken(cleanText(line.replace(BULLET, "")))) {
       const words = item.read.replace(/\d+(?:\.\d+)?\s*(?:kg|g|gm|l|ml|pack|pcs|dozen)?\b/g, " ").replace(/\s+/g, " ").trim();
-      const own = words.length > 2 ? onePerGroup(searchIn(doc.added, words))[0] : undefined; // products the store added itself
+      // A product the store added itself wins over a loose match with a built-in one.
+      const found = !!item.pick && added.has(item.pick.id);
+      const own = !found && words.length > 2 ? onePerGroup(searchIn(doc.added, words))[0] : undefined;
       const product = own ? live(own.id) : item.pick && live(item.pick.id);
       if (!product) {
         out.missing.push(words || item.read);

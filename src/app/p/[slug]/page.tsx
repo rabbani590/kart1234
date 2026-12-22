@@ -6,6 +6,7 @@ import { ProductRow } from "@/components/catalog/ProductRow";
 import { AddToCart } from "@/components/ui/AddToCart";
 import { boughtTogether } from "@/lib/ai/assistant";
 import { brandSlug, discountOf, getCategory, getProduct, getProducts, getSimilar, variantsOf } from "@/lib/api";
+import { SAMPLE_DATA } from "@/lib/sample-data";
 import { T } from "@/components/i18n/T";
 import { RecipeRow } from "@/components/recipes/RecipeCard";
 import { KITS } from "@/lib/data/recipes";
@@ -15,7 +16,8 @@ import { MandiNote } from "@/components/mandi/MandiNote";
 
 export async function generateStaticParams() {
   const all = await getProducts();
-  return all.map((p) => ({ slug: p.slug }));
+  // Next.js wants at least one page to make in advance; the live site has no built-in products.
+  return all.length ? all.map((p) => ({ slug: p.slug })) : [{ slug: "product" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Promise<Metadata> {
@@ -26,8 +28,8 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
 
 export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
   const { slug } = await params;
-  const p = await getProduct(slug);
-  // Products the store admin added exist only in their browser: look them up there.
+  // Products the store added are looked up in the browser; on the live site that is all of them.
+  const p = SAMPLE_DATA ? await getProduct(slug) : null;
   if (!p) return <AdminProductView slug={slug} />;
   const [cat, similar] = await Promise.all([getCategory(p.category), getSimilar(p)]);
   const off = discountOf(p);

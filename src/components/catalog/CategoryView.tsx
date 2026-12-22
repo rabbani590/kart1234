@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
+import { SoonNote } from "@/components/catalog/LiveShop";
 import { ProductGrid } from "@/components/catalog/ProductGrid";
-import { onePerGroup, sortProducts } from "@/lib/api";
+import { onePerGroup, sortProducts, subcategoryIcon } from "@/lib/api";
 import { useCatalogAdmin, useLiveCategoryProducts } from "@/lib/store/catalog-admin";
 import type { Category, Product, SortKey } from "@/lib/types";
 import { useT } from "@/lib/i18n";
@@ -41,7 +42,7 @@ export function CategoryView({
 
   const subs = ["All", ...category.subcategories, ...(extraSubs ?? []).filter((x) => !category.subcategories.includes(x))];
   const subIcon = (s: string) =>
-    s === "All" ? category.icon : (products.find((p) => p.subcategory === s)?.icon ?? category.icon);
+    s === "All" ? category.icon : (products.find((p) => p.subcategory === s)?.icon ?? subcategoryIcon(category, s));
   const shown = sortProducts(sub === "All" ? products : products.filter((p) => p.subcategory === sub), sort);
 
   return (
@@ -111,7 +112,7 @@ export function CategoryView({
             </label>
           </div>
 
-          <ProductGrid products={shown} cols={5} />
+          {shown.length ? <ProductGrid products={shown} cols={5} /> : <SoonNote always />}
         </div>
       </div>
     </div>

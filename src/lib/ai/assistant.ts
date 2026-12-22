@@ -3,8 +3,8 @@
 // plain lists ("2 milk, bread and a dozen eggs"), reorders and checkout requests,
 // using simple rules over the catalogue. Swap `ask()` for a real model later
 // without changing the chat screen.
-import { discountOf, getDeals, onePerGroup, variantsOf } from "@/lib/api";
-import { products } from "@/lib/data/products";
+import { COUPONS } from "@/lib/checkout/coupons";
+import { allProducts, discountOf, getDeals, onePerGroup, readyList, variantsOf } from "@/lib/api";
 import type { Product } from "@/lib/types";
 import { te } from "@/lib/i18n/te";
 import { fuzzyGroupForWord, groupForWord, LOCAL_NAMES, teluguToLatin } from "@/lib/search/local-names";
@@ -145,7 +145,7 @@ export function fromTelugu(input: string, reorder = true): string {
   const words = TELUGU.filter((e): e is [string, string] => typeof e[0] === "string").sort((a, b) => b[0].length - a[0].length);
   for (const [from, to] of words) s = s.split(from).join(` ${to} `);
   // Product and section names from the Telugu dictionary, longest first.
-  const known = new Set([...products.flatMap((p) => [p.name, p.subcategory]), ...KITS.map((k) => k.name)]);
+  const known = new Set([...[...readyList(), ...allProducts()].flatMap((p) => [p.name, p.subcategory]), ...KITS.map((k) => k.name)]);
   teNames ??= Object.entries(te)
     .filter(([en]) => known.has(en))
     .map(([en, tel]): [string, string] => [tel.replace(/\s*\(.*?\)\s*/g, " ").trim(), en.toLowerCase()])
@@ -159,9 +159,15 @@ export function fromTelugu(input: string, reorder = true): string {
 
 // ---------------------------------------------------------------------------
 
-const byGroup = (g: string) => variantsOf(products.find((p) => p.group === g) as Product)?.[0];
-const allGroups = () => onePerGroup(products);
-const price = (picks: Pick[]) => picks.reduce((s, p) => s + (products.find((x) => x.id === p.id)?.price ?? 0) * p.qty, 0);
+const sizesOf = (g: string): Product[] => {
+  const p = allProducts().find((x) => x.group === g);
+  return p ? variantsOf(p) : [];
+};
+const byGroup = (g: string): Product | undefined => sizesOf(g)[0];
+/** What an item is called, also when the store doesn't sell it. */
+const itemName = (g: string) => readyList().find((p) => p.group === g)?.name ?? g.replace(/-/g, " ");
+const allGroups = () => onePerGroup(allProducts());
+const price = (picks: Pick[]) => picks.reduce((s, p) => s + (allProducts().find((x) => x.id === p.id)?.price ?? 0) * p.qty, 0);
 export const picksTotal = price;
 
 function parsePeople(t: string): number | null {
@@ -200,7 +206,7 @@ function recipePicks(r: Recipe, people: number): Pick[] {
 function fitBudget(picks: Pick[], budget: number): { picks: Pick[]; dropped: string[] } {
   const out = picks.map((p) => ({ ...p }));
   const dropped: string[] = [];
-  const name = (id: number) => products.find((x) => x.id === id)?.name ?? "";
+  const name = (id: number) => allProducts().find((x) => x.id === id)?.name ?? "";
   while (price(out) > budget) {
     const opt = out.findLastIndex((p) => p.note === "optional");
     if (opt >= 0) {
@@ -255,11 +261,12 @@ function parseListItem(raw: string, fuzzy = false): { pick?: Pick; miss?: string
   // else the last one, as English puts the main word last ("coconut oil" is oil).
   const hits = words.filter((w) => SYNONYMS[w]);
   if (hits.length) {
-    const nameOf = (g: string) => products.find((p) => p.group === g)?.name.toLowerCase() ?? "";
+    const nameOf = (g: string) => allProducts().find((p) => p.group === g)?.name.toLowerCase() ?? "";
     const fits = hits.find((h) => hits.every((o) => o === h || nameOf(SYNONYMS[h]).includes(o)));
     group = SYNONYMS[fits ?? hits[hits.length - 1]];
   }
-  if (!group) for (const w of words) group ??= groupForWord(w, products);
+  if (group && !sizesOf(group).length) group = undefined; // the store may sell it under its own name
+  if (!group) for (const w of words) group ??= groupForWord(w, allProducts());
   if (!group) {
     let best = 0;
     for (const p of allGroups()) {
@@ -277,12 +284,13 @@ function parseListItem(raw: string, fuzzy = false): { pick?: Pick; miss?: string
   let guess = false;
   if (!group && fuzzy)
     for (const w of words) {
-      group ??= fuzzyGroupForWord(w, products);
+      group ??= fuzzyGroupForWord(w, allProducts());
       if (group) guess = true;
     }
   if (!group) return { miss: raw.trim() };
   const g = (r: { pick: Pick }) => (guess ? { ...r, guess } : r);
-  const variants = variantsOf(products.find((p) => p.group === group) as Product);
+  const variants = sizesOf(group);
+  if (!variants.length) return { miss: raw.trim() }; // a known item the store doesn't sell
 
   // Eggs counted in pieces: 12 → one 12-pack, 30 → the 30 pack.
   if (/egg/.test(group) && (!unit || /^(dozen|pcs|pieces?)$/.test(unit)) && qty >= 6) {
@@ -421,6 +429,9 @@ export function ask(input: string, ctx: Context, lang: Lang = "en"): Reply {
     return { text: tr("Here's your cart: {items}, ₹{total}.", { items: items(picks.length), total: price(picks) }), picks, actions: ["checkout"], chips: ["Place my order", "Clear my cart"] };
   }
 
+  const greeting = /^(hi|hello|hey|namaste|namaskaram|help|what can you do)\b/.test(t);
+  if (!greeting && !allProducts().length) return { text: tr("We're filling our shelves. Products are coming soon.") };
+
   // Reorder / usuals
   if (/\b(reorder|re-order|order again|last order|previous order|same as last|my usual|usuals|repeat)\b/.test(t)) {
     const last = ctx.pastOrders[0];
@@ -438,6 +449,7 @@ export function ask(input: string, ctx: Context, lang: Lang = "en"): Reply {
   // Deals
   if (/\b(deal|deals|offer|offers|discount|cheap|sale)\b/.test(t)) {
     const deals = getDeals(20).sort((a, b) => discountOf(b) - discountOf(a)).slice(0, 8);
+    if (!deals.length) return { text: tr("There are no deals today."), chips: CHIPS_START };
     return {
       text: tr("Today's best deals, up to {n}% off:", { n: discountOf(deals[0]) }),
       picks: deals.map((p) => ({ id: p.id, qty: 1, note: `${discountOf(p)}% ${tr("off")}` })),
@@ -446,11 +458,12 @@ export function ask(input: string, ctx: Context, lang: Lang = "en"): Reply {
     };
   }
   if (/\b(coupon|code|promo)\b/.test(t)) {
+    if (!COUPONS.length) return { text: tr("There are no offers right now."), chips: CHIPS_START };
     return { text: tr("Coupon codes you can use at checkout: WELCOME100 (₹100 off on ₹499+), VUYYURU50 (₹50 off on ₹249+), FRESH10 (10% off up to ₹75) and FREEDEL (free delivery)."), chips: CHIPS_START };
   }
 
   // Help / greeting
-  if (/^(hi|hello|hey|namaste|namaskaram|help|what can you do)\b/.test(t)) return welcome(lang);
+  if (greeting) return welcome(lang);
   if (/\b(dinner|lunch|cook|idea|ideas|what should i)\b/.test(t) && !findRecipe(t)) {
     return { text: tr("Here are a few ideas. Tap one and I'll add everything you need:"), chips: ["Chicken biryani for 4", "Sambar and rice", "Paneer butter masala", "Egg curry", "Veg biryani for 3"] };
   }
@@ -465,13 +478,17 @@ export function ask(input: string, ctx: Context, lang: Lang = "en"): Reply {
   if (recipe) {
     const people = parsePeople(t) ?? change?.people ?? recipe.serves ?? 4;
     let picks = recipePicks(recipe, people);
+    const lacking = recipe.lines.filter((l) => !l.optional && !byGroup(l.group)).map((l) => tr(itemName(l.group)));
+    if (!picks.length) return { text: tr("We don't have the items for {name} yet. They are coming soon.", { name: tr(recipe.name) }), chips: CHIPS_START };
     let dropped: string[] = [];
     if (budget) ({ picks, dropped } = fitBudget(picks, budget));
     const name = tr(recipe.name);
     const serving = /weekly|monthly|kit|essentials|snacks|pack|coolers/i.test(recipe.name)
       ? name
       : tr("{name} for {n}", { name, n: people });
-    let text = tr("{what}: here's everything you need, ₹{total}.", { what: serving, total: price(picks) });
+    let text = lacking.length
+      ? tr("{what}: here's what our shop has, ₹{total}.", { what: serving, total: price(picks) })
+      : tr("{what}: here's everything you need, ₹{total}.", { what: serving, total: price(picks) });
     if (budget)
       text +=
         " " +
@@ -482,7 +499,10 @@ export function ask(input: string, ctx: Context, lang: Lang = "en"): Reply {
     return {
       text,
       picks,
-      skipped: dropped.length ? dropped.map((d) => tr("{name} (left out to fit budget)", { name: tr(d) })) : undefined,
+      skipped:
+        dropped.length || lacking.length
+          ? [...lacking.map((name) => tr("{name} (not in our shop yet)", { name })), ...dropped.map((d) => tr("{name} (left out to fit budget)", { name: tr(d) }))]
+          : undefined,
       actions: ["add-all", "checkout"],
       chips: ["Place my order", "Make it for 6", "Under ₹500"],
       about: { name: recipe.name, people, budget },

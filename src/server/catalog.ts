@@ -1,7 +1,7 @@
-// Catalogue on the server: the sample products (src/lib/data) with the store admin's
+// Catalogue on the server: the sample products (src/lib/data; none on the live site) with the store admin's
 // changes on top (edited fields, added and removed products, extra categories), saved in
 // the data store as the "catalog" document. Stock comes from the stock table.
-import { applyOverlay, discountOf, searchIn, sortProducts, variantsOf } from "@/lib/api";
+import { applyOverlay, discountOf, searchIn, setCatalogOverlay, sortProducts, variantsOf } from "@/lib/api";
 import { categories as baseCategories } from "@/lib/data/categories";
 import { serviceAreas } from "@/lib/data/serviceability";
 import type { Category, Product, SortKey } from "@/lib/types";
@@ -26,6 +26,7 @@ const CACHE_MS = 5000; // other server copies pick up admin changes within 5 s
 
 function build(doc: CatalogDoc): Live {
   const products = applyOverlay(doc);
+  setCatalogOverlay(doc); // the list reader (WhatsApp) looks products up there
   return {
     at: Date.now(),
     doc,
@@ -48,6 +49,15 @@ export async function catalog(): Promise<Live> {
 
 export async function saveCatalog(doc: CatalogDoc) {
   await getStore().setDoc("catalog", doc);
+  g.__kartCatalog = build(doc);
+}
+
+/** Changes the saved catalogue in one step, so two changes at the same time both stay. */
+export async function changeCatalog(change: (doc: CatalogDoc) => CatalogDoc) {
+  const doc = await getStore().updateDoc<CatalogDoc, CatalogDoc>("catalog", (now) => {
+    const value = change({ ...EMPTY_CATALOG, ...(now ?? {}) });
+    return { value, result: value };
+  });
   g.__kartCatalog = build(doc);
 }
 

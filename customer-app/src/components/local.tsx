@@ -7,12 +7,13 @@ import { rupee } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { useMandi } from "@/lib/mandi";
 import { kitBySlug } from "@/lib/recipes";
+import { useShop } from "@/lib/shop";
 import { C, shadow } from "@/lib/theme";
 import type { Kit, Product } from "@/lib/types";
 import { farmByBrand, festivalDateLabel, upcomingFestivals, type Farm, type Festival, type FestivalStatus } from "@/lib/website";
 import { ProductCard, SectionTitle } from "./product";
 import { KitCard } from "./recipes";
-import { Emoji, Icon, Txt } from "./ui";
+import { Emoji, Empty, Icon, Txt } from "./ui";
 
 export type Tint = readonly [string, string];
 
@@ -62,6 +63,13 @@ export function Tiles({ title, tiles }: { title: string; tiles: Tile[] }) {
       </View>
     </View>
   );
+}
+
+/** Shown where products go while the store has none at all. */
+export function Soon() {
+  const t = useT();
+  const none = useShop((s) => s.loadedAt > 0 && !s.products.length);
+  return none ? <Empty icon="🧺" title={t("Products are coming soon")} text={t("We're filling our shelves. Please check again soon.")} /> : null;
 }
 
 /** Product cards two in a row, for pages that already scroll. */

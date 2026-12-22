@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { FarmerCard, Grid, Hero } from "@/components/local";
 import { CartBar } from "@/components/product";
-import { Page, Txt } from "@/components/ui";
+import { Empty, Page, Txt } from "@/components/ui";
 import { useT } from "@/lib/i18n";
 import { onePerGroup, useProducts } from "@/lib/shop";
 import { C } from "@/lib/theme";
@@ -30,7 +30,7 @@ export default function FarmFresh() {
             </View>
           ) : null;
         })}
-        {rest.length > 0 && <Grid products={rest} />}
+        {rest.length > 0 ? <Grid products={rest} /> : <Empty icon="🧺" title={t("Products are coming soon")} />}
         <View style={{ height: 70 }} />
       </Page>
       <CartBar />

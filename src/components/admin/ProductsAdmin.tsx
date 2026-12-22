@@ -2,12 +2,13 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { discountOf } from "@/lib/api";
+import { discountOf, readyList } from "@/lib/api";
 import { rupee } from "@/lib/format";
-import { LOW_STOCK, useCatalogAdmin, type ProductDraft } from "@/lib/store/catalog-admin";
+import { LOW_STOCK, useCatalogAdmin, useShopState, type ProductDraft } from "@/lib/store/catalog-admin";
 import type { Category, Product } from "@/lib/types";
 import { describeProduct, guessFromName, suggestMrp } from "@/lib/admin/helpers";
 import { suggestEmojis } from "@/lib/search/emoji-library";
+import { ReadyList } from "./ReadyList";
 import { EmojiPicker } from "./EmojiPicker";
 import { BulkBar, CsvTools } from "./ProductTools";
 import { btnGhost, btnPrimary, Card, inputCls, PageHead, StockPill, useAdminCatalog } from "./ui";
@@ -24,6 +25,10 @@ export function ProductsAdmin() {
   const stockFilter = (params.get("stock") as StockFilter) || "all";
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
+  const [ready, setReady] = useState(false);
+  const shop = useShopState();
+  // An empty shop starts with the ready list, which then stays open while items are added.
+  if (shop === "empty" && !ready) setReady(true);
   const [selected, setSelected] = useState<Set<number>>(new Set());
 
   // ?edit=<id> and ?add=1 open the editor (used by quick search and voice commands).
@@ -73,12 +78,24 @@ export function ProductsAdmin() {
         action={
           <div className="flex flex-wrap gap-2">
             <CsvTools products={products} />
+            {!ready && (
+              <button type="button" onClick={() => setReady(true)} className={btnGhost}>
+                Ready list
+              </button>
+            )}
             <button type="button" onClick={() => setEditing("new")} className={btnPrimary}>
               + Add product
             </button>
           </div>
         }
       />
+
+      {shop === "empty" && (
+        <p className="mb-4 rounded-2xl bg-kart-mint p-4 text-sm">
+          <b>Your shop has no products yet.</b> Customers see “Products are coming soon”. Add your first items from the ready list below.
+        </p>
+      )}
+      {ready && <ReadyList products={products} categories={categories} onClose={shop === "empty" ? undefined : () => setReady(false)} />}
 
       {selected.size > 0 && (
         <BulkBar ids={[...selected]} products={products} onDone={() => setSelected(new Set())} />
@@ -288,6 +305,7 @@ function ProductEditor({
     mrp: product?.mrp ?? 0,
     icon: product?.icon ?? "🛒",
     description: product?.description ?? "",
+    tags: product?.tags ?? [],
   }));
   const [stock, setStock] = useState(product?.stock ?? 20);
   const [error, setError] = useState("");
@@ -305,12 +323,12 @@ function ProductEditor({
   // Fills blanks from a similar product and writes a description.
   const autofill = () => {
     if (!d.name.trim()) return setError("Type the product name first, then tap Fill in for me.");
-    const like = guessFromName(d.name, products.filter((p) => p.id !== product?.id));
+    const like = guessFromName(d.name, [...products.filter((p) => p.id !== product?.id), ...readyList()]);
     const next = { ...d };
     if (like) {
       next.category = like.category;
       next.subcategory = like.subcategory;
-      if (!product) next.brand = like.brand;
+      if (!product && products.some((p) => p.id === like.id)) next.brand = like.brand; // the ready list's brands are made up
       if (!picked) next.icon = suggestEmojis(d.name, 1)[0] ?? like.icon;
       if (!next.unit) next.unit = like.unit;
     }
@@ -416,6 +434,22 @@ function ProductEditor({
             </button>
             <span className="ml-2 text-xs text-kart-muted">Picks category and picture from similar items, suggests MRP and writes the description.</span>
           </div>
+          <fieldset className="col-span-2 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+            {[
+              ["farm", "Fresh from a local farmer"],
+              ["bestseller", "Show under Bestsellers"],
+            ].map(([tag, label]) => (
+              <label key={tag} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={d.tags?.includes(tag) ?? false}
+                  onChange={(e) => set("tags", [...(d.tags ?? []).filter((x) => x !== tag), ...(e.target.checked ? [tag] : [])])}
+                  className="size-4 accent-kart-green"
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
           <Field label="Description" className="col-span-2">
             <textarea rows={3} value={d.description} onChange={(e) => set("description", e.target.value)} className={`${inputCls} h-auto py-2`} />
           </Field>

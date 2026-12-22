@@ -1,5 +1,6 @@
 "use client";
 
+import { SoonNote } from "@/components/catalog/LiveShop";
 import Link from "next/link";
 import { useState } from "react";
 import { searchProducts, onePerGroup } from "@/lib/api";
@@ -40,13 +41,14 @@ export function RegularList() {
     setAdded(true);
   };
 
+  const starter = starterList();
   const starters = (
     <div className="grid gap-2.5 sm:grid-cols-3">
-      <button type="button" onClick={() => replace(starterList())} className="rounded-2xl border-2 border-kart-green bg-kart-mint p-4 text-left hover:bg-kart-mint-2">
+      {Object.keys(starter).length > 0 && <button type="button" onClick={() => replace(starter)} className="rounded-2xl border-2 border-kart-green bg-kart-mint p-4 text-left hover:bg-kart-mint-2">
         <span className="text-3xl" aria-hidden>📋</span>
         <b className="mt-1 block text-lg">{t("Start with the usual monthly groceries")}</b>
         <span className="text-sm text-kart-muted">{t("Rice, dal, oil, sugar, tea, soap and more. Change anything after.")}</span>
-      </button>
+      </button>}
       {last && (
         <button type="button" onClick={() => replace(itemsOfOrder(last))} className="rounded-2xl border border-kart-line bg-white p-4 text-left hover:border-kart-green">
           <span className="text-3xl" aria-hidden>🧾</span>
@@ -75,7 +77,8 @@ export function RegularList() {
 
       {!lines.length ? (
         <div className="mt-5">
-          <h2 className="mb-3 text-lg font-bold">{t("How do you want to start?")}</h2>
+          <SoonNote />
+          {(Object.keys(starter).length > 0 || last || cartCount > 0) && <h2 className="mb-3 text-lg font-bold">{t("How do you want to start?")}</h2>}
           {starters}
         </div>
       ) : (
