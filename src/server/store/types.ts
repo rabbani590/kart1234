@@ -68,7 +68,7 @@ export type AppNotification = {
   id: string;
   userId: string;
   at: number;
-  kind: "order" | "offer";
+  kind: "order" | "offer" | "wallet";
   title: string;
   body: string;
   titleTe?: string; // Telugu

@@ -79,6 +79,21 @@ function operation(method: string, path: string, o: Op) {
 
 // ---------- Schemas ----------
 
+const promotions = obj({
+  featured: d(obj({ title: S, titleTe: orNull(S), productIds: list(I) }), "The home page's featured row, in this order; empty: no row"),
+  referral: d(orNull(obj({ referrerReward: RS, friendReward: RS, minOrder: RS })), "null: referrals are off"),
+});
+const people = obj({ customers: I, shops: obj({ total: I, on: I, byKind: list(obj({ kind: S, name: S, count: I })) }), branches: d(I, "Pakkinti Basket stores, the main one included"), riders: obj({ total: I, canLogIn: I, online: I }) });
+const message = { title: { ...S, maxLength: 80 }, body: { ...S, maxLength: 300 }, "titleTe?": d({ ...S, maxLength: 80 }, "Telugu"), "bodyTe?": d({ ...S, maxLength: 300 }, "Telugu") };
+const audience = obj({ customers: I, phones: d(I, "Phones that agreed to offers"), push: oneOf("firebase", "dummy") });
+const referral = obj({
+  on: B, code: orNull(S), link: orNull(S), "referrerReward?": RS, "friendReward?": RS, "minOrder?": d(RS, "Smallest first order that earns the reward"),
+  friends: list(obj({ joinedAt: MS, rewardedAt: orNull(MS), reward: RS })), earned: RS,
+  joined: d(orNull(obj({ rewardedAt: orNull(MS), reward: RS, minOrder: RS })), "Set when this customer used a friend's code"),
+  canJoin: d(B, "May still enter a friend's code"),
+});
+const adminPromotions = { featured: obj({ title: S, titleTe: S, ids: list(I) }), referral: obj({ on: B, referrerReward: RS, friendReward: RS, minOrder: RS }), codesShown: B };
+
 const town = { id: S, name: S, city: d(S, "Mandal"), "cityTe?": S, pincode: S, etaMinutes: I, lat: N, lng: N, "radiusKm?": N, villages: d(list(list(S)), "[English, Telugu]"), "villagesOnly?": B };
 
 const shopKind = oneOf(...SHOP_KINDS.map((k) => k.id));
@@ -418,7 +433,7 @@ const schemas: Record<string, Schema> = {
   }),
   Notification: obj({
     id: S,
-    kind: oneOf("order", "offer"),
+    kind: oneOf("order", "offer", "wallet"),
     at: MS,
     title: S,
     body: S,
@@ -439,6 +454,7 @@ const schemas: Record<string, Schema> = {
     payments: obj({ methods: list(obj({ kind: S, label: S, hint: S })), codLimit: RS }),
     login: obj({ otpLength: I, otpExpiresIn: d(I, "Seconds"), resendIn: d(I, "Seconds") }),
     serviceAreas: list(obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, villages: list(S), paused: B })),
+    promotions,
     currency: S,
     languages: list(S),
     links: obj({ privacy: S, terms: S, refunds: S, help: S }),
@@ -1151,6 +1167,20 @@ const endpoints: Record<string, Record<string, Op>> = {
     },
   },
 
+  "/api/promotions": { get: { sum: "Featured products and the referral offer", tag: "Shop", res: promotions } },
+  "/api/me/referral": {
+    get: { sum: "The customer's invite code and how their friends are doing", tag: "Account", auth: "customer", res: referral },
+    post: {
+      sum: "Use a friend's invite code",
+      tag: "Account",
+      auth: "customer",
+      about: "For new customers, before their first order. Both get their reward in the wallet when that order is delivered.",
+      body: obj({ code: S }),
+      status: 201,
+      res: referral,
+      errors: { 404: "bad_code", 409: "referrals_off, own_code, already_used, not_new, code_full" },
+    },
+  },
   "/api/me/wallet": { get: { sum: "Pakkinti wallet balance and history", tag: "Wallet and khata", auth: "customer", res: ref("Wallet") } },
   "/api/me/wallet/topup": {
     post: { sum: "Add money to the Pakkinti wallet", tag: "Wallet and khata", auth: "customer", body: obj({ amount: { ...RS, minimum: 10, maximum: 10000 }, "method?": oneOf("UPI", "Card", "Netbanking") }), res: ref("Wallet"), errors: { 400: "bad_field, wallet_full" } },
@@ -1314,6 +1344,56 @@ const endpoints: Record<string, Record<string, Op>> = {
       errors: { 400: "empty_bill, unknown_product, bad_payment" },
     },
   },
+  "/api/admin/reports/range": {
+    get: {
+      sum: "Detailed report for a range of days (India time)",
+      tag: "Store team",
+      auth: "admin",
+      query: { from: d(S, "YYYY-MM-DD, default 6 days before to"), to: d(S, "YYYY-MM-DD, default today") },
+      res: obj({
+        range: obj({ from: S, to: S, days: I }),
+        people,
+        customers: obj({ new: I, ordered: I, firstTime: I }),
+        sales: obj({ total: RS, online: RS, counter: RS, counterBills: I, orders: I, delivered: I, open: I, cancelled: I, average: RS, before: obj({ total: RS, orders: I }) }),
+        money: map(RS),
+        problems: obj({ reported: I, waiting: I }),
+        minutesToDeliver: orNull(I),
+        byDay: list(obj({ day: S, orders: I, cancelled: I, online: RS, counter: RS, newCustomers: I })),
+        byStore: list(obj({ id: S, name: S, local: B, orders: I, cancelled: I, sales: RS, platformFees: RS })),
+        byArea: list(obj({ id: S, name: S, orders: I, sales: RS })),
+        byPayment: list(obj({ payment: S, count: I, amount: RS })),
+        byRider: list(obj({ id: S, name: S, deliveries: I })),
+        cancelReasons: list(obj({ reason: S, by: oneOf("customer", "store"), count: I })),
+        products: list(obj({ name: S, unit: S, qty: I, amount: RS })),
+      }),
+      errors: { 400: "bad_date" },
+    },
+  },
+  "/api/admin/promotions": {
+    get: { sum: "Featured products, the referral offer and how it is doing", tag: "Store team", auth: "admin", res: obj({ ...adminPromotions, referrals: obj({ total: I, rewarded: I, paid: RS, latest: list(obj({})) }) }) },
+    patch: {
+      sum: "Change featured products or the referral offer",
+      tag: "Store team",
+      auth: "admin",
+      body: obj({ "featured?": obj({ "title?": S, "titleTe?": S, "ids?": list(I) }), "referral?": obj({ "on?": B, "referrerReward?": RS, "friendReward?": RS, "minOrder?": RS }) }),
+      res: obj(adminPromotions),
+      errors: { 400: "bad_field, too_many, unknown_product, no_reward" },
+    },
+  },
+  "/api/admin/messages": {
+    get: { sum: "Messages sent to all customers", tag: "Store team", auth: "admin", res: obj({ audience, sent: list(obj({ at: MS, by: S, ...message, customers: I, phones: I, state: oneOf("sending", "sent", "failed") })) }) },
+    post: {
+      sum: "Send a message to every customer, after a preview",
+      tag: "Store team",
+      auth: "admin",
+      about: "Can't be taken back. Send the number of customers the preview showed; a new number answers 409.",
+      body: obj({ ...message, customers: I, key: d(S, "Made once per message, so it can't go out twice") }),
+      status: 201,
+      res: obj({ customers: I, devices: I, push: oneOf("firebase", "dummy") }),
+      errors: { 400: "missing_field, bad_field", 409: "audience_changed, already_sent, no_customers" },
+    },
+  },
+  "/api/admin/messages/preview": { post: { sum: "Check a message and see who would get it (sends nothing)", tag: "Store team", auth: "admin", body: obj(message), res: obj({ message: obj(message), audience }), errors: { 400: "missing_field, bad_field" } } },
   "/api/admin/reports/sales": {
     get: {
       sum: "One day's sales (India time)",
@@ -1343,6 +1423,7 @@ const endpoints: Record<string, Record<string, Op>> = {
         openOrders: obj({ total: I, latest: list(ref("Order")) }),
         lowStock: obj({ total: I, items: list(obj({ productId: I, name: S, unit: S, stock: I })) }),
         customers: I,
+        people,
       }),
     },
   },
