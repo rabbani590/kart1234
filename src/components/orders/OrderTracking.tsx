@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { BackButton } from "@/components/layout/BackButton";
 import { useNow } from "@/lib/store/orders";
 import { useUser } from "@/lib/store/user";
@@ -9,6 +10,9 @@ import { CancelButton, CancelledNote, IssueList, ReportIssueButton, Substitution
 import { canCancel, formatOrderDate, itemCount, orderProgress, ORDER_STEPS, stepStartedAt, type Order } from "@/lib/orders";
 import { orderSlotLabel } from "@/lib/delivery-slot";
 import { rupee } from "@/lib/format";
+import { apiFetch } from "@/lib/backend";
+import { deliveryPoints, type DeliveryPlaces } from "@/lib/live-map";
+import { LiveMap } from "@/components/map/LiveMap";
 import { BillDetails, LoadingCard, NotFoundCard, OrderLines, OrderShopCard, ReorderButton, StatusBadge, useOrder } from "./shared";
 import { useT } from "@/lib/i18n";
 import { ShareWithParents } from "@/components/easy/ShareWithParents";
@@ -30,9 +34,10 @@ const SHOP_NOTES: Record<string, string> = { packed: "The shop is getting your o
 function Tracking({ order, now }: { order: Order; now: number }) {
   const t = useT();
   const p = orderProgress(order, now);
-  const mm = Math.floor(p.secondsLeft / 60);
-  const ss = String(p.secondsLeft % 60).padStart(2, "0");
   const live = !p.delivered && !p.cancelled;
+  // Only orders on the server have a real rider.
+  const rider = useRiderNow(order.id, live && p.step >= 2 && order.riderAssigned === true);
+  const minutes = rider?.etaMinutes ?? Math.max(1, Math.ceil(p.secondsLeft / 60));
 
   return (
     <div className="mx-auto mt-5 max-w-3xl pb-10">
@@ -85,10 +90,8 @@ function Tracking({ order, now }: { order: Order; now: number }) {
                 </>
               ) : (
                 <>
-                  <span className="text-sm opacity-90">{t("Arriving in")}</span>
-                  <b className="block text-4xl tabular-nums">
-                    {mm}:{ss} <span className="text-lg font-semibold">{t("min")}</span>
-                  </b>
+                  <span className="text-sm opacity-90">{t("Estimated time")}</span>
+                  <b className="block text-3xl">{t("About {n} min", { n: minutes })}</b>
                   <span className="text-sm opacity-90">{t(ORDER_STEPS[p.step].note)}</span>
                 </>
               )}
@@ -120,8 +123,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
         </div>
       )}
 
-      {/* Mock map: store → home with the rider moving along the route */}
-      {live && <RouteMap from={order.shop?.name} fraction={p.step >= 2 ? (p.fraction * 10 - 3) / 7 : 0} />}
+      {rider && <RiderMap data={rider} />}
 
       {/* Steps */}
       <ol className="mt-4 rounded-2xl border border-kart-line bg-white p-4">
@@ -229,40 +231,40 @@ function Tracking({ order, now }: { order: Order; now: number }) {
   );
 }
 
-function RouteMap({ fraction, from }: { fraction: number; from?: string }) {
+type RiderNow = DeliveryPlaces & { assigned: boolean; etaMinutes: number | null };
+
+/** The rider's live position while the order is on the way. null when there is nothing to show. */
+function useRiderNow(id: string, active: boolean) {
+  const [now, setNow] = useState<RiderNow | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    let stop = false;
+    const pull = async () => {
+      const r = await apiFetch<RiderNow>(`/api/orders/${encodeURIComponent(id)}/rider`);
+      if (stop) return;
+      if (r.ok) setNow(r.data);
+      else if (r.status === 401 || r.status === 404) setNow(null); // offline for a moment: keep the last picture
+    };
+    void pull();
+    const timer = setInterval(pull, 10_000);
+    return () => {
+      stop = true;
+      clearInterval(timer);
+    };
+  }, [id, active]);
+  return active && now?.assigned ? now : null;
+}
+
+function RiderMap({ data }: { data: RiderNow }) {
   const t = useT();
-  const f = Math.max(0, Math.min(1, fraction));
-  // Rider position on the quadratic curve store (40,110) → (300,-10) → home (560,110).
-  const u = 1 - f;
-  const x = u * u * 40 + 2 * u * f * 300 + f * f * 560;
-  const y = u * u * 110 + 2 * u * f * -10 + f * f * 110;
+  const points = useMemo(() => deliveryPoints(data, t), [data, t]);
   return (
-    <div className="mt-4 overflow-hidden rounded-3xl border border-kart-line bg-kart-offwhite">
-      <svg viewBox="0 0 600 160" className="block h-40 w-full" role="img" aria-label={t("Rider route from store to your home")}>
-        <defs>
-          <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
-            <path d="M30 0H0V30" fill="none" stroke="#E3EBE6" strokeWidth="1" />
-          </pattern>
-        </defs>
-        <rect width="600" height="160" fill="url(#grid)" />
-        <path d="M40 110 Q300 -10 560 110" fill="none" stroke="#D2F0DE" strokeWidth="10" strokeLinecap="round" />
-        <path
-          d="M40 110 Q300 -10 560 110"
-          fill="none"
-          stroke="#0E9F4F"
-          strokeWidth="4"
-          strokeDasharray="8 8"
-          strokeLinecap="round"
-        />
-        <text x="10" y="140" fontSize="12" fill="#5F7268">{from ?? t("Pakkinti Basket store")}</text>
-        <text x="40" y="117" textAnchor="middle" fontSize="22">🏪</text>
-        <text x="560" y="140" textAnchor="middle" fontSize="12" fill="#5F7268">{t("Home")}</text>
-        <text x="560" y="117" textAnchor="middle" fontSize="22">🏠</text>
-        <g style={{ transition: "transform 1s linear" }} transform={`translate(${x} ${y})`}>
-          <circle r="18" fill="#0E9F4F" opacity="0.15" />
-          <text y="8" textAnchor="middle" fontSize="22">🛵</text>
-        </g>
-      </svg>
-    </div>
+    <section className="mt-4" aria-label={t("Rider on the map")}>
+      <LiveMap points={points} />
+      <p className="mt-1.5 px-1 text-xs text-kart-muted">
+        {!data.location && `${t("The rider's phone isn't sending its location right now.")} `}
+        {data.drop && !data.drop.exact && t("Your house isn't marked on the map, so it shows the middle of your area.")}
+      </p>
+    </section>
   );
 }

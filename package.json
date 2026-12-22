@@ -20,6 +20,7 @@
     "test:shops": "node scripts/shops-test.mjs"
   },
   "dependencies": {
+    "maplibre-gl": "^6.23.1",
     "next": "16.5.3",
     "postgres": "^3.4.11",
     "react": "19.3.1",

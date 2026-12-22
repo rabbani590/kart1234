@@ -6,7 +6,9 @@ import { DEFAULT_CITY, DEFAULT_PINCODE, DEFAULT_STATE, useAccount, type AddressI
 import { Field, GhostButton, PrimaryButton } from "@/components/account/ui";
 import { useUser } from "@/lib/store/user";
 import { useT } from "@/lib/i18n";
-import { areaForAddress, notServedText } from "@/lib/data/serviceability";
+import { nearArea } from "@/lib/live-map";
+import { areaForAddress, notServedText, serviceAreas } from "@/lib/data/serviceability";
+import { MarkHouse } from "@/components/account/MarkHouse";
 
 const LABELS: AddressLabel[] = ["Home", "Work", "Parents", "Other"];
 
@@ -53,6 +55,7 @@ export function AddressForm({
     state: form.state.trim() ? undefined : "Enter state",
     pincode: /^[1-9]\d{5}$/.test(form.pincode) ? undefined : "Enter a 6-digit pincode",
   };
+  const servedArea = areaForAddress(form.pincode, `${form.line1}, ${form.area}, ${form.city}`);
   const err = (k: keyof AddressInput) => (tried ? errors[k] : undefined);
 
   return (
@@ -70,6 +73,8 @@ export function AddressForm({
           area: form.area.trim(),
           landmark: form.landmark?.trim() || undefined,
           city: form.city.trim(),
+          // A mark left over from another village would send the rider the wrong way.
+          spot: form.spot && servedArea && !nearArea(form.spot, servedArea) ? undefined : form.spot,
           state: form.state.trim(),
         };
         let id = address?.id;
@@ -114,7 +119,7 @@ export function AddressForm({
         onChange={(e) => set({ state: e.target.value })} />
       <Field label="Pincode" value={form.pincode} inputMode="numeric" maxLength={6} autoComplete="postal-code"
         error={err("pincode")} onChange={(e) => set({ pincode: e.target.value.replace(/\D/g, "") })} />
-      {/^[1-9]\d{5}$/.test(form.pincode) && !areaForAddress(form.pincode, `${form.line1}, ${form.area}, ${form.city}`) ? (
+      {/^[1-9]\d{5}$/.test(form.pincode) && !servedArea ? (
         <p className="self-end text-[13px] font-semibold text-amber-700">
           {t(notServedText(form.pincode))} {t("Pakkinti Basket delivers in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}
         </p>
@@ -125,6 +130,7 @@ export function AddressForm({
         onChange={(e) => set({ name: e.target.value })} />
       <Field label="Receiver's mobile" value={form.phone} inputMode="numeric" maxLength={10} autoComplete="tel-national"
         error={err("phone")} onChange={(e) => set({ phone: e.target.value.replace(/\D/g, "") })} />
+      <MarkHouse spot={form.spot} area={servedArea ?? serviceAreas[0]} onChange={(spot) => set({ spot })} />
       <label className="flex items-center gap-2 text-sm sm:col-span-2">
         <input type="checkbox" className="h-4 w-4 accent-kart-green" checked={!!form.isDefault}
           onChange={(e) => set({ isDefault: e.target.checked })} />

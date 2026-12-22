@@ -119,6 +119,7 @@ const address = {
   city: S,
   state: S,
   pincode: d(S, "6 digits"),
+  "spot?": d(obj({ lat: N, lng: N }), "The house on the map, when the customer marked it. Dropped when the address changes and no new spot is sent; null clears it."),
 };
 
 const items: Schema = d(map({ type: "integer", minimum: 1, maximum: 20 }), 'Quantity by product id, such as {"11": 2, "1": 1}');
@@ -161,6 +162,8 @@ const riderSummary = {
   collect: d(RS, "Money to take at the door. 0 when already paid."),
   slot: orNull(d(obj({ date: S, window: S }), "Delivery time the customer picked. null means as soon as possible.")),
 };
+const dropSpot = obj({ lat: N, lng: N, exact: d(B, "false: only the middle of the village, because the customer did not mark the house") });
+const pickupSpot = obj({ name: S, lat: N, lng: N });
 const riderDay = { deliveries: I, pay: RS, tips: RS, km: N, total: RS };
 
 const schemas: Record<string, Schema> = {
@@ -194,7 +197,8 @@ const schemas: Record<string, Schema> = {
       "store?": obj({ name: S, address: S, lat: N, lng: N }),
       "customer?": obj({ name: S, phone: S }),
       "address?": S,
-      "mapsUrl?": S,
+      "drop?": orNull(dropSpot),
+      "mapsUrl?": d(S, "Directions in Google Maps"),
       "items?": list(obj({ name: S, unit: S, icon: S, qty: I })),
     }),
     "Store, customer, address and items are left out once the order is finished",
@@ -278,6 +282,7 @@ const schemas: Record<string, Schema> = {
     "addressId?": d(S, "A saved address. Or send address and pincode."),
     "address?": S,
     "pincode?": S,
+    "spot?": d(obj({ lat: N, lng: N }), "The house on the map, sent along with address. Ignored when it is far from the delivery area."),
     payment: obj({ kind: d(oneOf("upi", "card", "netbanking", "wallet", "kart_wallet", "cod", "khata"), "wallet is another company's wallet such as Paytm; kart_wallet is the customer's Pakkinti Basket balance"), "label?": S }),
     "coupon?": S,
     "tip?": { type: "integer", minimum: 0, maximum: 500 },
@@ -316,6 +321,7 @@ const schemas: Record<string, Schema> = {
     "tip?": RS,
     total: RS,
     address: S,
+    "spot?": d(obj({ lat: N, lng: N }), "The house on the map, when the customer marked it"),
     "areaId?": S,
     payment: S,
     "paymentKind?": S,
@@ -531,8 +537,17 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
       tag: "Orders",
       auth: "customer",
       about: "location is null unless the rider has the bag and sent a position in the last 5 minutes.",
-      res: obj({ assigned: B, stage: orNull(S), rider: orNull(obj({ name: S, phone: S, rating: N, vehicle: S })), location: orNull(obj({ lat: N, lng: N, at: MS })) }),
+      res: obj({ assigned: B, stage: orNull(S), rider: orNull(obj({ name: S, phone: S, rating: N, vehicle: S })), location: orNull(obj({ lat: N, lng: N, at: MS })), pickup: pickupSpot, drop: orNull(dropSpot), etaMinutes: orNull(d(I, "A rough estimate from the distance, not from the roads. null when there is no live position.")) }),
       errors: { 404: "not_found" },
+    },
+  },
+  "/api/admin/deliveries": {
+    get: {
+      sum: "Orders riders have right now, for the live map",
+      tag: "Store team",
+      auth: "admin",
+      about: "location is null when the rider's phone sent nothing in the last 5 minutes.",
+      res: obj({ deliveries: list(obj({ id: S, stage: S, since: d(MS, "Picked up, or accepted when not picked up yet"), area: S, address: S, rider: obj({ id: S, name: S, phone: S }), location: orNull(obj({ lat: N, lng: N, at: MS })), pickup: pickupSpot, drop: orNull(dropSpot) })) }),
     },
   },
   "/api/admin/riders": {
