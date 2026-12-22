@@ -41,3 +41,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /.data/
+
+# phone app (partner-app)
+/partner-app/node_modules/
+/partner-app/.expo/
+/partner-app/dist/
+/partner-app/android/
+/partner-app/ios/

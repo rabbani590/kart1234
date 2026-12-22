@@ -142,6 +142,12 @@ export const useOrders = create<OrdersState>()(
             }
             let next = mine;
             if (o.cancelledAt && !mine.cancelledAt) next = { ...next, cancelledAt: o.cancelledAt, cancel: o.cancel };
+            // The real rider once one has the order, and the code the customer reads out at the door.
+            const { deliveryCode, riderAssigned, dispatch } = o as Partial<Pick<Order, "deliveryCode" | "riderAssigned" | "dispatch">>;
+            if (riderAssigned !== undefined && (riderAssigned !== next.riderAssigned || o.rider.phone !== next.rider.phone || JSON.stringify(dispatch) !== JSON.stringify(next.dispatch))) {
+              next = { ...next, riderAssigned, rider: o.rider, dispatch };
+            }
+            if (deliveryCode && deliveryCode !== next.deliveryCode) next = { ...next, deliveryCode };
             if (waits) {
               // Take the store's progress stamps; keep this device's picking details.
               const f = o.fulfilment ?? { lines: {} };

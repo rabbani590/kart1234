@@ -139,6 +139,40 @@ const o4 = await order(1, "khata");
 r = await owner("POST", `/api/owner/khata/${k.userId}/payments`, { amount: o4.total });
 check("owner records cash for the khata", r.status === 201 && r.data.khata.due === 0, r);
 
+// ---------- Customers ----------
+r = await owner("GET", `/api/owner/customers?q=${phone}`);
+const c = r.data.customers?.[0];
+check("owner finds the customer by phone", r.data.total === 1 && c.phone === phone && c.orders === 3 && c.spent === o1.total + o3.total + o4.total, r);
+check("three orders make a regular", c.groups.includes("regular") && r.data.counts.regular >= 1, r);
+r = await owner("GET", "/api/owner/customers?group=khata&limit=200");
+check("nothing due, so not in the khata group", !r.data.customers.some((x) => x.id === c.id), r);
+check("unknown group refused", (await owner("GET", "/api/owner/customers?group=vip")).status === 400);
+r = await owner("PATCH", `/api/owner/customers/${c.id}`, { note: "Call after 6 PM" });
+check("owner saves a note", r.data.note?.text === "Call after 6 PM", r);
+r = await owner("GET", `/api/owner/customers/${c.id}`);
+check("customer page: note, totals, favourites, khata", r.data.note.text && r.data.stats.cancelled === 1 && r.data.buysMost[0].productId === id && r.data.khata.due === 0 && r.data.orders.length === 4, r);
+check("the customer never sees the note", !JSON.stringify((await shopper("GET", "/api/me")).data).includes("after 6"));
+r = await owner("PATCH", `/api/owner/customers/${c.id}`, { note: "" });
+check("a blank note is removed", r.data.note === null, r);
+check("customers need the owner login", (await shopper("GET", `/api/owner/customers/${c.id}`)).status === 401);
+
+// ---------- Riders ----------
+const rider = (await admin("POST", "/api/admin/riders", { name: "Owner Test Rider", phone: "9000033333", pin: "2468" })).data.rider;
+const o5 = await order(1, "cod");
+r = await owner("PUT", `/api/owner/orders/${o5.id}/rider`, { riderId: rider.id });
+check("owner gives an order to a rider", r.data.order?.dispatch.riderId === rider.id, r);
+const riding = session();
+riding.use((await riding("POST", "/api/rider/login", { riderId: rider.id, pin: "2468" })).data.token);
+await owner("POST", `/api/owner/orders/${o5.id}/status`, { status: "packed" });
+await riding("POST", `/api/rider/orders/${o5.id}/pickup`);
+await riding("POST", `/api/rider/orders/${o5.id}/deliver`, { code: o5.deliveryCode, collected: "cash" });
+const riderNow = async () => (await owner("GET", "/api/owner/riders")).data.riders.find((x) => x.id === rider.id);
+r = await riderNow();
+check("owner sees the rider's trips, pay and cash", r.today.deliveries === 1 && r.today.pay >= 25 && r.cashInHand === o5.total, r);
+await owner("POST", `/api/owner/riders/${rider.id}/deposits`, { amount: o5.total });
+check("owner takes the rider's cash", (await riderNow()).cashInHand === 0);
+await admin("PATCH", `/api/admin/riders/${rider.id}`, { active: false });
+
 // ---------- Closing up ----------
 r = await owner("PATCH", "/api/owner/settings", { forceClosed: true });
 check("owner closes the store", r.data.store?.open === false && r.data.store.closedBy === "admin", r);

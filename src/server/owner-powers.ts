@@ -2,9 +2,10 @@
 // to edit when that split changes.
 //
 // Owner: orders, stock, prices and product details, new products, opening and closing,
-//        hours, pausing areas, the surge switch, khata, refund requests, sales reports.
+//        hours, pausing areas, the surge switch, khata, refund requests, sales reports,
+//        customers and notes about them, giving orders to riders, taking riders' cash.
 // Admin only: removing products, categories, replacing the catalogue, fee amounts,
-//        the customer list, offers to every customer.
+//        adding or blocking riders, offers to every customer.
 import { ApiError } from "./http";
 
 export const OWNER_PRODUCT_FIELDS = ["price", "mrp", "stock", "name", "brand", "unit", "description", "icon"];

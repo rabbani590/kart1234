@@ -67,7 +67,7 @@ npm run dev
 npm run test:api           # 26 end-to-end checks against http://localhost:3000
 npm run test:accounts      # 48 checks: wallet, khata, family, regular list
 npm run test:app-api       # 24 checks of the parts made for the iOS and Android apps
-npm run test:owner         # 46 checks of the store owner app API
+npm run test:owner         # 58 checks of the store owner app API
 npm run test:openapi       # is every route described in /api/openapi.json?
 npm run test:admin         # 40 store-side checks (admin, packers, statuses, catalogue, settings)
 ```
@@ -121,13 +121,15 @@ Demo login: `9000000001` / `owner1234`.
 | Products | add, change price, stock and details | remove, move to another category, add categories |
 | Store | open or close, hours, pause an area, surge fee on or off, phone numbers | fee amounts |
 | Money | khata, refund requests over ₹200, sales reports | |
-| Customers | the customer on an order | customer list, offers to everyone |
+| Customers | list with totals, regulars and quiet ones, notes, order history | offers to everyone |
+| Riders | see who is online, their pay and cash, give them orders, take in cash | add, block, change PIN |
 
 To change this split, edit `src/server/owner-powers.ts`.
 
 Main calls: `GET /api/owner/home` for the first screen, `GET /api/owner/orders?status=open`,
 `POST /api/owner/stock` (`qty` after a count, `add` when goods arrive), `GET /api/owner/refunds`
-and `GET /api/owner/sales?days=7`. `POST /api/owner/devices` turns on a push for every new
+and `GET /api/owner/sales?days=7`. For customers: `GET /api/owner/customers?group=regular`,
+`GET /api/owner/customers/:id` and `PATCH` the same address with `{note}` for the store's private note. `POST /api/owner/devices` turns on a push for every new
 order; it needs the `FIREBASE_*` values, like customer pushes. All of them are described in
 `/api/openapi.json` under "Store owner".
 

@@ -23,6 +23,7 @@ const NAV = [
   { href: "/admin/billing", label: "Counter billing", icon: "🧮" },
   { href: "/admin/report", label: "Sales report", icon: "🖨️" },
   { href: "/admin/khata", label: "Khata", icon: "📒" },
+  { href: "/admin/riders", label: "Riders", icon: "🛵" },
   { href: "/admin/mandi", label: "Mandi prices", icon: "📊" },
 ];
 

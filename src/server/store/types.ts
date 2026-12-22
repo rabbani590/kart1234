@@ -3,7 +3,7 @@
 import type { Order } from "@/lib/orders";
 import type { Address } from "@/lib/types";
 import type { AccountsStore, KhataState, OrderCharge } from "./accounts-types";
-import type { Dispatch, RidersStore } from "./rider-types";
+import type { RidersStore } from "./rider-types";
 
 export type WalletTxn = { id: string; at: number; amount: number; note: string };
 
@@ -35,8 +35,6 @@ export type OrderRecord = Order & {
   paid?: boolean;
   walletUserId?: string; // whose Kart wallet refunds go to, when that isn't the customer (family owner)
   contact?: { name: string; phone: string }; // who the rider calls
-  deliveryCode?: string; // the customer reads it to the rider at the door
-  dispatch?: Dispatch; // the rider's side of the delivery
   passedBy?: string[]; // riders who turned this order down
 };
 

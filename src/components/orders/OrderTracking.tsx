@@ -79,6 +79,16 @@ function Tracking({ order, now }: { order: Order; now: number }) {
         )}
       </section>
 
+      {live && order.deliveryCode && (
+        <section className="mt-4 flex items-center justify-between gap-4 rounded-2xl border-[1.5px] border-kart-green bg-kart-mint p-4">
+          <div>
+            <b className="block">{t("Delivery code")}</b>
+            <span className="text-sm text-kart-muted">{t("Tell this code to the rider only when you get your order.")}</span>
+          </div>
+          <span className="text-3xl font-extrabold tracking-[0.2em] text-kart-green-deep tabular-nums">{order.deliveryCode}</span>
+        </section>
+      )}
+
       <SubstitutionApprovals order={order} />
 
       {order.forOther && live && (
@@ -128,7 +138,15 @@ function Tracking({ order, now }: { order: Order; now: number }) {
       </ol>
 
       {/* Rider */}
-      {!p.cancelled && (
+      {!p.cancelled && order.riderAssigned === false ? (
+        // Orders from the server name a rider only once a real one has taken the order.
+        !p.delivered && (
+          <section className="mt-4 flex items-center gap-3 rounded-2xl border border-kart-line bg-white p-4">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-kart-mint text-2xl">🛵</span>
+            <p className="text-sm text-kart-muted">{t("Your rider's name and phone number will show here.")}</p>
+          </section>
+        )
+      ) : !p.cancelled && (
         <section className="mt-4 flex items-center gap-3 rounded-2xl border border-kart-line bg-white p-4">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-kart-mint text-2xl">🧑‍✈️</span>
           <div className="min-w-0 flex-1">

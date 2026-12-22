@@ -1,6 +1,7 @@
 // Order types, sample order history and the mock delivery timeline.
 // Kept free of "use client" so server pages (generateStaticParams) can import it.
 import { productById } from "@/lib/api";
+import type { Dispatch } from "@/server/store/rider-types";
 
 export type OrderLine = {
   productId: number;
@@ -35,6 +36,9 @@ export type Order = {
   cancel?: { reason: string; by: "customer" | "store"; refund: number; refundTo?: "wallet" | "source" | "none" };
   issues?: Issue[]; // missing, damaged or wrong items reported after delivery
   orderedBy?: { id: string; name: string }; // family member who placed it (src/lib/store/family.ts)
+  deliveryCode?: string; // the customer reads it to the rider at the door
+  riderAssigned?: boolean; // from the server: false until a real rider has the order
+  dispatch?: Dispatch; // the rider's side of the delivery; only the store team gets this
   forOther?: { name: string; phone: string; hidePrices: boolean }; // sent to parents / family at another address
 };
 

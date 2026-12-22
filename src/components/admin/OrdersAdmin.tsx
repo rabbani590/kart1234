@@ -9,6 +9,7 @@ import { formatOrderDate, itemCount } from "@/lib/orders";
 import { useAdminAuth } from "@/lib/store/admin-auth";
 import { isOpenStatus, NEXT_STATUS, STATUS_LABEL, STORE_STATUSES, type StoreStatus } from "@/lib/store/order-status";
 import { advanceOrder, cancelOrder } from "./actions";
+import { OrderRider } from "./OrderRider";
 import { useNow, useOrders } from "@/lib/store/orders";
 import { btnGhost, btnPrimary, Card, inputCls, PageHead, StatusPill, timeAgo, useAdminOrders, type AdminOrder } from "./ui";
 
@@ -203,9 +204,7 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
                 </p>
               )}
               <p className="text-xs text-kart-muted">Placed {formatOrderDate(o.placedAt)}</p>
-              <p className="text-xs text-kart-muted">
-                Rider: {o.rider.name} · {o.rider.vehicle}
-              </p>
+              <OrderRider order={o} />
             </div>
             {o.cancel && (
               <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">

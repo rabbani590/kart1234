@@ -1,5 +1,6 @@
 // Deleting a customer account from the app (Apple and Google both require this).
 import { ApiError } from "./http";
+import { saveCustomerNote } from "./customer-notes";
 import { getStore, type UserRecord } from "./db";
 import { summaryOf } from "./khata";
 import { isOpen, statusOf } from "./store/types";
@@ -19,4 +20,5 @@ export async function deleteAccount(user: UserRecord, q: { confirm: boolean; for
       throw new ApiError(409, "wallet_balance", `You still have ₹${u.wallet} in your Kart wallet. It will be lost if you delete the account.`, { balance: u.wallet });
     }
   });
+  await saveCustomerNote(user.id, "");
 }

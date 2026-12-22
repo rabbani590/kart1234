@@ -3,6 +3,7 @@
 // Adding a route? Add it here too: `npm run test:openapi` lists what is missing.
 import { SITE_URL } from "@/lib/site";
 import { RELATIONS } from "@/lib/family";
+import { CUSTOMER_GROUPS, CUSTOMER_SORTS, QUIET_DAYS, REGULAR_ORDERS } from "./owner-crm";
 import { OWNER_PRODUCT_FIELDS, OWNER_SETTINGS } from "./owner-powers";
 import { STORE_STATUSES } from "./store/types";
 
@@ -414,6 +415,7 @@ const riderStep = (sum: string, errors = ""): Op => ({
   errors: { 404: "not_found", 409: ["order_closed", errors].filter(Boolean).join(", ") },
 });
 const riderForStoreRes = obj({ rider: ref("RiderForStore") });
+const ridersRes = obj({ riders: list({ allOf: [ref("RiderForStore"), obj({ today: obj({ date: S, ...riderDay }), week: obj(riderDay) })] }) });
 
 const riderEndpoints: Record<string, Record<string, Op>> = {
   "/api/rider/login": { post: { sum: "Rider login", tag: "Rider app", body: obj({ riderId: S, pin: S }), res: obj({ token: S, expiresIn: d(I, "Seconds"), rider: ref("Rider") }), errors: { 401: "bad_login", 403: "rider_blocked", 429: "login_locked" } } },
@@ -461,7 +463,7 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
     },
   },
   "/api/admin/riders": {
-    get: { sum: "Every rider", tag: "Store team", auth: "admin", res: obj({ riders: list(ref("RiderForStore")) }) },
+    get: { sum: "Every rider", tag: "Store team", auth: "admin", res: ridersRes },
     post: { sum: "Add a rider", tag: "Store team", auth: "admin", about: "The answer has the ID the rider logs in with.", body: obj({ name: S, phone: S, "vehicle?": S, pin: d(S, "4 to 6 digits") }), status: 201, res: riderForStoreRes, errors: { 400: "missing_field, bad_field" } },
   },
   "/api/admin/riders/{id}": {
@@ -484,6 +486,9 @@ const only = (name: string, keys: string[]): Schema => ({
 });
 const ownerSettingsRes = obj({ settings: ref("StoreSettings"), store: ref("StoreNow") });
 const ownerKhataRes = obj({ khata: ref("KhataForStore") });
+
+const customerGroups = list(oneOf(...CUSTOMER_GROUPS.slice(1)));
+const customerNote = orNull(obj({ text: S, at: MS }));
 
 const ownerEndpoints: Record<string, Record<string, Op>> = {
   "/api/owner/login": {
@@ -537,6 +542,42 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
   },
   "/api/owner/orders/{id}/cancel": {
     post: ownerOp({ sum: "Cancel an order; money paid goes back to the customer's wallet", body: obj({ reason: S }), res: orderRes, errors: { 400: "missing_field", 404: "not_found", 409: "cannot_cancel" } }),
+  },
+  "/api/owner/orders/{id}/rider": {
+    put: ownerOp({ sum: "Give an order to a rider", about: "riderId null puts the order back on offer.", body: obj({ riderId: orNull(S) }), res: orderRes, errors: { 400: "bad_rider", 404: "not_found", 409: "order_closed, already_picked, already_out" } }),
+  },
+  "/api/owner/riders": { get: ownerOp({ sum: "Riders: online, open orders, pay and store cash in hand", res: ridersRes }) },
+  "/api/owner/riders/{id}/deposits": {
+    post: ownerOp({ sum: "Record cash the rider handed in", body: obj({ amount: RS }), status: 201, res: riderForStoreRes, errors: { 400: "bad_field", 404: "not_found", 409: "too_much" } }),
+  },
+  "/api/owner/customers": {
+    get: ownerOp({
+      sum: "Customers with what they spent, when they last ordered and what they owe",
+      about: `regular: ${REGULAR_ORDERS} or more orders in 60 days. quiet: no order for ${QUIET_DAYS} days. new: at most one order. khata: money due.`,
+      query: { q: d(S, "Phone, name or note"), group: oneOf(...CUSTOMER_GROUPS), sort: oneOf(...CUSTOMER_SORTS), ...paged },
+      res: obj({
+        customers: list(obj({ id: S, name: orNull(S), phone: S, createdAt: MS, orders: I, spent: RS, lastOrderAt: orNull(MS), khataDue: RS, groups: customerGroups, note: orNull(S) })),
+        total: I,
+        counts: map(I),
+      }),
+      errors: { 400: "bad_field" },
+    }),
+  },
+  "/api/owner/customers/{id}": {
+    get: ownerOp({
+      sum: "One customer: addresses, totals, what they buy most, khata, note and orders",
+      res: obj({
+        customer: { allOf: [ref("Customer"), obj({ addresses: list(ref("Address")) })] },
+        stats: obj({ orders: I, cancelled: I, spent: RS, averageOrder: RS, firstOrderAt: orNull(MS), lastOrderAt: orNull(MS) }),
+        groups: customerGroups,
+        buysMost: list(obj({ productId: I, name: S, icon: S, unit: S, qty: I, orders: I })),
+        khata: { allOf: [ref("KhataForStore")], nullable: true },
+        note: customerNote,
+        orders: list(ref("Order")),
+      }),
+      errors: { 404: "not_found" },
+    }),
+    patch: ownerOp({ sum: "Save the store's private note; blank removes it", body: obj({ note: S }), res: obj({ note: customerNote }), errors: { 400: "bad_field", 404: "not_found" } }),
   },
   "/api/owner/refunds": {
     get: ownerOp({
