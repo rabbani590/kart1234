@@ -83,12 +83,15 @@ export async function addBranchProduct(storeId: string, body: Record<string, unk
   return branchProduct(storeId, p.id);
 }
 
+/** Where nobody typed an MRP it is the price, and stays so when the price changes. */
+const mrpFollows = (now: { price: number; mrp: number }, f: ProductEdit) => (f.price !== undefined && f.mrp === undefined && now.mrp === now.price ? { mrp: f.price } : {});
+
 /** Changes one product in `b`. `shared` is the product on the shared list, if it is there. */
 export function editIn(b: BranchCatalog, id: number, shared: Product | undefined, fields: ProductEdit, body: Record<string, unknown>) {
   const own = b.added.findIndex((p) => p.id === id);
   if (own >= 0) {
     onlyAllowed(body, BRANCH_OWN_FIELDS);
-    const next = { ...b.added[own], ...fields };
+    const next = { ...b.added[own], ...fields, ...mrpFollows(b.added[own], fields) };
     checkPrice(next);
     b.added[own] = next;
     return;
@@ -98,7 +101,7 @@ export function editIn(b: BranchCatalog, id: number, shared: Product | undefined
   if (body.price === null) delete b.prices[id];
   else if (fields.price !== undefined || fields.mrp !== undefined) {
     const now = b.prices[id] ?? { price: shared.price, mrp: shared.mrp };
-    const next = { price: fields.price ?? now.price, mrp: fields.mrp ?? now.mrp };
+    const next = { price: fields.price ?? now.price, mrp: fields.mrp ?? now.mrp, ...mrpFollows(now, fields) };
     checkPrice(next);
     if (next.price === shared.price && next.mrp === shared.mrp) delete b.prices[id];
     else b.prices[id] = next;

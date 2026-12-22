@@ -18,6 +18,7 @@
     "test:security": "node scripts/security-test.mjs",
     "test:stores": "node scripts/stores-test.mjs",
     "test:shops": "node scripts/shops-test.mjs",
+    "test:menu": "node scripts/menu-test.mjs",
     "test:ops": "node scripts/ops-test.mjs"
   },
   "dependencies": {

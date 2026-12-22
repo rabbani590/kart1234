@@ -101,6 +101,27 @@ const product = {
   inStock: B,
   discount: d(I, "Percent off the MRP"),
 };
+const bulkAbout =
+  "Send one of file (base64 of an .xlsx or .csv whose first row names the columns), text (cells pasted from a sheet, or a typed list such as: Chicken biryani half 120 full 220) or items. A row that matches a product by id, or by name and size, changes it; other rows add one. Rows with a mistake are left out and say why. With dryRun nothing is saved. Up to 500 rows.";
+const bulkBody = obj({
+  "file?": S,
+  "text?": S,
+  "items?": list({ type: "object" }),
+  "dryRun?": B,
+  "section?": d(S, "Local shops: section for new items whose row has none"),
+  "veg?": d(B, "Restaurants: for new items whose row doesn't say"),
+  "rx?": d(B, "Medical shops: for new items whose row doesn't say"),
+});
+const bulkRes = obj({
+  dryRun: B,
+  added: I,
+  updated: I,
+  same: I,
+  errors: I,
+  rows: list(obj({ row: I, action: oneOf("add", "update", "same", "error"), "id?": I, name: S, unit: S, "section?": S, "price?": RS, "was?": d(RS, "The old price"), "veg?": B, "sizes?": S, "addons?": S, "error?": S })),
+});
+const bulkErrors = { 400: "missing_field, bad_file, no_header, empty_list, too_many", 413: "too_big" };
+const itemOption = { name: S, price: RS, "veg?": d(B, "Add-ons at food shops"), "off?": d(B, "Sold out for now") };
 const shopItem = {
   ...product,
   subcategory: d(S, "The section it is listed under"),
@@ -108,6 +129,8 @@ const shopItem = {
   "veg?": B,
   "rx?": d(B, "Needs a doctor's prescription. Never sent to customers."),
   "pending?": d(B, "Medical shops: waits for the admin's approval. Never sent to customers."),
+  "sizes?": d(list(obj({ id: I, ...itemOption })), "Pick one. Each has its full price; the item's own price is the cheapest one's. To order a size and add-ons, productId is id + 1000000000 x (size id + 100 x the sum of 2^(add-on id - 1))"),
+  "addons?": d(list(obj({ id: I, ...itemOption })), "Pick any. The price is on top"),
 };
 
 const address = {
@@ -251,7 +274,9 @@ const schemas: Record<string, Schema> = {
     name: S,
     section: d(S, "Free text, such as Starters"),
     unit: S,
-    price: RS,
+    price: d(RS, "Leave out when sizes are sent"),
+    "sizes?": d(list(obj({ "id?": I, ...itemOption })), "The whole list, up to 10; [] removes them. Send each id back to keep it"),
+    "addons?": d(list(obj({ "id?": I, ...itemOption })), "The whole list, up to 16"),
     "mrp?": RS,
     "icon?": S,
     "description?": S,
@@ -310,7 +335,7 @@ const schemas: Record<string, Schema> = {
       fraction: N,
     }),
     canCancel: B,
-    lines: list(obj({ productId: I, slug: S, name: S, icon: S, unit: S, price: RS, mrp: RS, qty: I })),
+    lines: list(obj({ productId: I, slug: S, name: S, icon: S, unit: d(S, "With size and add-ons: Full + Raita"), "size?": S, "extras?": list(S), price: RS, mrp: RS, qty: I })),
     subtotal: RS,
     saved: RS,
     delivery: RS,
@@ -596,6 +621,8 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
     get: { sum: "A local shop's items", tag: "Stores", auth: "admin", query: { q: S, section: S, ...page }, res: shopItemsRes, errors: { 404: "not_found" } },
     post: { sum: "Add an item to a local shop", tag: "Stores", auth: "admin", body: ref("ShopItemInput"), status: 201, res: shopItemRes, errors: { 400: "missing_field, bad_field, price_over_mrp", 404: "not_found", 409: "exists, too_many" } },
   },
+  "/api/admin/stores/{id}/items/bulk": { post: { sum: "Add and change many items of a local shop", tag: "Stores", auth: "admin", about: bulkAbout, body: bulkBody, res: bulkRes, errors: { ...bulkErrors, 404: "not_found" } } },
+  "/api/admin/stores/{id}/items/export": { get: { sum: "A local shop's items as a CSV sheet", tag: "Stores", auth: "admin", res: obj({ name: S, csv: S }), errors: { 404: "not_found" } } },
   "/api/admin/stores/{id}/items/{itemId}": {
     patch: { sum: "Change a local shop's item", tag: "Stores", auth: "admin", about: "A medical shop's item also takes approved: true or false.", body: partial("ShopItemInput"), res: shopItemRes, errors: { 400: "bad_field, price_over_mrp", 404: "not_found" } },
     delete: { sum: "Remove a local shop's item", tag: "Stores", auth: "admin", res: okBody, errors: { 404: "not_found" } },
@@ -795,13 +822,15 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
     }),
   },
   "/api/owner/products": {
-    get: ownerOp({ sum: "Products with stock", query: { q: S, category: S, lowStock: oneOf("1"), ...page }, res: obj({ items: list(ref("Product")), total: I, ...page }) }),
-    post: ownerOp({ sum: "Add a product", about: "Local shops send ShopItemInput instead, and their lists also have sections and kind (as in GET /api/admin/stores/{id}/items).", body: ref("ProductInput"), status: 201, res: productRes, errors: { 400: "missing_field, bad_field, price_over_mrp" } }),
+    get: ownerOp({ sum: "Products with stock", about: "At the owner's own store's prices. For a branch, category=own lists the products only it sells and category=hidden the shared ones it doesn't; each also has own, hidden and, when the branch has its own price, shared: { price, mrp }.", query: { q: S, category: S, lowStock: oneOf("1"), ...page }, res: obj({ items: list(ref("Product")), total: I, ...page }) }),
+    post: ownerOp({ sum: "Add a product", about: "A branch's product is sold only in that branch's areas. Local shops send ShopItemInput instead, and their lists also have sections and kind (as in GET /api/admin/stores/{id}/items).", body: ref("ProductInput"), status: 201, res: productRes, errors: { 400: "missing_field, bad_field, price_over_mrp" } }),
   },
   "/api/owner/products/{id}": {
-    patch: ownerOp({ sum: "Change a price, stock or details", body: only("ProductInput", OWNER_PRODUCT_FIELDS), res: productRes, errors: { 400: "bad_field, price_over_mrp", 403: "admin_only", 404: "not_found" } }),
-    delete: ownerOp({ sum: "Remove an item (local shops only)", res: okBody, errors: { 403: "admin_only", 404: "not_found" } }),
+    patch: ownerOp({ sum: "Change a price, stock or details", about: "A branch changes price, mrp, stock and hidden of a shared product, for its own areas only; price: null goes back to the shared price.", body: only("ProductInput", OWNER_PRODUCT_FIELDS), res: productRes, errors: { 400: "bad_field, price_over_mrp", 403: "admin_only", 404: "not_found" } }),
+    delete: ownerOp({ sum: "Remove a local shop's item or a branch's own product", res: okBody, errors: { 403: "admin_only", 404: "not_found" } }),
   },
+  "/api/owner/products/bulk": { post: ownerOp({ sum: "Add and change many products at once", about: bulkAbout, body: bulkBody, res: bulkRes, errors: bulkErrors }) },
+  "/api/owner/products/export": { get: ownerOp({ sum: "The store's products as a CSV sheet, to edit and send back to bulk", res: obj({ name: S, csv: S }) }) },
   "/api/owner/ready-list": {
     get: ownerOp({ sum: "Common products to copy from when adding an item", query: { q: S, ...page }, res: obj({ items: list(obj({ name: S, unit: S, icon: S })), total: I }) }),
   },

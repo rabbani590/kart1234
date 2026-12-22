@@ -21,7 +21,7 @@ const MAX_ROWS = 500;
 
 type Body = Record<string, unknown>;
 type Row = { row: number; body: Body; error?: string; note?: string };
-export type BulkRow = { row: number; action: "add" | "update" | "same" | "error"; id?: number; name: string; unit: string; price?: number; was?: number; veg?: boolean; sizes?: string; addons?: string; error?: string };
+export type BulkRow = { row: number; action: "add" | "update" | "same" | "error"; id?: number; name: string; unit: string; section?: string; price?: number; was?: number; veg?: boolean; sizes?: string; addons?: string; error?: string };
 
 // ---------- Columns ----------
 
@@ -88,11 +88,11 @@ const SIZE_WORDS = "quarter|half|full|single|double|mini|small|medium|regular|la
 const SIZE_PAIR = new RegExp(`(^|[\\s,/(-])(${SIZE_WORDS})\\s*[-:=–]*\\s*(?:₹|rs\\.?)?\\s*(\\d+)(?:\\s*/-)?(?=[\\s,/)]|$)`, "gi");
 const UNIT = /(?:^|\s)\(?(\d+(?:\.\d+)?\s*(?:kgs?|grams?|gms?|g|ltrs?|litres?|l|ml|pcs?|pieces?|plates?|packs?|packets?|dozen|bunch(?:es)?|tablets|strips?))\)?(?=\s|$|[-–:=])/i;
 
-/** One line of a typed list; null for a blank line, a string for a section title. */
+/** One line of a typed list; null for a blank line, a string for one without any number. */
 function typedLine(line: string): Body | string | null {
   let s = line.replace(/^\s*(?:\d{1,3}\s*[.)](?=\s)|[-*•·>]+)\s*/, "").trim();
   if (!s) return null;
-  if (!/\d/.test(s)) return s.replace(/[:\-–\s]+$/, "");
+  if (!/\d/.test(s)) return s;
   const body: Body = {};
   const veg = /\b(non[\s-]?veg|nv)\b|🔴/i.test(s) ? false : /\((?:veg|v)\)|🟢|\bveg$/i.test(s) ? true : undefined;
   if (veg !== undefined) {
@@ -160,15 +160,20 @@ function tableRows(table: string[][]): Row[] | null {
 
 function typedRows(text: string): Row[] {
   let section: string | undefined;
-  return text.split(/\r?\n/).flatMap((line, i): Row[] => {
+  const lines = text.split(/\r?\n/);
+  return lines.flatMap((line, i): Row[] => {
     const read = typedLine(line.replace(/\t+/g, " "));
     if (read === null) return [];
     if (typeof read === "string") {
-      section = read.slice(0, 40);
-      return [];
+      // A title stands apart: first, after an empty line, or with a colon. Anything else is a dish without its price.
+      if (!i || !lines[i - 1].trim() || /[:：]$/.test(read)) {
+        section = read.replace(/[:：\-–\s]+$/, "").slice(0, 40);
+        return [];
+      }
+      return [{ row: i + 1, body: { name: read }, error: "No price found on this line." }];
     }
     const { noPrice, ...body } = read;
-    return [{ row: i + 1, body: { ...body, ...(section ? { section } : {}) }, ...(noPrice ? { error: "No price found on this line." } : !body.name ? { error: "No name found on this line." } : {}) }];
+    return [{ row: i + 1, body: { ...body, ...(section ? { title: section } : {}) }, ...(noPrice ? { error: "No price found on this line." } : !body.name ? { error: "No name found on this line." } : {}) }];
   });
 }
 
@@ -236,6 +241,7 @@ function each(rows: Row[], stockNow: Record<number, number>, find: (b: Body) => 
         ...(old ? { id: item.id } : {}),
         name: item.name,
         unit: item.unit,
+        section: item.subcategory,
         price: item.price,
         ...(old && old.price !== item.price ? { was: old.price } : {}),
         ...(item.veg !== undefined ? { veg: item.veg } : {}),
@@ -251,7 +257,7 @@ function each(rows: Row[], stockNow: Record<number, number>, find: (b: Body) => 
 }
 
 /** Without what only the shared kind of list has. */
-const tidy = (b: Body) => Object.fromEntries(Object.entries(b).filter(([k, v]) => v !== undefined && k !== "id" && k !== "brand" && k !== "category" && k !== "subcategory"));
+const tidy = (b: Body) => Object.fromEntries(Object.entries(b).filter(([k, v]) => v !== undefined && k !== "id" && k !== "title" && k !== "brand" && k !== "category" && k !== "subcategory"));
 
 async function shopRows(shop: LocalShop, rows: Row[], defaults: Body, by: By, dry: boolean): Promise<Done> {
   const kind = kindInfo(shop.kind)!;
@@ -267,13 +273,16 @@ async function shopRows(shop: LocalShop, rows: Row[], defaults: Body, by: By, dr
         if (Array.isArray(body.addons) && !body.addons.length && !old.addons?.length) delete body.addons;
         // The sheet has no veg mark or "sold out" for each choice: keep what they had.
         for (const k of ["sizes", "addons"] as const) {
-          if (Array.isArray(body[k])) body[k] = (body[k] as { name: string }[]).map((o) => ({ ...addonMark(k, o), ...pick(old[k]?.find((x) => norm(x.name) === norm(o.name))), ...o }));
+          if (Array.isArray(body[k])) body[k] = (body[k] as { name: string }[]).map((o) => {
+            const had = old[k]?.find((x) => norm(x.name) === norm(o.name));
+            return { ...(had ? marks(had) : addonMark(k, o)), ...o };
+          });
         }
         return itemChange(shop, old.id, body, by)(doc);
       }
       const name = String(body.name ?? "");
       body.unit ??= shop.kind === "restaurant" ? "1 plate" : "1 pc";
-      body.section ??= defaults.section ?? kind.sections[0];
+      body.section ??= b.title ?? defaults.section ?? kind.sections[0];
       body.icon ??= suggestEmojis(name, 1)[0] ?? kind.icon;
       if (shop.kind === "restaurant") {
         body.veg ??= defaults.veg ?? vegFromName(name);
@@ -288,9 +297,9 @@ async function shopRows(shop: LocalShop, rows: Row[], defaults: Body, by: By, dr
       return newItem(shop, body, by)(doc);
     });
   if (!dry) return changeItems(shop.id, work);
-  return work({ next: 1, items: structuredClone(await shopItems(shop.id)) });
+  return work({ next: 900_000, items: structuredClone(await shopItems(shop.id)) });
 }
-const pick = (o: { off?: boolean; veg?: boolean } | undefined) => ({ ...(o?.off ? { off: true } : {}), ...(o?.veg !== undefined ? { veg: o.veg } : {}) });
+const marks = (o: { off?: boolean; veg?: boolean }) => ({ ...(o.off ? { off: true } : {}), ...(o.veg !== undefined ? { veg: o.veg } : {}) });
 const addonMark = (k: "sizes" | "addons", o: { name: string }) => (k === "addons" && vegFromName(o.name) !== undefined ? { veg: vegFromName(o.name) } : {});
 
 /** What a new product on the shared kind of list still needs, taken from a common product of that name. */
@@ -300,7 +309,7 @@ function filledIn(b: Body, categories: { slug: string; name: string; subcategori
   if (b.category !== undefined && !c) throw new ApiError(400, "bad_field", `There is no category "${String(b.category).slice(0, 40)}". Use one of: ${categories.map((x) => x.name).join(", ")}.`);
   if (!c && !like) throw new ApiError(400, "missing_field", "Add a category for this product.");
   const cat = c ?? categories.find((x) => x.slug === like!.category);
-  const said = b.subcategory ?? b.section;
+  const said = b.subcategory ?? b.section ?? b.title;
   const sub = said === undefined ? (like && like.category === cat?.slug ? like.subcategory : cat?.subcategories[0]) : cat?.subcategories.find((s) => norm(s) === norm(said));
   if (!cat || !sub) throw new ApiError(400, "bad_field", said === undefined ? "Add a category for this product." : `"${String(said).slice(0, 40)}" is not in ${cat?.name}. Use one of: ${cat?.subcategories.join(", ")}.`);
   return { unit: "1 pc", brand: like?.brand ?? "Local", icon: suggestEmojis(String(b.name ?? ""), 1)[0] ?? "🛒", ...b, category: cat.slug, subcategory: sub };
