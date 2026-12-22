@@ -19,10 +19,10 @@ export default function TabLayout() {
   const options = (tab: (typeof TABS)[number]): ComponentProps<typeof Tabs.Screen>["options"] => ({
     title: t(tab.title),
     tabBarIcon: ({ focused }) => <Icon name={focused ? tab.on : tab.icon} size={23} color={focused ? C.green : C.muted} />,
-    tabBarLabel: ({ focused }) => <Txt size={11} bold color={focused ? C.green : C.muted} numberOfLines={1} maxFontSizeMultiplier={1.1}>{t(tab.title)}</Txt>,
+    tabBarLabel: ({ focused }) => <Txt size={10.5} bold color={focused ? C.green : C.muted} numberOfLines={1} maxFontSizeMultiplier={1.1}>{t(tab.title)}</Txt>,
   });
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarStyle: { backgroundColor: C.white, borderTopColor: C.line, height: 62 + bottom, paddingTop: 5 }, sceneStyle: { backgroundColor: C.white } }}>
+    <Tabs screenOptions={{ headerShown: false, tabBarStyle: { backgroundColor: C.white, borderTopColor: C.line, height: 62 + bottom, paddingTop: 5 }, tabBarItemStyle: { paddingHorizontal: 0 }, sceneStyle: { backgroundColor: C.white } }}>
       {TABS.map((tab) => <Tabs.Screen key={tab.name} name={tab.name} options={options(tab)} />)}
     </Tabs>
   );

@@ -500,7 +500,7 @@ function byPattern(en) {
       const m = /^\{(\w+)\}$/.exec(part);
       if (m) {
         names.push(m[1]);
-        return "(.+?)";
+        return m[1] === "n" || m[1] === "m" ? "(\\d[\\d,.]*)" : "(.+?)";
       }
       return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     }).join("");
@@ -508,7 +508,7 @@ function byPattern(en) {
   });
   for (const p of patterns) {
     const m = p.re.exec(en);
-    if (m) return fill(p.te, Object.fromEntries(p.names.map((n, i) => [n, te[m[i + 1]] ?? m[i + 1]])));
+    if (m && m.slice(1).every((v) => v.length <= 60)) return fill(p.te, Object.fromEntries(p.names.map((n, i) => [n, te[m[i + 1]] ?? m[i + 1]])));
   }
   return void 0;
 }
@@ -1298,6 +1298,28 @@ var SAMPLE_FARMS = [
 ];
 var FARMS = SAMPLE_DATA ? SAMPLE_FARMS : [];
 var farmByBrand = (brand) => FARMS.find((f) => f.brand === brand);
+
+// ../src/lib/delivery-slot.ts
+var WINDOWS = [
+  { label: "7 – 9 AM", from: 7 },
+  { label: "9 – 11 AM", from: 9 },
+  { label: "12 – 2 PM", from: 12 },
+  { label: "5 – 7 PM", from: 17 },
+  { label: "7 – 9 PM", from: 19 }
+];
+var DAY_MS = 864e5;
+var inIndia = (at) => new Date(at + 5.5 * 36e5);
+var slotDate = (now, daysLater = 0) => inIndia(now + daysLater * DAY_MS).toISOString().slice(0, 10);
+function openWindows(date, now) {
+  if (date === slotDate(now, 1)) return WINDOWS.map((w) => w.label);
+  if (date !== slotDate(now)) return [];
+  const hour = inIndia(now).getUTCHours();
+  return WINDOWS.filter((w) => w.from > hour).map((w) => w.label);
+}
+function orderSlotLabel(s, now, t = (x) => x) {
+  const day = s.date === slotDate(now) ? t("Today") : s.date === slotDate(now, 1) ? t("Tomorrow") : (/* @__PURE__ */ new Date(`${s.date}T00:00:00Z`)).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `${day}, ${s.window}`;
+}
 export {
   FARMS,
   MANDI_GROUPS,
@@ -1307,12 +1329,15 @@ export {
   festivalCalendar,
   festivalDateLabel,
   istDate,
+  openWindows,
+  orderSlotLabel,
   perKg,
   picksTotal,
   readList,
   readListLine,
   readSpoken,
   setProducts,
+  slotDate,
   upcomingFestivals,
   welcome
 };

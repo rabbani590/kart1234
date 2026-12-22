@@ -14,6 +14,7 @@ import { useSession } from "@/lib/session";
 import { useShop } from "@/lib/shop";
 import { C } from "@/lib/theme";
 import type { Order } from "@/lib/types";
+import { orderSlotLabel } from "@/lib/website";
 
 const STEPS = [
   { label: "Order placed", note: "We have received your order", at: ["new"] },
@@ -96,6 +97,12 @@ export default function OrderScreen() {
             <>
               <Txt size={22} heavy color={C.white}>{t("Delivered")} 🎉</Txt>
               <Txt size={13} color={C.white}>{t("Thanks for shopping with Pakkinti Basket.")}</Txt>
+            </>
+          ) : o.slot && p.step < 2 ? (
+            <>
+              <Txt size={13} color={C.white}>{t("Delivery time")}</Txt>
+              <Txt size={24} heavy color={C.white}>{orderSlotLabel(o.slot, Date.now(), t)}</Txt>
+              <Txt size={13} color={C.white}>{t(STEPS[p.step].note)}</Txt>
             </>
           ) : (
             <>
@@ -201,6 +208,7 @@ export default function OrderScreen() {
       <Card>
         <Txt bold>{t("Delivering to")}</Txt>
         <Txt size={13} color={C.muted}>{o.address}</Txt>
+        {o.note ? <Txt size={13} color={C.muted}>📝 {o.note}</Txt> : null}
         <Txt bold style={{ marginTop: 6 }}>{t("Payment")}</Txt>
         <Txt size={13} color={C.muted}>{t(o.payment)}</Txt>
         {o.orderedBy && <Txt size={13} color={C.muted}>👤 {t("Ordered by {name}", { name: o.orderedBy.name })}</Txt>}
