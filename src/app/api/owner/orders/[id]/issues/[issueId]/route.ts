@@ -5,7 +5,7 @@ import { requireOwner } from "@/server/owner";
 
 // POST /api/owner/orders/:id/issues/:issueId  { action: "approve" | "decline", amount? }
 export const POST = route(async (req: NextRequest, ctx: RouteContext<"/api/owner/orders/[id]/issues/[issueId]">) => {
-  await requireOwner(req);
+  const owner = await requireOwner(req);
   const { id, issueId } = await ctx.params;
-  return ok({ order: await answerRefund(id, issueId, await readJson(req)) });
+  return ok({ order: await answerRefund(id, issueId, await readJson(req), owner.storeId) });
 });

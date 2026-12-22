@@ -67,6 +67,7 @@ export async function listProducts(q: {
   tag?: string | null;
   sort?: string | null;
   inStock?: boolean;
+  areaId?: string | null; // stock of the shop serving this area
   page: number;
   limit: number;
 }) {
@@ -78,7 +79,7 @@ export async function listProducts(q: {
   if (q.tag) list = list.filter((p) => p.tags?.includes(q.tag!));
   const sort = SORTS.includes(q.sort as SortKey) ? (q.sort as SortKey) : "relevance";
   list = sortProducts(list, sort);
-  const stock = await getStore().stock();
+  const stock = await getStore().stock(undefined, await shopFor(q.areaId));
   let items = list.map((p) => withStock(p, stock));
   if (q.inStock) items = items.filter((p) => p.inStock);
   const start = (q.page - 1) * q.limit;
@@ -86,12 +87,19 @@ export async function listProducts(q: {
 }
 
 /** By numeric id or by slug. */
-export async function findProduct(idOrSlug: string) {
+/** The shop serving an area (the main shop when no area is given). */
+export async function shopFor(areaId?: string | null) {
+  if (!areaId || !areaById(areaId)) return undefined;
+  const { storeForArea } = await import("./stores");
+  return (await storeForArea(areaId)).id;
+}
+
+export async function findProduct(idOrSlug: string, areaId?: string | null) {
   const { products, byId } = await catalog();
   const p = /^\d+$/.test(idOrSlug) ? byId.get(Number(idOrSlug)) : products.find((x) => x.slug === idOrSlug);
   if (!p) return null;
   const variants = variantsOf(p, products);
-  const stock = await getStore().stock([...new Set([p.id, ...variants.map((v) => v.id)])]);
+  const stock = await getStore().stock([...new Set([p.id, ...variants.map((v) => v.id)])], await shopFor(areaId));
   return { ...withStock(p, stock), variants: variants.map((v) => withStock(v, stock)) };
 }
 

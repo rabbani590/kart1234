@@ -4,6 +4,6 @@ import { requireOwner } from "@/server/owner";
 
 // POST /api/owner/devices  { token, platform, lang? } - this phone gets new-order alerts
 export const POST = route(async (req: Request) => {
-  await requireOwner(req);
-  return ok({ device: await addOwnerDevice(await readJson(req)) }, { status: 201 });
+  const o = await requireOwner(req);
+  return ok({ device: await addOwnerDevice(await readJson(req), o) }, { status: 201 });
 });

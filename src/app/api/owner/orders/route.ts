@@ -5,7 +5,7 @@ import { requireOwner } from "@/server/owner";
 
 // GET /api/owner/orders?status=open|new|accepted|picking|packed|out|delivered|cancelled&since=<ms>&limit=50&offset=0
 export const GET = route(async (req: NextRequest) => {
-  await requireOwner(req);
+  const o = await requireOwner(req);
   const s = req.nextUrl.searchParams;
   return ok(
     await storeOrders({
@@ -13,6 +13,7 @@ export const GET = route(async (req: NextRequest) => {
       since: s.get("since") ? int(s.get("since"), "since", 0, Number.MAX_SAFE_INTEGER) : undefined,
       limit: int(s.get("limit"), "limit", 1, 200, 50),
       offset: int(s.get("offset"), "offset", 0, 1_000_000, 0),
+      storeId: o.storeId,
     }),
   );
 });

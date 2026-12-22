@@ -4,7 +4,7 @@ import { storeOrders } from "@/server/orders";
 import { requireStaff } from "@/server/staff";
 
 // GET /api/admin/orders?status=open|new|accepted|picking|packed|out|delivered|cancelled&since=<ms>&limit=50&offset=0
-// Admin and packers. Newest first, with customer id.
+// &storeId=main|ST01 for one shop's orders. Admin and packers. Newest first, with customer id.
 export const GET = route(async (req: NextRequest) => {
   await requireStaff(req);
   const s = req.nextUrl.searchParams;
@@ -14,6 +14,7 @@ export const GET = route(async (req: NextRequest) => {
       since: s.get("since") ? int(s.get("since"), "since", 0, Number.MAX_SAFE_INTEGER) : undefined,
       limit: int(s.get("limit"), "limit", 1, 200, 50),
       offset: int(s.get("offset"), "offset", 0, 1_000_000, 0),
+      storeId: s.get("storeId") || undefined,
     }),
   );
 });

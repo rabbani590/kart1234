@@ -47,9 +47,10 @@ function checkPrice(p: { price: number; mrp: number }) {
   if (p.price > p.mrp) throw new ApiError(400, "price_over_mrp", "Price can't be more than the MRP.");
 }
 
-export async function adminProducts(q: { search?: string | null; category?: string | null; lowStock?: boolean; page: number; limit: number }) {
+/** storeId: show that shop's stock (the main shop's when left out). */
+export async function adminProducts(q: { search?: string | null; category?: string | null; lowStock?: boolean; page: number; limit: number; storeId?: string }) {
   const { products } = await catalog();
-  const stock = await getStore().stock();
+  const stock = await getStore().stock(undefined, q.storeId);
   const s = q.search?.trim().toLowerCase();
   let list = products.map((p) => withStock(p, stock));
   if (s) list = list.filter((p) => p.name.toLowerCase().includes(s) || p.brand.toLowerCase().includes(s) || String(p.id) === s);
@@ -84,19 +85,22 @@ export async function addProduct(body: Record<string, unknown>) {
   return withStock(product, { [id]: qty });
 }
 
-export async function editProduct(id: number, body: Record<string, unknown>) {
+/** storeId: whose stock a `stock` field sets (the main shop's when left out). */
+export async function editProduct(id: number, body: Record<string, unknown>, storeId?: string) {
   const { doc, byId } = await catalog();
   const current = byId.get(id);
   if (!current) throw new ApiError(404, "not_found", "Product not found.");
   const fields = await parseFields(body, false);
   checkPrice({ price: fields.price ?? current.price, mrp: fields.mrp ?? current.mrp });
-  const isAdded = doc.added.some((p) => p.id === id);
-  const next: CatalogDoc = isAdded
-    ? { ...doc, added: doc.added.map((p) => (p.id === id ? { ...p, ...fields } : p)) }
-    : { ...doc, edits: { ...doc.edits, [id]: { ...doc.edits[id], ...fields } } };
-  await saveCatalog(next);
-  if (body.stock !== undefined) await getStore().setStock(id, int(body.stock, "stock", 0, 100000));
-  const stock = await getStore().stock([id]);
+  if (Object.keys(fields).length) {
+    const isAdded = doc.added.some((p) => p.id === id);
+    const next: CatalogDoc = isAdded
+      ? { ...doc, added: doc.added.map((p) => (p.id === id ? { ...p, ...fields } : p)) }
+      : { ...doc, edits: { ...doc.edits, [id]: { ...doc.edits[id], ...fields } } };
+    await saveCatalog(next);
+  }
+  if (body.stock !== undefined) await getStore().setStock(id, int(body.stock, "stock", 0, 100000), storeId);
+  const stock = await getStore().stock([id], storeId);
   return withStock({ ...current, ...fields }, stock);
 }
 

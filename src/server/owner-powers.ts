@@ -6,7 +6,20 @@
 //        customers and notes about them, giving orders to riders, taking riders' cash.
 // Admin only: removing products, categories, replacing the catalogue, fee amounts,
 //        adding or blocking riders, offers to every customer.
+//
+// Owners of the other shops the admin creates share the main shop's products and prices,
+// so they change only their own stock and their open/closed switch.
 import { ApiError } from "./http";
+import { MAIN_STORE } from "./store/types";
+
+export const isMainShop = (storeId: string) => storeId === MAIN_STORE;
+export const SHOP_PRODUCT_FIELDS = ["stock"];
+export const SHOP_SETTINGS = ["forceClosed"];
+
+/** New products and price changes are for the main shop's owner and the admin. */
+export function mainShopOnly(storeId: string, what: string) {
+  if (!isMainShop(storeId)) throw new ApiError(403, "admin_only", `Only the Kart admin can change ${what}. Products and prices are shared by every store.`);
+}
 
 export const OWNER_PRODUCT_FIELDS = ["price", "mrp", "stock", "name", "brand", "unit", "description", "icon"];
 export const OWNER_SETTINGS = ["forceClosed", "openHour", "closeHour", "surgeOn", "surgeReason", "zones", "storePhone", "whatsapp"];

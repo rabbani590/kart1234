@@ -10,6 +10,7 @@ export type RiderRecord = {
   pinHash: string;
   pinVersion: number; // goes up when the PIN changes, which ends old logins
   active: boolean; // false = can't log in
+  storeId?: string; // the shop this rider delivers for (the main shop when left out)
   demo?: boolean; // built-in demo login; works only while no admin password is set
   online: boolean; // taking new orders
   location?: { lat: number; lng: number; at: number };

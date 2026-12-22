@@ -1,26 +1,31 @@
 // Push alerts to the store owner's phones: a new order, or a customer cancelling one.
 // Phones are kept in the "owner_devices" document, because the devices table is for customers.
+// Each phone belongs to one shop, and gets alerts for that shop's orders only.
 import { after } from "next/server";
 import { getStore, type OrderRecord } from "./db";
 import { ApiError, str } from "./http";
-import { credsVersion } from "./owner";
+import { credsVersion, type OwnerSession } from "./owner";
 import { sendPush } from "./push";
-import type { Device } from "./store/types";
+import { MAIN_STORE, storeIdOf, type Device } from "./store/types";
+import { storeById } from "./stores";
 
 const KEY = "owner_devices";
-const MAX_PHONES = 10;
-type OwnerDevice = Pick<Device, "token" | "platform" | "lang" | "updatedAt"> & { v: string }; // v: login it was added with
+const MAX_PHONES = 10; // per shop
+// v: login it was added with; storeId left out on phones added before shops existed (main shop).
+type OwnerDevice = Pick<Device, "token" | "platform" | "lang" | "updatedAt"> & { v: string; storeId?: string };
 
 const load = async () => (await getStore().getDoc<OwnerDevice[]>(KEY)) ?? [];
 
-export async function addOwnerDevice(body: Record<string, unknown>) {
+export async function addOwnerDevice(body: Record<string, unknown>, owner: OwnerSession) {
   const token = str(body.token, "token", { max: 4096 });
   const platform = body.platform as Device["platform"];
   if (!["ios", "android", "web"].includes(platform)) throw new ApiError(400, "bad_field", "platform must be ios, android or web.");
   const lang = body.lang ?? "en";
   if (lang !== "en" && lang !== "te") throw new ApiError(400, "bad_field", "lang must be en or te.");
-  const d: OwnerDevice = { token, platform, lang, updatedAt: Date.now(), v: credsVersion()! };
-  await getStore().setDoc(KEY, [d, ...(await load()).filter((x) => x.token !== token)].slice(0, MAX_PHONES));
+  const d: OwnerDevice = { token, platform, lang, updatedAt: Date.now(), v: owner.v, storeId: owner.storeId };
+  const others = (await load()).filter((x) => x.token !== token);
+  const mine = others.filter((x) => (x.storeId ?? MAIN_STORE) === owner.storeId).slice(0, MAX_PHONES - 1);
+  await getStore().setDoc(KEY, [d, ...mine, ...others.filter((x) => (x.storeId ?? MAIN_STORE) !== owner.storeId)]);
   return { platform, lang };
 }
 
@@ -45,8 +50,10 @@ function message(o: OrderRecord, event: "new" | "cancelled", te: boolean) {
 export function alertOwner(o: OrderRecord, event: "new" | "cancelled") {
   after(async () => {
     try {
-      const v = credsVersion();
-      const phones = (await load()).filter((d) => d.v === v);
+      const shopId = storeIdOf(o);
+      const shop = shopId === MAIN_STORE ? null : await storeById(shopId);
+      const v = shopId === MAIN_STORE ? credsVersion() : shop?.active ? `s${shop.owner.version}` : null;
+      const phones = (await load()).filter((d) => (d.storeId ?? MAIN_STORE) === shopId && d.v === v);
       await Promise.all(
         phones.map(async (d) => {
           const r = await sendPush({ ...d, userId: "owner", offers: false }, { ...message(o, event, d.lang === "te"), data: { kind: "owner_order", orderId: o.id, event }, channel: "orders" });
