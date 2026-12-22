@@ -73,6 +73,7 @@ npm run test:api           # 26 end-to-end checks against http://localhost:3000
 npm run test:accounts      # 48 checks: wallet, khata, family, regular list
 npm run test:app-api       # 24 checks of the parts made for the iOS and Android apps
 npm run test:owner         # 58 checks of the store owner app API
+npm run test:problems      # error list and the site watch
 npm run test:openapi       # is every route described in /api/openapi.json?
 npm run test:admin         # 40 store-side checks (admin, packers, statuses, catalogue, settings)
 ```
@@ -287,6 +288,16 @@ send `address` (text) and `pincode`. `payment.kind` is one of
 `409` with code `wallet_low`, `khata_not_active`, `khata_limit` or `family_limit`. If `expectedTotal` doesn't match the
 server's bill you get `409 price_changed` with the new quote.
 
+### Store pickup
+
+The quote answers `pickup: {name, address, phone, lat?, lng?}` when the customer can collect the order themselves, else
+`null` (`src/server/pickup.ts`). Send `pickup: true` with the quote and the order: no address, no tip, no delivery,
+distance, busy-hour or late-night charge; the platform fee stays. `areaId` picks the store. Cash orders say "Pay at the
+store" and count as paid when handed over. Riders never see these orders. When the store marks it `packed` the customer's
+step is `ready` and they get their code (`deliveryCode`); the store then posts `{status: "delivered", code?}` (packers may
+too; `out` means the same here). The admin switches pickup on or off and sets the main store's address under Hours, zones &
+fees; branches and local shops use their own address. Test: `npm run test:pickup`.
+
 ### Complaints
 
 Customers write from Account, Help or an order, with up to 3 photos a message; the admin answers on
@@ -488,6 +499,36 @@ Admin, packer and rider logins lock for 15 minutes after 5 wrong tries from one 
 PIN stops accepting new addresses after 100 wrong tries in a day (`src/server/login-guard.ts`; use
 `guardLogin` for any new login). Changing a password or PIN ends the sessions made with the old one.
 `npm run test:security` checks these limits, refunds and the live-site settings.
+
+## Problems and alerts
+
+- Unexpected errors in any API route (`route()` in `src/server/http.ts`), in pages
+  (`src/instrumentation.ts`) and in customers' browsers (`src/lib/report-problem.ts`) are counted in
+  the `problems` document, with phone numbers and emails taken out. The admin sees them on
+  `/admin/health` and marks them as solved.
+- `.github/workflows/site-watch.yml` opens the site about every 10 minutes. When the site or database
+  doesn't answer, the server noted a new problem, or a backup is 2 days late, it opens a GitHub issue
+  assigned to the repo owner, which GitHub emails. The issue closes by itself. The repo is public, so
+  issues never hold details. Other address: repository variable `SITE_URL`.
+- Test: `npm run test:problems`.
+
+## Backups
+
+Supabase's free plan makes no backups. The admin turns on our own under **Problems & backups**
+(`/admin/health`), which gives a script for the shop's Google account (Google Apps Script). Every
+night at 3 it saves all `kart_` tables in a private Google Drive folder, reads the file back and has
+the site compare its fingerprint. Copies are kept 30 days. Photos are saved apart, only new ones each
+night, with a fresh full set every month. New tables named `kart_...` are included by themselves.
+
+**To restore** into a new, empty database (a new Supabase project):
+
+1. Download the newest `pakkinti-basket-....gz`, and all files of the newest complete `Photos ...` folder.
+2. `DATABASE_URL="postgres://...new..." node scripts/restore-backup.mjs pakkinti-basket-....gz photos-*.gz`
+3. Set `DATABASE_URL` on Vercel to the new database and redeploy.
+
+It checks that the files are whole and changes nothing if they are not. A customer who deleted their
+account after that backup comes back with it: delete them again. Backup files hold personal details,
+so never put them on GitHub or in a chat. Test: `npm run test:backup` (two local test databases).
 
 ## Going live (not done yet)
 

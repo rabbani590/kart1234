@@ -1,7 +1,8 @@
 // Small helpers shared by every route handler in src/app/api.
-import { NextResponse } from "next/server";
+import { after, connection, NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { withActor } from "./actor";
+import { messageOf, noteProblem } from "./problems";
 import { freshAreas } from "./areas";
 
 export class ApiError extends Error {
@@ -17,11 +18,13 @@ export class ApiError extends Error {
 
 export const ok = <T>(data: T, init?: ResponseInit) => NextResponse.json(data, init);
 
-export function fail(e: unknown) {
+export function fail(e: unknown, req?: unknown) {
   if (e instanceof ApiError) {
     return NextResponse.json({ error: { code: e.code, message: e.message, ...e.extra } }, { status: e.status });
   }
   console.error("[api] unexpected error", e);
+  const place = req instanceof Request ? `${req.method} ${new URL(req.url).pathname.replace(/\/[^/]*\d[^/]{3,}/g, "/:id")}` : "API";
+  after(() => noteProblem("server", place, messageOf(e))); // after the answer, so the customer doesn't wait for it
   return NextResponse.json({ error: { code: "server_error", message: "Something went wrong. Please try again." } }, { status: 500 });
 }
 
@@ -29,11 +32,14 @@ export function fail(e: unknown) {
 export function route<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
   return async (...args: A) => {
     try {
+      // Every answer depends on the request. Without this the build tries to make some in advance, and
+      // it failed now and then, depending on how fast the database answered (/api/store, 2026-12-22).
+      await connection();
       await freshAreas();
       return await withActor(() => fn(...args));
     } catch (e) {
       unstable_rethrow(e); // let Next.js's own signals (like "render this per request") through
-      return fail(e);
+      return fail(e, args[0]);
     }
   };
 }

@@ -121,6 +121,20 @@ export function StoreSettingsAdmin() {
           <p className="mt-2 text-xs text-kart-muted">The green phone button on every shop page calls or WhatsApps these numbers. Use +91 and the 10-digit number.</p>
         </Card>
 
+        <Card title="Store pickup">
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" className="h-5 w-5 accent-kart-green" checked={s.pickup} onChange={(e) => s.update({ pickup: e.target.checked })} />
+            Customers can collect their order themselves
+          </label>
+          <label className="mt-3 block text-sm font-semibold">
+            Main store&apos;s address
+            <input className={`${inputCls} mt-1`} value={s.pickupAddress} maxLength={200} onChange={(e) => s.update({ pickupAddress: e.target.value })} />
+          </label>
+          <p className="mt-2 text-xs text-kart-muted">
+            Shown to customers with a link to the way there. Collected orders have no delivery charge and no rider. Branches and local shops use their own address.
+          </p>
+        </Card>
+
         <Card title="Surge fee">
           <label className="flex items-center gap-2 text-sm font-semibold">
             <input type="checkbox" className="h-5 w-5 accent-kart-green" checked={s.surgeOn} onChange={(e) => s.update({ surgeOn: e.target.checked })} />

@@ -18,6 +18,8 @@ export type StoreSettings = {
   lateFee: number;
   zones: Record<string, ZoneRule>; // by service area id
   storePhone: string; // shoppers' "Call the store" button rings this
+  pickup: boolean; // customers may collect their order from the store
+  pickupAddress: string; // of the main store; branches and local shops use their own
   whatsapp: string; // and "WhatsApp the store" opens a chat with this
 };
 
@@ -35,6 +37,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   zones: Object.fromEntries(serviceAreas.filter((a) => a.city !== "Vuyyuru").map((a) => [a.id, { paused: false, fee: 15 }])),
   storePhone: SUPPORT_PHONE,
   whatsapp: SUPPORT_PHONE,
+  pickup: true,
+  pickupAddress: "Main Road, near Bus Stand, Vuyyuru",
 };
 
 // Busy-hour rule: this many open orders in the last BUSY_WINDOW minutes adds BUSY_FEE.
