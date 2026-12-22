@@ -8,6 +8,7 @@ import { storeState } from "@/lib/store-rules";
 import { ApiError } from "./http";
 import { OTP_LENGTH, OTP_TTL_SECONDS, RESEND_SECONDS } from "./otp";
 import { onlinePayments } from "./payments-mode";
+import { publicPromotions } from "./promotions";
 import { getSettings } from "./settings";
 
 const VERSION = /^\d+(\.\d+){0,3}$/;
@@ -68,6 +69,7 @@ export async function appConfig(platform: string | null, version: string | null)
       villages: villages.map(([en]) => en),
       paused: !!settings.zones[id]?.paused,
     })),
+    promotions: await publicPromotions(),
     currency: "INR",
     languages: ["en", "te"],
     links: { privacy: `${SITE_URL}/privacy`, terms: `${SITE_URL}/terms`, refunds: `${SITE_URL}/refunds`, help: `${SITE_URL}/help` },

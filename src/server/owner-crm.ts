@@ -1,5 +1,6 @@
 // Store owner app: customers (CRM). Who buys, how often, who has gone quiet, who owes
 // khata money, and the store's own notes about them.
+import { plainUnit, sizeId } from "@/lib/shops";
 import { areaForAddress } from "@/lib/data/serviceability";
 import { publicUser } from "./auth";
 import { customerNotes, saveCustomerNote } from "./customer-notes";
@@ -129,10 +130,11 @@ export async function ownerCustomer(id: string, storeId?: string) {
   for (const o of orders) {
     if (o.cancelledAt) continue;
     for (const l of o.lines) {
-      const b = bought.get(l.productId) ?? { productId: l.productId, name: l.name, icon: l.icon, unit: l.unit, qty: 0, orders: 0 };
+      const key = sizeId(l.productId);
+      const b = bought.get(key) ?? { productId: key, name: l.name, icon: l.icon, unit: plainUnit(l), qty: 0, orders: 0 };
       b.qty += l.qty;
       b.orders++;
-      bought.set(l.productId, b);
+      bought.set(key, b);
     }
   }
   return {

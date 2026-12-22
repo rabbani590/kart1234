@@ -20,6 +20,7 @@ export type Referral = {
   friendId: string; // one per friend, ever
   referrerId: string;
   at: number;
+  promised: { referrer: number; friend: number; minOrder: number }; // the offer when the friend joined
   rewardedAt?: number;
   orderId?: string; // the delivered order that earned it
   referrerReward?: number;
@@ -30,6 +31,11 @@ export interface OpsStore {
   addChanges(list: ChangeEntry[]): Promise<void>;
   /** Newest first. `after` (the last entry of the page before) gets the next page. */
   changes(q: { kind?: ChangeKind; search?: string; after?: { at: number; id: string }; limit: number }): Promise<ChangeEntry[]>;
+
+  /** When each customer who joined from `start` up to `end` did so (deleted accounts left out). */
+  joinedBetween(start: number, end: number): Promise<number[]>;
+  /** The time of each customer's first order that wasn't cancelled. */
+  firstOrders(userIds: string[]): Promise<Record<string, number>>;
 
   /** This customer's own code; `fresh` is saved when they have none. False when `fresh` belongs to someone else. */
   referralCode(userId: string, fresh: string): Promise<string | false>;

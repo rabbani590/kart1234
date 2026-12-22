@@ -8,7 +8,7 @@ import { api, APP_VERSION, PLATFORM } from "./api";
 import { useShops, type ShopPage } from "./shops";
 import { appStorage } from "./storage";
 import type { AppConfig, Area, Category, Product } from "./types";
-import { setProducts } from "./website";
+import { baseId, hasOptions, pickedItem, setProducts } from "./website";
 
 type Shop = {
   config: AppConfig | null;
@@ -111,13 +111,28 @@ function index(products: Product[], pages: Pages) {
   if (last?.from !== products || last.pages !== pages) last = { from: products, pages, to: makeIndex(products, pages) };
   return last.to;
 }
-/** `list` and `groups` are Pakkinti Basket's own products; `byId` also finds the items of local shops. */
+/**
+ * `list` and `groups` are Pakkinti Basket's own products; `byId` also finds the items of local shops,
+ * and a size with add-ons ("Full + Raita") by its own number.
+ */
 function makeIndex(products: Product[], pages: Pages) {
-  const byId = new Map([...products, ...Object.values(pages).flatMap((x) => x.items)].map((p) => [p.id, p]));
+  const items = new Map([...products, ...Object.values(pages).flatMap((x) => x.items)].map((p) => [p.id, p]));
   const groups = new Map<string, Product[]>();
   for (const p of products) groups.set(p.group, [...(groups.get(p.group) ?? []), p]);
   for (const g of groups.values()) g.sort((a, b) => a.price - b.price);
-  return { list: products, byId, groups };
+  const picked = new Map<number, Product>();
+  const get = (id: number): Product | undefined => {
+    const p = items.get(baseId(id));
+    if (!p || (id === p.id && !hasOptions(p))) return p;
+    const known = picked.get(id);
+    if (known) return known;
+    const choice = pickedItem(p, id);
+    // A size or add-on that is sold out or gone stays in the cart, marked as sold out.
+    const line: Product = choice && !choice.optionOff ? choice : { ...(choice ?? p), id, stock: 0, inStock: false };
+    picked.set(id, line);
+    return line;
+  };
+  return { list: products, byId: { get, has: (id: number) => items.has(baseId(id)) }, groups };
 }
 export const productIndex = () => index(useShop.getState().products, useShops.getState().pages);
 

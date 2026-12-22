@@ -195,6 +195,27 @@ create index if not exists kart_files_owner on kart_files (owner);
 alter table kart_applications enable row level security;
 alter table kart_files enable row level security;
 
+create table if not exists kart_reviews (
+  id       text primary key,
+  user_id  text not null references kart_users(id) on delete cascade,
+  kind     text not null,
+  target   text not null,
+  per      text not null default '',
+  order_id text not null,
+  store_id text not null,
+  stars    integer not null check (stars between 1 and 5),
+  comment  text,
+  name     text,
+  label    text not null,
+  hidden   boolean not null default false,
+  at       bigint not null,
+  unique (user_id, kind, target, per)
+);
+create index if not exists kart_reviews_target on kart_reviews (kind, target, at desc);
+create index if not exists kart_reviews_at on kart_reviews (at desc);
+
+alter table kart_reviews enable row level security;
+
 -- Complaints
 create table if not exists kart_complaints (
   id         text primary key,
@@ -209,3 +230,30 @@ alter table kart_complaints enable row level security;
 
 -- The complaint a notification is about.
 alter table kart_notifications add column if not exists complaint_id text;
+
+-- Change log and referrals (src/server/store/ops-postgres.ts)
+create table if not exists kart_changes (
+  id   text primary key,
+  at   bigint not null,
+  kind text not null,
+  what text not null,
+  data jsonb not null
+);
+create index if not exists kart_changes_at on kart_changes (at desc);
+
+create table if not exists kart_referral_codes (
+  code    text primary key,
+  user_id text not null unique
+);
+create table if not exists kart_referrals (
+  friend_id   text primary key,
+  referrer_id text not null,
+  at          bigint not null,
+  rewarded_at bigint,
+  data        jsonb not null
+);
+create index if not exists kart_referrals_referrer on kart_referrals (referrer_id);
+
+alter table kart_changes enable row level security;
+alter table kart_referral_codes enable row level security;
+alter table kart_referrals enable row level security;

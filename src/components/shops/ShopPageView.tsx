@@ -4,10 +4,16 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { BackButton } from "@/components/layout/BackButton";
+import { ReviewList } from "@/components/reviews/ReviewList";
+import { RatingText } from "@/components/reviews/Stars";
+import { OptionsSheet } from "@/components/shops/OptionsSheet";
 import { ShopStatus } from "@/components/shops/ShopCard";
+import { VegMark } from "@/components/shops/VegMark";
 import { shopClosedText } from "@/components/store/StoreStatus";
 import { AddToCart } from "@/components/ui/AddToCart";
-import { LICENCE_NAME, type ShopItemView } from "@/lib/shops";
+import { rupee } from "@/lib/format";
+import { baseId, hasOptions, LICENCE_NAME, type ShopItemView } from "@/lib/shops";
+import { useCart } from "@/lib/store/cart";
 import { useLocation } from "@/lib/store/location";
 import { loadShop, useShopRefresh, useShops } from "@/lib/store/shops";
 import { useT, useUnit } from "@/lib/i18n";
@@ -62,6 +68,7 @@ export function ShopPageView({ id }: { id: string }) {
         <div className="min-w-0 flex-1">
           <h1 className="text-xl leading-tight font-extrabold sm:text-2xl">{shop.name}</h1>
           <p className="mt-0.5 text-sm"><ShopStatus shop={{ ...shop, etaMinutes: reach?.etaMinutes ?? shop.etaMinutes, paused: reach?.paused }} /></p>
+          <RatingText rating={shop.rating} count={shop.ratingCount} className="text-sm text-kart-muted" />
           <p className="text-[13px] text-kart-muted">🕘 {shop.allDay ? t("Open all day") : t("Open {from} to {to}", { from: shop.opensAt, to: shop.closesAt })}</p>
         </div>
       </header>
@@ -110,6 +117,8 @@ export function ShopPageView({ id }: { id: string }) {
         <p className="mt-6 rounded-2xl bg-amber-50 p-3.5 text-sm text-amber-900">💊 {t("Medicines that need a doctor's prescription are not sold here. Please buy them at the shop.")}</p>
       )}
 
+      <ReviewList kind="shop" id={shop.id} />
+
       <section className="mt-6 rounded-2xl border border-kart-line bg-white p-4 text-sm">
         <h2 className="mb-2 text-base font-bold">{t("About this shop")}</h2>
         <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -144,23 +153,35 @@ function ItemRow({ p }: { p: ShopItemView }) {
           {p.veg !== undefined && <VegMark veg={p.veg} />}
           <span>{t(p.name)}</span>
         </h3>
-        <p className="text-[13px] text-kart-muted">{unit(p.unit)}</p>
+        <p className="text-[13px] text-kart-muted">{p.sizes?.length ? p.sizes.map((x) => `${unit(x.name)} ${rupee(x.price)}`).join(" · ") : unit(p.unit)}</p>
         {p.description && <p className="line-clamp-2 text-[13px] text-kart-muted">{t(p.description)}</p>}
-        <PriceBlock price={p.price} mrp={p.mrp} />
+        {!((p.sizes?.length ?? 0) > 1) && <PriceBlock price={p.price} mrp={p.mrp} />}
+        <RatingText rating={p.rating} count={p.ratingCount} className="text-xs text-kart-muted" />
       </div>
-      <AddToCart id={p.id} />
+      {hasOptions(p) ? <ChooseAndAdd p={p} /> : <AddToCart id={p.id} />}
     </li>
   );
 }
 
-/** India's food marks: a green dot for vegetarian, a brown triangle for non-vegetarian. */
-function VegMark({ veg }: { veg: boolean }) {
+/** ADD for a dish with sizes or add-ons: opens the choices, and says how many are in the cart. */
+function ChooseAndAdd({ p }: { p: ShopItemView }) {
   const t = useT();
-  const color = veg ? "#0a8a0a" : "#8b3a1e";
+  const [open, setOpen] = useState(false);
+  const inCart = useCart((s) => Object.entries(s.items).reduce((n, [id, q]) => (baseId(Number(id)) === p.id ? n + q : n), 0));
+  if (!p.inStock || p.stock <= inCart) return <AddToCart id={p.id} />;
   return (
-    <svg viewBox="0 0 16 16" className="mt-0.5 size-4 shrink-0" role="img" aria-label={t(veg ? "Vegetarian" : "Non-vegetarian")}>
-      <rect x="1" y="1" width="14" height="14" fill="#fff" stroke={color} strokeWidth="1.6" />
-      {veg ? <circle cx="8" cy="8" r="3.6" fill={color} /> : <path d="M8 4l4.2 7.6H3.8z" fill={color} />}
-    </svg>
+    <div className="shrink-0 text-center">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-label={`${t("ADD")} ${t(p.name)}`}
+        className="h-9 rounded-lg border-[1.5px] border-kart-green bg-kart-mint px-5 text-sm font-extrabold text-kart-green transition-colors hover:bg-kart-green hover:text-white"
+      >
+        {t("ADD")}{inCart > 0 && ` · ${inCart}`}
+      </button>
+      <span className="mt-0.5 block text-[11px] text-kart-muted">{t("Options")}</span>
+      {open && <OptionsSheet item={p} onClose={() => setOpen(false)} />}
+    </div>
   );
 }

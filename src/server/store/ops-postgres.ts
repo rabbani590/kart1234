@@ -60,6 +60,18 @@ export function opsPostgres(run: <T>(fn: (db: Sql) => Promise<T>) => Promise<T>)
             ${q ? db`and (lower(what) like ${q} or lower(data->'by'->>'name') like ${q})` : db``} order by at desc, id desc limit ${limit}`
         ).map((r) => r.data as ChangeEntry);
       }),
+    joinedBetween: (start, end) =>
+      run(async (db) =>
+        (await db`select created_at from kart_users where phone not like 'deleted:%' and created_at >= ${start} and created_at < ${end}`).map((r) => Number(r.created_at)),
+      ),
+    firstOrders: (userIds) =>
+      run(async (db) =>
+        userIds.length
+          ? Object.fromEntries(
+              (await db`select user_id, min(placed_at) as at from kart_orders where user_id = any(${userIds}) and cancelled_at is null group by user_id`).map((r) => [r.user_id, Number(r.at)]),
+            )
+          : {},
+      ),
     referralCode: (userId, fresh) =>
       run(async (db) => {
         await db`insert into kart_referral_codes (code, user_id) values (${fresh}, ${userId}) on conflict do nothing`;

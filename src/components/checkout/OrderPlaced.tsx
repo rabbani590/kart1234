@@ -92,13 +92,11 @@ export function OrderPlaced({ id }: { id: string }) {
         <div className="rounded-2xl bg-white p-3.5 text-sm">
           <Row label="Items total">{rupee(order.bill.subtotal)}</Row>
           <Row label="Delivery charge">
-            {order.bill.delivery && !(order.coupon && order.bill.discount === order.bill.delivery && order.coupon === "FREEDEL")
-              ? rupee(order.bill.delivery)
-              : t("FREE")}
+            {order.bill.delivery ? rupee(order.bill.delivery) : t("FREE")}
           </Row>
           {order.bill.handling > 0 && <Row label="Handling charge">{rupee(order.bill.handling)}</Row>}
           <FeeRows fees={order.bill.fees ?? []} />
-          {order.bill.discount > 0 && order.coupon !== "FREEDEL" && (
+          {order.bill.discount > 0 && (
             <Row label={`Coupon (${order.coupon})`}>−{rupee(order.bill.discount)}</Row>
           )}
           {order.bill.tip > 0 && <Row label="Tip">{rupee(order.bill.tip)}</Row>}

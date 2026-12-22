@@ -6,6 +6,7 @@ import { categories as baseCategories } from "@/lib/data/categories";
 import { serviceAreas } from "@/lib/data/serviceability";
 import type { Category, Product, SortKey } from "@/lib/types";
 import { getStore } from "./db";
+import { productRatings } from "./reviews";
 import { MAIN_STORE } from "./store/types";
 
 export type ProductEdit = Partial<Pick<Product, "name" | "brand" | "category" | "subcategory" | "unit" | "price" | "mrp" | "icon" | "description" | "tags">>;
@@ -24,8 +25,13 @@ type Live = { at: number; doc: CatalogDoc; products: Product[]; byId: Map<number
 const g = globalThis as unknown as { __kartCatalog?: Live };
 const CACHE_MS = 5000; // other server copies pick up admin changes within 5 s
 
-function build(doc: CatalogDoc): Live {
-  const products = applyOverlay(doc);
+async function productsOf(doc: CatalogDoc) {
+  const ratings = await productRatings();
+  return applyOverlay(doc).map((p) => (ratings[p.id] ? { ...p, rating: ratings[p.id][0], ratingCount: ratings[p.id][1] } : p));
+}
+
+async function build(doc: CatalogDoc): Promise<Live> {
+  const products = await productsOf(doc);
   setCatalogOverlay(doc); // the list reader (WhatsApp) looks products up there
   return {
     at: Date.now(),
@@ -43,13 +49,12 @@ export async function catalog(): Promise<Live> {
   const c = g.__kartCatalog;
   if (c && Date.now() - c.at < CACHE_MS) return c;
   const doc = { ...EMPTY_CATALOG, ...((await getStore().getDoc<CatalogDoc>("catalog")) ?? {}) };
-  g.__kartCatalog = build(doc);
-  return g.__kartCatalog;
+  return (g.__kartCatalog = await build(doc));
 }
 
 export async function saveCatalog(doc: CatalogDoc) {
   await getStore().setDoc("catalog", doc);
-  g.__kartCatalog = build(doc);
+  g.__kartCatalog = await build(doc);
 }
 
 /** Changes the saved catalogue in one step, so two changes at the same time both stay. */
@@ -58,7 +63,47 @@ export async function changeCatalog(change: (doc: CatalogDoc) => CatalogDoc) {
     const value = change({ ...EMPTY_CATALOG, ...(now ?? {}) });
     return { value, result: value };
   });
-  g.__kartCatalog = build(doc);
+  g.__kartCatalog = await build(doc);
+}
+
+// ---------- Branches ----------
+
+/** What one branch changed for its own areas: its prices, shared products it doesn't sell, its own products. */
+export type BranchCatalog = { prices: Record<number, { price: number; mrp: number }>; hidden: number[]; added: Product[] };
+export type BranchesDoc = { last: number; stores: Record<string, BranchCatalog> };
+export const BRANCHES_KEY = "branch_catalog";
+export const EMPTY_BRANCH: BranchCatalog = { prices: {}, hidden: [], added: [] };
+
+const gb = globalThis as unknown as { __kartBranches?: { at: number; doc: BranchesDoc } };
+export async function branchesDoc(): Promise<BranchesDoc> {
+  const c = gb.__kartBranches;
+  if (c && Date.now() - c.at < CACHE_MS) return c.doc;
+  const doc = (await getStore().getDoc<BranchesDoc>(BRANCHES_KEY)) ?? { last: 0, stores: {} };
+  gb.__kartBranches = { at: Date.now(), doc };
+  return doc;
+}
+export const cacheBranches = (doc: BranchesDoc) => void (gb.__kartBranches = { at: Date.now(), doc });
+
+/** The shared catalogue's changes with one branch's own on top. */
+export function withBranch(doc: CatalogDoc, b: BranchCatalog, showHidden = false): CatalogDoc {
+  const edits = { ...doc.edits };
+  for (const [id, price] of Object.entries(b.prices)) edits[Number(id)] = { ...edits[Number(id)], ...price };
+  return {
+    ...doc,
+    edits,
+    added: [...doc.added.map((p) => (b.prices[p.id] ? { ...p, ...b.prices[p.id] } : p)), ...b.added],
+    deleted: showHidden ? doc.deleted : [...doc.deleted, ...b.hidden],
+  };
+}
+
+/** The products and prices of one Pakkinti Basket store: the main store's, or a branch's own version of them. */
+export async function storeCatalog(storeId?: string, showHidden = false): Promise<Pick<Live, "doc" | "products" | "byId">> {
+  const live = await catalog();
+  const b = storeId && storeId !== MAIN_STORE ? (await branchesDoc()).stores[storeId] : undefined;
+  if (!b) return live;
+  const doc = withBranch(live.doc, b, showHidden);
+  const products = await productsOf(doc);
+  return { doc, products, byId: new Map(products.map((p) => [p.id, p])) };
 }
 
 export type ApiProduct = Product & { stock: number; inStock: boolean; discount: number };
@@ -82,7 +127,8 @@ export async function listProducts(q: {
   page: number;
   limit: number;
 }) {
-  const { products } = await catalog();
+  const shop = await shopFor(q.areaId);
+  const { products } = await storeCatalog(shop);
   let list: Product[] = q.search ? searchIn(products, q.search) : products;
   if (q.category) list = list.filter((p) => p.category === q.category);
   if (q.subcategory) list = list.filter((p) => p.subcategory.toLowerCase() === q.subcategory!.toLowerCase());
@@ -90,7 +136,7 @@ export async function listProducts(q: {
   if (q.tag) list = list.filter((p) => p.tags?.includes(q.tag!));
   const sort = SORTS.includes(q.sort as SortKey) ? (q.sort as SortKey) : "relevance";
   list = sortProducts(list, sort);
-  const stock = await getStore().stock(undefined, await shopFor(q.areaId));
+  const stock = await getStore().stock(undefined, shop);
   let items = list.map((p) => withStock(p, stock));
   if (q.inStock) items = items.filter((p) => p.inStock);
   const start = (q.page - 1) * q.limit;
@@ -107,11 +153,12 @@ export async function shopFor(areaId?: string | null) {
 }
 
 export async function findProduct(idOrSlug: string, areaId?: string | null) {
-  const { products, byId } = await catalog();
+  const shop = await shopFor(areaId);
+  const { products, byId } = await storeCatalog(shop);
   const p = /^\d+$/.test(idOrSlug) ? byId.get(Number(idOrSlug)) : products.find((x) => x.slug === idOrSlug);
   if (!p) return null;
   const variants = variantsOf(p, products);
-  const stock = await getStore().stock([...new Set([p.id, ...variants.map((v) => v.id)])], await shopFor(areaId));
+  const stock = await getStore().stock([...new Set([p.id, ...variants.map((v) => v.id)])], shop);
   return { ...withStock(p, stock), variants: variants.map((v) => withStock(v, stock)) };
 }
 

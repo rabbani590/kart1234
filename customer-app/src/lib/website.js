@@ -1,45 +1,5 @@
 // Made by `npm run sync` from the website's code. Don't edit; types are in website.d.ts.
 
-// ../src/lib/sample-data.ts
-var SAMPLE_DATA = false;
-
-// ../src/lib/checkout/coupons.ts
-var COUPONS = !SAMPLE_DATA ? [] : [
-  {
-    code: "WELCOME100",
-    title: "₹100 off your first order",
-    description: "On orders above ₹499",
-    minOrder: 499,
-    kind: "flat",
-    value: 100
-  },
-  {
-    code: "VUYYURU50",
-    title: "₹50 off in Vuyyuru",
-    description: "Launch offer on orders above ₹249",
-    minOrder: 249,
-    kind: "flat",
-    value: 50
-  },
-  {
-    code: "FRESH10",
-    title: "10% off, up to ₹75",
-    description: "On orders above ₹199",
-    minOrder: 199,
-    kind: "percent",
-    value: 10,
-    maxDiscount: 75
-  },
-  {
-    code: "FREEDEL",
-    title: "Free delivery",
-    description: "No delivery charge on any order",
-    minOrder: 0,
-    kind: "free-delivery",
-    value: 0
-  }
-];
-
 // scripts/website-shim.ts
 import kits from "../data/recipes.json";
 import dictionary from "../data/telugu.json";
@@ -950,8 +910,7 @@ function ask(input, ctx, lang = "en") {
     };
   }
   if (/\b(coupon|code|promo)\b/.test(t)) {
-    if (!COUPONS.length) return { text: tr("There are no offers right now."), chips: CHIPS_START };
-    return { text: tr("Coupon codes you can use at checkout: WELCOME100 (₹100 off on ₹499+), VUYYURU50 (₹50 off on ₹249+), FRESH10 (10% off up to ₹75) and FREEDEL (free delivery)."), chips: CHIPS_START };
+    return { text: tr("Coupons that work today are on the Offers page and in the coupon box at checkout."), chips: CHIPS_START };
   }
   if (greeting) return welcome(lang);
   if (/\b(dinner|lunch|cook|idea|ideas|what should i)\b/.test(t) && !findRecipe(t)) {
@@ -1243,6 +1202,9 @@ function istDate(now, offsetDays = 0) {
   return new Date(now + 5.5 * 36e5 + offsetDays * 864e5).toISOString().slice(0, 10);
 }
 
+// ../src/lib/sample-data.ts
+var SAMPLE_DATA = false;
+
 // ../src/lib/data/farms.ts
 var SAMPLE_FARMS = [
   {
@@ -1320,24 +1282,71 @@ function orderSlotLabel(s, now, t = (x) => x) {
   const day = s.date === slotDate(now) ? t("Today") : s.date === slotDate(now, 1) ? t("Tomorrow") : (/* @__PURE__ */ new Date(`${s.date}T00:00:00Z`)).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
   return `${day}, ${s.window}`;
 }
+
+// ../src/lib/shops.ts
+var MAX_ADDONS = 16;
+var PER_SHOP = 1e6;
+var MAX_ITEM_ID = 999999999;
+var CHOICE = 1e9;
+var MAX_LINE_ID = CHOICE * (99 + 100 * (2 ** MAX_ADDONS - 1)) + MAX_ITEM_ID;
+var baseId = (id) => id % CHOICE;
+var lineId = (item, size, addons) => baseId(item) + CHOICE * ((size ?? 0) + 100 * addons.reduce((n, a) => n + 2 ** (a - 1), 0));
+function choiceOf(id) {
+  const code = Math.floor(id / CHOICE);
+  const mask = Math.floor(code / 100);
+  return { size: code % 100, addons: Array.from({ length: MAX_ADDONS }, (_, i) => i + 1).filter((a) => Math.floor(mask / 2 ** (a - 1)) % 2) };
+}
+var isShopItem = (id) => baseId(id) >= PER_SHOP;
+var shopIdOf = (id) => isShopItem(id) ? `ST${String(Math.floor(baseId(id) / PER_SHOP)).padStart(2, "0")}` : null;
+var hasOptions = (p) => !!(p.sizes?.length || p.addons?.length);
+function usualSize(p) {
+  const sizes = p.sizes ?? [];
+  const on = sizes.filter((s) => !s.off);
+  return [...on.length ? on : sizes].sort((a, b) => a.price - b.price)[0];
+}
+function pickedItem(p, id) {
+  const { size: sizeNo, addons: nos } = choiceOf(id);
+  if (!hasOptions(p)) return sizeNo || nos.length ? void 0 : p;
+  const size = sizeNo ? p.sizes?.find((s) => s.id === sizeNo) : usualSize(p);
+  const addons = nos.map((n) => p.addons?.find((a) => a.id === n));
+  if (sizeNo && !size || addons.some((a) => !a)) return void 0;
+  const extras = addons;
+  const more = extras.reduce((n, a) => n + a.price, 0);
+  return {
+    ...p,
+    id,
+    price: (size?.price ?? p.price) + more,
+    mrp: (size?.price ?? p.mrp) + more,
+    unit: [size?.name ?? p.unit, ...extras.map((a) => a.name)].join(" + "),
+    ...size ? { size: size.name } : {},
+    ...extras.length ? { extras: extras.map((a) => a.name) } : {},
+    ...size?.off || extras.some((a) => a.off) ? { optionOff: true } : {}
+  };
+}
 export {
   FARMS,
   MANDI_GROUPS,
   ask,
+  baseId,
   boughtTogether,
   farmByBrand,
   festivalCalendar,
   festivalDateLabel,
+  hasOptions,
   istDate,
+  lineId,
   openWindows,
   orderSlotLabel,
   perKg,
+  pickedItem,
   picksTotal,
   readList,
   readListLine,
   readSpoken,
   setProducts,
+  shopIdOf,
   slotDate,
   upcomingFestivals,
+  usualSize,
   welcome
 };

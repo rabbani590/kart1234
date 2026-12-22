@@ -31,12 +31,30 @@ export const kindInfo = (id: string) => SHOP_KINDS.find((k) => k.id === id) ?? n
 
 export const LICENCE_NAME = { food: "FSSAI number", drug: "Drug licence number" } as const;
 
+/** One size of an item ("Half", "Full") with its full price, or one add-on with what it costs on top. */
+export type ItemOption = {
+  id: number;
+  name: string;
+  price: number;
+  veg?: boolean; // add-ons at food shops: an egg on a veg dish is still an egg
+  off?: boolean; // sold out for now
+};
+export const MAX_SIZES = 10;
+export const MAX_ADDONS = 16;
+
 /** An item of a local shop. The product fields keep carts, orders and bills working as they are. */
 export type ShopItem = Product & {
   veg?: boolean; // food only: true = vegetarian, false = non-vegetarian
   rx?: boolean; // needs a doctor's prescription: hidden from customers and can't be ordered
   pending?: boolean; // a medical shop's item the admin hasn't approved for sale yet: hidden too
   uncounted?: boolean; // sold with an on/off switch instead of a count
+  sizes?: ItemOption[]; // then `price` is the cheapest size on sale
+  addons?: ItemOption[];
+  optionSeq?: [size: number, addon: number]; // last option numbers given out, so a removed one isn't reused at once
+  // Only on an item as picked for a cart or an order (pickedItem below):
+  size?: string;
+  extras?: string[];
+  optionOff?: boolean; // the size or an add-on is sold out
 };
 
 /** What customers may see and order. Prescription medicines are never sold online here. */
@@ -45,12 +63,68 @@ export const forCustomers = (p: ShopItem) => !p.rx && !p.pending;
 // The id says which shop an item belongs to: shop ST03 has 3,000,001, 3,000,002...
 // Everything below a million is Pakkinti Basket's own product list.
 const PER_SHOP = 1_000_000;
-export const MAX_ITEM_ID = 2_000_000_000; // the database column is a 32-bit number
-export const isShopItem = (id: number) => id >= PER_SHOP;
-export const shopNumber = (shopId: string) => Number(shopId.slice(2));
+export const MAX_ITEM_ID = 999_999_999; // the database column is a 32-bit number
 export const itemId = (shopId: string, n: number) => shopNumber(shopId) * PER_SHOP + n;
+export const shopNumber = (shopId: string) => Number(shopId.slice(2));
+
+// A size and add-ons picked for an item are part of the number that carts and orders keep, so
+// "Full + raita" and "Half" are two lines of one cart: item + 1,000,000,000 x (size + 100 x add-ons),
+// where each add-on is one bit. The largest is still an exact whole number in JavaScript.
+const CHOICE = 1_000_000_000;
+export const MAX_LINE_ID = CHOICE * (99 + 100 * (2 ** MAX_ADDONS - 1)) + MAX_ITEM_ID;
+/** The item itself, without the size and add-ons picked. Stock is kept by this number. */
+export const baseId = (id: number) => id % CHOICE;
+export const lineId = (item: number, size: number | null, addons: number[]) =>
+  baseId(item) + CHOICE * ((size ?? 0) + 100 * addons.reduce((n, a) => n + 2 ** (a - 1), 0));
+export function choiceOf(id: number) {
+  const code = Math.floor(id / CHOICE);
+  const mask = Math.floor(code / 100);
+  return { size: code % 100, addons: Array.from({ length: MAX_ADDONS }, (_, i) => i + 1).filter((a) => Math.floor(mask / 2 ** (a - 1)) % 2) };
+}
+/** The same item and size without the add-ons: what sales are counted by. */
+export const sizeId = (id: number) => lineId(id, choiceOf(id).size, []);
+
+/** The unit without the add-ons, to go with sizeId(). */
+export const plainUnit = (l: { unit: string; size?: string; extras?: string[] }) =>
+  l.size ?? (l.extras?.length ? l.unit.slice(0, -` + ${l.extras.join(" + ")}`.length) : l.unit);
+
+export const isShopItem = (id: number) => baseId(id) >= PER_SHOP;
 /** "ST03" for 3,000,001; null for Pakkinti Basket's own products. */
-export const shopIdOf = (id: number) => (isShopItem(id) ? `ST${String(Math.floor(id / PER_SHOP)).padStart(2, "0")}` : null);
+export const shopIdOf = (id: number) => (isShopItem(id) ? `ST${String(Math.floor(baseId(id) / PER_SHOP)).padStart(2, "0")}` : null);
+
+export const hasOptions = (p: ShopItem) => !!(p.sizes?.length || p.addons?.length);
+
+/** The size someone gets without picking one (apps from before sizes): the cheapest on sale. */
+export function usualSize(p: ShopItem): ItemOption | undefined {
+  const sizes = p.sizes ?? [];
+  const on = sizes.filter((s) => !s.off);
+  return [...(on.length ? on : sizes)].sort((a, b) => a.price - b.price)[0];
+}
+
+/**
+ * An item as the cart and the order show it: the price with the size and add-ons, and both named
+ * in `unit` ("Full + Raita"), which every screen and bill already prints. Undefined when the shop
+ * no longer offers that size or add-on.
+ */
+export function pickedItem<P extends ShopItem>(p: P, id: number): P | undefined {
+  const { size: sizeNo, addons: nos } = choiceOf(id);
+  if (!hasOptions(p)) return sizeNo || nos.length ? undefined : p;
+  const size = sizeNo ? p.sizes?.find((s) => s.id === sizeNo) : usualSize(p);
+  const addons = nos.map((n) => p.addons?.find((a) => a.id === n));
+  if ((sizeNo && !size) || addons.some((a) => !a)) return undefined;
+  const extras = addons as ItemOption[];
+  const more = extras.reduce((n, a) => n + a.price, 0);
+  return {
+    ...p,
+    id,
+    price: (size?.price ?? p.price) + more,
+    mrp: (size?.price ?? p.mrp) + more,
+    unit: [size?.name ?? p.unit, ...extras.map((a) => a.name)].join(" + "),
+    ...(size ? { size: size.name } : {}),
+    ...(extras.length ? { extras: extras.map((a) => a.name) } : {}),
+    ...(size?.off || extras.some((a) => a.off) ? { optionOff: true } : {}),
+  };
+}
 
 /** The one shop these items come from (null: Pakkinti Basket), or undefined when they are mixed. */
 export function shopOfItems(ids: number[]): string | null | undefined {
@@ -91,6 +165,8 @@ export type ShopView = {
   closesAt: string;
   allDay: boolean;
   etaMinutes: number; // getting the order ready, then the ride
+  rating: number; // from customers; 0 until someone rates the shop
+  ratingCount: number;
   itemCount: number;
   sample: string[]; // a few item names, for the shop's card
 };

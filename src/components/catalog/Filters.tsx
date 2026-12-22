@@ -8,6 +8,7 @@ import { applyFilters, FILTER_SORTS, filterChoices, filtersOn, NO_FILTERS, type 
 import { useT } from "@/lib/i18n";
 import { availableStock, useCatalogAdmin, useCatalogVersion } from "@/lib/store/catalog-admin";
 import { useOrders } from "@/lib/store/orders";
+import { useRatings } from "@/lib/store/ratings";
 import type { Product } from "@/lib/types";
 
 /** Whether any pack size of an item is on the shelf. Everything is, until the stock has loaded. */
@@ -25,7 +26,9 @@ function useInStock() {
 }
 
 /** Remembers the picks and works out what to show. Picks that no longer apply (another section) are ignored. */
-export function useFilters(products: Product[]) {
+export function useFilters(list: Product[]) {
+  const rated = useRatings((s) => s.products);
+  const products = useMemo(() => list.map((p) => (rated[p.id] ? { ...p, rating: rated[p.id][0], ratingCount: rated[p.id][1] } : p)), [list, rated]);
   const [picked, setFilters] = useState<Filters>(NO_FILTERS);
   const inStock = useInStock();
   const choices = useMemo(() => filterChoices(products, inStock), [products, inStock]);

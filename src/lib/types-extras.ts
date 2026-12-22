@@ -1,18 +1,6 @@
 // Types for offers, wallet, notifications and help. Kept apart from types.ts
 // so parallel work on the catalogue types doesn't conflict.
 
-export type Coupon = {
-  code: string;
-  title: string;
-  description: string;
-  kind: "flat" | "percent" | "delivery";
-  value: number; // ₹ for flat, % for percent
-  maxDiscount?: number;
-  minOrder: number;
-  category?: string; // Category.slug the coupon is limited to
-  expires: string; // ISO date
-};
-
 export type BankOffer = { id: string; icon: string; title: string; detail: string };
 
 export type WalletTxn = { id: string; label: string; amount: number; at: string };

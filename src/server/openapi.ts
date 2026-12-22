@@ -8,6 +8,7 @@ import { CUSTOMER_GROUPS, CUSTOMER_SORTS, QUIET_DAYS, REGULAR_ORDERS } from "./o
 import { SHOP_KINDS } from "@/lib/shops";
 import { OWNER_PRODUCT_FIELDS, OWNER_SETTINGS } from "./owner-powers";
 import { CHANGE_KINDS } from "./store/ops-types";
+import { REVIEW_KINDS } from "./store/reviews-types";
 import { STORE_STATUSES } from "./store/types";
 
 type Schema = Record<string, unknown>;
@@ -47,6 +48,8 @@ type Op = {
   body?: Schema;
   bodyOptional?: boolean;
   res: Schema;
+  /** For answers that are a file, not JSON. */
+  resType?: string;
   status?: number;
   /** Error codes worth handling, by HTTP status. */
   errors?: Record<number, string>;
@@ -70,7 +73,7 @@ function operation(method: string, path: string, o: Op) {
     ...(parameters.length ? { parameters } : {}),
     ...(o.body ? { requestBody: { required: !o.bodyOptional, content: { "application/json": { schema: o.body } } } } : {}),
     responses: {
-      [o.status ?? 200]: { description: "OK", content: { "application/json": { schema: o.res } } },
+      [o.status ?? 200]: { description: "OK", content: { [o.resType ?? "application/json"]: { schema: o.res } } },
       ...Object.fromEntries(
         Object.entries(errors).map(([code, text]) => [code, { description: text, content: { "application/json": { schema: ref("Error") } } }]),
       ),
@@ -79,6 +82,24 @@ function operation(method: string, path: string, o: Op) {
 }
 
 // ---------- Schemas ----------
+
+const reviewKind = oneOf(...REVIEW_KINDS);
+const stars: Schema = { type: "integer", minimum: 1, maximum: 5 };
+const given = { stars: orNull(stars), text: S };
+const promotions = obj({
+  featured: d(obj({ title: S, titleTe: orNull(S), productIds: list(I) }), "The home page's featured row, in this order; empty: no row"),
+  referral: d(orNull(obj({ referrerReward: RS, friendReward: RS, minOrder: RS })), "null: referrals are off"),
+});
+const people = obj({ customers: I, shops: obj({ total: I, on: I, byKind: list(obj({ kind: S, name: S, count: I })) }), branches: d(I, "Pakkinti Basket stores, the main one included"), riders: obj({ total: I, canLogIn: I, online: I }) });
+const message = { title: { ...S, maxLength: 80 }, body: { ...S, maxLength: 300 }, "titleTe?": d({ ...S, maxLength: 80 }, "Telugu"), "bodyTe?": d({ ...S, maxLength: 300 }, "Telugu") };
+const audience = obj({ customers: I, phones: d(I, "Phones that agreed to offers"), push: oneOf("firebase", "dummy") });
+const referral = obj({
+  on: B, code: orNull(S), link: orNull(S), "referrerReward?": RS, "friendReward?": RS, "minOrder?": d(RS, "Smallest first order that earns the reward"),
+  friends: list(obj({ joinedAt: MS, rewardedAt: orNull(MS), reward: RS })), earned: RS,
+  joined: d(orNull(obj({ rewardedAt: orNull(MS), reward: RS, minOrder: RS })), "Set when this customer used a friend's code"),
+  canJoin: d(B, "May still enter a friend's code"),
+});
+const adminPromotions = { featured: obj({ title: S, titleTe: S, ids: list(I) }), referral: obj({ on: B, referrerReward: RS, friendReward: RS, minOrder: RS }), codesShown: B };
 
 const town = { id: S, name: S, city: d(S, "Mandal"), "cityTe?": S, pincode: S, etaMinutes: I, lat: N, lng: N, "radiusKm?": N, villages: d(list(list(S)), "[English, Telugu]"), "villagesOnly?": B };
 
@@ -98,12 +119,33 @@ const product = {
   description: S,
   "tags?": list(S),
   group: d(S, "Products with the same group are pack sizes of one item"),
-  rating: N,
+  rating: d(N, "Customers' average, 1 to 5. Show it only when ratingCount is above 0."),
   ratingCount: I,
   stock: I,
   inStock: B,
   discount: d(I, "Percent off the MRP"),
 };
+const bulkAbout =
+  "Send one of file (base64 of an .xlsx or .csv whose first row names the columns), text (cells pasted from a sheet, or a typed list such as: Chicken biryani half 120 full 220) or items. A row that matches a product by id, or by name and size, changes it; other rows add one. Rows with a mistake are left out and say why. With dryRun nothing is saved. Up to 500 rows.";
+const bulkBody = obj({
+  "file?": S,
+  "text?": S,
+  "items?": list({ type: "object" }),
+  "dryRun?": B,
+  "section?": d(S, "Local shops: section for new items whose row has none"),
+  "veg?": d(B, "Restaurants: for new items whose row doesn't say"),
+  "rx?": d(B, "Medical shops: for new items whose row doesn't say"),
+});
+const bulkRes = obj({
+  dryRun: B,
+  added: I,
+  updated: I,
+  same: I,
+  errors: I,
+  rows: list(obj({ row: I, action: oneOf("add", "update", "same", "error"), "id?": I, name: S, unit: S, "section?": S, "price?": RS, "was?": d(RS, "The old price"), "veg?": B, "sizes?": S, "addons?": S, "error?": S })),
+});
+const bulkErrors = { 400: "missing_field, bad_file, no_header, empty_list, too_many", 413: "too_big" };
+const itemOption = { name: S, price: RS, "veg?": d(B, "Add-ons at food shops"), "off?": d(B, "Sold out for now") };
 const shopItem = {
   ...product,
   subcategory: d(S, "The section it is listed under"),
@@ -111,6 +153,8 @@ const shopItem = {
   "veg?": B,
   "rx?": d(B, "Needs a doctor's prescription. Never sent to customers."),
   "pending?": d(B, "Medical shops: waits for the admin's approval. Never sent to customers."),
+  "sizes?": d(list(obj({ id: I, ...itemOption })), "Pick one. Each has its full price; the item's own price is the cheapest one's. To order a size and add-ons, productId is id + 1000000000 x (size id + 100 x the sum of 2^(add-on id - 1))"),
+  "addons?": d(list(obj({ id: I, ...itemOption })), "Pick any. The price is on top"),
 };
 
 const address = {
@@ -261,7 +305,44 @@ const schemas: Record<string, Schema> = {
     kind: oneOf("flat", "percent", "free-delivery"),
     value: d(I, "Rupees for flat, percent for percent"),
     "maxDiscount?": RS,
+    "until?": d(S, "Last day it works, YYYY-MM-DD"),
+    "firstOrder?": d(B, "Only for a customer's first order"),
     "used?": d(B, "true when the logged-in customer has used it; each coupon works once per customer"),
+  }),
+  AdminCoupon: {
+    allOf: [
+      ref("Coupon"),
+      obj({
+        active: B,
+        "from?": d(S, "First day it works, YYYY-MM-DD"),
+        "maxUses?": d(I, "For all customers together"),
+        createdAt: MS,
+        uses: I,
+        given: d(RS, "Discount given so far"),
+        state: oneOf("on", "off", "scheduled", "ended", "used-up"),
+      }),
+    ],
+  },
+  Review: obj({
+    id: S,
+    userId: S,
+    kind: reviewKind,
+    target: d(S, "Product, shop or rider id"),
+    label: d(S, "What was rated, in words"),
+    orderId: S,
+    storeId: S,
+    stars,
+    "text?": S,
+    "name?": d(S, "The customer's first name"),
+    hidden: d(B, "The comment is hidden from customers; the stars still count"),
+    at: MS,
+  }),
+  OrderReview: obj({
+    orderId: S,
+    rated: d(B, "true once anything in it has been rated"),
+    products: list(obj({ productId: I, name: S, icon: S, unit: S, ...given })),
+    store: obj({ id: S, name: S, ...given }),
+    rider: orNull(obj({ name: S, ...given })),
   }),
   ServiceArea: obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, lat: N, lng: N, villages: list(list(S)), "villagesOnly?": B, "radiusKm?": N }),
   Shop: obj({
@@ -285,13 +366,17 @@ const schemas: Record<string, Schema> = {
     paused: d(B, "Deliveries to the area asked about are paused"),
     itemCount: I,
     sample: list(S),
+    rating: d(N, "Customers' average, 1 to 5. Show it only when ratingCount is above 0."),
+    ratingCount: I,
   }),
   ShopItem: obj(shopItem),
   ShopItemInput: obj({
     name: S,
     section: d(S, "Free text, such as Starters"),
     unit: S,
-    price: RS,
+    price: d(RS, "Leave out when sizes are sent"),
+    "sizes?": d(list(obj({ "id?": I, ...itemOption })), "The whole list, up to 10; [] removes them. Send each id back to keep it"),
+    "addons?": d(list(obj({ "id?": I, ...itemOption })), "The whole list, up to 16"),
     "mrp?": RS,
     "icon?": S,
     "description?": S,
@@ -350,7 +435,8 @@ const schemas: Record<string, Schema> = {
       fraction: N,
     }),
     canCancel: B,
-    lines: list(obj({ productId: I, slug: S, name: S, icon: S, unit: S, price: RS, mrp: RS, qty: I })),
+    "review?": d(oneOf("open", "done"), "Customer only, on delivered orders: open can still be rated, done was rated (and can be changed)"),
+    lines: list(obj({ productId: I, slug: S, name: S, icon: S, unit: d(S, "With size and add-ons: Full + Raita"), "size?": S, "extras?": list(S), price: RS, mrp: RS, qty: I })),
     subtotal: RS,
     saved: RS,
     delivery: RS,
@@ -432,7 +518,7 @@ const schemas: Record<string, Schema> = {
   }),
   Notification: obj({
     id: S,
-    kind: d(oneOf("order", "offer", "help"), "help: an answer to a complaint"),
+    kind: d(oneOf("order", "offer", "help", "wallet"), "help: an answer to a complaint; wallet: a referral reward"),
     at: MS,
     title: S,
     body: S,
@@ -456,6 +542,7 @@ const schemas: Record<string, Schema> = {
     payments: obj({ methods: list(obj({ kind: S, label: S, hint: S })), codLimit: RS }),
     login: obj({ otpLength: I, otpExpiresIn: d(I, "Seconds"), resendIn: d(I, "Seconds") }),
     serviceAreas: list(obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, lat: N, lng: N, villages: list(S), paused: B })),
+    promotions,
     currency: S,
     languages: list(S),
     links: obj({ privacy: S, terms: S, refunds: S, help: S }),
@@ -507,6 +594,16 @@ const shopItemsRes = obj({ items: list(ref("ShopItem")), total: I, page: I, limi
 const khataRes = obj({ khata: { allOf: [ref("Khata"), obj({ deliveredOrders: I, trustedAt: d(I, "Delivered orders needed for approval at once") })] } });
 const familyRes = obj({ family: ref("Family") });
 const paged = { limit: I, offset: I };
+const reviewPage = { limit: { type: "integer", minimum: 1, maximum: 50, default: 20 }, offset: I };
+const publicReviews = obj({
+  rating: N,
+  ratingCount: I,
+  stars: d(map(I), "How many gave 5, 4, 3, 2 and 1 stars"),
+  reviews: d(list(obj({ id: S, name: d(orNull(S), "First name"), stars, text: S, at: MS })), "Only the ones with a comment, newest first"),
+  total: I,
+});
+const reviewQuery = { kind: reviewKind, maxStars: d(I, "3 finds the unhappy ones"), ...paged };
+const reviewsRes = obj({ reviews: list(ref("Review")), total: I });
 const setStatus: Op = {
   sum: "Move an order to the next status",
   tag: "Store team",
@@ -658,6 +755,8 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
     get: { sum: "A local shop's items", tag: "Stores", auth: "admin", query: { q: S, section: S, ...page }, res: shopItemsRes, errors: { 404: "not_found" } },
     post: { sum: "Add an item to a local shop", tag: "Stores", auth: "admin", body: ref("ShopItemInput"), status: 201, res: shopItemRes, errors: { 400: "missing_field, bad_field, price_over_mrp", 404: "not_found", 409: "exists, too_many" } },
   },
+  "/api/admin/stores/{id}/items/bulk": { post: { sum: "Add and change many items of a local shop", tag: "Stores", auth: "admin", about: bulkAbout, body: bulkBody, res: bulkRes, errors: { ...bulkErrors, 404: "not_found" } } },
+  "/api/admin/stores/{id}/items/export": { get: { sum: "A local shop's items as a CSV sheet", tag: "Stores", auth: "admin", res: obj({ name: S, csv: S }), errors: { 404: "not_found" } } },
   "/api/admin/stores/{id}/items/{itemId}": {
     patch: { sum: "Change a local shop's item", tag: "Stores", auth: "admin", about: "A medical shop's item also takes approved: true or false.", body: partial("ShopItemInput"), res: shopItemRes, errors: { 400: "bad_field, price_over_mrp", 404: "not_found" } },
     delete: { sum: "Remove a local shop's item", tag: "Stores", auth: "admin", res: okBody, errors: { 404: "not_found" } },
@@ -731,6 +830,28 @@ const ownerKhataRes = obj({ khata: ref("KhataForStore") });
 
 const customerGroups = list(oneOf(...CUSTOMER_GROUPS.slice(1)));
 const customerNote = orNull(obj({ text: S, at: MS }));
+const adminCustomer = obj({
+  customer: { allOf: [ref("Customer"), obj({ addresses: list(ref("Address")) })] },
+  stats: obj({ orders: I, cancelled: I, spent: RS, averageOrder: RS, firstOrderAt: orNull(MS), lastOrderAt: orNull(MS) }),
+  groups: customerGroups,
+  buysMost: list(obj({ productId: I, name: S, icon: S, unit: S, qty: I, orders: I })),
+  khata: { allOf: [ref("KhataForStore")], nullable: true },
+  note: customerNote,
+  orders: list(ref("Order")),
+  blocked: orNull(obj({ at: MS, reason: S })),
+  reviews: list(ref("Review")),
+});
+const couponRules = {
+  kind: oneOf("flat", "percent", "free-delivery"),
+  "value?": d(I, "Rupees for flat, percent for percent"),
+  "maxDiscount?": d(RS, "Needed for percent"),
+  "minOrder?": d(RS, "Must be more than value for flat"),
+  "from?": d(S, "YYYY-MM-DD"),
+  "until?": d(S, "YYYY-MM-DD"),
+  "maxUses?": I,
+  "firstOrder?": B,
+  "active?": B,
+};
 
 const ownerLoginRes = obj({
   token: S,
@@ -811,6 +932,9 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
   "/api/owner/riders/{id}/deposits": {
     post: ownerOp({ sum: "Record cash the rider handed in", body: obj({ amount: RS }), status: 201, res: riderForStoreRes, errors: { 400: "bad_field", 404: "not_found", 409: "too_much" } }),
   },
+  "/api/owner/reviews": {
+    get: ownerOp({ sum: "Ratings customers gave for this store's orders, newest first", query: reviewQuery, res: reviewsRes, errors: { 400: "bad_field" } }),
+  },
   "/api/owner/customers": {
     get: ownerOp({
       sum: "Customers with what they spent, when they last ordered and what they owe",
@@ -857,13 +981,15 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
     }),
   },
   "/api/owner/products": {
-    get: ownerOp({ sum: "Products with stock", query: { q: S, category: S, lowStock: oneOf("1"), ...page }, res: obj({ items: list(ref("Product")), total: I, ...page }) }),
-    post: ownerOp({ sum: "Add a product", about: "Local shops send ShopItemInput instead, and their lists also have sections and kind (as in GET /api/admin/stores/{id}/items).", body: ref("ProductInput"), status: 201, res: productRes, errors: { 400: "missing_field, bad_field, price_over_mrp" } }),
+    get: ownerOp({ sum: "Products with stock", about: "At the owner's own store's prices. For a branch, category=own lists the products only it sells and category=hidden the shared ones it doesn't; each also has own, hidden and, when the branch has its own price, shared: { price, mrp }.", query: { q: S, category: S, lowStock: oneOf("1"), ...page }, res: obj({ items: list(ref("Product")), total: I, ...page }) }),
+    post: ownerOp({ sum: "Add a product", about: "A branch's product is sold only in that branch's areas. Local shops send ShopItemInput instead, and their lists also have sections and kind (as in GET /api/admin/stores/{id}/items).", body: ref("ProductInput"), status: 201, res: productRes, errors: { 400: "missing_field, bad_field, price_over_mrp" } }),
   },
   "/api/owner/products/{id}": {
-    patch: ownerOp({ sum: "Change a price, stock or details", body: only("ProductInput", OWNER_PRODUCT_FIELDS), res: productRes, errors: { 400: "bad_field, price_over_mrp", 403: "admin_only", 404: "not_found" } }),
-    delete: ownerOp({ sum: "Remove an item (local shops only)", res: okBody, errors: { 403: "admin_only", 404: "not_found" } }),
+    patch: ownerOp({ sum: "Change a price, stock or details", about: "A branch changes price, mrp, stock and hidden of a shared product, for its own areas only; price: null goes back to the shared price.", body: only("ProductInput", OWNER_PRODUCT_FIELDS), res: productRes, errors: { 400: "bad_field, price_over_mrp", 403: "admin_only", 404: "not_found" } }),
+    delete: ownerOp({ sum: "Remove a local shop's item or a branch's own product", res: okBody, errors: { 403: "admin_only", 404: "not_found" } }),
   },
+  "/api/owner/products/bulk": { post: ownerOp({ sum: "Add and change many products at once", about: bulkAbout, body: bulkBody, res: bulkRes, errors: bulkErrors }) },
+  "/api/owner/products/export": { get: ownerOp({ sum: "The store's products as a CSV sheet, to edit and send back to bulk", res: obj({ name: S, csv: S }) }) },
   "/api/owner/ready-list": {
     get: ownerOp({ sum: "Common products to copy from when adding an item", query: { q: S, ...page }, res: obj({ items: list(obj({ name: S, unit: S, icon: S })), total: I }) }),
   },
@@ -1132,7 +1258,9 @@ const endpoints: Record<string, Record<string, Op>> = {
       errors: { 404: "not_found" },
     },
   },
-  "/api/coupons": { get: { sum: "Coupons", tag: "Shop", res: obj({ coupons: list(ref("Coupon")) }) } },
+  "/api/products/{id}/reviews": { get: { sum: "What customers say about a product", tag: "Shop", about: "{id} is the product's number.", query: reviewPage, res: publicReviews } },
+  "/api/shops/{id}/reviews": { get: { sum: "What customers say about a local shop", tag: "Shop", query: reviewPage, res: publicReviews } },
+  "/api/coupons": { get: { sum: "Coupons that work now", tag: "Shop", about: "Made by the store, so the list can be empty: hide offers then.", res: obj({ coupons: list(ref("Coupon")) }) } },
   "/api/serviceability": {
     get: {
       sum: "Do we deliver here?",
@@ -1151,7 +1279,7 @@ const endpoints: Record<string, Record<string, Op>> = {
     },
   },
   "/api/catalog": {
-    get: { sum: "The store's catalogue changes and all stock", tag: "Shop", about: "Used by the website. Apps should use /api/products.", query: { areaId: d(S, "Stock of the store serving this area") }, res: obj({ catalog: ref("CatalogChanges"), stock: map(I), at: MS }) },
+    get: { sum: "The store's catalogue changes, all stock and ratings", tag: "Shop", about: "Used by the website. Apps should use /api/products.", query: { areaId: d(S, "Stock of the store serving this area") }, res: obj({ catalog: ref("CatalogChanges"), stock: map(I), ratings: d(map(list(N)), "[average, how many] by product id"), at: MS }) },
   },
   "/api/cart/quote": {
     post: {
@@ -1171,7 +1299,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       body: ref("OrderInput"),
       status: 201,
       res: orderRes,
-      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid, khata_not_here", 409: "one_shop, needs_prescription, shop_not_here, shop_unavailable, store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit, coupon_used", 501: "payments_not_ready" },
+      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid, khata_not_here", 403: "account_blocked (the store stopped this customer from ordering)", 409: "one_shop, needs_prescription, shop_not_here, shop_unavailable, store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit, coupon_used", 501: "payments_not_ready" },
     },
   },
   "/api/orders/{id}": { get: { sum: "One order with live status", tag: "Orders", auth: "customer", res: orderRes, errors: { 404: "not_found" } } },
@@ -1198,6 +1326,39 @@ const endpoints: Record<string, Record<string, Op>> = {
       errors: { 400: "bad_field", 404: "not_found", 409: "already_answered, order_closed" },
     },
   },
+  "/api/orders/{id}/review": {
+    get: { sum: "What can be rated in a delivered order, and the ratings already given", tag: "Orders", auth: "customer", res: obj({ review: ref("OrderReview") }), errors: { 404: "not_found", 409: "not_delivered" } },
+    put: {
+      sum: "Rate the items, the shop and the rider",
+      tag: "Orders",
+      auth: "customer",
+      about: "Send only what the customer rated; the rest stays as it was. A customer has one rating per product and shop, so a new one replaces the old. text is up to 500 letters.",
+      body: obj({ "products?": list(obj({ productId: I, stars, "text?": S })), "store?": obj({ stars, "text?": S }), "rider?": obj({ stars, "text?": S }) }),
+      res: obj({ review: ref("OrderReview") }),
+      errors: { 400: "bad_field, missing_field", 404: "not_found", 409: "not_delivered" },
+    },
+  },
+  "/api/orders/{id}/receipt": {
+    get: {
+      sum: "The receipt as a PDF file",
+      tag: "Orders",
+      auth: "customer",
+      about: "For delivered orders, and cancelled ones with a refund. Needs the login, or the token of a link made with POST.",
+      query: { lang, token: S },
+      res: { type: "string", format: "binary" },
+      resType: "application/pdf",
+      errors: { 401: "unauthorized, link_expired", 404: "not_found", 409: "not_ready" },
+    },
+    post: {
+      sum: "A link to the receipt that opens without a login",
+      tag: "Orders",
+      auth: "customer",
+      about: "For opening it in the phone's browser. The link works for 10 minutes.",
+      query: { lang },
+      res: obj({ url: d(S, "Path on this server"), expiresIn: d(I, "Seconds") }),
+      errors: { 404: "not_found", 409: "not_ready" },
+    },
+  },
   "/api/orders/{id}/issues": {
     post: {
       sum: "Report a problem with an item",
@@ -1211,6 +1372,20 @@ const endpoints: Record<string, Record<string, Op>> = {
     },
   },
 
+  "/api/promotions": { get: { sum: "Featured products and the referral offer", tag: "Shop", res: promotions } },
+  "/api/me/referral": {
+    get: { sum: "The customer's invite code and how their friends are doing", tag: "Account", auth: "customer", res: referral },
+    post: {
+      sum: "Use a friend's invite code",
+      tag: "Account",
+      auth: "customer",
+      about: "For new customers, before their first order. Both get their reward in the wallet when that order is delivered.",
+      body: obj({ code: S }),
+      status: 201,
+      res: referral,
+      errors: { 404: "bad_code", 409: "referrals_off, own_code, already_used, not_new, code_full" },
+    },
+  },
   "/api/me/wallet": { get: { sum: "Pakkinti wallet balance and history", tag: "Wallet and khata", auth: "customer", res: ref("Wallet") } },
   "/api/me/wallet/topup": {
     post: { sum: "Add money to the Pakkinti wallet", tag: "Wallet and khata", auth: "customer", body: obj({ amount: { ...RS, minimum: 10, maximum: 10000 }, "method?": oneOf("UPI", "Card", "Netbanking") }), res: ref("Wallet"), errors: { 400: "bad_field, wallet_full" } },
@@ -1338,16 +1513,45 @@ const endpoints: Record<string, Record<string, Op>> = {
     patch: { sum: "Change store settings", tag: "Store team", auth: "admin", body: partial("StoreSettings"), res: obj({ settings: ref("StoreSettings") }), errors: { 400: "bad_field" } },
   },
   "/api/admin/customers": {
-    get: { sum: "Customers", tag: "Store team", auth: "admin", query: { q: d(S, "Phone or name"), ...paged }, res: obj({ customers: list({ allOf: [ref("Customer"), obj({ addresses: d(I, "How many are saved") })] }), total: I }) },
-  },
-  "/api/admin/customers/{id}": {
     get: {
-      sum: "One customer with addresses and orders",
+      sum: "Customers with what they spent, over all shops",
       tag: "Store team",
       auth: "admin",
-      res: obj({ customer: { allOf: [ref("Customer"), obj({ addresses: list(ref("Address")) })] }, orders: list(ref("Order")) }),
-      errors: { 404: "not_found" },
+      about: "The groups are the same as in /api/owner/customers.",
+      query: { q: d(S, "Phone, name or note"), group: oneOf(...CUSTOMER_GROUPS), sort: oneOf(...CUSTOMER_SORTS), ...paged },
+      res: obj({
+        customers: list(obj({ id: S, name: orNull(S), phone: S, createdAt: MS, orders: I, spent: RS, lastOrderAt: orNull(MS), khataDue: RS, groups: customerGroups, note: orNull(S), blocked: B })),
+        total: I,
+        counts: map(I),
+      }),
+      errors: { 400: "bad_field" },
     },
+  },
+  "/api/admin/customers/{id}": {
+    get: { sum: "One customer: addresses, totals, khata, note, orders and ratings", tag: "Store team", auth: "admin", res: adminCustomer, errors: { 404: "not_found" } },
+    patch: {
+      sum: "Save a note about a customer, or stop them from ordering",
+      tag: "Store team",
+      auth: "admin",
+      about: "A blocked customer can still log in and see old orders. The reason is only for the store team.",
+      body: obj({ "note?": S, "blocked?": B, "reason?": d(S, "Needed with blocked: true") }),
+      res: adminCustomer,
+      errors: { 400: "bad_field, missing_field", 404: "not_found" },
+    },
+  },
+  "/api/admin/coupons": {
+    get: { sum: "Every coupon with how often it was used", tag: "Store team", auth: "admin", res: obj({ coupons: list(ref("AdminCoupon")) }) },
+    post: { sum: "Make a coupon", tag: "Store team", auth: "admin", about: "Title and description are written from the rules.", body: obj({ code: d(S, "3 to 15 letters and numbers"), ...couponRules }), status: 201, res: obj({ coupon: ref("AdminCoupon") }), errors: { 400: "bad_field, missing_field", 409: "exists, too_many" } },
+  },
+  "/api/admin/coupons/{code}": {
+    patch: { sum: "Change a coupon, or switch it on or off", tag: "Store team", auth: "admin", about: "null clears a date or limit.", body: obj(Object.fromEntries(Object.entries(couponRules).map(([k, v]) => [k.endsWith("?") ? k : `${k}?`, v]))), res: obj({ coupon: ref("AdminCoupon") }), errors: { 400: "bad_field", 404: "not_found" } },
+    delete: { sum: "Delete a coupon", tag: "Store team", auth: "admin", about: "Orders that used it keep their discount.", res: okBody, errors: { 404: "not_found" } },
+  },
+  "/api/admin/reviews": {
+    get: { sum: "All ratings, newest first", tag: "Store team", auth: "admin", query: reviewQuery, res: reviewsRes, errors: { 400: "bad_field" } },
+  },
+  "/api/admin/reviews/{id}": {
+    patch: { sum: "Hide or show a comment", tag: "Store team", auth: "admin", about: "The stars always count.", body: obj({ hidden: B }), res: obj({ review: ref("Review") }), errors: { 400: "bad_field", 404: "not_found" } },
   },
   "/api/staff/orders/{id}/packing": {
     put: {
@@ -1374,6 +1578,56 @@ const endpoints: Record<string, Record<string, Op>> = {
       errors: { 400: "empty_bill, unknown_product, bad_payment" },
     },
   },
+  "/api/admin/reports/range": {
+    get: {
+      sum: "Detailed report for a range of days (India time)",
+      tag: "Store team",
+      auth: "admin",
+      query: { from: d(S, "YYYY-MM-DD, default 6 days before to"), to: d(S, "YYYY-MM-DD, default today") },
+      res: obj({
+        range: obj({ from: S, to: S, days: I }),
+        people,
+        customers: obj({ new: I, ordered: I, firstTime: I }),
+        sales: obj({ total: RS, online: RS, counter: RS, counterBills: I, orders: I, delivered: I, open: I, cancelled: I, average: RS, before: obj({ total: RS, orders: I }) }),
+        money: map(RS),
+        problems: obj({ reported: I, waiting: I }),
+        minutesToDeliver: orNull(I),
+        byDay: list(obj({ day: S, orders: I, cancelled: I, online: RS, counter: RS, newCustomers: I })),
+        byStore: list(obj({ id: S, name: S, local: B, orders: I, cancelled: I, sales: RS, platformFees: RS })),
+        byArea: list(obj({ id: S, name: S, orders: I, sales: RS })),
+        byPayment: list(obj({ payment: S, count: I, amount: RS })),
+        byRider: list(obj({ id: S, name: S, deliveries: I })),
+        cancelReasons: list(obj({ reason: S, by: oneOf("customer", "store"), count: I })),
+        products: list(obj({ name: S, unit: S, qty: I, amount: RS })),
+      }),
+      errors: { 400: "bad_date" },
+    },
+  },
+  "/api/admin/promotions": {
+    get: { sum: "Featured products, the referral offer and how it is doing", tag: "Store team", auth: "admin", res: obj({ ...adminPromotions, referrals: obj({ total: I, rewarded: I, paid: RS, latest: list(obj({})) }) }) },
+    patch: {
+      sum: "Change featured products or the referral offer",
+      tag: "Store team",
+      auth: "admin",
+      body: obj({ "featured?": obj({ "title?": S, "titleTe?": S, "ids?": list(I) }), "referral?": obj({ "on?": B, "referrerReward?": RS, "friendReward?": RS, "minOrder?": RS }) }),
+      res: obj(adminPromotions),
+      errors: { 400: "bad_field, too_many, unknown_product, no_reward" },
+    },
+  },
+  "/api/admin/messages": {
+    get: { sum: "Messages sent to all customers", tag: "Store team", auth: "admin", res: obj({ audience, sent: list(obj({ at: MS, by: S, ...message, customers: I, phones: I, state: oneOf("sending", "sent", "failed") })) }) },
+    post: {
+      sum: "Send a message to every customer, after a preview",
+      tag: "Store team",
+      auth: "admin",
+      about: "Can't be taken back. Send the number of customers the preview showed; a new number answers 409.",
+      body: obj({ ...message, customers: I, key: d(S, "Made once per message, so it can't go out twice") }),
+      status: 201,
+      res: obj({ customers: I, devices: I, push: oneOf("firebase", "dummy") }),
+      errors: { 400: "missing_field, bad_field", 409: "audience_changed, already_sent, no_customers" },
+    },
+  },
+  "/api/admin/messages/preview": { post: { sum: "Check a message and see who would get it (sends nothing)", tag: "Store team", auth: "admin", body: obj(message), res: obj({ message: obj(message), audience }), errors: { 400: "missing_field, bad_field" } } },
   "/api/admin/reports/sales": {
     get: {
       sum: "One day's sales (India time)",
@@ -1403,6 +1657,7 @@ const endpoints: Record<string, Record<string, Op>> = {
         openOrders: obj({ total: I, latest: list(ref("Order")) }),
         lowStock: obj({ total: I, items: list(obj({ productId: I, name: S, unit: S, stock: I })) }),
         customers: I,
+        people,
       }),
     },
   },

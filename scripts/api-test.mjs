@@ -31,6 +31,12 @@ const phone = "9" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
 let r = await call("GET", "/api/health");
 check("health", r.status === 200 && r.data.ok, r.data);
 
+// The checks below place orders, so the store is opened all day for them (any time of the night).
+await call("POST", "/api/admin/login", { email: process.env.ADMIN_EMAIL || "admin@pakkintibasket.in", password: process.env.ADMIN_PASSWORD || "basket1234" });
+await call("PATCH", "/api/admin/settings", { openHour: 0, closeHour: 0, forceClosed: false });
+await call("POST", "/api/admin/logout");
+cookie = "";
+
 r = await call("GET", "/api/categories");
 check("categories", r.data.categories?.length > 0);
 

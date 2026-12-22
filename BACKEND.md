@@ -175,8 +175,10 @@ and hands its areas back to the main store.
 - Each store has its own stock (a new store starts at 0, the owner counts it in), its own orders,
   customers, sales, refund requests, riders, open/closed switch and new-order pushes. The admin
   sees every store; `GET /api/admin/orders?storeId=ST01` filters to one.
-- Products and prices are shared, so owners of the other stores can change only their stock and
-  their open/closed switch. Hours, fees and khata stay the admin's and the main owner's (`/api/owner/khata` answers 403 for other stores).
+- Every store starts from the same products and prices. The owner of another store can set their own
+  prices, stop selling a shared product, and add products only they sell; all of it counts only in
+  that store's areas (`src/server/branch-catalog.ts`, the `branch_catalog` document). Shared names,
+  pictures and descriptions are the admin's and the main owner's. Hours, fees and khata stay the admin's and the main owner's (`/api/owner/khata` answers 403 for other stores).
 - Packers belong to one store too: the admin page **Packers** (`/api/admin/packers`) adds a packer
   with a name, a 4 to 6 digit PIN and a store, and can change the PIN, move or block them.
 - Riders belong to one store (the store picker on the admin Riders page, or `storeId` on
@@ -197,10 +199,22 @@ and `GET /api/shops/:id`. Tests: `npm run test:shops`.
   drug licence number that the admin has checked (`checked: true`). A changed licence has to be checked again.
 - Medical shops: prescription items (`rx`) are never shown or sold. Other items the owner adds are `pending` until the
   admin approves them (`PATCH /api/admin/stores/:id/items/:itemId { approved: true }`).
+- **Sizes and add-ons** (every shop type but medical): an item can have `sizes` (`Half` 120, `Full` 220: pick one, full
+  price each) and `addons` (`Raita` 20: pick any, on top). The pick is part of the product number in carts and orders:
+  `id + 1000000000 x (size id + 100 x add-on bits)` (`lineId`, `choiceOf`, `pickedItem` in `src/lib/shops.ts`). So each
+  choice is its own cart line, packing line and refund, and `unit` reads "Full + Raita" everywhere. Stock is kept for the
+  item (`baseId`). A plain item number means the cheapest size, for apps from before sizes.
 - The admin adds shops at `/admin/shops`; customers find them at `/shops` and on the home page.
 - Riders of the branch serving the area collect from the shop; a shop can also have its own riders.
 - Test: `npm run test:stores` (64 checks; restart the server before running it twice within 15
   minutes, because its wrong-password checks trigger the login lock).
+
+### Many products at once
+
+`POST /api/owner/products/bulk` (and the admin's `/api/admin/stores/:id/items/bulk`) takes an
+Excel or CSV file, cells pasted from a sheet, a typed list, or `items`. `dryRun: true` answers the same rows without
+saving, for a preview. `GET .../export` gives the list as a sheet to edit and send back. Code: `src/server/bulk.ts`,
+file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: `npm run test:menu`.
 
 ## Endpoints
 
@@ -231,7 +245,8 @@ and `GET /api/shops/:id`. Tests: `npm run test:shops`.
 | GET | `/api/products` | | `q, category, subcategory, brand, tag, sort, inStock, page, limit` |
 | GET | `/api/products/:idOrSlug` | | one product with stock and pack sizes |
 | GET | `/api/serviceability` | | `?pincode=521165` or `?lat=&lng=` |
-| GET | `/api/coupons` | | all coupons; logged in: `used: true` on the ones this customer has used |
+| GET | `/api/coupons` | | the coupons that work now (the admin makes them); logged in: `used: true` on the ones this customer has used |
+| GET | `/api/products/:id/reviews`, `/api/shops/:id/reviews` | | average, stars and comments; first names only |
 | GET | `/api/mandi` | | wholesale vegetable rates the store typed, today and yesterday |
 | GET | `/api/store` | | `?areaId=` open now?, hours, fees right now, zone paused?, phone numbers |
 | GET | `/api/catalog` | | the admin's catalogue changes and stock (the web shop applies these) |
@@ -240,6 +255,8 @@ and `GET /api/shops/:id`. Tests: `npm run test:shops`.
 | GET | `/api/orders/:id` | ✓ | one order with live status |
 | POST | `/api/orders/:id/cancel` | ✓ | cancel before packing; paid orders refund to wallet |
 | POST | `/api/orders/:id/replacements/:productId` | ✓ | `{approve}`: answer a replacement the packer offered |
+| GET / PUT | `/api/orders/:id/review` | ✓ | rate a delivered order: `{products?: [{productId, stars, text?}], store?: {stars, text?}, rider?: {stars, text?}}` |
+| GET / POST | `/api/orders/:id/receipt` | ✓ | the receipt as a PDF (`?lang=te`) / a link to it that opens without a login for 10 minutes |
 | POST | `/api/orders/:id/issues` | ✓ | `{productId, qty?, kind, note?, photos?}` report a missing, damaged, wrong or expired item within 48 h; every refund waits for the store owner or admin to approve it |
 | GET | `/api/admin/khata` | admin | every khata, requests first |
 | PATCH | `/api/admin/khata/:userId` | admin | `{action?: "approve"\|"pause"\|"resume"\|"close", limit?}` |
@@ -311,8 +328,12 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 | PUT | `/api/staff/orders/:id/packing` | staff | picked, missing and replacement items; replacements wait for the customer |
 | GET / POST | `/api/admin/counter-bills` | admin | walk-in counter bills (catalogue prices, stock comes off) |
 | GET | `/api/admin/reports/sales` | admin | `?date=YYYY-MM-DD`: online orders and counter bills, by payment, items sold |
-| GET | `/api/admin/customers` | admin | `?q=<phone or name>` |
-| GET | `/api/admin/customers/:id` | admin | profile, addresses and orders |
+| GET | `/api/admin/customers` | admin | `?q=<phone, name or note>&group=all\|new\|regular\|quiet\|khata&sort=recent\|spent\|orders` |
+| GET / PATCH | `/api/admin/customers/:id` | admin | profile, addresses, orders and ratings / `{note?, blocked?, reason?}` |
+| GET / POST | `/api/admin/coupons` | admin | coupons with their use / make one |
+| PATCH / DELETE | `/api/admin/coupons/:code` | admin | change, switch on or off / delete |
+| GET | `/api/admin/reviews` | admin | `?kind=product\|store\|rider&maxStars=3`; a shop owner has `/api/owner/reviews` for its own orders |
+| PATCH | `/api/admin/reviews/:id` | admin | `{hidden}` hides the comment from customers; its stars still count |
 
 **Order statuses** go `new → accepted → picking → packed → out → delivered` (or `cancelled`).
 The customer's tracking follows them: `placed` (new, accepted), `packed` (picking, packed),
@@ -326,6 +347,19 @@ The web admin panel (`/admin`) and the packer screen (`/packer`) sign in through
 routes, load every customer's orders every 15 seconds and send their changes here.
 Catalogue changes, stock counts and store settings are saved on the server and every
 shop loads them.
+
+## Ratings, receipts, coupons and blocked customers
+
+- **Ratings** can only be given for a delivered order, for what really arrived. A customer has one
+  rating per product and per shop (a new one replaces it); riders are rated once per delivery. The
+  averages take the place of `rating` and `ratingCount` everywhere; without ratings both are 0 and
+  nothing is shown. In `/api/orders` a delivered order has `review: "open"` or `"done"`.
+- **Receipts** are made from the order when asked for (`src/server/receipt.ts`, English or Telugu).
+  They show the licence of the local shop that sold the order, and no tax number: Pakkinti Basket has no GST.
+- **Coupons** are kept in the `coupons` document. A live site starts without any. A coupon works once
+  per customer, never on local shops' orders, and can have dates, a limit on uses and "first order only".
+- **Blocked customers** get 403 `account_blocked` when they order, also on WhatsApp.
+- Check it all with `npm run test:reviews`.
 
 ## Ordering on WhatsApp
 
