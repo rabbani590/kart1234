@@ -141,6 +141,22 @@ and `GET /api/owner/sales?days=7`. For customers: `GET /api/owner/customers?grou
 order; it needs the `FIREBASE_*` values, like customer pushes. All of them are described in
 `/api/openapi.json` under "Store owner".
 
+### Voice commands
+
+The mic button in the Partner app runs the store by voice: "Add 1 litre milk for ₹60", "Update tomato price to ₹40 per kg",
+"Mark eggs as out of stock", "Accept the latest order", "Show today's sales". English, plus simple Telugu commands. Free:
+the phone turns speech into text, and our own rules read the text. No AI service is called.
+
+1. `POST /api/owner/voice {texts}` reads the words (`src/lib/owner-voice.ts`), finds the item or order in the owner's own
+   store and answers, or gives the change to confirm. It never changes anything.
+2. The owner corrects it if needed and confirms. `POST /api/owner/voice/run {action, heard, requestId}` does it through the same
+   functions and limits as the buttons (`src/server/owner-voice.ts`), once per `requestId`, and keeps the store's last 200
+   changes in the `voice_log:<store id>` document, shown under "Changed by voice".
+
+An item already on the list becomes a price change instead of a second item. Veg or non-veg and prescription are asked, not
+guessed. Deleting items is not possible by voice. To swap the rules for a paid AI service later, replace only
+`readCommand()`: the confirmation and the limits stay. Tests: `npm run test:voice`.
+
 ### More stores (admin creates them)
 
 The admin page **Stores** (`/admin/stores`, API `/api/admin/stores`) creates a store, ticks the
