@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "customer-app/**", // its own project
+    "public/app/**", // built from customer-app
     "partner-app/**", // its own project
     "public/partner/**", // built from partner-app
   ]),

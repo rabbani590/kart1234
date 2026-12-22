@@ -79,6 +79,8 @@ Any other valid number signs up a new customer. The OTP is always shown on scree
 
 ## For the iOS and Android apps
 
+The customer app is in `customer-app/` (Android and iPhone; its browser version is at `/app`).
+
 The full API is described at **`/api/openapi.json`** (OpenAPI 3.0). Open it in Swagger or
 Postman, or generate Swift and Kotlin code from it. It is written in `src/server/openapi.ts`.
 

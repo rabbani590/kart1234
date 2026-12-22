@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+dist/
+android/
+ios/
+expo-env.d.ts
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+smoke/
+*.apk

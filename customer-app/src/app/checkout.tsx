@@ -1,0 +1,170 @@
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { Pressable, View } from "react-native";
+import { NeedLogin } from "@/components/account";
+import { Bill } from "@/components/bill";
+import { Btn, Card, Empty, Icon, Notice, Page, Radio, Txt, type IconName } from "@/components/ui";
+import { api } from "@/lib/api";
+import { useCart, useCartLines } from "@/lib/cart";
+import { addressText, rupee } from "@/lib/format";
+import { useT } from "@/lib/i18n";
+import { useOrders } from "@/lib/orders";
+import { useQuote } from "@/lib/quote";
+import { defaultAddress, useSession } from "@/lib/session";
+import { areaFor, useShop } from "@/lib/shop";
+import { C } from "@/lib/theme";
+import type { Khata, Order, PaymentKind, Wallet } from "@/lib/types";
+
+const PAY_ICON: Record<PaymentKind, IconName> = {
+  cod: "cash-outline", upi: "phone-portrait-outline", card: "card-outline", netbanking: "business-outline",
+  wallet: "wallet-outline", kart_wallet: "wallet", khata: "book-outline",
+};
+const SIMULATED: PaymentKind[] = ["upi", "card", "netbanking", "wallet"]; // until a payment gateway is connected
+
+export default function Checkout() {
+  const t = useT();
+  const { loggedIn, addresses, user, refresh } = useSession();
+  const { config, areaId, load } = useShop();
+  const { count, lines } = useCartLines();
+  const { coupon, tip, clear } = useCart();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [pay, setPay] = useState<PaymentKind>("cod");
+  const [money, setMoney] = useState<{ wallet?: Wallet; khata?: Khata }>({});
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const placing = useRef(false);
+
+  const address = addresses.find((a) => a.id === chosen) ?? defaultAddress(addresses);
+  const area = address && config ? areaFor(config.serviceAreas, address, areaId) : undefined;
+  const q = useQuote(area?.id ?? areaId ?? undefined);
+  const total = q.quote?.total ?? 0;
+
+  useFocusEffect(useCallback(() => {
+    if (!loggedIn) return;
+    void refresh();
+    void Promise.all([api<Wallet>("/api/me/wallet"), api<{ khata: Khata }>("/api/me/khata")]).then(([w, k]) =>
+      setMoney({ wallet: w.ok ? w.data : undefined, khata: k.ok ? k.data.khata : undefined }));
+  }, [loggedIn, refresh]));
+
+  if (!loggedIn) return <NeedLogin title={t("Checkout")} />;
+  if (!count && !busy) {
+    return <Page title={t("Checkout")} bg={C.white}><Empty icon="🛒" title={t("Your cart is empty")} action={t("Start shopping")} onAction={() => router.dismissTo("/")} /></Page>;
+  }
+
+  /** Why this way to pay can't be used now, or a note about it. */
+  function payNote(kind: PaymentKind, hint: string): { text: string; off?: boolean } {
+    if (kind === "cod" && config && total > config.payments.codLimit) return { off: true, text: t("Cash on delivery is available for orders up to ₹{n}", { n: config.payments.codLimit }) };
+    if (kind === "cod") return { text: t("Pay cash or UPI to the rider") };
+    if (kind === "kart_wallet") {
+      const have = money.wallet?.balance ?? 0;
+      return have < total ? { off: true, text: t("Balance {amount}. Add money in Wallet.", { amount: rupee(have) }) } : { text: t("Balance {amount}", { amount: rupee(have) }) };
+    }
+    if (kind === "khata") {
+      if (money.khata?.status !== "approved") return { off: true, text: t("Ask for a khata from the Account page") };
+      return money.khata.available < total
+        ? { off: true, text: t("Only {amount} left on your khata this month", { amount: rupee(money.khata.available) }) }
+        : { text: t("{amount} left. Pay by the end of the month.", { amount: rupee(money.khata.available) }) };
+    }
+    return { text: t(hint) };
+  }
+
+  const methods = [...(config?.payments.methods ?? [])].sort((a, b) => Number(b.kind === "cod") - Number(a.kind === "cod"));
+  const payOff = methods.find((m) => m.kind === pay) ? payNote(pay, "").off : true;
+
+  async function place() {
+    if (placing.current || !address || !q.quote) return;
+    placing.current = true;
+    setBusy(true);
+    setError("");
+    const r = await api<{ order: Order }>("/api/orders", {
+      body: {
+        items: JSON.parse(q.items), addressId: address.id, areaId: area?.id, tip, expectedTotal: q.quote.total,
+        ...(q.quote.coupon ? { coupon } : {}),
+        payment: { kind: pay },
+      },
+    });
+    placing.current = false;
+    if (r.ok) {
+      useOrders.getState().put(r.data.order);
+      void load(true); // stock went down
+      router.dismissTo("/");
+      router.push(`/order/${r.data.order.id}?placed=1`);
+      clear();
+      return;
+    }
+    setBusy(false);
+    if (r.code === "offline") {
+      // The answer got lost, so the order may have gone through: look before anyone orders twice.
+      await useOrders.getState().load();
+      const last = useOrders.getState().orders?.[0];
+      const same = last && Date.now() - last.placedAt < 90_000 && last.lines.length === lines.length && last.lines.every((l) => lines.some((x) => x.product.id === l.productId && x.qty === l.qty));
+      if (same) {
+        router.dismissTo("/");
+        router.push(`/order/${last.id}?placed=1`);
+        clear();
+        return;
+      }
+    }
+    setError(r.error);
+    if (r.code === "price_changed" || r.code === "out_of_stock") {
+      void load(true);
+      q.retry();
+    }
+  }
+
+  return (
+    <Page
+      title={t("Checkout")}
+      footer={
+        <>
+          {error ? <Notice kind="error">{t(error)}</Notice> : null}
+          <Btn title={q.quote ? `${t("Place order")} · ${rupee(total)}` : t("Place order")} busy={busy || (q.loading && !q.quote)}
+            disabled={!address || !area || !q.quote || payOff || !q.quote.store.open || q.quote.store.zonePaused} onPress={() => void place()} />
+        </>
+      }
+    >
+      <Card style={{ gap: 12 }}>
+        <Txt size={16} heavy>{t("Delivery address")}</Txt>
+        {addresses.map((a) => (
+          <Pressable key={a.id} onPress={() => setChosen(a.id)} accessibilityRole="radio" accessibilityState={{ selected: a.id === address?.id }} style={{ flexDirection: "row", gap: 10 }}>
+            <Radio on={a.id === address?.id} />
+            <View style={{ flex: 1 }}>
+              <Txt bold>{t(a.label)} · {a.name}</Txt>
+              <Txt size={13} color={C.muted}>{addressText(a)}</Txt>
+            </View>
+            <Pressable onPress={() => router.push(`/address?id=${a.id}`)} hitSlop={10} accessibilityRole="button"><Txt bold color={C.green}>{t("Edit")}</Txt></Pressable>
+          </Pressable>
+        ))}
+        <Btn small kind="soft" icon="add" title={t("Add a new address")} onPress={() => router.push("/address")} />
+        {address && config && !area && <Notice kind="warn">{t("We don't deliver there yet. Kart is in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}</Notice>}
+        {area && <Txt size={13} bold color={C.greenDark}>⚡ {t("About {n} minutes", { n: area.etaMinutes })}</Txt>}
+      </Card>
+
+      <Card style={{ gap: 14 }}>
+        <Txt size={16} heavy>{t("How will you pay?")}</Txt>
+        {methods.map((m) => {
+          const note = payNote(m.kind, m.hint);
+          return (
+            <Pressable key={m.kind} disabled={note.off} onPress={() => setPay(m.kind)} accessibilityRole="radio" accessibilityState={{ selected: pay === m.kind, disabled: note.off }}
+              style={{ flexDirection: "row", alignItems: "center", gap: 10, opacity: note.off ? 0.5 : 1 }}>
+              <Radio on={pay === m.kind && !note.off} />
+              <Icon name={PAY_ICON[m.kind] ?? "card-outline"} color={C.greenDark} />
+              <View style={{ flex: 1 }}>
+                <Txt bold size={15}>{t(m.label)}</Txt>
+                <Txt size={12} color={C.muted}>{m.kind === "wallet" ? t("Paytm, PhonePe, Amazon Pay and more") : note.text}</Txt>
+              </View>
+            </Pressable>
+          );
+        })}
+        {SIMULATED.includes(pay) && <Notice>{t("Test mode: online payment is not connected yet, so no money is taken.")}</Notice>}
+      </Card>
+
+      {q.quote && !q.quote.store.open && <Notice kind="warn">{t("The store is closed now. We open at {time}.", { time: q.quote.store.opensAt })}</Notice>}
+      {q.quote?.store.zonePaused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area?.name ?? "") })}</Notice>}
+      {q.couponError ? <Notice kind="warn">{t(q.couponError)}</Notice> : null}
+      {q.quote && <Bill bill={q.quote} />}
+      {q.error ? <><Notice kind="error">{t(q.error)}</Notice><Btn kind="plain" title={t("Try again")} onPress={q.retry} /></> : null}
+      <Txt size={12} color={C.muted} center>{t("You can cancel free of charge until we start packing.")}{user?.phone ? ` ${t("Updates go to +91 {phone}.", { phone: user.phone })}` : ""}</Txt>
+    </Page>
+  );
+}

@@ -1,0 +1,293 @@
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Linking, Pressable, View } from "react-native";
+import { NeedLogin, StatusTag, useReorder } from "@/components/account";
+import { Bill } from "@/components/bill";
+import { ReportSheet, REPORT_KINDS } from "@/components/report";
+import { Btn, Card, Emoji, Empty, Icon, Loading, Notice, Page, Radio, Sheet, Txt } from "@/components/ui";
+import { api } from "@/lib/api";
+import { dateTime, rupee, time } from "@/lib/format";
+import { useT, useUnit } from "@/lib/i18n";
+import { useOrders } from "@/lib/orders";
+import { useSession } from "@/lib/session";
+import { useShop } from "@/lib/shop";
+import { C } from "@/lib/theme";
+import type { Order } from "@/lib/types";
+
+const STEPS = [
+  { label: "Order placed", note: "We have received your order", at: ["new"] },
+  { label: "Packing your items", note: "A Kart partner is packing your order", at: ["picking", "packed"] },
+  { label: "Out for delivery", note: "Your rider is on the way", at: ["out"] },
+  { label: "Delivered", note: "Enjoy your groceries!", at: ["delivered"] },
+];
+const REPORT_MS = 48 * 3600_000;
+const REFRESH_MS = 8000;
+
+type RiderNow = { assigned: boolean; rider: { name: string; phone: string; rating: number; vehicle: string } | null; location: { lat: number; lng: number; at: number } | null };
+
+export default function OrderScreen() {
+  const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
+  const t = useT();
+  const unit = useUnit();
+  const loggedIn = useSession((s) => s.loggedIn);
+  const order = useOrders((s) => s.orders?.find((o) => o.id === id)) ?? null;
+  const [own, setOwn] = useState<Order | null>(null); // opened from a link before the list was loaded
+  const [rider, setRider] = useState<RiderNow | null>(null);
+  const [error, setError] = useState("");
+  const [sheet, setSheet] = useState<"cancel" | "report" | null>(null);
+  const reorder = useReorder();
+  const areas = useShop((s) => s.config?.serviceAreas);
+  const o = own ?? order;
+
+  const accept = useCallback((x: Order) => {
+    setOwn(x);
+    useOrders.getState().put(x);
+  }, []);
+
+  const load = useCallback(async () => {
+    const r = await api<{ order: Order }>(`/api/orders/${id}`);
+    if (!r.ok) return setError(r.error);
+    setError("");
+    accept(r.data.order);
+    if (r.data.order.status === "out") {
+      const who = await api<RiderNow>(`/api/orders/${id}/rider`);
+      if (who.ok) setRider(who.data);
+    }
+  }, [id, accept]);
+
+  const live = !o || (!o.progress.delivered && !o.progress.cancelled);
+  useFocusEffect(useCallback(() => {
+    if (!loggedIn) return;
+    void load();
+    if (!live) return;
+    const timer = setInterval(() => void load(), REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [load, live, loggedIn]));
+
+  if (!loggedIn) return <NeedLogin title={t("Track order")} />;
+  if (!o) return <Page title={t("Track order")}>{error ? <Empty icon="🧾" title={t(error)} action={t("Try again")} onAction={() => void load()} /> : <Loading />}</Page>;
+
+  const p = o.progress;
+  // The server's time is for the town (10 minutes); villages further out take longer.
+  const further = Math.max(0, (areas?.find((a) => a.id === o.areaId)?.etaMinutes ?? 10) - 10);
+  const deliveredAt = o.fulfilment?.deliveredAt ?? o.statusHistory?.find((h) => h.status === "delivered")?.at;
+  const canReport = p.delivered && !!deliveredAt && Date.now() - deliveredAt < REPORT_MS;
+  const man = rider?.rider ?? (o.riderAssigned ? o.rider : null);
+  const spot = rider?.location;
+  const pending = o.lines.filter((l) => o.fulfilment?.lines[l.productId]?.sub?.status === "pending");
+
+  return (
+    <Page title={t(live ? "Track order" : "Order details")} sub={`#${o.id} · ${dateTime(o.placedAt)}`} onRefresh={load} right={<StatusTag status={o.status} />}>
+      {placed && live && <Notice>🎉 {t("Order placed! We'll keep you posted here.")}</Notice>}
+      {error ? <Notice kind="warn">{t(error)}</Notice> : null}
+
+      <View style={{ backgroundColor: p.cancelled ? C.muted : C.green, borderRadius: 20, padding: 18, flexDirection: "row", alignItems: "center" }} accessibilityLiveRegion="polite">
+        <View style={{ flex: 1, gap: 2 }}>
+          {p.cancelled ? (
+            <>
+              <Txt size={21} heavy color={C.white}>{t("Order cancelled")}</Txt>
+              <Txt size={13} color={C.white}>
+                {o.cancel?.by === "store" ? t("The store cancelled this order.") : ""}{" "}
+                {o.cancel?.refund ? t("{amount} was refunded to your Kart wallet.", { amount: rupee(o.cancel.refund) }) : t("No payment was taken.")}
+              </Txt>
+            </>
+          ) : p.delivered ? (
+            <>
+              <Txt size={22} heavy color={C.white}>{t("Delivered")} 🎉</Txt>
+              <Txt size={13} color={C.white}>{t("Thanks for shopping with Kart.")}</Txt>
+            </>
+          ) : (
+            <>
+              <Txt size={13} color={C.white}>{t(STEPS[p.step].note)}</Txt>
+              <Txt size={27} heavy color={C.white}>{t("About {n} minutes", { n: Math.max(1, Math.ceil(p.secondsLeft / 60)) + further })}</Txt>
+            </>
+          )}
+        </View>
+        <Emoji size={46}>{p.cancelled ? "🚫" : p.delivered ? "🏠" : p.step >= 2 ? "🛵" : "🛍️"}</Emoji>
+      </View>
+
+      {live && o.deliveryCode && (
+        <View style={{ borderWidth: 1.5, borderColor: C.green, backgroundColor: C.mint, borderRadius: 16, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Txt bold>{t("Delivery code")}</Txt>
+            <Txt size={12} color={C.muted}>{t("Tell this code to the rider only when you get your order.")}</Txt>
+          </View>
+          <Txt size={28} heavy color={C.greenDeep} style={{ letterSpacing: 5 }}>{o.deliveryCode}</Txt>
+        </View>
+      )}
+
+      {live && pending.map((l) => <Replacement key={l.productId} order={o} productId={l.productId} onDone={accept} />)}
+
+      {!p.cancelled && (
+        <Card style={{ gap: 0 }}>
+          {STEPS.map((step, i) => {
+            const done = i <= p.step;
+            const at = i === 0 ? o.placedAt : i === 3 ? deliveredAt : o.statusHistory?.find((h) => step.at.includes(h.status))?.at;
+            return (
+              <View key={step.label} style={{ flexDirection: "row", gap: 12 }}>
+                <View style={{ alignItems: "center" }}>
+                  <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: done ? C.green : C.line, alignItems: "center", justifyContent: "center" }}>
+                    {done ? <Icon name="checkmark" size={17} color={C.white} /> : <Txt size={12} bold color={C.muted}>{i + 1}</Txt>}
+                  </View>
+                  {i < 3 && <View style={{ width: 2, flex: 1, minHeight: 20, backgroundColor: i < p.step ? C.green : C.line }} />}
+                </View>
+                <View style={{ flex: 1, paddingBottom: i < 3 ? 14 : 0 }}>
+                  <Txt bold color={done ? C.ink : C.muted}>{t(step.label)}</Txt>
+                  <Txt size={12} color={C.muted}>{done && at ? time(at) : t(step.note)}</Txt>
+                </View>
+              </View>
+            );
+          })}
+        </Card>
+      )}
+
+      {live && (
+        <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.mint, alignItems: "center", justifyContent: "center" }}><Emoji size={24}>🛵</Emoji></View>
+          {man ? (
+            <>
+              <View style={{ flex: 1 }}>
+                <Txt bold size={15}>{man.name}</Txt>
+                <Txt size={12} color={C.muted}>★ {man.rating} · {man.vehicle}</Txt>
+                {spot && (
+                  <Pressable onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}`)} hitSlop={6} accessibilityRole="link">
+                    <Txt size={13} bold color={C.green}>{t("See the rider on the map")}</Txt>
+                  </Pressable>
+                )}
+              </View>
+              <Btn small kind="soft" icon="call" title={t("Call")} onPress={() => void Linking.openURL(`tel:${man.phone.replace(/\s/g, "")}`)} />
+            </>
+          ) : <Txt size={13} color={C.muted} style={{ flex: 1 }}>{t("Your rider's name and phone number will show here.")}</Txt>}
+        </Card>
+      )}
+
+      <Card style={{ gap: 12 }}>
+        <Txt size={16} heavy>{t("Items")}</Txt>
+        {o.lines.map((l) => {
+          const pack = o.fulfilment?.lines[l.productId];
+          const sub = pack?.sub?.status === "approved" ? pack.sub : null;
+          const gone = (pack?.missing ?? 0) + (pack?.sub?.status === "rejected" ? pack.sub.qty : 0);
+          return (
+            <View key={l.productId} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Emoji size={28}>{l.icon}</Emoji>
+              <View style={{ flex: 1 }}>
+                <Txt bold>{t(l.name)}</Txt>
+                <Txt size={12} color={C.muted}>{unit(l.unit)} × {l.qty}</Txt>
+                {sub && <Txt size={12} bold color={C.amber}>{t("Replaced with {name} × {n}", { name: t(sub.name), n: sub.qty })}</Txt>}
+                {gone > 0 && <Txt size={12} bold color={C.red}>{t("{n} not available, refunded", { n: gone })}</Txt>}
+              </View>
+              <Txt bold>{rupee(l.price * l.qty)}</Txt>
+            </View>
+          );
+        })}
+      </Card>
+
+      <Bill bill={o} />
+
+      <Card>
+        <Txt bold>{t("Delivering to")}</Txt>
+        <Txt size={13} color={C.muted}>{o.address}</Txt>
+        <Txt bold style={{ marginTop: 6 }}>{t("Payment")}</Txt>
+        <Txt size={13} color={C.muted}>{t(o.payment)}</Txt>
+      </Card>
+
+      {!!o.issues?.length && (
+        <Card>
+          <Txt bold>{t("Problems you reported")}</Txt>
+          {o.issues.map((i) => (
+            <View key={i.id} style={{ flexDirection: "row", gap: 8 }}>
+              <Txt size={13} style={{ flex: 1 }}>{t(o.lines.find((l) => l.productId === i.productId)?.name ?? "Item")} × {i.qty} · {t(REPORT_KINDS.find((k) => k.id === i.kind)?.label ?? i.kind)}</Txt>
+              <Txt size={13} bold color={i.status === "refunded" ? C.greenDark : C.amber}>
+                {i.status === "refunded" ? t("{amount} refunded", { amount: rupee(i.refund) }) : t(i.status === "declined" ? "Not refunded" : "Under review")}
+              </Txt>
+            </View>
+          ))}
+        </Card>
+      )}
+
+      {canReport && <Btn kind="soft" icon="alert-circle-outline" title={t("Report a problem")} onPress={() => setSheet("report")} />}
+      {!live && <Btn icon="repeat" title={t("Order again")} onPress={() => reorder(o)} />}
+      {o.canCancel && <Btn kind="danger" title={t("Cancel order")} onPress={() => setSheet("cancel")} />}
+      <Btn kind="plain" icon="call-outline" title={t("Need help? Call the store")} onPress={() => router.push("/help")} />
+
+      <CancelSheet order={o} open={sheet === "cancel"} onClose={() => setSheet(null)} onDone={accept} />
+      {sheet === "report" && <ReportSheet order={o} onClose={() => setSheet(null)} onDone={accept} />}
+    </Page>
+  );
+}
+
+const WAIT_S = 90; // the packer may go on without an answer after this
+
+function Replacement({ order, productId, onDone }: { order: Order; productId: number; onDone: (o: Order) => void }) {
+  const t = useT();
+  const unit = useUnit();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const line = order.lines.find((l) => l.productId === productId)!;
+  const sub = order.fulfilment!.lines[productId].sub!;
+  const left = Math.max(0, Math.ceil(WAIT_S - (now - (sub.askedAt ?? now)) / 1000));
+  const less = line.price - (sub.price ?? line.price);
+
+  async function answer(approve: boolean) {
+    setBusy(true);
+    const r = await api<{ order: Order }>(`/api/orders/${order.id}/replacements/${productId}`, { body: { approve } });
+    setBusy(false);
+    if (r.ok) onDone(r.data.order);
+    else setError(r.error);
+  }
+
+  return (
+    <View style={{ borderWidth: 2, borderColor: "#F7C566", backgroundColor: C.amberSoft, borderRadius: 16, padding: 14, gap: 8 }}>
+      <Txt size={16} heavy>{t("Approve this replacement?")}</Txt>
+      <Txt size={13} color={C.muted}>{t("{name} is out of stock.", { name: t(line.name) })}</Txt>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: C.white, borderRadius: 12, padding: 10 }}>
+        <Emoji size={30}>{sub.icon}</Emoji>
+        <View style={{ flex: 1 }}>
+          <Txt bold>{t(sub.name)} ({unit(sub.unit)}) × {sub.qty}</Txt>
+          <Txt size={12} color={C.muted}>{less > 0 ? t("Costs less: we refund {amount}", { amount: rupee(less * sub.qty) }) : t("Same price as your item, no extra charge")}</Txt>
+        </View>
+      </View>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Btn small style={{ flex: 1 }} title={t("Yes, replace")} busy={busy} onPress={() => void answer(true)} />
+        <Btn small style={{ flex: 1 }} kind="plain" title={t("No, refund it")} disabled={busy} onPress={() => void answer(false)} />
+      </View>
+      <Txt size={12} color={C.muted}>{left ? t("No answer in {n} sec means we refund it.", { n: left }) : t("The packer may now go ahead without it.")}</Txt>
+      {error ? <Notice kind="error">{t(error)}</Notice> : null}
+    </View>
+  );
+}
+
+const REASONS = ["Ordered by mistake", "Want to change items", "Delivery is taking too long", "Found a better price", "Wrong address", "Other"];
+
+function CancelSheet({ order, open, onClose, onDone }: { order: Order; open: boolean; onClose: () => void; onDone: (o: Order) => void }) {
+  const t = useT();
+  const [reason, setReason] = useState(REASONS[0]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <Sheet open={open} title={t("Cancel this order?")} onClose={onClose}>
+      <Txt color={C.muted}>{order.paid ? t("{amount} goes back to your Kart wallet right away.", { amount: rupee(order.total) }) : t("You haven't paid anything, so there is nothing to refund.")}</Txt>
+      {REASONS.map((r) => (
+        <Pressable key={r} onPress={() => setReason(r)} accessibilityRole="radio" accessibilityState={{ selected: r === reason }} style={{ flexDirection: "row", gap: 10, alignItems: "center", paddingVertical: 7 }}>
+          <Radio on={r === reason} /><Txt size={15}>{t(r)}</Txt>
+        </Pressable>
+      ))}
+      {error ? <Notice kind="error">{t(error)}</Notice> : null}
+      <Btn kind="danger" title={t("Cancel order")} busy={busy} onPress={async () => {
+        setBusy(true);
+        const r = await api<{ order: Order }>(`/api/orders/${order.id}/cancel`, { body: { reason } });
+        setBusy(false);
+        if (!r.ok) return setError(r.error);
+        onDone(r.data.order);
+        void useSession.getState().refresh(); // the wallet may have changed
+        onClose();
+      }} />
+      <Btn kind="plain" title={t("Keep my order")} onPress={onClose} />
+    </Sheet>
+  );
+}
