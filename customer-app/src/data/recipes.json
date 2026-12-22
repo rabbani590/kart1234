@@ -1,0 +1,4160 @@
+{
+ "collections": [
+  {
+   "id": "curries",
+   "name": "Curries & kura",
+   "icon": "🍛"
+  },
+  {
+   "id": "biryani",
+   "name": "Biryani & rice",
+   "icon": "🍚"
+  },
+  {
+   "id": "dal",
+   "name": "Pappu, sambar & pulusu",
+   "icon": "🥘"
+  },
+  {
+   "id": "tiffin",
+   "name": "Breakfast & tiffin",
+   "icon": "🥞"
+  },
+  {
+   "id": "snacks",
+   "name": "Snacks & sweets",
+   "icon": "🧆"
+  },
+  {
+   "id": "drinks",
+   "name": "Cool drinks & coolers",
+   "icon": "🥤"
+  },
+  {
+   "id": "packs",
+   "name": "Party & festival packs",
+   "icon": "🎉"
+  }
+ ],
+ "kits": [
+  {
+   "serves": 4,
+   "slug": "andhra-chicken-curry",
+   "name": "Andhra chicken curry",
+   "icon": "🍗",
+   "collection": "curries",
+   "veg": false,
+   "minutes": 45,
+   "desc": "Spicy home-style kodi kura with onion, tomato and Guntur chilli.",
+   "lines": [
+    {
+     "group": "chicken-curry-cut",
+     "qty": 2
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 1
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "chicken-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Fry sliced onions and green chillies in oil until golden, then add ginger garlic paste.",
+    "Add chicken with turmeric, chilli powder and salt. Cook covered for 10 minutes.",
+    "Add chopped tomato and chicken masala, simmer until the oil separates, then finish with coriander."
+   ],
+   "tip": "A spoon of ghee at the end makes it taste like a dhaba curry.",
+   "pair": [
+    "sona-masoori-rice",
+    "jeera-soda",
+    "masala-buttermilk",
+    "cola"
+   ],
+   "video": {
+    "id": "ZJrpwWR3T94",
+    "channel": "Daal Pani Recipes"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "gongura-chicken",
+   "name": "Gongura chicken",
+   "icon": "🍗",
+   "collection": "curries",
+   "veg": false,
+   "minutes": 50,
+   "desc": "Tangy sorrel leaves cooked down with chicken, an Andhra classic.",
+   "lines": [
+    {
+     "group": "chicken-curry-cut",
+     "qty": 2
+    },
+    {
+     "group": "gongura-leaves",
+     "qty": 2
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "garlic",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Sauté gongura leaves with green chillies until mushy, then grind coarsely.",
+    "Cook chicken with onion, ginger garlic paste, turmeric, chilli and coriander powder.",
+    "Stir in the gongura paste and simmer for 10 minutes until thick."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "jeera-soda",
+    "masala-buttermilk",
+    "cola"
+   ],
+   "video": {
+    "id": "mguNor3Y_AY",
+    "channel": "Renuka thoka"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "chicken-fry",
+   "name": "Chicken fry",
+   "icon": "🔥",
+   "collection": "curries",
+   "veg": false,
+   "minutes": 35,
+   "desc": "Dry, spicy Andhra chicken fry with curry leaves.",
+   "lines": [
+    {
+     "group": "chicken-curry-cut",
+     "qty": 2
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "garam-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "lemon",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Marinate chicken with ginger garlic paste, chilli, turmeric, salt and lemon for 20 minutes.",
+    "Cook it in oil on high heat until the water dries up.",
+    "Add onions, green chillies, curry leaves and garam masala. Fry until crisp."
+   ],
+   "pair": [
+    "cola",
+    "lemon-soda"
+   ],
+   "video": {
+    "id": "cmxsEDyicTk",
+    "channel": "Tasty Vantalu"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "mutton-curry",
+   "name": "Mutton curry",
+   "icon": "🍖",
+   "collection": "curries",
+   "veg": false,
+   "minutes": 70,
+   "desc": "Slow-cooked mutton in a rich onion and spice gravy.",
+   "lines": [
+    {
+     "group": "mutton-curry-cut",
+     "qty": 2
+    },
+    {
+     "group": "onion",
+     "qty": 1
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 1
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "garam-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Pressure cook mutton with turmeric, salt and ginger garlic paste for 5 whistles.",
+    "Fry onions until brown, add tomato, chilli, coriander powder and garam masala.",
+    "Add the mutton with its stock and simmer until the gravy coats the pieces."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "jeera-soda",
+    "masala-buttermilk",
+    "cola"
+   ],
+   "video": {
+    "id": "04VQxjmoCog",
+    "channel": "RUCHI VANTILLU"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "gongura-mutton",
+   "name": "Gongura mutton",
+   "icon": "🍖",
+   "collection": "curries",
+   "veg": false,
+   "minutes": 75,
+   "desc": "Tender mutton in tangy gongura, the pride of Andhra kitchens.",
+   "lines": [
+    {
+     "group": "mutton-curry-cut",
+     "qty": 2
+    },
+    {
+     "group": "gongura-leaves",
+     "qty": 2
+    },
+    {
+     "group": "onion",
+     "qty": 1
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "garam-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Pressure cook mutton with turmeric, salt and ginger garlic paste.",
+    "Cook gongura leaves with green chillies until soft and mash.",
+    "Fry onions, add mutton, gongura and garam masala. Simmer until thick."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "jeera-soda",
+    "masala-buttermilk",
+    "cola"
+   ],
+   "video": {
+    "id": "-R5f0GQ5J70",
+    "channel": "Teluguruchi"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "prawns-curry",
+   "name": "Prawns curry",
+   "icon": "🦐",
+   "collection": "curries",
+   "veg": false,
+   "minutes": 30,
+   "desc": "Coastal Andhra royyala kura with tomato and coconut.",
+   "lines": [
+    {
+     "group": "fresh-prawns",
+     "qty": 2
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 1
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "fresh-coconut",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Toss prawns with turmeric, chilli and salt.",
+    "Fry onions and green chillies, add ginger garlic paste and tomato and cook until soft.",
+    "Add prawns and a little grated coconut. Cook for 6 to 8 minutes only so they stay tender."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "lemon-soda"
+   ],
+   "video": {
+    "id": "TzZww8HtFXQ",
+    "channel": "Macherla's Kitchen & Vlogs"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "fish-pulusu",
+   "name": "Fish pulusu",
+   "icon": "🐟",
+   "collection": "curries",
+   "veg": false,
+   "minutes": 40,
+   "desc": "Tangy tamarind fish curry, best the next day.",
+   "lines": [
+    {
+     "group": "fresh-rohu-fish",
+     "qty": 2
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 1
+    },
+    {
+     "group": "tamarind",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cumin-seeds-jeera",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Soak tamarind in warm water and squeeze out the juice.",
+    "Fry onions and chillies, add tomato, turmeric, chilli and coriander powder, then the tamarind water.",
+    "When it boils, slide in the fish and simmer gently without stirring for 15 minutes."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "masala-buttermilk"
+   ],
+   "video": {
+    "id": "Yv-d2x4tkz8",
+    "channel": "Lalitha Telugu Vantalu"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "egg-curry",
+   "name": "Egg curry",
+   "icon": "🥚",
+   "collection": "curries",
+   "veg": false,
+   "minutes": 30,
+   "desc": "Boiled eggs in a spicy onion tomato gravy.",
+   "lines": [
+    {
+     "group": "farm-eggs",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 1
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "garam-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Boil, peel and lightly fry the eggs with a pinch of turmeric and chilli.",
+    "Cook onions, ginger garlic paste and tomato into a thick masala.",
+    "Add water and garam masala, drop in the eggs and simmer for 5 minutes."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "jeera-soda",
+    "masala-buttermilk",
+    "cola"
+   ],
+   "video": {
+    "id": "G9uJy-a44J4",
+    "channel": "Mana Chef"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "paneer-butter-masala",
+   "name": "Paneer butter masala",
+   "icon": "🧀",
+   "collection": "curries",
+   "veg": true,
+   "minutes": 35,
+   "desc": "Creamy restaurant-style tomato gravy with soft paneer.",
+   "lines": [
+    {
+     "group": "fresh-paneer",
+     "qty": 2
+    },
+    {
+     "group": "salted-butter",
+     "qty": 1
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 2
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "fresh-cream",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "cashew-nuts",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "garam-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sugar",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Cook onion, tomato and a few cashews, then blend smooth.",
+    "Melt butter, add ginger garlic paste, the puree, chilli powder and garam masala.",
+    "Add paneer cubes, a pinch of sugar and cream. Simmer for 5 minutes."
+   ],
+   "pair": [
+    "sweet-lassi",
+    "cola"
+   ],
+   "video": {
+    "id": "JB4ISqZgeVY",
+    "channel": "RUCHI VANTILLU"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "gutti-vankaya",
+   "name": "Gutti vankaya",
+   "icon": "🍆",
+   "collection": "curries",
+   "veg": true,
+   "minutes": 40,
+   "desc": "Whole brinjals stuffed with peanut and spice masala.",
+   "lines": [
+    {
+     "group": "brinjal-vankaya",
+     "qty": 2
+    },
+    {
+     "group": "groundnuts",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "tamarind",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "jaggery",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Roast peanuts and grind with onion, chilli, coriander powder and a little jaggery.",
+    "Slit the brinjals and stuff them with the masala.",
+    "Cook in oil covered on low heat, add tamarind water and simmer until soft."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "masala-buttermilk"
+   ],
+   "video": {
+    "id": "6BqcLAnwWzE",
+    "channel": "Tasty Vantalu"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "bendakaya-fry",
+   "name": "Bendakaya fry",
+   "icon": "🫛",
+   "collection": "curries",
+   "veg": true,
+   "minutes": 25,
+   "desc": "Crisp lady finger fry with peanuts and spices.",
+   "lines": [
+    {
+     "group": "lady-finger-bhindi",
+     "qty": 2
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "groundnuts",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cumin-seeds-jeera",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Wash and dry the bhindi completely, then cut into rounds.",
+    "Temper mustard, jeera and curry leaves, add onion and bhindi.",
+    "Fry uncovered until crisp, then add chilli powder, salt and crushed peanuts."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "appadalu-papad"
+   ],
+   "video": {
+    "id": "t12IXGdwciE",
+    "channel": "Tasty Vantalu"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "aloo-kurma",
+   "name": "Aloo kurma",
+   "icon": "🥔",
+   "collection": "curries",
+   "veg": true,
+   "minutes": 35,
+   "desc": "Potatoes in a mild coconut and spice gravy, perfect with chapati.",
+   "lines": [
+    {
+     "group": "potato",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 1
+    },
+    {
+     "group": "fresh-coconut",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "garam-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Boil and cube the potatoes.",
+    "Fry onion, green chilli, ginger garlic paste and tomato, then add the spices.",
+    "Add potatoes, ground coconut and water. Simmer for 10 minutes."
+   ],
+   "pair": [
+    "whole-wheat-atta",
+    "sweet-lassi"
+   ],
+   "video": {
+    "id": "J-B_pTqmozk",
+    "channel": "RUCHI VANTILLU"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "veg-kurma",
+   "name": "Mixed veg kurma",
+   "icon": "🥕",
+   "collection": "curries",
+   "veg": true,
+   "minutes": 35,
+   "desc": "Carrot, potato and capsicum in a creamy cashew coconut kurma.",
+   "lines": [
+    {
+     "group": "carrot-ooty",
+     "qty": 1
+    },
+    {
+     "group": "potato",
+     "qty": 1
+    },
+    {
+     "group": "capsicum",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 1
+    },
+    {
+     "group": "cashew-nuts",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "fresh-coconut",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "garam-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Cut the vegetables and boil them until just soft.",
+    "Grind coconut and cashews to a paste. Fry onion, tomato and spices.",
+    "Add vegetables and paste, simmer for 8 minutes."
+   ],
+   "pair": [
+    "sweet-lassi",
+    "cola"
+   ],
+   "video": {
+    "id": "MEv48Z6amGY",
+    "channel": "Tasty Vantalu"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "chicken-biryani",
+   "name": "Chicken biryani",
+   "icon": "🍗",
+   "collection": "biryani",
+   "veg": false,
+   "minutes": 75,
+   "desc": "Hyderabadi-style dum biryani with marinated chicken.",
+   "lines": [
+    {
+     "group": "chicken-curry-cut",
+     "qty": 2
+    },
+    {
+     "group": "basmati-rice",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 1
+    },
+    {
+     "group": "thick-curd",
+     "qty": 1
+    },
+    {
+     "group": "biryani-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mint-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "lemon",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Marinate chicken in curd, ginger garlic paste, biryani masala, mint and lemon for an hour.",
+    "Fry onions until golden. Boil rice until 70% cooked.",
+    "Layer chicken, rice, fried onions and ghee. Seal and cook on low heat (dum) for 25 minutes."
+   ],
+   "tip": "Marinate the chicken in curd and masala for at least an hour for the best dum biryani.",
+   "pair": [
+    "jeera-soda",
+    "cola",
+    "masala-buttermilk"
+   ],
+   "video": {
+    "id": "-WKevePVB-I",
+    "channel": "Vismai Food"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "mutton-biryani",
+   "name": "Mutton biryani",
+   "icon": "🍖",
+   "collection": "biryani",
+   "veg": false,
+   "minutes": 100,
+   "desc": "Rich dum biryani with tender mutton and saffron-ghee rice.",
+   "lines": [
+    {
+     "group": "mutton-curry-cut",
+     "qty": 2
+    },
+    {
+     "group": "basmati-rice",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1
+    },
+    {
+     "group": "thick-curd",
+     "qty": 1
+    },
+    {
+     "group": "biryani-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mint-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "lemon",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Marinate mutton overnight or pressure cook it half way with the marinade.",
+    "Boil rice with whole spices until 70% cooked.",
+    "Layer, seal and cook on dum for 30 minutes."
+   ],
+   "pair": [
+    "jeera-soda",
+    "cola",
+    "masala-buttermilk"
+   ],
+   "video": {
+    "id": "vp9yufRr-yI",
+    "channel": "Mana Chef"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "prawns-biryani",
+   "name": "Prawns biryani",
+   "icon": "🦐",
+   "collection": "biryani",
+   "veg": false,
+   "minutes": 60,
+   "desc": "Coastal biryani with juicy prawns and mint.",
+   "lines": [
+    {
+     "group": "fresh-prawns",
+     "qty": 2
+    },
+    {
+     "group": "basmati-rice",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1
+    },
+    {
+     "group": "thick-curd",
+     "qty": 1
+    },
+    {
+     "group": "biryani-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mint-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "lemon",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Marinate prawns in curd, masala, mint and lemon for 20 minutes.",
+    "Cook onions golden and add the prawns for 4 minutes.",
+    "Layer with part-cooked rice and cook on dum for 15 minutes."
+   ],
+   "pair": [
+    "jeera-soda",
+    "lemon-soda"
+   ],
+   "video": {
+    "id": "ciSWR0-326s",
+    "channel": "Lalitha Telugu Vantalu"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "veg-biryani",
+   "name": "Veg biryani",
+   "icon": "🥕",
+   "collection": "biryani",
+   "veg": true,
+   "minutes": 50,
+   "desc": "Fragrant biryani with carrot, potato and capsicum.",
+   "lines": [
+    {
+     "group": "basmati-rice",
+     "qty": 1
+    },
+    {
+     "group": "carrot-ooty",
+     "qty": 1
+    },
+    {
+     "group": "potato",
+     "qty": 1
+    },
+    {
+     "group": "capsicum",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1
+    },
+    {
+     "group": "thick-curd",
+     "qty": 1
+    },
+    {
+     "group": "biryani-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mint-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Cook vegetables with curd, biryani masala and mint.",
+    "Boil rice until 70% cooked.",
+    "Layer, top with fried onions and ghee, and cook on dum for 20 minutes."
+   ],
+   "pair": [
+    "jeera-soda",
+    "masala-buttermilk"
+   ],
+   "video": {
+    "id": "2OTOfzQHcSQ",
+    "channel": "Lalitha Telugu Vantalu"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "pulihora",
+   "name": "Pulihora",
+   "icon": "🍋",
+   "collection": "biryani",
+   "veg": true,
+   "minutes": 30,
+   "desc": "Temple-style tamarind rice with peanuts and curry leaves.",
+   "lines": [
+    {
+     "group": "sona-masoori-rice",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "tamarind",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "groundnuts",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "chana-dal",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "urad-dal",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "jaggery",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Cook rice and spread it out to cool with a little oil and turmeric.",
+    "Boil tamarind juice with chillies, jaggery and salt until thick.",
+    "Temper peanuts, dals, mustard and curry leaves. Mix everything into the rice."
+   ],
+   "pair": [
+    "masala-buttermilk",
+    "appadalu-papad"
+   ],
+   "video": {
+    "id": "09PRl0rLrV0",
+    "channel": "Yours Chef"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "lemon-rice",
+   "name": "Lemon rice",
+   "icon": "🍋",
+   "collection": "biryani",
+   "veg": true,
+   "minutes": 20,
+   "desc": "Quick, tangy lunch box rice with peanuts.",
+   "lines": [
+    {
+     "group": "sona-masoori-rice",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "lemon",
+     "qty": 1
+    },
+    {
+     "group": "groundnuts",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "chana-dal",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Cook rice and let it cool.",
+    "Temper peanuts, chana dal, mustard, chillies, ginger, curry leaves and turmeric.",
+    "Mix into the rice with lemon juice and salt."
+   ],
+   "pair": [
+    "appadalu-papad",
+    "mango-pickle-avakaya"
+   ],
+   "video": {
+    "id": "efmo14IzXys",
+    "channel": "Telugu Taste Buds"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "curd-rice",
+   "name": "Curd rice",
+   "icon": "🥣",
+   "collection": "biryani",
+   "veg": true,
+   "minutes": 15,
+   "desc": "Cooling curd rice with a crunchy tempering.",
+   "lines": [
+    {
+     "group": "sona-masoori-rice",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "thick-curd",
+     "qty": 2
+    },
+    {
+     "group": "toned-fresh-milk",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cumin-seeds-jeera",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cucumber",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Mash soft cooked rice with curd, a little milk and salt.",
+    "Temper mustard, jeera, curry leaves, chilli and ginger and pour over.",
+    "Add grated cucumber and coriander. Serve chilled."
+   ],
+   "pair": [
+    "mango-pickle-avakaya",
+    "appadalu-papad"
+   ],
+   "video": {
+    "id": "1tNtQv-FoiE",
+    "channel": "Amma Chethi Vanta"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "tomato-pappu",
+   "name": "Tomato pappu",
+   "icon": "🍅",
+   "collection": "dal",
+   "veg": true,
+   "minutes": 30,
+   "desc": "Everyday Andhra dal with tomatoes and a garlic tempering.",
+   "lines": [
+    {
+     "group": "toor-dal",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 2
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "garlic",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cumin-seeds-jeera",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Pressure cook dal with tomatoes, chillies and turmeric.",
+    "Mash well and add salt.",
+    "Temper with garlic, mustard, jeera and curry leaves. Finish with ghee."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "mango-pickle-avakaya",
+    "appadalu-papad"
+   ],
+   "video": {
+    "id": "HvVly1oArb4",
+    "channel": "ShravsCookBook TV"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "palakura-pappu",
+   "name": "Palakura pappu",
+   "icon": "🥬",
+   "collection": "dal",
+   "veg": true,
+   "minutes": 30,
+   "desc": "Spinach and dal, simple and healthy.",
+   "lines": [
+    {
+     "group": "toor-dal",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "spinach-palak",
+     "qty": 2
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "garlic",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cumin-seeds-jeera",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Cook dal with spinach, onion, chillies and turmeric.",
+    "Mash lightly and add salt.",
+    "Temper with garlic, mustard, jeera and curry leaves."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "appadalu-papad"
+   ],
+   "video": {
+    "id": "9nXhKT31vAc",
+    "channel": "Telugu Recipes 4 All"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "mamidikaya-pappu",
+   "name": "Mamidikaya pappu",
+   "icon": "🥭",
+   "collection": "dal",
+   "veg": true,
+   "minutes": 30,
+   "desc": "Tangy raw mango dal, a summer favourite.",
+   "lines": [
+    {
+     "group": "toor-dal",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "raw-mango",
+     "qty": 1
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cumin-seeds-jeera",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Cook dal with chopped raw mango, chillies and turmeric.",
+    "Mash and add salt and chilli powder.",
+    "Temper with mustard, jeera and curry leaves."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "appadalu-papad"
+   ],
+   "video": {
+    "id": "-3YCDlYp56I",
+    "channel": "Cooking with Jaya"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "sambar",
+   "name": "Sambar",
+   "icon": "🥘",
+   "collection": "dal",
+   "veg": true,
+   "minutes": 40,
+   "desc": "Andhra sambar with drumstick, tomato and carrot.",
+   "lines": [
+    {
+     "group": "toor-dal",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "tamarind",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sambar-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "drumstick",
+     "qty": 1
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "carrot-ooty",
+     "qty": 1
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cumin-seeds-jeera",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Pressure cook toor dal and mash it.",
+    "Boil vegetables in tamarind water with sambar powder and salt.",
+    "Add the dal, simmer for 5 minutes and temper with mustard and curry leaves."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "appadalu-papad"
+   ],
+   "video": {
+    "id": "uNwDGTdtptY",
+    "channel": "Spice Mix Recipes"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "tomato-rasam",
+   "name": "Tomato rasam (charu)",
+   "icon": "🍲",
+   "collection": "dal",
+   "veg": true,
+   "minutes": 20,
+   "desc": "Peppery tamarind tomato charu for cold days.",
+   "lines": [
+    {
+     "group": "hybrid-tomato",
+     "qty": 1
+    },
+    {
+     "group": "tamarind",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "garlic",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cumin-seeds-jeera",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Boil tomatoes in tamarind water with salt and turmeric.",
+    "Add crushed garlic, jeera and chillies.",
+    "Temper with mustard and curry leaves and add coriander."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "appadalu-papad"
+   ],
+   "video": {
+    "id": "I9dGQJAJxRk",
+    "channel": "Telugu Recipes 4 All"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "majjiga-pulusu",
+   "name": "Majjiga pulusu",
+   "icon": "🥛",
+   "collection": "dal",
+   "veg": true,
+   "minutes": 25,
+   "desc": "Buttermilk curry with bottle gourd and coconut.",
+   "lines": [
+    {
+     "group": "thick-curd",
+     "qty": 2
+    },
+    {
+     "group": "bottle-gourd",
+     "qty": 1
+    },
+    {
+     "group": "besan",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "fresh-coconut",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cumin-seeds-jeera",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Whisk curd with besan, turmeric, salt and water.",
+    "Cook bottle gourd pieces and add ground coconut, ginger and chilli.",
+    "Pour in the curd and heat gently without boiling. Temper and serve."
+   ],
+   "pair": [
+    "sona-masoori-rice",
+    "appadalu-papad"
+   ],
+   "video": {
+    "id": "oM2fIulhgaw",
+    "channel": "Tasty Vantalu"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "idli-dosa",
+   "name": "Idli, dosa and chutney",
+   "icon": "🥞",
+   "collection": "tiffin",
+   "veg": true,
+   "minutes": 20,
+   "desc": "Ready batter plus coconut chutney and sambar powder.",
+   "lines": [
+    {
+     "group": "idli-dosa-batter",
+     "qty": 1
+    },
+    {
+     "group": "fresh-coconut",
+     "qty": 1
+    },
+    {
+     "group": "chana-dal",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sambar-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cumin-seeds-jeera",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Steam idlis for 10 minutes or spread thin dosas on a hot tawa.",
+    "Grind coconut, roasted chana dal, chilli and salt for chutney.",
+    "Temper the chutney with mustard and curry leaves."
+   ],
+   "pair": [
+    "filter-coffee-powder",
+    "toned-fresh-milk"
+   ],
+   "video": {
+    "id": "sLugJ0A8hcM",
+    "channel": "Mana Chef"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "upma",
+   "name": "Upma",
+   "icon": "🍲",
+   "collection": "tiffin",
+   "veg": true,
+   "minutes": 15,
+   "desc": "Soft rava upma with onion and curry leaves.",
+   "lines": [
+    {
+     "group": "bombay-rava-sooji",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "chana-dal",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cashew-nuts",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Dry roast rava and keep aside.",
+    "Temper mustard, chana dal, ginger, chillies, curry leaves and onion.",
+    "Add twice the water, salt, then the rava slowly while stirring."
+   ],
+   "pair": [
+    "tea-powder",
+    "filter-coffee-powder"
+   ],
+   "video": {
+    "id": "WvEdxRZBDj8",
+    "channel": "Renuka thoka"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "poha",
+   "name": "Poha (atukulu upma)",
+   "icon": "🍚",
+   "collection": "tiffin",
+   "veg": true,
+   "minutes": 15,
+   "desc": "Light flattened rice with peanuts and lemon.",
+   "lines": [
+    {
+     "group": "poha-atukulu",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "groundnuts",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "lemon",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mustard-seeds",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Rinse poha and let it soften for 5 minutes.",
+    "Fry peanuts, then mustard, curry leaves, chillies, onion and turmeric.",
+    "Add poha and salt, toss, and squeeze lemon on top."
+   ],
+   "pair": [
+    "tea-powder"
+   ],
+   "video": {
+    "id": "H3joKYQQFl0",
+    "channel": "Tasty Vantalu"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "pesarattu",
+   "name": "Pesarattu",
+   "icon": "🟢",
+   "collection": "tiffin",
+   "veg": true,
+   "minutes": 25,
+   "desc": "Green gram dosa with ginger, the Andhra breakfast hero.",
+   "lines": [
+    {
+     "group": "moong-dal",
+     "qty": 1
+    },
+    {
+     "group": "ginger",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cumin-seeds-jeera",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "bombay-rava-sooji",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Soak moong dal for 4 hours and grind with ginger, chillies and jeera.",
+    "Spread thin on a hot tawa and sprinkle chopped onion.",
+    "Serve with upma inside for the classic MLA pesarattu."
+   ],
+   "pair": [
+    "filter-coffee-powder"
+   ],
+   "video": {
+    "id": "DXC2RNBfOBc",
+    "channel": "Lalitha Telugu Vantalu"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "bread-omelette",
+   "name": "Bread omelette",
+   "icon": "🍳",
+   "collection": "tiffin",
+   "veg": false,
+   "minutes": 10,
+   "desc": "Quick street-style bread omelette.",
+   "lines": [
+    {
+     "group": "whole-wheat-bread",
+     "qty": 1
+    },
+    {
+     "group": "farm-eggs",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "salted-butter",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "coriander-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Beat eggs with onion, chilli, coriander and salt.",
+    "Pour on a buttered pan and place bread slices on top.",
+    "Flip, fold and toast until golden."
+   ],
+   "pair": [
+    "tea-powder",
+    "orange-juice"
+   ],
+   "video": {
+    "id": "DKfRYCwZfH0",
+    "channel": "TeluguStop"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "onion-pakodi",
+   "name": "Onion pakodi",
+   "icon": "🧅",
+   "collection": "snacks",
+   "veg": true,
+   "minutes": 20,
+   "desc": "Crunchy rainy-day pakodi with hot chai.",
+   "lines": [
+    {
+     "group": "besan",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "curry-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "tea-powder",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Slice onions thin and rub with salt and chillies.",
+    "Add besan and curry leaves with very little water.",
+    "Drop small bunches in hot oil and fry until crisp."
+   ],
+   "pair": [
+    "tea-powder",
+    "toned-fresh-milk"
+   ],
+   "video": {
+    "id": "ccNhcxbYQFQ",
+    "channel": "Teluguruchi"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "mirchi-bajji",
+   "name": "Mirchi bajji",
+   "icon": "🌶️",
+   "collection": "snacks",
+   "veg": true,
+   "minutes": 20,
+   "desc": "Stuffed chilli fritters, Vijayawada style.",
+   "lines": [
+    {
+     "group": "besan",
+     "qty": 1
+    },
+    {
+     "group": "green-chilli",
+     "qty": 2
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "lemon",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Slit the chillies and remove seeds.",
+    "Dip in a thick besan batter with chilli powder and salt.",
+    "Fry until golden. Stuff with chopped onion and lemon juice."
+   ],
+   "pair": [
+    "tea-powder",
+    "cola"
+   ],
+   "video": {
+    "id": "cr5v7OWU0Gw",
+    "channel": "Lahari World"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "semiya-payasam",
+   "name": "Semiya payasam",
+   "icon": "🍮",
+   "collection": "snacks",
+   "veg": true,
+   "minutes": 25,
+   "desc": "Festive vermicelli kheer with ghee-fried cashews.",
+   "lines": [
+    {
+     "group": "toned-fresh-milk",
+     "qty": 2
+    },
+    {
+     "group": "vermicelli-semiya",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sugar",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cashew-nuts",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "raisins",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cardamom-elaichi",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Roast vermicelli in ghee until golden.",
+    "Boil milk, add the vermicelli and cook until soft. Add sugar.",
+    "Fry cashews and raisins in ghee and add with crushed cardamom."
+   ],
+   "video": {
+    "id": "gRKBGnGa_tg",
+    "channel": "Yummy Food"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "rava-kesari",
+   "name": "Rava kesari",
+   "icon": "🟠",
+   "collection": "snacks",
+   "veg": true,
+   "minutes": 20,
+   "desc": "Quick sooji sweet for pooja and guests.",
+   "lines": [
+    {
+     "group": "bombay-rava-sooji",
+     "qty": 1
+    },
+    {
+     "group": "sugar",
+     "qty": 1
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cashew-nuts",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "raisins",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cardamom-elaichi",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Fry cashews and raisins in ghee, then roast the rava.",
+    "Add hot water and cook until thick.",
+    "Add sugar and cardamom and stir until it leaves the pan."
+   ],
+   "video": {
+    "id": "63OxtaNQL0Q",
+    "channel": "Tasty Vantalu"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "gulab-jamun",
+   "name": "Gulab jamun",
+   "icon": "🍡",
+   "collection": "snacks",
+   "veg": true,
+   "minutes": 40,
+   "desc": "Soft jamuns in cardamom sugar syrup.",
+   "lines": [
+    {
+     "group": "gulab-jamun-mix",
+     "qty": 1
+    },
+    {
+     "group": "sugar",
+     "qty": 1
+    },
+    {
+     "group": "cardamom-elaichi",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Knead the mix into a soft dough and roll into smooth balls.",
+    "Fry on low heat until deep brown.",
+    "Soak in warm sugar syrup with cardamom for 2 hours."
+   ],
+   "pair": [
+    "vanilla-ice-cream"
+   ],
+   "video": {
+    "id": "a8T72DZ-E-k",
+    "channel": "Tasty Spice Eats"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "masala-chai",
+   "name": "Masala chai",
+   "icon": "🍵",
+   "collection": "drinks",
+   "veg": true,
+   "minutes": 10,
+   "desc": "Strong ginger chai with rusk.",
+   "lines": [
+    {
+     "group": "toned-fresh-milk",
+     "qty": 1
+    },
+    {
+     "group": "tea-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sugar",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cardamom-elaichi",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "milk-rusk",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Boil water with crushed ginger and cardamom.",
+    "Add tea powder and sugar, boil for a minute.",
+    "Add milk, bring to a boil twice and strain."
+   ],
+   "video": {
+    "id": "6RiHKGT1-hg",
+    "channel": "Tasty Vantalu"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "filter-coffee",
+   "name": "Filter coffee",
+   "icon": "☕",
+   "collection": "drinks",
+   "veg": true,
+   "minutes": 15,
+   "desc": "South Indian filter coffee, frothy and strong.",
+   "lines": [
+    {
+     "group": "toned-fresh-milk",
+     "qty": 1
+    },
+    {
+     "group": "filter-coffee-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sugar",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Brew decoction in a coffee filter with hot water.",
+    "Boil milk and add sugar.",
+    "Mix with decoction and pour between tumblers for froth."
+   ],
+   "video": {
+    "id": "NdddmL2Bfkw",
+    "channel": "Masalawali"
+   }
+  },
+  {
+   "serves": 10,
+   "slug": "cool-drinks-party",
+   "name": "Cool drinks party pack",
+   "icon": "🥤",
+   "collection": "drinks",
+   "veg": true,
+   "minutes": 0,
+   "desc": "Big bottles of cola, lemon soda and orange with ice and cups.",
+   "lines": [
+    {
+     "group": "cola",
+     "qty": 2
+    },
+    {
+     "group": "lemon-soda",
+     "qty": 2
+    },
+    {
+     "group": "orange-fizz",
+     "qty": 1
+    },
+    {
+     "group": "packaged-drinking-water",
+     "qty": 2
+    },
+    {
+     "group": "ice-cubes",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "paper-cups",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Chill bottles for at least 2 hours.",
+    "Fill cups halfway with ice.",
+    "Keep water handy for kids and elders."
+   ],
+   "video": null
+  },
+  {
+   "serves": 4,
+   "slug": "summer-coolers",
+   "name": "Summer coolers",
+   "icon": "🧊",
+   "collection": "drinks",
+   "veg": true,
+   "minutes": 0,
+   "desc": "Buttermilk, lassi, rose milk and coconut water to beat the heat.",
+   "lines": [
+    {
+     "group": "masala-buttermilk",
+     "qty": 2
+    },
+    {
+     "group": "sweet-lassi",
+     "qty": 1
+    },
+    {
+     "group": "rose-milk",
+     "qty": 1
+    },
+    {
+     "group": "tender-coconut-water",
+     "qty": 1
+    },
+    {
+     "group": "mango-kulfi",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Keep everything in the fridge.",
+    "Serve buttermilk with lunch and coconut water in the afternoon.",
+    "Kulfi for dessert."
+   ],
+   "video": {
+    "id": "Qb6uqcbVOk4",
+    "channel": "shravani's kitchen"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "nimmakaya-sharbat",
+   "name": "Nimmakaya sharbat",
+   "icon": "🍋",
+   "collection": "drinks",
+   "veg": true,
+   "minutes": 5,
+   "desc": "Fresh lemon soda sharbat with a pinch of salt.",
+   "lines": [
+    {
+     "group": "lemon",
+     "qty": 1
+    },
+    {
+     "group": "sugar",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "soda-water",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "ice-cubes",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mint-leaves",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Squeeze lemons into a jug with sugar and a pinch of salt.",
+    "Add crushed mint and ice.",
+    "Top up with chilled soda just before serving."
+   ],
+   "video": {
+    "id": "e5QkO0oWO7U",
+    "channel": "Yours Chef"
+   }
+  },
+  {
+   "serves": 6,
+   "slug": "party-snacks",
+   "name": "Party snacks pack",
+   "icon": "🎉",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 0,
+   "desc": "Chips, namkeen, cool drinks, plates and cups for a house party.",
+   "lines": [
+    {
+     "group": "classic-salted-chips",
+     "qty": 2
+    },
+    {
+     "group": "masala-chips",
+     "qty": 2
+    },
+    {
+     "group": "aloo-bhujia",
+     "qty": 1
+    },
+    {
+     "group": "spicy-mixture",
+     "qty": 1
+    },
+    {
+     "group": "butter-popcorn",
+     "qty": 1
+    },
+    {
+     "group": "cola",
+     "qty": 1
+    },
+    {
+     "group": "lemon-soda",
+     "qty": 1
+    },
+    {
+     "group": "ice-cubes",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "paper-plates",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "paper-cups",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Chill the drinks.",
+    "Serve snacks in bowls or on paper plates.",
+    "Keep extra ice ready."
+   ],
+   "video": null
+  },
+  {
+   "serves": 6,
+   "slug": "sudden-guests",
+   "name": "Sudden guests kit",
+   "icon": "🚪",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 10,
+   "desc": "Chai, biscuits, mixture and a cool drink, ready in 10 minutes.",
+   "lines": [
+    {
+     "group": "toned-fresh-milk",
+     "qty": 1
+    },
+    {
+     "group": "tea-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sugar",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "digestive-biscuits",
+     "qty": 1
+    },
+    {
+     "group": "spicy-mixture",
+     "qty": 1
+    },
+    {
+     "group": "murukku",
+     "qty": 1
+    },
+    {
+     "group": "mango-drink",
+     "qty": 1
+    },
+    {
+     "group": "gulab-jamun-mix",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Put the chai on.",
+    "Plate mixture, murukku and biscuits.",
+    "Serve mango drink chilled for the kids."
+   ],
+   "video": null
+  },
+  {
+   "serves": 4,
+   "slug": "sankranti-festival",
+   "name": "Sankranti festival kit",
+   "icon": "🪁",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 0,
+   "desc": "Rice, jaggery, ghee, dry fruits and pooja items for Sankranti.",
+   "lines": [
+    {
+     "group": "sona-masoori-rice",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "moong-dal",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "jaggery",
+     "qty": 1
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cashew-nuts",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "raisins",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cardamom-elaichi",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "toned-fresh-milk",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "agarbatti",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "camphor-karpooram",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "deepam-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "murukku",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "rangoli-colours",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "paper-kites",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Cook rice and moong dal in milk for sweet pongal.",
+    "Melt jaggery and add with ghee, cashews, raisins and cardamom.",
+    "Offer at pooja with lamps and camphor."
+   ],
+   "video": {
+    "id": "XO_cJ_eX-dc",
+    "channel": "Amma Chethi Vanta"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "ugadi-pachadi",
+   "name": "Ugadi pachadi kit",
+   "icon": "🌼",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 10,
+   "desc": "Raw mango, jaggery, tamarind and chilli for the six-taste pachadi.",
+   "lines": [
+    {
+     "group": "raw-mango",
+     "qty": 1
+    },
+    {
+     "group": "jaggery",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "tamarind",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "green-chilli",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "banana-robusta",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "agarbatti",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mango-leaves-toranam",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Soak tamarind and take the juice.",
+    "Add finely chopped raw mango, grated jaggery, chilli and a pinch of salt.",
+    "Add neem flowers if you have them. Serve after pooja."
+   ],
+   "video": {
+    "id": "D-nmMZbXUY0",
+    "channel": "Amma Chethi Vanta"
+   }
+  },
+  {
+   "serves": 4,
+   "slug": "pooja-essentials",
+   "name": "Pooja essentials",
+   "icon": "🪔",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 0,
+   "desc": "Agarbatti, camphor, deepam oil, coconut, bananas and prasadam.",
+   "lines": [
+    {
+     "group": "agarbatti",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "camphor-karpooram",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "deepam-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "fresh-coconut",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "banana-robusta",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "jaggery",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "bombay-rava-sooji",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Light the deepam and agarbatti.",
+    "Break the coconut and offer bananas.",
+    "Make rava kesari for prasadam."
+   ],
+   "video": null
+  },
+  {
+   "serves": 4,
+   "slug": "sunday-lunch",
+   "name": "Sunday chicken lunch",
+   "icon": "🍽️",
+   "collection": "packs",
+   "veg": false,
+   "minutes": 60,
+   "desc": "Chicken curry, rice, pappu, papad, pickle and buttermilk.",
+   "lines": [
+    {
+     "group": "chicken-curry-cut",
+     "qty": 2
+    },
+    {
+     "group": "sona-masoori-rice",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "toor-dal",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 1
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "turmeric-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "red-chilli-powder",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "chicken-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "appadalu-papad",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mango-pickle-avakaya",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "masala-buttermilk",
+     "qty": 1
+    },
+    {
+     "group": "sunflower-oil",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "iodised-salt",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Start the rice and tomato pappu.",
+    "Make the chicken curry.",
+    "Fry papads and serve with avakaya and chilled buttermilk."
+   ],
+   "video": null
+  },
+  {
+   "serves": 4,
+   "slug": "vinayaka-chavithi",
+   "name": "Vinayaka Chavithi kit",
+   "icon": "🐘",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 0,
+   "desc": "Clay Ganesh idol, flowers, pooja items and everything for kudumulu.",
+   "lines": [
+    {
+     "group": "clay-ganesh-idol-eco",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "marigold-garland-banti",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mango-leaves-toranam",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "kumkum",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "pasupu-pooja-turmeric",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "agarbatti",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "camphor-karpooram",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cotton-wicks-vattulu",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "deepam-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "fresh-coconut",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "banana-robusta",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "rice-flour",
+     "qty": 1
+    },
+    {
+     "group": "chana-dal",
+     "qty": 1
+    },
+    {
+     "group": "jaggery",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Place the clay idol on a plank with a toranam of mango leaves.",
+    "Make kudumulu: steam rice-flour balls with a filling of chana dal, jaggery and coconut.",
+    "Do the pooja with flowers, kumkum and deepam, and offer kudumulu and bananas."
+   ],
+   "video": null
+  },
+  {
+   "serves": 4,
+   "slug": "varalakshmi-vratham",
+   "name": "Varalakshmi Vratham kit",
+   "icon": "🪷",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 0,
+   "desc": "Vratham kit, lotus, jasmine, coconut, betel leaves and rava kesari for naivedyam.",
+   "lines": [
+    {
+     "group": "varalakshmi-vratham-kit",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "lotus-flower",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "jasmine-flowers-malle-poolu",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "marigold-garland-banti",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "fresh-coconut",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "banana-robusta",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "betel-leaves-tamalapaku",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "deepam-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "bombay-rava-sooji",
+     "qty": 1
+    },
+    {
+     "group": "sugar",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cashew-nuts",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Decorate the kalasam with the ammavari mukham, flowers and jewellery.",
+    "Tie the thoram after the pooja and offer tambulam to ladies.",
+    "Make rava kesari with ghee and cashews for naivedyam."
+   ],
+   "video": null
+  },
+  {
+   "serves": 4,
+   "slug": "sri-rama-navami",
+   "name": "Panakam & vadapappu kit",
+   "icon": "🏹",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 15,
+   "desc": "Jaggery, pepper, cardamom and moong dal for Sri Rama Navami prasadam.",
+   "lines": [
+    {
+     "group": "jaggery",
+     "qty": 1
+    },
+    {
+     "group": "black-pepper",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cardamom-elaichi",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "lemon",
+     "qty": 1
+    },
+    {
+     "group": "moong-dal",
+     "qty": 1
+    },
+    {
+     "group": "fresh-coconut",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "banana-robusta",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "betel-leaves-tamalapaku",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "agarbatti",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Panakam: dissolve jaggery in water, add crushed pepper, cardamom and a squeeze of lemon.",
+    "Vadapappu: soak moong dal for an hour, drain and mix with grated coconut.",
+    "Offer both to Sri Rama and share with everyone."
+   ],
+   "video": null
+  },
+  {
+   "serves": 4,
+   "slug": "deepavali",
+   "name": "Deepavali kit",
+   "icon": "🪔",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 0,
+   "desc": "Clay diyas, wicks, oil, rangoli, flowers and sweets. No crackers.",
+   "lines": [
+    {
+     "group": "clay-diyas",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "cotton-wicks-vattulu",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "deepam-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "rangoli-colours",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "marigold-garland-banti",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "mango-leaves-toranam",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "lotus-flower",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "gulab-jamun-mix",
+     "qty": 1
+    },
+    {
+     "group": "cashew-nuts",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "agarbatti",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "camphor-karpooram",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Draw a rangoli and tie the toranam in the morning.",
+    "Do Lakshmi pooja with lotus and marigold in the evening.",
+    "Light the diyas around the house and share gulab jamuns."
+   ],
+   "video": null
+  },
+  {
+   "serves": 4,
+   "slug": "dasara",
+   "name": "Dasara pooja kit",
+   "icon": "🏵️",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 0,
+   "desc": "Flowers, lemons for vahana pooja, kumkum, pasupu, coconut and prasadam.",
+   "lines": [
+    {
+     "group": "marigold-garland-banti",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "rose-petals",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "lemon",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "fresh-coconut",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "kumkum",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "pasupu-pooja-turmeric",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "agarbatti",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "camphor-karpooram",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "banana-robusta",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "bombay-rava-sooji",
+     "qty": 1
+    },
+    {
+     "group": "sugar",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Clean and decorate tools and vehicles with pasupu, kumkum and garlands.",
+    "Break a coconut and crush lemons under the wheels for vahana pooja.",
+    "Offer kesari and bananas to Durga Ammavaru."
+   ],
+   "video": null
+  },
+  {
+   "serves": 4,
+   "slug": "maha-shivaratri",
+   "name": "Maha Shivaratri kit",
+   "icon": "🔱",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 0,
+   "desc": "Milk for abhishekam, fruits for the fast, deepam and pooja items.",
+   "lines": [
+    {
+     "group": "toned-fresh-milk",
+     "qty": 2
+    },
+    {
+     "group": "fresh-coconut",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "banana-robusta",
+     "qty": 1
+    },
+    {
+     "group": "dates-kharjura",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "pasupu-pooja-turmeric",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "deepam-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cotton-wicks-vattulu",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "agarbatti",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "camphor-karpooram",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "sandalwood-paste-gandham",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Do abhishekam to the Shiva lingam with milk and water.",
+    "Keep the fast with fruits, dates and milk.",
+    "Keep the deepam lit through the night jagaram."
+   ],
+   "video": null
+  },
+  {
+   "serves": 4,
+   "slug": "krishnashtami",
+   "name": "Krishnashtami kit",
+   "icon": "🪈",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 15,
+   "desc": "Butter, curd, milk, atukulu and jaggery: everything little Krishna loves.",
+   "lines": [
+    {
+     "group": "salted-butter",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "thick-curd",
+     "qty": 1
+    },
+    {
+     "group": "toned-fresh-milk",
+     "qty": 1
+    },
+    {
+     "group": "poha-atukulu",
+     "qty": 1
+    },
+    {
+     "group": "jaggery",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "banana-robusta",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "jasmine-flowers-malle-poolu",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "agarbatti",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cardamom-elaichi",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Mix atukulu with jaggery, grated coconut and cardamom for prasadam.",
+    "Offer butter, curd and milk.",
+    "Draw little feet from the door to the pooja room with rice flour."
+   ],
+   "video": null
+  },
+  {
+   "serves": 6,
+   "slug": "christmas",
+   "name": "Christmas feast pack",
+   "icon": "🎄",
+   "collection": "packs",
+   "veg": false,
+   "minutes": 60,
+   "desc": "Plum cake, chicken biryani essentials and cool drinks for the family.",
+   "lines": [
+    {
+     "group": "plum-cake",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "chicken-curry-cut",
+     "qty": 2
+    },
+    {
+     "group": "basmati-rice",
+     "qty": 1
+    },
+    {
+     "group": "biryani-masala",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "ginger-garlic-paste",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "onion",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "thick-curd",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cola",
+     "qty": 1
+    },
+    {
+     "group": "vanilla-ice-cream",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    },
+    {
+     "group": "paper-plates",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Marinate the chicken with curd, masala and ginger garlic paste.",
+    "Make the biryani in layers and cook on dum.",
+    "Cut the plum cake and serve with cold drinks and ice cream."
+   ],
+   "video": null
+  },
+  {
+   "serves": 4,
+   "slug": "ramzan-sheer-khurma",
+   "name": "Ramzan sheer khurma kit",
+   "icon": "🌙",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 30,
+   "desc": "Semiya, milk, dates and dry fruits for sheer khurma, plus dates for iftar.",
+   "lines": [
+    {
+     "group": "vermicelli-semiya",
+     "qty": 1
+    },
+    {
+     "group": "full-cream-milk",
+     "qty": 2
+    },
+    {
+     "group": "sugar",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "dates-kharjura",
+     "qty": 1
+    },
+    {
+     "group": "cashew-nuts",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "raisins",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "cardamom-elaichi",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "desi-ghee",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "mutton-curry-cut",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Roast semiya and dry fruits in ghee.",
+    "Add milk and simmer until creamy, then add sugar, chopped dates and cardamom.",
+    "Serve warm or chilled after Eid namaz."
+   ],
+   "video": null
+  },
+  {
+   "serves": 6,
+   "slug": "holi",
+   "name": "Holi colours pack",
+   "icon": "🌈",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 0,
+   "desc": "Herbal colours, cool lassi and snacks for Holi with friends.",
+   "lines": [
+    {
+     "group": "herbal-holi-colours",
+     "qty": 1
+    },
+    {
+     "group": "sweet-lassi",
+     "qty": 2
+    },
+    {
+     "group": "spicy-mixture",
+     "qty": 1
+    },
+    {
+     "group": "lemon-soda",
+     "qty": 1
+    },
+    {
+     "group": "gulab-jamun-mix",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Apply coconut oil on skin and hair before playing.",
+    "Play with herbal colours only.",
+    "Cool down with lassi and snacks."
+   ],
+   "video": null
+  },
+  {
+   "serves": 4,
+   "slug": "karthika-deepam",
+   "name": "Karthika deepam kit",
+   "icon": "🪔",
+   "collection": "packs",
+   "veg": true,
+   "minutes": 0,
+   "desc": "Clay diyas, wicks, oil and banana leaves for Karthika Pournami deepalu.",
+   "lines": [
+    {
+     "group": "clay-diyas",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "cotton-wicks-vattulu",
+     "qty": 2,
+     "fixed": true
+    },
+    {
+     "group": "deepam-oil",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "banana-leaves",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "pasupu-pooja-turmeric",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "kumkum",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "jasmine-flowers-malle-poolu",
+     "qty": 1,
+     "fixed": true
+    },
+    {
+     "group": "camphor-karpooram",
+     "qty": 1,
+     "fixed": true
+    }
+   ],
+   "steps": [
+    "Clean the lamps and apply pasupu and kumkum.",
+    "Light 365 wicks or as many diyas as you like in the evening.",
+    "Float a deepam on a banana leaf in water if you are near a canal or temple tank."
+   ],
+   "video": null
+  }
+ ]
+}

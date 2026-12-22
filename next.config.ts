@@ -20,7 +20,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // Browser version of the rider and store app (partner-app/), a static page in public/partner.
-  rewrites: async () => [{ source: "/partner", destination: "/partner/index.html" }],
+  // Browser version of the customer app (customer-app/) in public/app; it has its own pages below /app.
+  rewrites: async () => [
+    { source: "/partner", destination: "/partner/index.html" },
+    { source: "/app/:path*", destination: "/app/index.html" },
+  ],
   turbopack: {
     rules: {
       "*.css": {

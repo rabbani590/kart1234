@@ -1,0 +1,70 @@
+// Parts shared by the account screens.
+import { router } from "expo-router";
+import { Pressable, View } from "react-native";
+import { dateTime, rupee } from "@/lib/format";
+import { useCart } from "@/lib/cart";
+import { useT } from "@/lib/i18n";
+import { C } from "@/lib/theme";
+import type { Order } from "@/lib/types";
+import { Btn, Emoji, Empty, Header, Txt } from "./ui";
+
+export function NeedLogin({ title }: { title?: string }) {
+  const t = useT();
+  return (
+    <View style={{ flex: 1, backgroundColor: C.white }}>
+      {title && <Header title={title} />}
+      <Empty icon="👋" title={t("Log in to continue")} text={t("Use your mobile number. New here? Your account is made for you.")} action={t("Log in")} onAction={() => router.push("/login")} />
+    </View>
+  );
+}
+
+export const STATUS: Record<Order["status"], { label: string; bg: string; fg: string }> = {
+  placed: { label: "Order placed", bg: C.amberSoft, fg: C.amber },
+  packed: { label: "Packing", bg: C.amberSoft, fg: C.amber },
+  out: { label: "Out for delivery", bg: C.mint, fg: C.greenDark },
+  delivered: { label: "Delivered", bg: C.mint, fg: C.greenDark },
+  cancelled: { label: "Cancelled", bg: C.redSoft, fg: C.red },
+};
+
+export function StatusTag({ status }: { status: Order["status"] }) {
+  const t = useT();
+  const x = STATUS[status];
+  return <View style={{ backgroundColor: x.bg, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 }}><Txt size={12} bold color={x.fg}>{t(x.label)}</Txt></View>;
+}
+
+/** Puts an old order's items back in the cart and opens it. */
+export function useReorder() {
+  const addMany = useCart((s) => s.addMany);
+  return (order: Order) => {
+    const added = addMany(order.lines.map((l) => ({ id: l.productId, qty: l.qty })));
+    router.push(added < order.lines.length ? "/cart?missed=1" : "/cart");
+  };
+}
+
+export function OrderCard({ order }: { order: Order }) {
+  const t = useT();
+  const reorder = useReorder();
+  const live = !order.progress.delivered && !order.progress.cancelled;
+  return (
+    <Pressable onPress={() => router.push(`/order/${order.id}`)} accessibilityRole="button"
+      style={({ pressed }) => ({ backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: live ? C.green : C.line, padding: 14, gap: 10, opacity: pressed ? 0.85 : 1 })}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Txt bold>#{order.id}</Txt>
+          <Txt size={12} color={C.muted}>{dateTime(order.placedAt)}</Txt>
+        </View>
+        <StatusTag status={order.status} />
+      </View>
+      <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+        {order.lines.slice(0, 5).map((l) => (
+          <View key={l.productId} style={{ width: 42, height: 42, borderRadius: 11, backgroundColor: C.offwhite, alignItems: "center", justifyContent: "center" }}><Emoji size={24}>{l.icon}</Emoji></View>
+        ))}
+        {order.lines.length > 5 && <Txt size={13} bold color={C.muted}>+{order.lines.length - 5}</Txt>}
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Txt style={{ flex: 1 }}><Txt heavy size={16}>{rupee(order.total)}</Txt> · {t("{n} items", { n: order.lines.reduce((n, l) => n + l.qty, 0) })}</Txt>
+        {live ? <Btn small title={t("Track order")} onPress={() => router.push(`/order/${order.id}`)} /> : <Btn small kind="soft" icon="repeat" title={t("Order again")} onPress={() => reorder(order)} />}
+      </View>
+    </Pressable>
+  );
+}

@@ -1,0 +1,154 @@
+// Shapes of the Kart API (see /api/openapi.json on the website). Money is whole rupees, times are ms.
+export type Product = {
+  id: number;
+  slug: string;
+  name: string;
+  brand: string;
+  category: string;
+  subcategory: string;
+  unit: string;
+  price: number;
+  mrp: number;
+  icon: string;
+  description: string;
+  tags?: string[];
+  group: string;
+  rating: number;
+  ratingCount: number;
+  stock: number;
+  inStock: boolean;
+  discount: number;
+};
+
+export type Category = { slug: string; name: string; icon: string; subcategories: string[]; productCount: number };
+
+export type User = { id: string; phone: string; name: string | null; email: string | null; wallet: number; createdAt: number };
+
+export type AddressLabel = "Home" | "Work" | "Parents" | "Other";
+export type Address = {
+  id: string;
+  label: AddressLabel;
+  name: string;
+  phone: string;
+  line1: string;
+  area: string;
+  landmark?: string;
+  city: string;
+  state: string;
+  pincode: string;
+  isDefault?: boolean;
+};
+
+export type Area = { id: string; name: string; city: string; pincode: string; etaMinutes: number; villages: string[]; paused: boolean };
+
+export type AppConfig = {
+  update: { required: boolean; available: boolean; storeUrl: string | null };
+  maintenance: { on: boolean; message: string | null };
+  store: { open: boolean; opensAt: string; closesAt: string; phone: string; whatsapp: string };
+  delivery: { fee: number; freeAbove: number; handlingFee: number };
+  payments: { methods: { kind: PaymentKind; label: string; hint: string }[]; codLimit: number };
+  login: { otpLength: number; resendIn: number };
+  serviceAreas: Area[];
+  links: { privacy: string; terms: string; refunds: string; help: string };
+};
+
+export type PaymentKind = "upi" | "card" | "netbanking" | "wallet" | "kart_wallet" | "cod" | "khata";
+
+export type Coupon = { code: string; title: string; description: string; minOrder: number };
+export type Fee = { key: string; label: string; amount: number };
+
+export type Quote = {
+  count: number;
+  subtotal: number;
+  mrpTotal: number;
+  saved: number;
+  delivery: number;
+  handling: number;
+  fees: Fee[];
+  coupon: string | null;
+  discount: number;
+  tip: number;
+  total: number;
+  toFreeDelivery: number;
+  areaId: string;
+  store: { open: boolean; opensAt: string; closesAt: string; zonePaused?: boolean };
+};
+
+export type OrderLine = { productId: number; slug: string; name: string; icon: string; unit: string; price: number; mrp: number; qty: number };
+
+export type IssueKind = "missing" | "damaged" | "wrong" | "expired";
+export type Issue = { id: string; productId: number; qty: number; kind: IssueKind; at: number; refund: number; status: "refunded" | "review" | "declined" };
+
+export type PackLine = {
+  picked: number;
+  missing?: number;
+  sub?: { productId: number; name: string; icon: string; unit: string; qty: number; price?: number; status?: "pending" | "approved" | "rejected"; askedAt?: number };
+};
+
+export type Order = {
+  id: string;
+  placedAt: number;
+  status: "placed" | "packed" | "out" | "delivered" | "cancelled";
+  statusHistory?: { status: string; at: number }[];
+  progress: { step: number; delivered: boolean; cancelled: boolean; secondsLeft: number };
+  canCancel: boolean;
+  lines: OrderLine[];
+  subtotal: number;
+  saved: number;
+  delivery: number;
+  handling: number;
+  fees?: Fee[];
+  coupon?: string;
+  discount?: number;
+  tip?: number;
+  total: number;
+  address: string;
+  areaId?: string;
+  payment: string;
+  paymentKind?: PaymentKind;
+  paid?: boolean;
+  packRefund?: number;
+  riderAssigned?: boolean;
+  deliveryCode?: string;
+  rider: { name: string; phone: string; rating: number; vehicle: string };
+  cancel?: { reason: string; by: "customer" | "store"; refund: number };
+  issues?: Issue[];
+  fulfilment?: { deliveredAt?: number; lines: Record<string, PackLine> };
+};
+
+export type Wallet = {
+  balance: number;
+  transactions: { id: string; at: number; amount: number; note: string }[];
+  shared: { family: string; owner: string } | null;
+};
+
+export type Khata = {
+  status: "none" | "pending" | "approved" | "paused";
+  limit: number;
+  due: number;
+  overdue: number;
+  available: number;
+  dueBy: number;
+  purchases: { id: string; placedAt: number; total: number }[];
+  payments: { id: string; amount: number; at: number; method: string }[];
+  deliveredOrders: number;
+  trustedAt: number;
+};
+
+export type Notification = { id: string; kind: "order" | "offer"; at: number; title: string; body: string; orderId: string | null; read: boolean };
+
+export type Kit = {
+  slug: string;
+  name: string;
+  icon: string;
+  collection: string;
+  veg: boolean;
+  minutes: number;
+  serves: number;
+  desc: string;
+  lines: { group: string; qty: number; fixed?: boolean; optional?: boolean }[];
+  steps: string[];
+  tip?: string;
+  pair?: string[];
+  video: { id: string; channel: string } | null;
+};
