@@ -563,7 +563,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
       about: "Lasts 30 days. Every /api/owner route then works on this store's orders, stock and riders only. A reset, new phone or password change logs out every phone.",
       body: obj({ phone: S, password: S }),
       res: ownerLoginRes,
-      errors: { 401: "bad_login", 403: "store_off", 429: "too_many_tries", 503: "owner_login_off" },
+      errors: { 401: "bad_login", 403: "store_off", 429: "login_locked", 503: "owner_login_off" },
     },
   },
   "/api/owner/logout": { post: { sum: "Log out", tag: "Store owner", body: obj({ "deviceToken?": d(S, "Also stops order alerts on this phone") }), bodyOptional: true, res: okBody } },

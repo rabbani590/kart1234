@@ -149,7 +149,7 @@ and hands its areas back to the main store.
   customers, sales, refund requests, riders, open/closed switch and new-order pushes. The admin
   sees every store; `GET /api/admin/orders?storeId=ST01` filters to one.
 - Products and prices are shared, so owners of the other stores can change only their stock and
-  their open/closed switch. Hours, fees and khata approval stay the admin's and the main owner's.
+  their open/closed switch. Hours, fees and khata stay the admin's and the main owner's (`/api/owner/khata` answers 403 for other stores).
 - Riders belong to one store (the store picker on the admin Riders page, or `storeId` on
   `/api/admin/riders`) and are offered only that store's orders.
 - Shoppers' product stock follows their area: send `areaId` to `/api/products`, `/api/products/:id`

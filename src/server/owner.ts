@@ -9,7 +9,8 @@
 // hasn't filled these in has no public owner login.
 import { cookies } from "next/headers";
 import { sameText, sign, verify } from "./crypto";
-import { ApiError, clientIp } from "./http";
+import { ApiError } from "./http";
+import { guardLogin } from "./login-guard";
 import { MAIN_STORE } from "./store/types";
 import { changeOwnerPassword, MAIN_STORE_NAME, passwordMatches, storeById, storeByOwnerPhone, type StoreRecord } from "./stores";
 
@@ -37,38 +38,31 @@ export function credsVersion(): string | null {
   return c && sign({ owner: c.phone, password: c.password }).split(".")[1].slice(0, 16);
 }
 
-// Wrong passwords, counted in memory: 5 from one address or 50 in all per 15 minutes.
-const WINDOW_MS = 15 * 60_000;
-const g = globalThis as unknown as { __kartOwnerTries?: { ip: string; at: number }[] };
-
-function recentTries(now: number) {
-  return (g.__kartOwnerTries = (g.__kartOwnerTries ?? []).filter((t) => now - t.at < WINDOW_MS));
-}
-
 export async function ownerLogin(req: Request, phone: unknown, password: unknown) {
   const now = Date.now();
-  const ip = clientIp(req);
-  const tries = recentTries(now);
-  if (tries.length >= 50 || tries.filter((t) => t.ip === ip).length >= 5) {
-    throw new ApiError(429, "too_many_tries", "Too many wrong tries. Please wait 15 minutes.");
-  }
   const p = typeof phone === "string" ? tenDigits(phone) : "";
-  const shop = p ? await storeByOwnerPhone(p) : null;
-  if (shop) {
-    if (typeof password !== "string" || !passwordMatches(password, shop.owner.passHash)) {
-      tries.push({ ip, at: now });
-      throw new ApiError(401, "bad_login", "Wrong phone number or password.");
-    }
-    if (!shop.active) throw new ApiError(403, "store_off", "This store's login is turned off. Please ask the Kart admin.");
-    return issueToken(shopSession(shop, now));
-  }
-  const c = ownerCreds();
-  if (!c) throw new ApiError(503, "owner_login_off", "The store owner login is not set up yet. Fill in OWNER_PHONE and OWNER_PASSWORD on the server.");
-  if (typeof password !== "string" || !sameText(p, c.phone) || !sameText(password, c.password)) {
-    tries.push({ ip, at: now });
-    throw new ApiError(401, "bad_login", "Wrong phone number or password.");
-  }
-  return issueToken({ kind: "owner", sub: MAIN_STORE, name: "Store owner", v: credsVersion()!, iat: now, exp: now + DAYS * 86400_000, storeId: MAIN_STORE, storeName: MAIN_STORE_NAME, phone: c.phone, mustChangePassword: false });
+  const pw = typeof password === "string" ? password : "";
+  // Wrong tries are limited per phone number and address (login-guard.ts), so a stranger
+  // guessing one store's password can't lock out the other stores.
+  const session = await guardLogin(
+    req,
+    "owner",
+    p,
+    async (): Promise<OwnerSession | null> => {
+      const shop = p ? await storeByOwnerPhone(p) : null;
+      if (shop) {
+        if (!passwordMatches(pw, shop.owner.passHash)) return null;
+        if (!shop.active) throw new ApiError(403, "store_off", "This store's login is turned off. Please ask the Kart admin.");
+        return shopSession(shop, now);
+      }
+      const c = ownerCreds();
+      if (!c) throw new ApiError(503, "owner_login_off", "The store owner login is not set up yet. Fill in OWNER_PHONE and OWNER_PASSWORD on the server.");
+      if (!sameText(p, c.phone) || !sameText(pw, c.password)) return null;
+      return { kind: "owner", sub: MAIN_STORE, name: "Store owner", v: credsVersion()!, iat: now, exp: now + DAYS * 86400_000, storeId: MAIN_STORE, storeName: MAIN_STORE_NAME, phone: c.phone, mustChangePassword: false };
+    },
+    "Wrong phone number or password.",
+  );
+  return issueToken(session);
 }
 
 export function shopSession(shop: StoreRecord, now: number): OwnerSession {

@@ -118,6 +118,8 @@ r = await shop("PATCH", `/api/owner/products/${p.id}`, { stock: 12 });
 check("store owner sets stock on a product", r.data.product?.stock === 12, r);
 r = await shop("POST", "/api/owner/products", { name: "X" });
 check("store owner can't add products", r.data.error?.code === "admin_only", r);
+check("store owner can't open khata (shared by every store)", (await shop("GET", "/api/owner/khata")).data.error?.code === "admin_only");
+check("store home counts no khata requests", (await shop("GET", "/api/owner/home")).data.waiting.khataRequests === 0);
 
 // ---------- Orders go to the store serving the area ----------
 r = await orderIn("521157", "Pamarru", 2);

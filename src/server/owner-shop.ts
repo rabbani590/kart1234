@@ -34,7 +34,7 @@ export async function ownerHome(storeId: string) {
     dashboard(storeId),
     storeStatus(storeId),
     refundRequests(storeId),
-    listKhatas(),
+    storeId === MAIN_STORE ? listKhatas() : Promise.resolve([]), // khata is the main store's (owner-powers.ts)
     getStore().allOrders({ limit: 1, offset: 0, status: "new", storeId }),
   ]);
   return {
