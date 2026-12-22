@@ -162,6 +162,21 @@ and hands its areas back to the main store.
   `/api/admin/riders`) and are offered only that store's orders.
 - Shoppers' product stock follows their area: send `areaId` to `/api/products`, `/api/products/:id`
   and `/api/catalog`. `/api/cart/quote` answers with `store: { id, name, open }`.
+
+### Local shops (restaurants, vegetable shops, medical shops...)
+
+A local shop is a store with a `kind` (`src/lib/shops.ts`). It has its own items, prices, hours, address and licence,
+and may deliver to areas that other shops and branches also serve. Customers find it through `GET /api/shops?areaId=`
+and `GET /api/shops/:id`. Tests: `npm run test:shops`.
+
+- An item's id says whose it is: shop `ST03` has items 3000001, 3000002... Ids below 1000000 are our own products.
+  Items live in the `shop_items:<store id>` document, their stock with the other stores' stock.
+- One order holds one shop's items (`one_shop` otherwise). No coupons or khata on shop orders.
+- A shop stays hidden until nothing in `problems` is left: areas, address, phone, at least one item, and a food or
+  drug licence number that the admin has checked (`checked: true`). A changed licence has to be checked again.
+- Medical shops: prescription items (`rx`) are never shown or sold. Other items the owner adds are `pending` until the
+  admin approves them (`PATCH /api/admin/stores/:id/items/:itemId { approved: true }`).
+- Riders of the branch serving the area collect from the shop; a shop can also have its own riders.
 - Test: `npm run test:stores` (64 checks; restart the server before running it twice within 15
   minutes, because its wrong-password checks trigger the login lock).
 

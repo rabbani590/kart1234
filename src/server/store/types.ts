@@ -34,6 +34,7 @@ export type OrderRecord = Order & {
   paymentKind?: string;
   paid?: boolean;
   storeId?: string; // which shop serves it (MAIN_STORE when left out)
+  fleet?: string; // local shop orders: the store whose riders deliver it (the branch serving the area)
   walletUserId?: string; // whose Pakkinti wallet refunds go to, when that isn't the customer (family owner)
   contact?: { name: string; phone: string }; // who the rider calls
   passedBy?: string[]; // riders who turned this order down

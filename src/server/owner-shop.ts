@@ -3,14 +3,16 @@
 // the owner's storeId and sees only that shop's orders and stock.
 import { storeState } from "@/lib/store-rules";
 import { dashboard } from "./admin-reports";
-import { catalog } from "./catalog";
 import { getStore, type OrderRecord } from "./db";
 import { ApiError, int, str } from "./http";
 import { listKhatas } from "./khata";
 import { inShop, storeOrder, toApiOrder } from "./orders";
+import { MAX_ITEM_ID } from "@/lib/shops";
 import { getSettings } from "./settings";
+import { productsOf } from "./shop-items";
+import { shopHours } from "./shops";
 import { MAIN_STORE, statusOf, storeIdOf } from "./store/types";
-import { storeById } from "./stores";
+import { isLocalShop, storeById } from "./stores";
 
 const DAY = 86400_000;
 const IST = 5.5 * 3600_000;
@@ -25,6 +27,11 @@ export async function storeStatus(storeId: string = MAIN_STORE) {
   const settings = await getSettings();
   const s = storeState(settings, Date.now());
   const shop = storeId === MAIN_STORE ? null : await storeById(storeId);
+  if (isLocalShop(shop)) {
+    // Its own hours: Pakkinti Basket's opening times and "close the store" are not the shop's.
+    const h = shopHours(shop, Date.now());
+    return { open: h.open, closedBy: shop.closed ? "owner" : h.inHours ? null : "hours", opensAt: h.opensAt, closesAt: h.closesAt };
+  }
   if (shop?.closed) return { open: false, closedBy: "owner", opensAt: s.opensAt, closesAt: s.closesAt };
   return { open: s.open, closedBy: s.why ?? null, opensAt: s.opensAt, closesAt: s.closesAt };
 }
@@ -65,10 +72,10 @@ export async function updateStock(body: Record<string, unknown>, storeId: string
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 200) {
     throw new ApiError(400, "bad_field", "items must be a list of 1 to 200 products.");
   }
-  const { byId } = await catalog();
+  const byId = new Map((await productsOf(storeId)).map((p) => [p.id, p]));
   const changes = (body.items as unknown[]).map((raw) => {
     const x = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-    const productId = int(x.productId, "productId", 1, 10_000_000);
+    const productId = int(x.productId, "productId", 1, MAX_ITEM_ID);
     if (!byId.get(productId)) throw new ApiError(404, "not_found", `Product ${productId} not found.`);
     if ((x.qty === undefined) === (x.add === undefined)) throw new ApiError(400, "bad_field", "Send either qty or add for each product.");
     return x.qty !== undefined

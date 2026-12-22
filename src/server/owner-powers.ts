@@ -10,12 +10,18 @@
 // Owners of the other shops the admin creates share the main shop's products and prices,
 // so they change only their own stock and their open/closed switch. Khata (store credit) is
 // Pakkinti Basket-wide, so it stays with the admin and the main store's owner.
+//
+// Local shops (restaurant, vegetables, medical...) sell their own items, so their owners change
+// everything about those, and the shop's hours, phone, address and licence number. Its name, type
+// and delivery areas are the admin's.
 import { ApiError } from "./http";
 import { MAIN_STORE } from "./store/types";
 
 export const isMainShop = (storeId: string) => storeId === MAIN_STORE;
 export const SHOP_PRODUCT_FIELDS = ["stock"];
 export const SHOP_SETTINGS = ["forceClosed"];
+
+export const LOCAL_SHOP_SETTINGS = ["forceClosed", "openHour", "closeHour", "prepMinutes", "phone", "address", "licence", "legalName", "gstin", "pharmacist"];
 
 /** New products and khata are for the main shop's owner and the admin. */
 export function mainShopOnly(storeId: string, what: string) {

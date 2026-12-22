@@ -16,7 +16,8 @@
     "test:admin": "node scripts/admin-test.mjs",
     "test:rider": "node scripts/rider-test.mjs",
     "test:security": "node scripts/security-test.mjs",
-    "test:stores": "node scripts/stores-test.mjs"
+    "test:stores": "node scripts/stores-test.mjs",
+    "test:shops": "node scripts/shops-test.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

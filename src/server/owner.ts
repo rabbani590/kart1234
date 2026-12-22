@@ -8,6 +8,7 @@
 // (9000000001 / owner1234) works for the main store, but only while the admin login is the
 // demo one too, so a live site never has a public owner login.
 import { cookies } from "next/headers";
+import type { ShopKind } from "@/lib/shops";
 import { sameText, sign, verify } from "./crypto";
 import { ApiError } from "./http";
 import { guardLogin } from "./login-guard";
@@ -16,7 +17,7 @@ import { allStores, changeOwnerPassword, MAIN_STORE_NAME, mainEntry, passwordMat
 
 type OwnerToken = { kind: "owner"; sub: string; name: string; v: string; iat: number; exp: number };
 /** sub is the store id (tokens from before stores existed say "owner": the main shop). */
-export type OwnerSession = OwnerToken & { storeId: string; storeName: string; phone: string; mustChangePassword: boolean };
+export type OwnerSession = OwnerToken & { storeId: string; storeName: string; storeKind?: ShopKind; phone: string; mustChangePassword: boolean };
 
 export const OWNER_COOKIE = "kart_owner";
 const DAYS = 30; // the owner's own phone stays logged in
@@ -79,6 +80,7 @@ export function shopSession(shop: StoreRecord, now: number): OwnerSession {
     exp: now + DAYS * 86400_000,
     storeId: shop.id,
     storeName: shop.name,
+    ...(shop.kind ? { storeKind: shop.kind } : {}),
     phone: shop.owner.phone,
     mustChangePassword: shop.owner.mustChange,
   };
@@ -87,7 +89,7 @@ export function shopSession(shop: StoreRecord, now: number): OwnerSession {
 /** What the app gets back from login and password change. */
 export const ownerView = (s: OwnerSession) => ({
   owner: { name: s.name, phone: s.phone },
-  store: { id: s.storeId, name: s.storeName },
+  store: { id: s.storeId, name: s.storeName, ...(s.storeKind ? { kind: s.storeKind } : {}) }, // kind: a local shop with its own items
   mustChangePassword: s.mustChangePassword,
 });
 
@@ -115,7 +117,7 @@ export async function currentOwner(req: Request): Promise<OwnerSession | null> {
   // A reset, a new phone number, a password change or the store being turned off changes the version.
   const shop = await storeById(t.sub);
   if (!shop || !shop.active || t.v !== `s${shop.owner.version}`) return null;
-  return { ...t, name: shop.owner.name, storeId: shop.id, storeName: shop.name, phone: shop.owner.phone, mustChangePassword: shop.owner.mustChange };
+  return { ...t, name: shop.owner.name, storeId: shop.id, storeName: shop.name, ...(shop.kind ? { storeKind: shop.kind } : {}), phone: shop.owner.phone, mustChangePassword: shop.owner.mustChange };
 }
 
 /** A first or reset password (known to the admin too) opens nothing except choosing a new one: `temporaryOk`. */

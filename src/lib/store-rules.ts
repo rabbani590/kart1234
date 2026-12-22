@@ -50,7 +50,7 @@ export function istHour(now: number) {
   return d.getUTCHours() + d.getUTCMinutes() / 60;
 }
 
-const within = (h: number, from: number, to: number) => (from <= to ? h >= from && h < to : h >= from || h < to);
+export const withinHours = (h: number, from: number, to: number) => (from <= to ? h >= from && h < to : h >= from || h < to);
 
 export function hourLabel(h: number) {
   const hh = ((h + 11) % 12) + 1;
@@ -61,13 +61,13 @@ export type StoreState = { open: boolean; why?: "hours" | "admin"; opensAt: stri
 
 export function storeState(s: StoreSettings, now: number): StoreState {
   const h = istHour(now);
-  const inHours = s.openHour === s.closeHour || within(h, s.openHour, s.closeHour);
+  const inHours = s.openHour === s.closeHour || withinHours(h, s.openHour, s.closeHour);
   return {
     open: inHours && !s.forceClosed,
     why: s.forceClosed ? "admin" : inHours ? undefined : "hours",
     opensAt: hourLabel(s.openHour),
     closesAt: hourLabel(s.closeHour),
-    late: inHours && s.lateFee > 0 && within(h, s.lateFrom, s.closeHour),
+    late: inHours && s.lateFee > 0 && withinHours(h, s.lateFrom, s.closeHour),
   };
 }
 

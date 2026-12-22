@@ -4,6 +4,7 @@
 import { SITE_URL } from "@/lib/site";
 import { RELATIONS } from "@/lib/family";
 import { CUSTOMER_GROUPS, CUSTOMER_SORTS, QUIET_DAYS, REGULAR_ORDERS } from "./owner-crm";
+import { SHOP_KINDS } from "@/lib/shops";
 import { OWNER_PRODUCT_FIELDS, OWNER_SETTINGS } from "./owner-powers";
 import { STORE_STATUSES } from "./store/types";
 
@@ -77,6 +78,8 @@ function operation(method: string, path: string, o: Op) {
 
 // ---------- Schemas ----------
 
+const shopKind = oneOf(...SHOP_KINDS.map((k) => k.id));
+
 const product = {
   id: I,
   slug: S,
@@ -96,6 +99,14 @@ const product = {
   stock: I,
   inStock: B,
   discount: d(I, "Percent off the MRP"),
+};
+const shopItem = {
+  ...product,
+  subcategory: d(S, "The section it is listed under"),
+  stock: d(I, "50000 or more: the shop doesn't count units"),
+  "veg?": B,
+  "rx?": d(B, "Needs a doctor's prescription. Never sent to customers."),
+  "pending?": d(B, "Medical shops: waits for the admin's approval. Never sent to customers."),
 };
 
 const address = {
@@ -207,6 +218,41 @@ const schemas: Record<string, Schema> = {
     "used?": d(B, "true when the logged-in customer has used it; each coupon works once per customer"),
   }),
   ServiceArea: obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, lat: N, lng: N, villages: list(list(S)), "villagesOnly?": B, "radiusKm?": N }),
+  Shop: obj({
+    id: d(S, "ST03. Its item ids are 3000001, 3000002 and so on."),
+    name: S,
+    kind: shopKind,
+    icon: S,
+    address: S,
+    phone: S,
+    areaName: d(S, "Where the shop is"),
+    licence: d(S, "FSSAI or drug licence number. Must be shown on the shop's page."),
+    licenceName: orNull(S),
+    legalName: d(S, "Business name, when it differs"),
+    gstin: S,
+    open: B,
+    opensAt: S,
+    closesAt: S,
+    allDay: B,
+    etaMinutes: I,
+    paused: d(B, "Deliveries to the area asked about are paused"),
+    itemCount: I,
+    sample: list(S),
+  }),
+  ShopItem: obj(shopItem),
+  ShopItemInput: obj({
+    name: S,
+    section: d(S, "Free text, such as Starters"),
+    unit: S,
+    price: RS,
+    "mrp?": RS,
+    "icon?": S,
+    "description?": S,
+    "stock?": I,
+    "available?": d(B, "Instead of stock: true sells without counting, false is sold out"),
+    "veg?": d(B, "Must be sent for a restaurant's items"),
+    "rx?": d(B, "Needs a doctor's prescription, so customers can't order it. Must be sent for a medical shop's items."),
+  }),
   Quote: obj({
     items: list(obj({ productId: I, name: S, unit: S, price: RS, mrp: RS, qty: I, lineTotal: RS })),
     count: I,
@@ -222,7 +268,8 @@ const schemas: Record<string, Schema> = {
     total: d(RS, "What the customer pays. Send it as expectedTotal when placing the order."),
     toFreeDelivery: RS,
     areaId: S,
-    store: obj({ id: d(S, "Store serving this area (main or ST01...)"), name: S, open: B, opensAt: S, closesAt: S, "zonePaused?": B }),
+    store: obj({ id: d(S, "Store serving this area (main or ST01...)"), name: S, open: B, opensAt: S, closesAt: S, "zonePaused?": B, "local?": d(B, "A local shop"), "delivers?": d(B, "Local shop: whether it delivers to this area") }),
+    accepts: d(obj({ coupons: B, khata: B }), "Both false for a local shop"),
   }),
   OrderInput: obj({
     items,
@@ -243,6 +290,7 @@ const schemas: Record<string, Schema> = {
     status: d(oneOf("placed", "packed", "out", "delivered", "cancelled"), "Step to show the customer"),
     storeStatus: d(storeStatus, "Exact status set by the store"),
     "storeId?": d(S, "The store serving the order's area; left out for the main store"),
+    "shop?": d(obj({ id: S, name: S, kind: shopKind, icon: S, phone: S, address: S, lat: N, lng: N }), "The local shop it was ordered from"),
     "statusHistory?": list(obj({ status: storeStatus, at: MS, "by?": S })),
     progress: obj({
       step: d(I, "0 placed, 1 packing, 2 out for delivery, 3 delivered"),
@@ -396,6 +444,8 @@ const partial = (name: string): Schema => ({ type: "object", properties: schemas
 
 const orderRes = obj({ order: ref("Order") });
 const productRes = obj({ product: ref("Product") });
+const shopItemRes = obj({ product: ref("ShopItem") });
+const shopItemsRes = obj({ items: list(ref("ShopItem")), total: I, page: I, limit: I, sections: list(S), kind: obj({ id: shopKind, name: S, icon: S, licence: orNull(S), sections: list(S) }) });
 const khataRes = obj({ khata: { allOf: [ref("Khata"), obj({ deliveredOrders: I, trustedAt: d(I, "Delivered orders needed for approval at once") })] } });
 const familyRes = obj({ family: ref("Family") });
 const paged = { limit: I, offset: I };
@@ -494,14 +544,14 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
       tag: "Stores",
       auth: "admin",
       about: "Areas no store has ticked belong to the main store (id main), whose owner login is set up with POST /api/admin/stores/main/owner.",
-      res: obj({ stores: list(storeRes), mainStore: obj({ id: S, name: S }), areas: list(obj({ id: S, name: S, mandal: S, storeId: S })) }),
+      res: obj({ stores: list(storeRes), shops: d(list(storeRes), "Local shops, with problems: what to fill in before customers see them"), mainStore: obj({ id: S, name: S }), areas: list(obj({ id: S, name: S, mandal: S, storeId: S })) }),
     },
     post: {
       sum: "Create a store and its owner login",
       tag: "Stores",
       auth: "admin",
       about: "Leave owner.password out to get a made-up one. The password is shown once; the owner must change it at first login.",
-      body: obj({ name: S, "address?": S, "phone?": d(S, "The shop's number for customers"), "areaIds?": list(S), owner: obj({ name: S, phone: d(S, "10-digit mobile, the owner's login"), "password?": d(S, "At least 6 characters") }) }),
+      body: obj({ name: S, "address?": S, "phone?": d(S, "The shop's number for customers"), "areaIds?": list(S), "kind?": d(shopKind, "Makes it a local shop with its own items. It may share areas with others."), "homeAreaId?": d(S, "Local shop: the area it is in (required)"), "licence?": S, "openHour?": I, "closeHour?": I, "prepMinutes?": I, owner: obj({ name: S, phone: d(S, "10-digit mobile, the owner's login"), "password?": d(S, "At least 6 characters") }) }),
       status: 201,
       res: obj({ store: storeRes, password: S }),
       errors: { 400: "missing_field, bad_phone, weak_password, unknown_area", 409: "phone_taken, area_taken" },
@@ -514,10 +564,18 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
       tag: "Stores",
       auth: "admin",
       about: "active=false or a new owner phone signs the owner out. A turned-off store's areas go back to the main store.",
-      body: obj({ "name?": S, "address?": S, "phone?": S, "areaIds?": list(S), "active?": B, "owner?": obj({ "name?": S, "phone?": S }) }),
+      body: obj({ "name?": S, "address?": S, "phone?": S, "areaIds?": list(S), "active?": B, "kind?": shopKind, "homeAreaId?": S, "licence?": S, "openHour?": I, "closeHour?": I, "prepMinutes?": I, "legalName?": S, "gstin?": S, "pharmacist?": S, "checked?": d(B, "The admin has checked the licence"), "owner?": obj({ "name?": S, "phone?": S }) }),
       res: obj({ store: storeRes }),
       errors: { 400: "bad_field, bad_phone, unknown_area", 404: "not_found", 409: "phone_taken, area_taken" },
     },
+  },
+  "/api/admin/stores/{id}/items": {
+    get: { sum: "A local shop's items", tag: "Stores", auth: "admin", query: { q: S, section: S, ...page }, res: shopItemsRes, errors: { 404: "not_found" } },
+    post: { sum: "Add an item to a local shop", tag: "Stores", auth: "admin", body: ref("ShopItemInput"), status: 201, res: shopItemRes, errors: { 400: "missing_field, bad_field, price_over_mrp", 404: "not_found", 409: "exists, too_many" } },
+  },
+  "/api/admin/stores/{id}/items/{itemId}": {
+    patch: { sum: "Change a local shop's item", tag: "Stores", auth: "admin", about: "A medical shop's item also takes approved: true or false.", body: partial("ShopItemInput"), res: shopItemRes, errors: { 400: "bad_field, price_over_mrp", 404: "not_found" } },
+    delete: { sum: "Remove a local shop's item", tag: "Stores", auth: "admin", res: okBody, errors: { 404: "not_found" } },
   },
   "/api/admin/stores/main/owner": {
     post: {
@@ -579,7 +637,11 @@ const only = (name: string, keys: string[]): Schema => ({
   type: "object",
   properties: Object.fromEntries(Object.entries(schemas[name].properties as Record<string, Schema>).filter(([k]) => keys.includes(k))),
 });
-const ownerSettingsRes = obj({ settings: ref("StoreSettings"), store: ref("StoreNow") });
+const ownerSettingsRes = obj({
+  settings: ref("StoreSettings"),
+  store: ref("StoreNow"),
+  "shop?": d(obj({ id: S, name: S, kind: shopKind, address: S, phone: S, licence: S, licenceName: orNull(S), openHour: I, closeHour: I, prepMinutes: I, legalName: S, gstin: S, pharmacist: S, checked: B, areaIds: list(S), problems: d(list(S), "Why customers can't see the shop yet") }), "Local shops only"),
+});
 const ownerKhataRes = obj({ khata: ref("KhataForStore") });
 
 const customerGroups = list(oneOf(...CUSTOMER_GROUPS.slice(1)));
@@ -589,7 +651,7 @@ const ownerLoginRes = obj({
   token: S,
   expiresIn: d(I, "Seconds"),
   owner: obj({ name: S, phone: S }),
-  store: obj({ id: d(S, "main, or a store the admin created (ST01...)"), name: S }),
+  store: obj({ id: d(S, "main, or a store the admin created (ST01...)"), name: S, "kind?": d(shopKind, "Only for local shops, whose owners manage their own items") }),
   mustChangePassword: d(B, "Show the change-password screen (POST /api/owner/password)"),
 });
 
@@ -606,7 +668,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
   },
   "/api/owner/logout": { post: { sum: "Log out", tag: "Store owner", body: obj({ "deviceToken?": d(S, "Also stops order alerts on this phone") }), bodyOptional: true, res: okBody } },
   "/api/owner/me": {
-    get: { sum: "Is the owner logged in", tag: "Store owner", res: obj({ owner: orNull(obj({ name: S, phone: S })), "store?": obj({ id: S, name: S }), "mustChangePassword?": B }) },
+    get: { sum: "Is the owner logged in", tag: "Store owner", res: obj({ owner: orNull(obj({ name: S, phone: S })), "store?": obj({ id: S, name: S, "kind?": shopKind }), "mustChangePassword?": B }) },
   },
   "/api/owner/password": {
     post: ownerOp({
@@ -711,10 +773,14 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
   },
   "/api/owner/products": {
     get: ownerOp({ sum: "Products with stock", query: { q: S, category: S, lowStock: oneOf("1"), ...page }, res: obj({ items: list(ref("Product")), total: I, ...page }) }),
-    post: ownerOp({ sum: "Add a product", body: ref("ProductInput"), status: 201, res: productRes, errors: { 400: "missing_field, bad_field, price_over_mrp" } }),
+    post: ownerOp({ sum: "Add a product", about: "Local shops send ShopItemInput instead, and their lists also have sections and kind (as in GET /api/admin/stores/{id}/items).", body: ref("ProductInput"), status: 201, res: productRes, errors: { 400: "missing_field, bad_field, price_over_mrp" } }),
   },
   "/api/owner/products/{id}": {
     patch: ownerOp({ sum: "Change a price, stock or details", body: only("ProductInput", OWNER_PRODUCT_FIELDS), res: productRes, errors: { 400: "bad_field, price_over_mrp", 403: "admin_only", 404: "not_found" } }),
+    delete: ownerOp({ sum: "Remove an item (local shops only)", res: okBody, errors: { 403: "admin_only", 404: "not_found" } }),
+  },
+  "/api/owner/ready-list": {
+    get: ownerOp({ sum: "Common products to copy from when adding an item", query: { q: S, ...page }, res: obj({ items: list(obj({ name: S, unit: S, price: RS, mrp: RS, icon: S, description: S })), total: I }) }),
   },
   "/api/owner/stock": {
     post: ownerOp({
@@ -729,7 +795,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
     get: ownerOp({ sum: "Hours, areas and fees, and whether the store is open now", res: ownerSettingsRes }),
     patch: ownerOp({
       sum: "Open or close the store, change hours, pause an area, switch the surge fee",
-      about: "Fee amounts are the admin's, so only paused can be sent for a zone.",
+      about: "Fee amounts are the admin's, so only paused can be sent for a zone. Local shops send any of forceClosed, openHour, closeHour, prepMinutes, phone, address, licence, legalName, gstin, pharmacist.",
       body: { type: "object", properties: { ...(only("StoreSettings", OWNER_SETTINGS).properties as object), zones: map(obj({ paused: B })) } },
       res: ownerSettingsRes,
       errors: { 400: "bad_field", 403: "admin_only" },
@@ -887,6 +953,24 @@ const endpoints: Record<string, Record<string, Op>> = {
     },
   },
   "/api/products/{id}": { get: { sum: "One product, by id or slug, with its pack sizes", tag: "Shop", query: { areaId: d(S, "Stock of the store serving this area") }, res: obj({ product: ref("ProductWithSizes") }), errors: { 404: "not_found" } } },
+  "/api/shops": {
+    get: {
+      sum: "Local shops delivering to an area, by type",
+      tag: "Shop",
+      query: { areaId: S, kind: shopKind, q: d(S, "Shop or item name") },
+      res: obj({ kinds: list(obj({ id: shopKind, name: S, icon: S, count: I })), shops: list(ref("Shop")) }),
+    },
+  },
+  "/api/shops/{id}": {
+    get: {
+      sum: "One local shop and everything it sells",
+      tag: "Shop",
+      about: "Put its items in the cart like any product. One order holds items from one shop only.",
+      query: { areaId: S },
+      res: obj({ shop: ref("Shop"), delivers: d(B, "Whether it delivers to areaId"), sections: list(S), items: list(ref("ShopItem")) }),
+      errors: { 404: "not_found" },
+    },
+  },
   "/api/coupons": { get: { sum: "Coupons", tag: "Shop", res: obj({ coupons: list(ref("Coupon")) }) } },
   "/api/serviceability": {
     get: {
@@ -926,7 +1010,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       body: ref("OrderInput"),
       status: 201,
       res: orderRes,
-      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid", 409: "store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit, coupon_used", 501: "payments_not_ready" },
+      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid, khata_not_here", 409: "one_shop, needs_prescription, shop_not_here, shop_unavailable, store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit, coupon_used", 501: "payments_not_ready" },
     },
   },
   "/api/orders/{id}": { get: { sum: "One order with live status", tag: "Orders", auth: "customer", res: orderRes, errors: { 404: "not_found" } } },

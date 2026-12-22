@@ -17,6 +17,8 @@ export type OrderLine = {
 
 export type Rider = { name: string; phone: string; rating: number; vehicle: string };
 
+export type OrderShop = { id: string; name: string; kind: string; icon: string; phone: string; address: string; lat: number; lng: number };
+
 export type Order = {
   id: string;
   placedAt: number; // epoch ms
@@ -31,6 +33,7 @@ export type Order = {
   payment: string;
   rider: Rider;
   fulfilment?: Fulfilment; // set when a store packer handles the order (see /packer)
+  shop?: OrderShop; // the local shop it was ordered from (left out: Pakkinti Basket itself)
   areaId?: string; // delivery zone (src/lib/data/serviceability.ts)
   tip?: number;
   fees?: Fee[]; // extra charges: surge, late night, far zone

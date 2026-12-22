@@ -6,15 +6,20 @@
 // The main store (id "main") is in the list too once the admin sets up its owner login: it
 // has no areaIds (it serves every area no other store has ticked) and can't be turned off.
 //
+// Local shops (kind is set: restaurant, vegetables, medical...) are in the same list. They sell
+// their own items (shop-items.ts) and customers pick them, so any number of them can deliver to
+// the same area, and they never take an area from a Pakkinti Basket branch.
+//
 // Saved as one "stores" document (few stores, written only by the admin and owners).
 // Passwords are kept as salted scrypt hashes; `version` changes on every reset or password
 // change, which logs out every phone holding an older token.
 import { randomBytes, randomInt, scryptSync } from "node:crypto";
+import { kindInfo, LICENCE_NAME, type ShopKind } from "@/lib/shops";
 import { sameText } from "./crypto";
 import { areaById } from "./catalog";
 import { getStore } from "./db";
 import { MAIN_STORE } from "./store/types";
-import { ApiError, str } from "./http";
+import { ApiError, int, str } from "./http";
 import { isValidPhone } from "./otp";
 
 export type StoreOwner = { name: string; phone: string; passHash: string; version: number; mustChange: boolean; changedAt?: number };
@@ -29,7 +34,19 @@ export type StoreRecord = {
   createdAt: number;
   updatedAt: number;
   owner: StoreOwner;
+  // Local shops only:
+  kind?: ShopKind; // left out: a branch of Pakkinti Basket
+  homeAreaId?: string; // the area the shop itself is in (riders collect there)
+  licence?: string; // FSSAI or drug licence number, shown to customers
+  openHour?: number; // 0-23, India time; the same hour twice means open all day
+  closeHour?: number;
+  prepMinutes?: number;
+  legalName?: string; // the business name on the licence, when it isn't the shop's name
+  gstin?: string;
+  pharmacist?: string; // medical shops: name and registration number
+  checked?: boolean; // the admin has checked the licence; a changed licence must be checked again
 };
+export type LocalShop = StoreRecord & { kind: ShopKind };
 
 const DOC = "stores";
 const MIN_PASSWORD = 6;
@@ -68,8 +85,10 @@ const changeStores = <R>(change: (list: StoreRecord[]) => R) =>
 
 export const MAIN_STORE_NAME = "Pakkinti Basket main store";
 
-/** The stores the admin created, without the main store's entry. */
-export const branches = (list: StoreRecord[]) => list.filter((s) => s.id !== MAIN_STORE);
+export const isLocalShop = (s: StoreRecord | null | undefined): s is LocalShop => !!s?.kind;
+/** The Pakkinti Basket branches the admin created, without the main store's entry and the local shops. */
+export const branches = (list: StoreRecord[]) => list.filter((s) => s.id !== MAIN_STORE && !isLocalShop(s));
+export const localShops = (list: StoreRecord[]) => list.filter(isLocalShop);
 export const mainEntry = (list: StoreRecord[]) => list.find((s) => s.id === MAIN_STORE) ?? null;
 
 /**
@@ -135,6 +154,7 @@ export const adminView = (s: StoreRecord) => ({
   closed: s.closed,
   createdAt: s.createdAt,
   updatedAt: s.updatedAt,
+  ...(s.kind ? { kind: s.kind, homeAreaId: s.homeAreaId ?? "", licence: s.licence ?? "", openHour: s.openHour, closeHour: s.closeHour, prepMinutes: s.prepMinutes, legalName: s.legalName ?? "", gstin: s.gstin ?? "", pharmacist: s.pharmacist ?? "", checked: !!s.checked } : {}),
   owner: { name: s.owner.name, phone: s.owner.phone, mustChangePassword: s.owner.mustChange, passwordChangedAt: s.owner.changedAt ?? null },
 });
 
@@ -158,15 +178,15 @@ function shopPhone(v: unknown) {
   return p;
 }
 
-/** Area ids, each known and not served by another active store. */
-function areasFor(list: StoreRecord[], v: unknown, exceptId?: string): string[] {
+/** Area ids, each known and not served by another active branch. Local shops may share areas (`shared`). */
+function areasFor(list: StoreRecord[], v: unknown, exceptId?: string, shared = false): string[] {
   if (v === undefined || v === null) return [];
   if (!Array.isArray(v) || v.length > 100) throw new ApiError(400, "bad_field", "areaIds must be a list of delivery area ids.");
   const ids = [...new Set(v.map(String))];
   const unknown = ids.filter((id) => !areaById(id));
   if (unknown.length) throw new ApiError(400, "unknown_area", `Unknown delivery area: ${unknown.join(", ")}.`, { areaIds: unknown });
-  for (const id of ids) {
-    const other = list.find((s) => s.id !== exceptId && s.active && s.areaIds.includes(id));
+  if (!shared) for (const id of ids) {
+    const other = branches(list).find((s) => s.id !== exceptId && s.active && s.areaIds.includes(id));
     if (other) throw new ApiError(409, "area_taken", `${areaById(id)!.name} is already served by ${other.name}.`, { areaId: id, storeId: other.id });
   }
   return ids;
@@ -180,6 +200,67 @@ function phoneTaken(list: StoreRecord[], phone: string, exceptId?: string) {
   }
 }
 
+function shopKind(v: unknown): ShopKind {
+  const k = typeof v === "string" ? kindInfo(v) : null;
+  if (!k) throw new ApiError(400, "bad_kind", "Pick what kind of shop this is.");
+  return k.id;
+}
+
+/** Blank is fine (the shop stays hidden from customers until it is filled in). */
+function licenceNumber(kind: ShopKind, v: unknown) {
+  const type = kindInfo(kind)!.licence;
+  const text = str(v, "licence", { max: 80, required: false });
+  if (!text || !type) return text;
+  if (type === "food") {
+    const digits = text.replace(/[\s-]/g, "");
+    if (!/^\d{14}$/.test(digits)) throw new ApiError(400, "bad_licence", "An FSSAI number has 14 digits.");
+    return digits;
+  }
+  if (!/\d/.test(text) || text.length < 4) throw new ApiError(400, "bad_licence", `${LICENCE_NAME.drug} doesn't look right.`);
+  return text;
+}
+
+/** The fields only local shops have. `full` fills in what is missing (a new shop). */
+export function shopFields(kind: ShopKind, body: Record<string, unknown>, full: boolean) {
+  const f: Pick<StoreRecord, "homeAreaId" | "licence" | "openHour" | "closeHour" | "prepMinutes" | "legalName" | "gstin" | "pharmacist"> = {};
+  if (body.homeAreaId !== undefined || full) {
+    const id = str(body.homeAreaId, "homeAreaId", { max: 60, required: false });
+    if (!areaById(id)) throw new ApiError(400, "unknown_area", "Pick the area the shop is in.");
+    f.homeAreaId = id;
+  }
+  if (body.licence !== undefined || full) f.licence = licenceNumber(kind, body.licence);
+  if (body.openHour !== undefined || full) f.openHour = int(body.openHour, "openHour", 0, 23, 9);
+  if (body.closeHour !== undefined || full) f.closeHour = int(body.closeHour, "closeHour", 0, 23, 21);
+  if (body.prepMinutes !== undefined || full) f.prepMinutes = int(body.prepMinutes, "prepMinutes", 0, 180, kindInfo(kind)!.prepMinutes);
+  if (body.legalName !== undefined) f.legalName = str(body.legalName, "legalName", { max: 120, required: false });
+  if (body.pharmacist !== undefined) f.pharmacist = str(body.pharmacist, "pharmacist", { max: 120, required: false });
+  if (body.gstin !== undefined) {
+    f.gstin = str(body.gstin, "gstin", { max: 20, required: false }).toUpperCase().replace(/\s/g, "");
+    if (f.gstin && !/^\d{2}[A-Z0-9]{13}$/.test(f.gstin)) throw new ApiError(400, "bad_gstin", "A GST number has 15 letters and digits.");
+  }
+  return f;
+}
+
+/** Saves those fields. A new licence, holder or pharmacist has to be checked by the admin again. */
+function applyShopFields(s: LocalShop, f: ReturnType<typeof shopFields>) {
+  const papers = ["licence", "legalName", "pharmacist"] as const;
+  if (papers.some((k) => f[k] !== undefined && f[k] !== (s[k] ?? ""))) s.checked = false;
+  Object.assign(s, f);
+}
+
+/** The shop's owner changes its hours, time to get ready, phone, licence and address. */
+export function editOwnShop(id: string, body: Record<string, unknown>) {
+  return changeStores((list) => {
+    const s = list.find((x) => x.id === id);
+    if (!isLocalShop(s)) throw new ApiError(404, "not_found", "No such shop.");
+    if (body.phone !== undefined) s.phone = shopPhone(body.phone);
+    if (body.address !== undefined) s.address = str(body.address, "address", { max: 300, required: false });
+    applyShopFields(s, shopFields(s.kind, body, false));
+    s.updatedAt = Date.now();
+    return s;
+  });
+}
+
 /** POST /api/admin/stores. Leave password out to get a temporary one back (shown once). */
 export function createStore(body: Record<string, unknown>) {
   return changeStores((list) => {
@@ -189,13 +270,15 @@ export function createStore(body: Record<string, unknown>) {
     const given = owner.password ?? body.password;
     const password = given === undefined || given === "" ? tempPassword() : checkPassword(given);
     const now = Date.now();
-    const n = branches(list).reduce((m, s) => Math.max(m, Number(s.id.slice(2)) || 0), 0) + 1;
+    const kind = body.kind === undefined || body.kind === null || body.kind === "" ? undefined : shopKind(body.kind);
+    const n = list.filter((s) => s.id !== MAIN_STORE).reduce((m, s) => Math.max(m, Number(s.id.slice(2)) || 0), 0) + 1;
     const rec: StoreRecord = {
       id: `ST${String(n).padStart(2, "0")}`,
       name: str(body.name, "name", { max: 80 }),
       address: str(body.address, "address", { max: 300, required: false }),
       phone: shopPhone(body.phone),
-      areaIds: areasFor(list, body.areaIds),
+      areaIds: areasFor(list, body.areaIds, undefined, !!kind),
+      ...(kind ? { kind, ...shopFields(kind, body, true), checked: body.checked === true } : {}),
       active: true,
       closed: false,
       createdAt: now,
@@ -227,11 +310,25 @@ export function editStore(id: string, body: Record<string, unknown>) {
     }
     if (body.active !== undefined) {
       if (typeof body.active !== "boolean") throw new ApiError(400, "bad_field", "active must be true or false.");
-      if (body.active && !s.active) areasFor(list, s.areaIds, s.id); // its areas may have gone to another shop meanwhile
+      if (body.active && !s.active) areasFor(list, s.areaIds, s.id, isLocalShop(s)); // its areas may have gone to another shop meanwhile
       if (body.active !== s.active) s.owner.version++; // turning off signs the owner out
       s.active = body.active;
     }
-    if (body.areaIds !== undefined && s.id !== MAIN_STORE) s.areaIds = areasFor(list, body.areaIds, s.id);
+    if (body.areaIds !== undefined && s.id !== MAIN_STORE) s.areaIds = areasFor(list, body.areaIds, s.id, isLocalShop(s));
+    if (body.kind !== undefined && body.kind !== s.kind) {
+      // A branch's shared products and a shop's own items can't turn into each other.
+      if (!isLocalShop(s)) throw new ApiError(400, "bad_kind", "A Pakkinti Basket branch can't become a local shop. Create the shop as a new one.");
+      s.kind = shopKind(body.kind);
+      if (body.licence === undefined && kindInfo(s.kind)!.licence !== null) s.licence = ""; // another kind of licence
+      s.checked = false;
+    }
+    if (isLocalShop(s)) {
+      applyShopFields(s, shopFields(s.kind, body, false));
+      if (body.checked !== undefined) {
+        if (typeof body.checked !== "boolean") throw new ApiError(400, "bad_field", "checked must be true or false.");
+        s.checked = body.checked;
+      }
+    }
     if (owner.name !== undefined) s.owner.name = str(owner.name, "owner name", { max: 80 });
     if (owner.phone !== undefined) {
       const p = ownerPhone(owner.phone);
