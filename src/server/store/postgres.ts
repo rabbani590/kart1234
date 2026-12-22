@@ -263,6 +263,11 @@ export const postgresStore: Store = {
       await db`insert into kart_stock (product_id, qty) values (${productId}, ${Math.max(0, qty)})
         on conflict (product_id) do update set qty = excluded.qty`;
     }),
+  addStock: (productId, units) =>
+    run(async (db) => {
+      await db`insert into kart_stock (product_id, qty) values (${productId}, ${Math.max(0, units)})
+        on conflict (product_id) do update set qty = greatest(0, kart_stock.qty + ${units}::int)`;
+    }),
   listUsers: ({ search, limit, offset }) =>
     run(async (db) => {
       const q = search?.trim() ? `%${search.trim().toLowerCase()}%` : null;
@@ -292,6 +297,9 @@ export const postgresStore: Store = {
         await deleteAccounts(tx, id);
         await tx`delete from kart_devices where user_id = ${id}`;
         await tx`delete from kart_notifications where user_id = ${id}`;
+        // WhatsApp chats hold the cart and address; they are found by phone number.
+        const numbers = [String(r.phone), `91${r.phone}`];
+        await tx`delete from kart_wa_chats where id = any(${numbers}) or phone = any(${numbers})`;
         await tx`update kart_users set phone = ${deletedPhone(id)}, name = null, email = null, last_login_at = null,
           addresses = '[]'::jsonb, wallet = 0 where id = ${id}`;
       }),

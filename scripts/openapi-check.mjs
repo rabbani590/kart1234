@@ -5,7 +5,8 @@ import path from "node:path";
 
 const BASE = process.argv[2] ?? process.env.KART_API ?? "http://localhost:3000";
 const root = path.join(import.meta.dirname, "..", "src", "app", "api");
-const SKIP = new Set(["POST /api/dev/reset"]); // for developers only
+// For developers only, and the address that only WhatsApp (Meta) calls.
+const SKIP = new Set(["POST /api/dev/reset", "GET /api/whatsapp/webhook", "POST /api/whatsapp/webhook"]);
 
 const inCode = new Set();
 for (const f of fs.readdirSync(root, { recursive: true })) {

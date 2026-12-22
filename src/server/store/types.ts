@@ -122,6 +122,8 @@ export interface Store extends AccountsStore, RidersStore {
   /** Store team: every customer's orders, newest first. */
   allOrders(q: { limit: number; offset: number; status?: StoreStatus | "open"; since?: number }): Promise<{ orders: OrderRecord[]; total: number }>;
   setStock(productId: number, qty: number): Promise<void>;
+  /** Adds units (or removes, when negative) in one step; never goes below 0. */
+  addStock(productId: number, units: number): Promise<void>;
 
   listUsers(q: { search?: string; limit: number; offset: number }): Promise<{ users: UserRecord[]; total: number }>;
   findUserByPhone(phone: string): Promise<UserRecord | null>;

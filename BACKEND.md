@@ -43,10 +43,11 @@ If you use Vercel's Supabase integration instead, it sets `POSTGRES_URL`, which 
 Vercel site is not affected and both can use the same Supabase database.
 
 1. On [render.com](https://render.com) sign in with GitHub: **New** → **Blueprint** → pick `kart1234`.
-2. Render asks for four values, then deploys. `KART_SECRET` is generated for you.
+2. Render asks for these values, then deploys. `KART_SECRET` is generated for you.
    - `DATABASE_URL`: the Supabase string (step 2 above, with your password in it)
    - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: the store admin login you want
    - `STAFF_PINS`: packer logins, such as `PK01:4821,PK02:9930`
+   - `OWNER_PHONE` and `OWNER_PASSWORD`: the store owner app login you want
 3. When the deploy is live, open `https://<your-service>.onrender.com/api/health`. It should
    say `"ok":true` and `"database":"postgres"`.
 
@@ -65,6 +66,7 @@ plan, which sleeps after 15 idle minutes, so the next visit is slow to open. Cha
 npm run dev
 npm run test:api           # 26 end-to-end checks against http://localhost:3000
 npm run test:app-api       # 24 checks of the parts made for the iOS and Android apps
+npm run test:owner         # 46 checks of the store owner app API
 npm run test:openapi       # is every route described in /api/openapi.json?
 npm run test:admin         # 40 store-side checks (admin, packers, statuses, catalogue, settings)
 ```
@@ -104,6 +106,29 @@ The store admin sends an offer to everyone with `POST /api/admin/notifications` 
 written to the server log; the inbox works either way.
 
 **Update prompt and maintenance:** the `APP_*` variables. All can stay blank.
+
+## Store owner app
+
+For running the shop from a phone. The owner logs in with a phone number and password
+(`POST /api/owner/login`), stays logged in for 30 days, and uses only `/api/owner/*`. Admin,
+packer and customer logins don't work there, and the owner's login doesn't work anywhere else.
+Demo login: `9000000001` / `owner1234`.
+
+| | Owner app | Admin only |
+|---|---|---|
+| Orders | see, move forward, cancel with a reason, call the customer | |
+| Products | add, change price, stock and details | remove, move to another category, add categories |
+| Store | open or close, hours, pause an area, surge fee on or off, phone numbers | fee amounts |
+| Money | khata, refund requests over ₹200, sales reports | |
+| Customers | the customer on an order | customer list, offers to everyone |
+
+To change this split, edit `src/server/owner-powers.ts`.
+
+Main calls: `GET /api/owner/home` for the first screen, `GET /api/owner/orders?status=open`,
+`POST /api/owner/stock` (`qty` after a count, `add` when goods arrive), `GET /api/owner/refunds`
+and `GET /api/owner/sales?days=7`. `POST /api/owner/devices` turns on a push for every new
+order; it needs the `FIREBASE_*` values, like customer pushes. All of them are described in
+`/api/openapi.json` under "Store owner".
 
 ## Endpoints
 
@@ -263,6 +288,7 @@ Test with `npm run test:rider`.
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
 | `STAFF_PINS` | demo PIN | Packer logins as `ID:PIN`, comma separated |
+| `OWNER_PHONE`, `OWNER_PASSWORD` | demo login | Store owner app login. The demo login turns itself off once `ADMIN_PASSWORD` is set. |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | unset | Ordering on WhatsApp (see above) |
 | `WHATSAPP_API_VERSION` | `v26.0` | Meta API version |
 | `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |

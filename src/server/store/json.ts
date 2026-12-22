@@ -200,6 +200,9 @@ export const jsonStore: Store = {
   async setStock(productId, qty) {
     write((d) => void (d.stock[productId] = Math.max(0, qty)));
   },
+  async addStock(productId, units) {
+    write((d) => void (d.stock[productId] = Math.max(0, (d.stock[productId] ?? 0) + units)));
+  },
   async listUsers({ search, limit, offset }) {
     const q = search?.trim().toLowerCase();
     const list = load().users.filter((u) => !isDeleted(u)).filter((u) => !q || u.phone.includes(q) || (u.name ?? "").toLowerCase().includes(q));
@@ -219,6 +222,9 @@ export const jsonStore: Store = {
       d.txns = d.txns.filter((t) => t.userId !== id);
       d.devices = (d.devices ?? []).filter((x) => x.userId !== id);
       d.notifications = (d.notifications ?? []).filter((x) => x.userId !== id);
+      // WhatsApp chats hold the cart and address; they are found by phone number.
+      const numbers = [u.phone, `91${u.phone}`];
+      for (const [key, c] of Object.entries(d.waChats ?? {})) if (numbers.includes(key) || numbers.includes(c.chat?.phone ?? "")) delete d.waChats![key];
     });
   },
   async getDoc<T>(key: string) {

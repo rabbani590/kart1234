@@ -865,6 +865,7 @@ export const te: Record<string, string> = {
   "waiting for your answer": "మీ జవాబు కోసం ఎదురుచూస్తోంది",
   "{amount} goes back to your Kart wallet right away.": "{amount} వెంటనే మీ Kart వాలెట్‌కు తిరిగి వస్తుంది.",
   "{amount} is in your Kart wallet. Sorry about that!": "{amount} మీ Kart వాలెట్‌లో జమ అయింది. క్షమించండి!",
+  "Not refunded": "రీఫండ్ ఇవ్వలేదు",
   "{amount} refunded": "{amount} రీఫండ్ అయింది",
   "{amount} was refunded to your Kart wallet.": "{amount} మీ Kart వాలెట్‌కు రీఫండ్ అయింది.",
   "{name} is out of stock": "{name} స్టాక్‌లో లేదు",

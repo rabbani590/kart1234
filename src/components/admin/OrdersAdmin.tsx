@@ -223,7 +223,7 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
                       {i.photo ? " · photo" : ""}
                       {i.note ? ` · “${i.note}”` : ""} ·{" "}
                       <span className={i.status === "refunded" ? "text-kart-green-dark" : "font-bold text-amber-700"}>
-                        {i.status === "refunded" ? `${rupee(i.refund)} refunded` : `review ${rupee(i.refund)}`}
+                        {i.status === "refunded" ? `${rupee(i.refund)} refunded` : i.status === "declined" ? "declined" : `review ${rupee(i.refund)}`}
                       </span>
                     </li>
                   ))}

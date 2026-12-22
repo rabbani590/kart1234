@@ -13,6 +13,7 @@ import { areaById, areasForPincode, catalog } from "./catalog";
 import { DEMO_RIDERS } from "./demo-riders";
 import { notifyOrder } from "./notify";
 import { notifyRiders } from "./rider-notify";
+import { alertOwner } from "./owner-alerts";
 import { summaryOf } from "./khata";
 import { getSettings } from "./settings";
 import { isOpen, STORE_STATUSES, statusOf, type StoreStatus } from "./store/types";
@@ -255,6 +256,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       },
     });
     await notifyOrder(order, "new");
+    alertOwner(order, "new");
     return toApiOrder(order, now);
   } catch (e) {
     if (e instanceof OutOfStock) {
@@ -287,6 +289,7 @@ export async function cancelOrder(user: UserRecord, id: string, reason: string) 
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
   await notifyOrder(o, "cancelled");
   await notifyRiders(o, "cancelled");
+  alertOwner(o, "cancelled");
   return toApiOrder(o, now);
 }
 
@@ -303,7 +306,7 @@ function cancelled(o: OrderRecord, reason: string, by: "customer" | "store", now
 
 // ---------- Store team (admin and packers) ----------
 
-export type StaffRole = "admin" | "packer";
+export type StaffRole = "admin" | "owner" | "packer";
 const PACKER_CAN: StoreStatus[] = ["accepted", "picking", "packed", "out"];
 
 export const isCod = (o: OrderRecord) => o.paymentKind === "cod";
