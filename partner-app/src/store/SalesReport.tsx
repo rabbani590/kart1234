@@ -5,7 +5,7 @@ import { Card, Chips, ErrorText, Heading, Line, Loading, Page, Stat, Stats } fro
 import { useLoad } from "../usePoll";
 import type { Sales } from "./types";
 
-const PAYMENT: Record<string, string> = { cod: "Cash on delivery", upi: "UPI", card: "Card", netbanking: "Net banking", wallet: "Other wallets", kart_wallet: "Pakkinti wallet", khata: "Khata", other: "Other" };
+const PAYMENT: Record<string, string> = { cod: "Cash on delivery", online: "Paid online", upi: "UPI", card: "Card", netbanking: "Net banking", wallet: "Other wallets", kart_wallet: "Pakkinti wallet", khata: "Khata", other: "Other" };
 
 export function SalesReport() {
   const [days, setDays] = useState("7");
