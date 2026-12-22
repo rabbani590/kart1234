@@ -130,6 +130,7 @@ export function StoreSettingsAdmin() {
             Main store&apos;s address
             <input className={`${inputCls} mt-1`} value={s.pickupAddress} maxLength={200} onChange={(e) => s.update({ pickupAddress: e.target.value })} />
           </label>
+          {s.pickup && !s.pickupAddress.trim() && <p className="mt-2 text-sm font-semibold text-amber-800">Fill in the address. Until then customers can&apos;t choose pickup from the main store.</p>}
           <p className="mt-2 text-xs text-kart-muted">
             Shown to customers with a link to the way there. Collected orders have no delivery charge and no rider. Branches and local shops use their own address.
           </p>

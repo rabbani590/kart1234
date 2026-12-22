@@ -111,6 +111,13 @@ r = await cook("GET", `/api/owner/orders/${r.data.order.id}`);
 check("the restaurant sees that the customer collects it", r.data.order?.pickup?.address === "Temple Street, Pamarru", r);
 await admin("PATCH", `/api/admin/stores/${shop.id}`, { active: false });
 
+// ---------- No address yet ----------
+const { pickupAddress } = (await admin("GET", "/api/admin/settings")).data.settings;
+await settings({ pickupAddress: "" });
+r = await sita("POST", "/api/cart/quote", { items: { 11: 1 } });
+check("no address filled in: pickup from the main store is not offered", r.status === 200 && r.data.pickup === null, r);
+await settings({ pickupAddress });
+
 // ---------- Switched off, or closed ----------
 await settings({ forceClosed: true });
 check("not while the store is closed", (await sita("POST", "/api/orders", { items: { 11: 1 }, pickup: true, payment: cod })).data.error?.code === "store_closed");
