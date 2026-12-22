@@ -6,6 +6,7 @@ import { areasForPincode, serviceAreas, SERVICE_RADIUS_KM } from "@/lib/data/ser
 import type { Product, Serviceability, ServiceArea, SortKey } from "@/lib/types";
 import { te } from "@/lib/i18n/te";
 import { matchesLocalName } from "@/lib/search/local-names";
+import { isShopItem } from "@/lib/shops";
 
 // --- Store admin's catalogue edits (prices, new and removed products) ---
 // The admin panel keeps its changes in this browser (src/lib/store/catalog-admin.ts),
@@ -91,7 +92,15 @@ export function searchIn(list: Product[], q: string): Product[] {
   );
 }
 
+// Items of local shops the shopper opened (src/lib/store/shops.ts). They never join the product
+// list above; only the cart, bills and orders look them up here.
+let shopItems = new Map<number, Product>();
+export function setShopItems(list: Product[]) {
+  shopItems = new Map(list.map((p) => [p.id, p]));
+}
+
 export function productById(id: number) {
+  if (isShopItem(id)) return shopItems.get(id);
   return allProducts().find((p) => p.id === id);
 }
 

@@ -84,6 +84,8 @@ export type ShopView = {
   legalName: string; // the business behind the shop, when it differs from the shop's name
   gstin: string;
   open: boolean;
+  inHours: boolean; // false: closed by its hours; true and not open: closed by the owner for now
+  paused?: boolean; // deliveries to the picked area are paused
   opensAt: string;
   closesAt: string;
   allDay: boolean;

@@ -5,7 +5,7 @@ import { T } from "@/components/i18n/T";
 const columns = [
   { title: "Company", links: [["About", "/about"], ["Help & FAQs", "/help"], ["Offers", "/offers"]] },
   { title: "Help", links: [["FAQs", "/help"], ["Contact us", "/help#contact"], ["Pakkinti Wallet", "/wallet"], ["Wishlist", "/wishlist"], ["Notifications", "/notifications"], ["My orders", "/account/orders"]] },
-  { title: "Only at Pakkinti Basket", links: [["Order by voice", "/voice"], ["Festivals", "/festivals"], ["Farm fresh", "/farm-fresh"], ["Pooja items", "/pooja"], ["Mandi prices", "/mandi"], ["Meal planner", "/meal-planner"], ["Recipes", "/recipes"], ["Shop from your list", "/scan-list"]] },
+  { title: "Only at Pakkinti Basket", links: [["Local shops", "/shops"], ["Order by voice", "/voice"], ["Festivals", "/festivals"], ["Farm fresh", "/farm-fresh"], ["Pooja items", "/pooja"], ["Mandi prices", "/mandi"], ["Meal planner", "/meal-planner"], ["Recipes", "/recipes"], ["Shop from your list", "/scan-list"]] },
   { title: "Legal", links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"], ["Delete account", "/delete-account"]] },
 ];
 

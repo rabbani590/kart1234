@@ -9,6 +9,9 @@ import { ORDER_STEPS, type Order, type OrderProgress } from "@/lib/orders";
 import { rupee } from "@/lib/format";
 import { refundOf } from "@/lib/packer";
 import { useT, useUnit } from "@/lib/i18n";
+import { itemHref } from "@/lib/shops";
+import { useLocation } from "@/lib/store/location";
+import { loadShop } from "@/lib/store/shops";
 
 // Returns undefined while loading saved orders, null if the id is unknown.
 export function useOrder(id: string): Order | null | undefined {
@@ -32,22 +35,51 @@ export function StatusBadge({ progress }: { progress: OrderProgress | null }) {
 // Adds every in-stock item of a past order to the cart, then opens the cart page.
 export function ReorderButton({ order, className = "" }: { order: Order; className?: string }) {
   const router = useRouter();
-  const add = useCart((s) => s.add);
+  const addMany = useCart((s) => s.addMany);
+  const areaId = useLocation((s) => s.area.id);
   const t = useT();
   return (
     <button
       type="button"
-      onClick={() => {
-        for (const l of order.lines) {
-          if (!productById(l.productId)) continue;
-          for (let i = 0; i < l.qty; i++) add(l.productId);
-        }
+      onClick={async () => {
+        // A local shop: get today's items and prices first.
+        const page = order.shop ? await loadShop(order.shop.id, areaId) : null;
+        const sold = (id: number) => (order.shop ? page?.items.some((p) => p.id === id && p.inStock) : productById(id));
+        const lines = order.lines.filter((l) => sold(l.productId));
+        if (order.shop && !lines.length) return router.push(`/shops/${order.shop.id}`);
+        addMany(Object.fromEntries(lines.map((l) => [l.productId, l.qty])));
         router.push("/cart");
       }}
       className={`rounded-xl bg-kart-green px-4 py-2.5 text-sm font-bold text-white hover:bg-kart-green-dark ${className}`}
     >
       {t("Reorder")}
     </button>
+  );
+}
+
+/** The local shop an order is from, with its phone for questions. */
+export function OrderShopCard({ order }: { order: Order }) {
+  const t = useT();
+  const shop = order.shop;
+  if (!shop) return null;
+  return (
+    <section className="mt-4 flex items-center gap-3 rounded-2xl border border-kart-line bg-white p-4">
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-kart-mint text-2xl">{shop.icon}</span>
+      <div className="min-w-0 flex-1">
+        <Link href={`/shops/${shop.id}`} className="block truncate font-bold hover:text-kart-green">
+          {shop.name}
+        </Link>
+        <span className="text-sm text-kart-muted">{shop.address}</span>
+      </div>
+      {shop.phone && (
+        <a
+          href={`tel:${shop.phone.replace(/\s/g, "")}`}
+          className="shrink-0 rounded-xl border-[1.5px] border-kart-green bg-kart-mint px-4 py-2 text-sm font-bold text-kart-green hover:bg-kart-green hover:text-white"
+        >
+          {t("Call shop")}
+        </a>
+      )}
+    </section>
   );
 }
 
@@ -97,7 +129,7 @@ export function OrderLines({ order }: { order: Order }) {
       {order.lines.map((l) => (
         <li key={l.productId} className="flex items-center gap-3 border-b border-kart-line py-3 last:border-0">
           <Link
-            href={`/p/${l.slug}`}
+            href={itemHref(l)}
             className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-kart-offwhite text-2xl"
           >
             {l.icon}

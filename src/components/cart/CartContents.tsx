@@ -10,6 +10,8 @@ import { useT, useUnit } from "@/lib/i18n";
 import { FeeRows, useOrderBlocker } from "@/components/store/StoreStatus";
 import { useStoreNow } from "@/lib/store/store-settings";
 import { SaveAsRegular } from "@/components/easy/SaveAsRegular";
+import { itemHref } from "@/lib/shops";
+import { useCartShop } from "@/lib/store/shops";
 
 // Cart body shared by the desktop drawer and the mobile /cart page.
 export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
@@ -18,6 +20,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
   const unit = useUnit();
   const { fees } = useStoreNow();
   const blocker = useOrderBlocker();
+  const local = useCartShop();
   const t = computeTotals(items, fees);
 
   if (!t.count) {
@@ -44,10 +47,21 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex flex-col gap-3">
       {blocker && <p className="rounded-2xl bg-red-50 p-3.5 text-sm font-semibold text-red-700">{blocker}</p>}
+      {local?.shop && (
+        <Link href={`/shops/${local.id}`} onClick={onNavigate} className="flex items-center gap-3 rounded-2xl bg-white p-3.5 hover:bg-kart-mint">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-kart-mint text-2xl">{local.shop.icon}</span>
+          <span className="min-w-0 flex-1">
+            <b className="block truncate">{local.shop.name}</b>
+            <span className="text-[13px] font-semibold text-kart-green">+ {tr("Add more items")}</span>
+          </span>
+          <span aria-hidden className="text-xl text-kart-green">›</span>
+        </Link>
+      )}
+
       <div className="flex items-center gap-3 rounded-2xl bg-white p-3.5">
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-kart-mint text-2xl">⏱</span>
         <div>
-          <b className="block">{tr("Delivery in {n} minutes", { n: 10 })}</b>
+          <b className="block">{tr("Delivery in {n} minutes", { n: local ? (local.reach?.etaMinutes ?? local.shop?.etaMinutes ?? 30) : 10 })}</b>
           <span className="text-[13px] text-kart-muted">
             {tr(t.count > 1 ? "Shipment of {n} items" : "Shipment of {n} item", { n: t.count })}
           </span>
@@ -74,7 +88,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
           return (
             <div key={id} className="flex items-center gap-3 border-b border-kart-line py-2.5 last:border-0">
               <Link
-                href={`/p/${p.slug}`}
+                href={itemHref(p)}
                 onClick={onNavigate}
                 className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-kart-offwhite text-3xl"
               >
@@ -91,9 +105,12 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
         })}
       </div>
 
-      <SaveAsRegular items={items} onNavigate={onNavigate} />
-
-      <MissedSomething items={items} />
+      {!local && (
+        <>
+          <SaveAsRegular items={items} onNavigate={onNavigate} />
+          <MissedSomething items={items} />
+        </>
+      )}
 
       <div className="rounded-2xl bg-white p-3.5 text-sm">
         <h3 className="mb-2 text-base font-bold">{tr("Bill details")}</h3>

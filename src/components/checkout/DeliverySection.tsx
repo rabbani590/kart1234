@@ -8,8 +8,8 @@ const WINDOWS = ["7 – 9 AM", "9 – 11 AM", "12 – 2 PM", "5 – 7 PM", "7 �
 const DAYS = ["Today", "Tomorrow"];
 export const TIPS = [0, 10, 20, 30, 50];
 
-export function slotLabel(s: DeliverySlot, t: (en: string) => string = (x) => x) {
-  return s.kind === "instant" ? t("Instant · in 10 minutes") : `${t(s.day)}, ${s.window}`;
+export function slotLabel(s: DeliverySlot, t: (en: string, vars?: Record<string, string | number>) => string = (x) => x, eta?: number) {
+  return s.kind === "instant" ? (eta ? t("In about {n} minutes", { n: eta }) : t("Instant · in 10 minutes")) : `${t(s.day)}, ${s.window}`;
 }
 
 export function DeliverySection({
@@ -19,6 +19,7 @@ export function DeliverySection({
   onTip,
   note,
   onNote,
+  eta,
 }: {
   slot: DeliverySlot;
   onSlot: (s: DeliverySlot) => void;
@@ -26,23 +27,24 @@ export function DeliverySection({
   onTip: (t: number) => void;
   note: string;
   onNote: (n: string) => void;
+  eta?: number; // a local shop's time to get ready and ride; no slots to pick then
 }) {
   const t = useT();
   const scheduled = slot.kind === "scheduled" ? slot : null;
   return (
-    <Section step={2} title="Delivery time" done summary={slotLabel(slot, t)}>
+    <Section step={2} title="Delivery time" done summary={slotLabel(slot, t, eta)}>
       <div role="radiogroup" aria-label={t("Delivery time")} className="grid gap-2.5 sm:grid-cols-2">
         <Choice selected={slot.kind === "instant"} onSelect={() => onSlot({ kind: "instant" })}>
           <b className="block">⚡ {t("Instant delivery")}</b>
-          <span className="text-[13px] text-kart-muted">{t("Arrives in about 10 minutes")}</span>
+          <span className="text-[13px] text-kart-muted">{eta ? t("Arrives in about {n} minutes", { n: eta }) : t("Arrives in about 10 minutes")}</span>
         </Choice>
-        <Choice
+        {!eta && <Choice
           selected={!!scheduled}
           onSelect={() => onSlot(scheduled ?? { kind: "scheduled", day: DAYS[0], window: WINDOWS[3] })}
         >
           <b className="block">🗓 {t("Schedule for later")}</b>
           <span className="text-[13px] text-kart-muted">{t("Pick a 2-hour slot today or tomorrow")}</span>
-        </Choice>
+        </Choice>}
       </div>
 
       {scheduled && (

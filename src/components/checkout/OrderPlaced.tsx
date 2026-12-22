@@ -48,7 +48,9 @@ export function OrderPlaced({ id }: { id: string }) {
         </div>
         <h1 className="mt-4 text-2xl font-extrabold">{t("Order placed!")}</h1>
         <p className="mt-1 opacity-90">
-          {order.slot.kind === "instant"
+          {order.shop
+            ? t("{shop} is getting your order ready. It will arrive in about {n} minutes.", { shop: order.shop.name, n: order.shop.etaMinutes })
+            : order.slot.kind === "instant"
             ? t("Your groceries are being packed and will arrive in about 10 minutes.")
             : t("We'll deliver {slot}.", { slot: slotLabel(order.slot, t) })}
         </p>

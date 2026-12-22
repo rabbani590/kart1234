@@ -15,7 +15,7 @@ function usePastProducts(): Product[] {
   const seen = new Set<number>();
   const list: Product[] = [];
   for (const o of orders) {
-    if (o.cancelledAt) continue;
+    if (o.cancelledAt || o.shop) continue; // a local shop's items are on its own page
     for (const l of o.lines) {
       const p = productById(l.productId);
       if (p && !seen.has(p.id)) {

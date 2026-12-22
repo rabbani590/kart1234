@@ -42,6 +42,7 @@ export function OrdersList() {
                 <Link href={`/account/orders/${o.id}`} className="font-bold hover:text-kart-green">
                   {t("Order #{id}", { id: o.id })}
                 </Link>
+                {o.shop && <p className="text-sm font-semibold">{o.shop.icon} {o.shop.name}</p>}
                 <p className="text-sm text-kart-muted">
                   {formatOrderDate(o.placedAt)} · {t("{n} items", { n: itemCount(o) })} · {rupee(o.total)}
                   {o.orderedBy && <> · 👤 {o.orderedBy.name}</>}

@@ -2,6 +2,7 @@ import { serviceAreas } from "@/lib/data/serviceability";
 import { teRecipes } from "@/lib/i18n/te-recipes";
 import { teLocal } from "@/lib/i18n/te-local";
 import { teDelete } from "@/lib/i18n/te-delete";
+import { teShops } from "@/lib/i18n/te-shops";
 import { teEasy } from "@/lib/i18n/te-easy";
 
 // Telugu translations, keyed by the English text shown on the site.
@@ -939,6 +940,7 @@ export const te: Record<string, string> = {
   ...teRecipes,
   ...teLocal,
   ...teEasy,
+  ...teShops,
   ...teDelete,
   ...Object.fromEntries(serviceAreas.flatMap((a) => a.villages)),
 };

@@ -35,6 +35,8 @@ import { useStoreNow } from "@/lib/store/store-settings";
 import { useStockIssues } from "@/lib/store/catalog-admin";
 import { useKhataNow } from "@/components/khata/useKhataNow";
 import { FamilyOrderingAs, useFamilyBuyer } from "@/components/family/FamilyOrderingAs";
+import { useCartShop } from "@/lib/store/shops";
+import type { OrderShop } from "@/lib/orders";
 import { isForParents, useForParents } from "@/lib/store/for-parents";
 
 export function CheckoutView() {
@@ -73,11 +75,14 @@ function Checkout() {
   const area = address ? areaForAddress(address.pincode, formatAddress(address), pickedAreaId) : null;
   const { fees } = useStoreNow(area);
   const blocker = useOrderBlocker(area);
+  const local = useCartShop(area?.id);
+  const eta = local ? (local.reach?.etaMinutes ?? local.shop?.etaMinutes ?? 30) : undefined;
   const stockIssues = useStockIssues(items);
   const t = computeTotals(items, fees);
-  const discount = couponDiscount(coupon, t);
+  const discount = local ? 0 : couponDiscount(coupon, t); // coupons are for our own products
   const grand = Math.max(0, t.grand - discount + tip);
 
+  if (!t.count && local && !local.page && !local.gone) return <CheckoutSkeleton />;
   if (placing) return <Processing payment={payment} grand={grand} />;
   if (!t.count) return <EmptyCart />;
 
@@ -107,7 +112,7 @@ function Checkout() {
       ? { name: address.name, phone: address.phone, hidePrices: useForParents.getState().hidePrices }
       : undefined;
     const orderedBy = buyer.member ? { id: buyer.member.id, name: buyer.member.name } : undefined;
-    const server = await apiFetch<{ order: { id: string } }>("/api/orders", {
+    const server = await apiFetch<{ order: { id: string; shop?: OrderShop } }>("/api/orders", {
       body: {
         items,
         address: `${address.label} · ${formatAddress(address)}`,
@@ -124,7 +129,7 @@ function Checkout() {
     // Items the store admin added in this browser only aren't on the server yet; keep those orders on this device.
     // Khata and Pakkinti Wallet orders need the server, which keeps those books.
     // On the live site every order does: one saved only on this phone would never reach the store.
-    const needsServer = !SAMPLE_DATA || payment.kind === "khata" || byKartWallet;
+    const needsServer = !SAMPLE_DATA || !!local || payment.kind === "khata" || byKartWallet;
     if (!server.ok && (needsServer || server.code !== "unknown_product")) {
       setPlacing(false);
       void refreshMoney(); // the balance or limit shown here may be old
@@ -138,6 +143,7 @@ function Checkout() {
     // Hand the order to tracking (/order/[id]) and keep a detailed receipt for the placed page.
     const tracked = useOrders.getState().placeOrder({
       id: server.ok ? server.data.order.id : undefined,
+      shop: server.ok ? server.data.order.shop : undefined,
       waitForStore: server.ok, // tracking follows the status the store sets
       items,
       address: `${address.label} · ${formatAddress(address)}`,
@@ -156,6 +162,7 @@ function Checkout() {
         return p ? [{ id: p.id, name: p.name, unit: p.unit, icon: p.icon, price: p.price, qty }] : [];
       }),
       address,
+      ...(local?.shop ? { shop: { name: local.shop.name, etaMinutes: eta! } } : {}),
       slot,
       payment: describePayment(payment),
       paymentKind: payment.kind,
@@ -192,16 +199,17 @@ function Checkout() {
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_380px]">
         <div className="flex flex-col gap-4">
           <AddressSection />
-          <DeliverySection slot={slot} onSlot={setSlot} tip={tip} onTip={setTip} note={note} onNote={setNote} />
+          <DeliverySection slot={slot} onSlot={setSlot} tip={tip} onTip={setTip} note={note} onNote={setNote} eta={eta} />
           <FamilyOrderingAs grand={grand} />
-          <PaymentSection value={payment} onChange={(p) => { setPayment(p); setError(null); }} grand={grand} />
+          <PaymentSection value={payment} onChange={(p) => { setPayment(p); setError(null); }} grand={grand} khataOk={!local} />
         </div>
 
         <aside className="flex flex-col gap-3 rounded-3xl bg-kart-offwhite p-3.5 lg:sticky lg:top-24">
           <div className="rounded-2xl bg-white p-3.5">
+            {local?.shop && <p className="mb-1 truncate font-bold text-kart-green-dark">{local.shop.icon} {local.shop.name}</p>}
             <h3 className="mb-2 text-base font-bold">
               {tr(t.count > 1 ? "{n} items" : "{n} item", { n: t.count })} ·{" "}
-              {slot.kind === "instant" ? `⚡ ${tr("10 min")}` : slotLabel(slot, tr)}
+              {slot.kind === "instant" ? `⚡ ${eta ? tr("{n} min", { n: eta }) : tr("10 min")}` : slotLabel(slot, tr)}
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(items).map(([id, q]) => {
@@ -219,7 +227,7 @@ function Checkout() {
             </div>
           </div>
 
-          <CouponBox applied={coupon} onApply={setCoupon} totals={t} />
+          {!local && <CouponBox applied={coupon} onApply={setCoupon} totals={t} />}
 
           <div className="rounded-2xl bg-white p-3.5 text-sm">
             <h3 className="mb-2 text-base font-bold">{tr("Bill details")}</h3>
@@ -288,7 +296,7 @@ function Checkout() {
               <span>{payLabel} ›</span>
             </button>
           </div>
-          {coupon && couponError(coupon, t) && (
+          {!local && coupon && couponError(coupon, t) && (
             <p className="text-center text-xs text-kart-muted">{tr("Coupon {code} no longer applies and won't be used.", { code: coupon.code })}</p>
           )}
         </aside>

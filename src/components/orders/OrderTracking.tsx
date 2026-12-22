@@ -8,7 +8,7 @@ import { useServerOrder } from "@/lib/store-sync";
 import { CancelButton, CancelledNote, IssueList, ReportIssueButton, SubstitutionApprovals } from "./OrderActions";
 import { canCancel, formatOrderDate, itemCount, orderProgress, ORDER_STEPS, stepStartedAt, type Order } from "@/lib/orders";
 import { rupee } from "@/lib/format";
-import { BillDetails, LoadingCard, NotFoundCard, OrderLines, ReorderButton, StatusBadge, useOrder } from "./shared";
+import { BillDetails, LoadingCard, NotFoundCard, OrderLines, OrderShopCard, ReorderButton, StatusBadge, useOrder } from "./shared";
 import { useT } from "@/lib/i18n";
 import { ShareWithParents } from "@/components/easy/ShareWithParents";
 
@@ -66,11 +66,21 @@ function Tracking({ order, now }: { order: Order; now: number }) {
         ) : (
           <div className="flex items-end justify-between gap-4">
             <div>
-              <span className="text-sm opacity-90">{t("Arriving in")}</span>
-              <b className="block text-4xl tabular-nums">
-                {mm}:{ss} <span className="text-lg font-semibold">{t("min")}</span>
-              </b>
-              <span className="text-sm opacity-90">{t(ORDER_STEPS[p.step].note)}</span>
+              {order.shop && p.step < 2 ? (
+                // Cooking or packing takes a shop as long as it takes: no countdown until the rider has it.
+                <>
+                  <b className="block text-xl">{t("{shop} is getting your order ready", { shop: order.shop.name })}</b>
+                  <span className="text-sm opacity-90">{t("The arrival time shows here once the rider has it.")}</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-sm opacity-90">{t("Arriving in")}</span>
+                  <b className="block text-4xl tabular-nums">
+                    {mm}:{ss} <span className="text-lg font-semibold">{t("min")}</span>
+                  </b>
+                  <span className="text-sm opacity-90">{t(ORDER_STEPS[p.step].note)}</span>
+                </>
+              )}
             </div>
             <span className="text-5xl" aria-hidden>
               {p.step >= 2 ? "🛵" : "🛍️"}
@@ -78,6 +88,8 @@ function Tracking({ order, now }: { order: Order; now: number }) {
           </div>
         )}
       </section>
+
+      <OrderShopCard order={order} />
 
       {live && order.deliveryCode && (
         <section className="mt-4 flex items-center justify-between gap-4 rounded-2xl border-[1.5px] border-kart-green bg-kart-mint p-4">
@@ -129,7 +141,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
                         hour: "numeric",
                         minute: "2-digit",
                       })
-                    : t(s.note)}
+                    : t(order.shop && s.key === "packed" ? "The shop is getting your order ready" : s.note)}
                 </p>
               </div>
             </li>

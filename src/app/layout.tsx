@@ -4,6 +4,7 @@ import { Header } from "@/components/layout/Header";
 import { StoreBanner } from "@/components/store/StoreStatus";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
+import { NewCartDialog } from "@/components/cart/NewCartDialog";
 import { MobileCartBar } from "@/components/cart/MobileCartBar";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { CartHydrator } from "@/components/cart/CartHydrator";
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MobileCartBar />
         <BottomNav />
         <CartDrawer />
+        <NewCartDialog />
         <CartHydrator />
         <LocationPicker />
         <LangHydrator />

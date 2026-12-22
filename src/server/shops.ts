@@ -57,6 +57,7 @@ function view(s: LocalShop, items: ShopItem[], area: ServiceArea | null, paused:
     legalName: s.legalName ?? "",
     gstin: s.gstin ?? "",
     open: h.open,
+    inHours: h.inHours,
     opensAt: h.opensAt,
     closesAt: h.closesAt,
     allDay: h.allDay,

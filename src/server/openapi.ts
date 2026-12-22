@@ -230,6 +230,7 @@ const schemas: Record<string, Schema> = {
     licenceName: orNull(S),
     legalName: d(S, "Business name, when it differs"),
     gstin: S,
+    inHours: d(B, "false: closed by its hours. true and not open: closed by the owner for now"),
     open: B,
     opensAt: S,
     closesAt: S,

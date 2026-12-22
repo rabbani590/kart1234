@@ -6,6 +6,7 @@ import { productById } from "@/lib/api";
 import { computeTotals, useCart } from "@/lib/store/cart";
 import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { useShops } from "@/lib/store/shops";
 
 export const cartBarHiddenOn = (pathname: string) =>
   pathname === "/cart" || pathname === "/assistant" || pathname.startsWith("/recipes/") || pathname === "/regular-list" || hideBottomNav(pathname);
@@ -22,6 +23,7 @@ export function MobileCartBar() {
   const items = useCart((s) => s.items);
   const tr = useT();
   const setOpen = useCart((s) => s.setOpen);
+  useShops(); // a shop's prices can change while its items are in the cart
   const pathname = usePathname();
   const t = computeTotals(items);
   if (!t.count || cartBarHiddenOn(pathname)) return null;

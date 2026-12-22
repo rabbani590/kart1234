@@ -21,6 +21,12 @@ export function Header() {
         <LocationButton />
         <SearchBox />
         <Link
+          href="/shops"
+          className="hidden shrink-0 items-center gap-1.5 rounded-xl bg-sky-50 px-3 py-2.5 font-bold text-sky-900 hover:bg-sky-100 lg:flex"
+        >
+          🏪 <T>Local shops</T>
+        </Link>
+        <Link
           href="/recipes"
           className="hidden shrink-0 items-center gap-1.5 rounded-xl bg-orange-50 px-3 py-2.5 font-bold text-orange-800 hover:bg-orange-100 xl:flex"
         >

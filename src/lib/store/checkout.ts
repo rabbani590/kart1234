@@ -19,6 +19,7 @@ export type PlacedOrder = {
   placedAt: string; // ISO
   items: { id: number; name: string; unit: string; icon: string; price: number; qty: number }[];
   address: DeliveryAddress;
+  shop?: { name: string; etaMinutes: number }; // a local shop's order
   slot: DeliverySlot;
   payment: string; // human readable, e.g. "UPI · Google Pay"
   paymentKind: string;

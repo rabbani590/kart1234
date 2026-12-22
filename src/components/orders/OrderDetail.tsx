@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useNow } from "@/lib/store/orders";
 import { formatOrderDate, itemCount, orderProgress } from "@/lib/orders";
 import { IssueList, ReportIssueButton } from "./OrderActions";
-import { BillDetails, LoadingCard, NotFoundCard, OrderLines, ReorderButton, StatusBadge, useOrder } from "./shared";
+import { BillDetails, LoadingCard, NotFoundCard, OrderLines, OrderShopCard, ReorderButton, StatusBadge, useOrder } from "./shared";
 import { useT } from "@/lib/i18n";
 
 export function OrderDetail({ id }: { id: string }) {
@@ -48,6 +48,8 @@ export function OrderDetail({ id }: { id: string }) {
           {t("Get help")}
         </Link>
       </div>
+
+      <OrderShopCard order={order} />
 
       <IssueList order={order} />
 

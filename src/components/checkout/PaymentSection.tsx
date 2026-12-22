@@ -37,10 +37,12 @@ export function PaymentSection({
   value,
   onChange,
   grand,
+  khataOk = true,
 }: {
   value: PaymentChoice;
   onChange: (p: PaymentChoice) => void;
   grand: number;
+  khataOk?: boolean; // khata is only for Pakkinti Basket's own products
 }) {
   // Remember what was typed in each tab while switching between them.
   const t = useT();
@@ -55,7 +57,7 @@ export function PaymentSection({
     <Section step={3} title="Payment" summary={t(describePayment(value))}>
       <div className="grid gap-3 md:grid-cols-[220px_1fr]">
         <div role="tablist" aria-label={t("Payment methods")} className="flex gap-2 overflow-x-auto no-scrollbar md:flex-col">
-          {PAYMENT_TABS.map((tab) => {
+          {PAYMENT_TABS.filter((tab) => khataOk || tab.kind !== "khata").map((tab) => {
             const active = value.kind === tab.kind;
             return (
               <button

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ProductGrid } from "@/components/catalog/ProductGrid";
 import { searchProducts } from "@/lib/api";
 import { useCatalogVersion } from "@/lib/store/catalog-admin";
+import { ShopMatches } from "@/components/shops/ShopMatches";
 import { useT } from "@/lib/i18n";
 
 const TRENDING = ["milk", "bread", "eggs", "banana", "atta", "chips", "paneer", "chicken"];
@@ -51,6 +52,7 @@ export function SearchResults() {
         {t("Results for “{q}”", { q: q.trim() })}{" "}
         <span className="text-sm font-medium text-kart-muted">{t("{n} items", { n: results.length })}</span>
       </h1>
+      <ShopMatches q={q.trim()} />
       {results.length ? (
         <ProductGrid products={results} />
       ) : (

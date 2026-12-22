@@ -13,6 +13,8 @@ import { products as baseProducts } from "@/lib/data/products";
 import type { Order } from "@/lib/orders";
 import { useOrders, useOrdersHydrated } from "@/lib/store/orders";
 import { pullCatalog, pushProduct } from "@/lib/store-sync";
+import { isShopItem } from "@/lib/shops";
+import { useShopItem } from "@/lib/store/shops";
 import type { Category, Product } from "@/lib/types";
 
 export type ProductEdit = Partial<
@@ -260,6 +262,8 @@ export function useShopStock(id: number): number | null {
   const deleted = useCatalogAdmin((s) => s.deleted.includes(id));
   const orders = useOrders((s) => s.orders);
   const ordersReady = useOrdersHydrated();
+  const shopItem = useShopItem(id);
+  if (isShopItem(id)) return shopItem?.stock ?? null; // a local shop's stock comes with its page
   if (!ready || !ordersReady) return null;
   if (deleted) return 0;
   return availableStock(id, entry ? { [id]: entry } : {}, orders);
@@ -275,8 +279,12 @@ export function useStockIssues(items: Record<number, number>) {
   if (!ready || !ordersReady) return [];
   return Object.entries(items).flatMap(([id, qty]) => {
     const pid = Number(id);
-    const left = deleted.includes(pid) ? 0 : availableStock(pid, stock, orders);
     const p = productById(pid);
+    const left = isShopItem(pid)
+      ? ((p as { stock?: number } | undefined)?.stock ?? qty) // not loaded yet: the server checks it again
+      : deleted.includes(pid)
+        ? 0
+        : availableStock(pid, stock, orders);
     return qty > left ? [{ id: pid, name: p?.name ?? "An item", left }] : [];
   });
 }
