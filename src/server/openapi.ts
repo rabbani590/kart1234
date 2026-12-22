@@ -80,6 +80,8 @@ function operation(method: string, path: string, o: Op) {
 
 // ---------- Schemas ----------
 
+const town = { id: S, name: S, city: d(S, "Mandal"), "cityTe?": S, pincode: S, etaMinutes: I, lat: N, lng: N, "radiusKm?": N, villages: d(list(list(S)), "[English, Telugu]"), "villagesOnly?": B };
+
 const shopKind = oneOf(...SHOP_KINDS.map((k) => k.id));
 
 const product = {
@@ -1414,6 +1416,30 @@ const endpoints: Record<string, Record<string, Op>> = {
         customers: I,
       }),
     },
+  },
+  "/api/admin/areas": {
+    get: { sum: "Every delivery area, with its fee and whether it is paused", tag: "Store team", auth: "admin", res: obj({ mandals: list(S), areas: list(obj({ ...town, added: d(B, "Added by the admin: only these can be changed or removed"), paused: B, fee: RS })) }) },
+    post: {
+      sum: "Add a town or village to deliver to",
+      tag: "Store team",
+      auth: "admin",
+      about: "Customers can pick it and order there at once, unless paused is true. lat and lng are the middle of the town.",
+      body: obj({ name: S, "city?": d(S, "Mandal; the name when left out"), "cityTe?": S, pincode: S, etaMinutes: I, lat: N, lng: N, "radiusKm?": I, "villages?": list(list(S)), "villagesOnly?": d(B, "Deliver only to the villages listed, not the whole pincode"), "fee?": RS, "paused?": B }),
+      status: 201,
+      res: obj({ area: obj(town) }),
+      errors: { 400: "missing_field, bad_field, bad_pincode, bad_location", 409: "exists, too_many" },
+    },
+  },
+  "/api/admin/areas/{id}": {
+    patch: {
+      sum: "Change a town the admin added",
+      tag: "Store team",
+      auth: "admin",
+      body: obj({ "name?": S, "city?": S, "cityTe?": S, "pincode?": S, "etaMinutes?": I, "lat?": N, "lng?": N, "radiusKm?": I, "villages?": list(list(S)), "villagesOnly?": B, "fee?": RS, "paused?": B }),
+      res: obj({ area: obj(town) }),
+      errors: { 400: "bad_field, bad_pincode, bad_location", 404: "not_found", 409: "exists" },
+    },
+    delete: { sum: "Remove a town the admin added", tag: "Store team", auth: "admin", res: obj({ ok: B }), errors: { 404: "not_found", 409: "in_use: a store still delivers there" } },
   },
   "/api/admin/changes": {
     get: {

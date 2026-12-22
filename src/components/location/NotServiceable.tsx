@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { requestNotify } from "@/lib/api";
+import { serviceMandals } from "@/lib/data/serviceability";
+import { useAreas } from "@/lib/store/areas";
 import { useLocation } from "@/lib/store/location";
 import { useT } from "@/lib/i18n";
 
@@ -18,6 +20,7 @@ function NotServiceableView({ params }: { params: URLSearchParams }) {
   const lat = params.get("lat") ? Number(params.get("lat")) : undefined;
   const lng = params.get("lng") ? Number(params.get("lng")) : undefined;
   const setOpen = useLocation((s) => s.setOpen);
+  useAreas((s) => s.added); // towns the admin added are named too
   const t = useT();
   const [contact, setContact] = useState("");
   const [done, setDone] = useState(false);
@@ -33,7 +36,7 @@ function NotServiceableView({ params }: { params: URLSearchParams }) {
       <h1 className="mt-4 text-2xl font-extrabold">{t("We don't deliver here yet")}</h1>
       <p className="mt-2 text-kart-muted">
         {pincode ? t("Pakkinti Basket isn't available at {pin} yet.", { pin: pincode }) : t("Pakkinti Basket isn't available at your location yet.")}{" "}
-        {t("We deliver in every village of Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}
+        {t("We deliver in {places}.", { places: serviceMandals.map((m) => t(m)).join(", ") })}
       </p>
 
       {done ? (

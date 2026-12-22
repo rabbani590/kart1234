@@ -9,6 +9,10 @@ import type { ServiceArea } from "@/lib/types";
 // several areas. `villagesOnly` marks pincodes that lie mostly outside the four mandals:
 // there we deliver only when the address names one of our villages (or the shopper picked it).
 //
+// These are the areas the shop started with. The admin adds more towns at /admin/towns; they are
+// saved on the server and join the same list through setAddedAreas(), so read the list when you
+// need it and don't copy it at start-up.
+//
 // A GPS point is serviceable when it is within an area's radiusKm (or this) of its centre.
 export const SERVICE_RADIUS_KM = 6;
 
@@ -19,7 +23,7 @@ const area = (
 ): ServiceArea => ({ id, name, city, pincode, etaMinutes, lat, lng, villages, ...more });
 const EDGE = { villagesOnly: true, radiusKm: 2 };
 
-export const serviceAreas: ServiceArea[] = [
+const firstAreas: ServiceArea[] = [
   // Vuyyuru mandal
   area("vuyyuru-town", "Vuyyuru Town", "Vuyyuru", "521165", 10, 16.3667, 80.8442),
   area("vuyyuru-kcp", "KCP Colony", "Vuyyuru", "521165", 12, 16.3712, 80.8521),
@@ -85,8 +89,26 @@ export const serviceAreas: ServiceArea[] = [
   area("fathelanka", "Fathelanka", "Pamidimukkala", "521165", 25, 16.306, 80.8505, [["Fathelanka", "ఫతేలంక"]], EDGE),
 ];
 
-/** The mandals we serve, in the order above. */
-export const serviceMandals = [...new Set(serviceAreas.map((a) => a.city))];
+/** An area the admin added; `cityTe` is the town or mandal's name in Telugu. */
+export type AddedArea = ServiceArea & { cityTe?: string };
+
+/** Every area we deliver to: the ones above, then the admin's. */
+export const serviceAreas: ServiceArea[] = [...firstAreas];
+/** The mandals and towns we serve, in the same order. */
+export const serviceMandals = [...new Set(firstAreas.map((a) => a.city))];
+
+/** Puts the admin's areas in the lists above, in place of the ones given before. */
+export function setAddedAreas(added: AddedArea[]) {
+  const ids = new Set(firstAreas.map((a) => a.id));
+  serviceAreas.splice(0, Infinity, ...firstAreas, ...added.filter((a) => !ids.has(a.id)));
+  serviceMandals.splice(0, Infinity, ...new Set(serviceAreas.map((a) => a.city)));
+  for (const m of Object.keys(MANDAL_TE)) if (!FIRST_MANDALS.has(m)) delete MANDAL_TE[m];
+  for (const a of added) if (a.cityTe && !FIRST_MANDALS.has(a.city)) MANDAL_TE[a.city] = [a.cityTe];
+}
+
+/** Telugu names of the admin's areas, for the translations. */
+export const addedNames = (added: AddedArea[]): Record<string, string> =>
+  Object.fromEntries(added.flatMap((a) => [...a.villages, ...(a.cityTe ? [[a.city, a.cityTe] as [string, string]] : [])]).filter(([, te]) => te));
 
 export const areasForPincode = (pincode: string) => serviceAreas.filter((a) => a.pincode === pincode);
 
@@ -123,6 +145,7 @@ const MANDAL_TE: Record<string, string[]> = {
   Pamarru: ["పామర్రు"],
   Pamidimukkala: ["పమిడిముక్కల"],
 };
+const FIRST_MANDALS = new Set(Object.keys(MANDAL_TE));
 
 /** The mandal named in the text, if any. */
 export function mandalNamedIn(text: string): string | null {

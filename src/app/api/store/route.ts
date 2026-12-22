@@ -3,6 +3,7 @@ import { feesFor, storeState } from "@/lib/store-rules";
 import { ok, route } from "@/server/http";
 import { serviceAreas } from "@/lib/data/serviceability";
 import { areaById } from "@/server/catalog";
+import { addedAreas } from "@/server/areas";
 import { getStore } from "@/server/db";
 import { getSettings } from "@/server/settings";
 
@@ -17,6 +18,7 @@ export const GET = route(async (req: NextRequest) => {
     areaId,
     zonePaused: !!s.zones[areaId]?.paused,
     fees: feesFor(s, areaId, now, recent),
+    addedAreas: await addedAreas(), // towns the admin added to the ones in the app
     storePhone: s.storePhone,
     whatsapp: s.whatsapp,
     settings: { openHour: s.openHour, closeHour: s.closeHour, lateFrom: s.lateFrom, lateFee: s.lateFee, surgeOn: s.surgeOn, surgeFee: s.surgeFee, surgeReason: s.surgeReason, autoSurge: s.autoSurge, zones: s.zones, forceClosed: s.forceClosed },
