@@ -8,7 +8,7 @@ import { getStore, type UserRecord } from "./db";
 export const SESSION_COOKIE = "kart_session";
 const SESSION_DAYS = 30;
 
-type Session = { sub: string; iat: number; exp: number };
+type Session = { sub: string; iat: number; exp: number; kind?: string };
 
 export function createSessionToken(userId: string) {
   const now = Date.now();
@@ -37,7 +37,7 @@ async function tokenFrom(req: Request) {
 
 export async function currentUser(req: Request): Promise<UserRecord | null> {
   const s = verify<Session>(await tokenFrom(req));
-  if (!s || typeof s.sub !== "string" || s.exp < Date.now()) return null;
+  if (!s || s.kind || typeof s.sub !== "string" || s.exp < Date.now()) return null; // staff tokens are not customer logins
   return getStore().findUser(s.sub);
 }
 
