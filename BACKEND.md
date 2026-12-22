@@ -176,8 +176,10 @@ and hands its areas back to the main store.
 - Each store has its own stock (a new store starts at 0, the owner counts it in), its own orders,
   customers, sales, refund requests, riders, open/closed switch and new-order pushes. The admin
   sees every store; `GET /api/admin/orders?storeId=ST01` filters to one.
-- Products and prices are shared, so owners of the other stores can change only their stock and
-  their open/closed switch. Hours, fees and khata stay the admin's and the main owner's (`/api/owner/khata` answers 403 for other stores).
+- Every store starts from the same products and prices. The owner of another store can set their own
+  prices, stop selling a shared product, and add products only they sell; all of it counts only in
+  that store's areas (`src/server/branch-catalog.ts`, the `branch_catalog` document). Shared names,
+  pictures and descriptions are the admin's and the main owner's. Hours, fees and khata stay the admin's and the main owner's (`/api/owner/khata` answers 403 for other stores).
 - Packers belong to one store too: the admin page **Packers** (`/api/admin/packers`) adds a packer
   with a name, a 4 to 6 digit PIN and a store, and can change the PIN, move or block them.
 - Riders belong to one store (the store picker on the admin Riders page, or `storeId` on
@@ -198,10 +200,22 @@ and `GET /api/shops/:id`. Tests: `npm run test:shops`.
   drug licence number that the admin has checked (`checked: true`). A changed licence has to be checked again.
 - Medical shops: prescription items (`rx`) are never shown or sold. Other items the owner adds are `pending` until the
   admin approves them (`PATCH /api/admin/stores/:id/items/:itemId { approved: true }`).
+- **Sizes and add-ons** (every shop type but medical): an item can have `sizes` (`Half` 120, `Full` 220: pick one, full
+  price each) and `addons` (`Raita` 20: pick any, on top). The pick is part of the product number in carts and orders:
+  `id + 1000000000 x (size id + 100 x add-on bits)` (`lineId`, `choiceOf`, `pickedItem` in `src/lib/shops.ts`). So each
+  choice is its own cart line, packing line and refund, and `unit` reads "Full + Raita" everywhere. Stock is kept for the
+  item (`baseId`). A plain item number means the cheapest size, for apps from before sizes.
 - The admin adds shops at `/admin/shops`; customers find them at `/shops` and on the home page.
 - Riders of the branch serving the area collect from the shop; a shop can also have its own riders.
 - Test: `npm run test:stores` (64 checks; restart the server before running it twice within 15
   minutes, because its wrong-password checks trigger the login lock).
+
+### Many products at once
+
+`POST /api/owner/products/bulk` (and the admin's `/api/admin/stores/:id/items/bulk`) takes an
+Excel or CSV file, cells pasted from a sheet, a typed list, or `items`. `dryRun: true` answers the same rows without
+saving, for a preview. `GET .../export` gives the list as a sheet to edit and send back. Code: `src/server/bulk.ts`,
+file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: `npm run test:menu`.
 
 ## Endpoints
 

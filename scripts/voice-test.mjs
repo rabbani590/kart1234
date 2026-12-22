@@ -210,6 +210,11 @@ check("a branch sets its own stock", r.status === 200, r);
 r = await branch.say("close the store");
 await branch.run(r.choices[0].action);
 check("a branch closes itself", (await branch("GET", "/api/owner/home")).data.store.open === false && (await main("GET", "/api/owner/home")).data.store.open === true);
+p = await branch.say("eggs price 77");
+r = await branch.run(p.choices[0].action);
+const eggId = p.choices[0].action.productId;
+const priceIn = async (o) => (await o("GET", "/api/owner/products?q=egg&limit=200")).data.items.find((x) => x.id === eggId)?.price;
+check("a branch sets its own price, and only its own", r.status === 200 && (await priceIn(branch)) === 77 && (await priceIn(main)) !== 77, r);
 p = await branch.say("create a category called toys");
 check("categories of the shared list stay with the admin", p.kind === "answer" && (await branch.run({ type: "add-section", name: "Toys" })).status === 404, p);
 

@@ -7,7 +7,7 @@ import { getStore, type UserRecord } from "./db";
 import { ApiError } from "./http";
 import { inShop, toApiOrder } from "./orders";
 import { productLookup } from "./shop-items";
-import { isOpen, statusOf } from "./store/types";
+import { isOpen, statusOf, storeIdOf } from "./store/types";
 
 const n = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) >= 0 ? Math.min(v as number, max) : 0);
 
@@ -19,7 +19,8 @@ const n = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) >= 
 export async function savePacking(id: string, body: Record<string, unknown>, staffId: string, storeId?: string) {
   const lines = body.lines && typeof body.lines === "object" ? (body.lines as Record<string, Record<string, unknown>>) : null;
   if (!lines) throw new ApiError(400, "bad_lines", "Send lines: { [productId]: { picked, missing?, sub? } }.");
-  const find = await productLookup(Object.values(lines).map((l) => Number((l?.sub as { productId?: unknown } | undefined)?.productId)).filter(Number.isInteger));
+  const seller = await getStore().findOrder(id);
+  const find = await productLookup(Object.values(lines).map((l) => Number((l?.sub as { productId?: unknown } | undefined)?.productId)).filter(Number.isInteger), seller ? storeIdOf(seller) : undefined);
   const now = Date.now();
   const o = await getStore().changeOrder(id, null, (o) => {
     if (!inShop(o, storeId)) throw new ApiError(404, "not_found", "Order not found.");

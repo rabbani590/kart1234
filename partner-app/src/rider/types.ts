@@ -23,6 +23,7 @@ export type RiderOrder = Offer & {
   collected: { method: "cash" | "upi"; amount: number } | null;
   // Only while the order is in the rider's hands:
   store?: Shop;
+  drop?: { lat: number; lng: number; exact: boolean } | null; // exact false: only the middle of the village
   bagReady?: boolean;
   bags?: number | null;
   codeNeeded?: boolean;
