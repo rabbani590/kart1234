@@ -106,6 +106,8 @@ export type Order = {
   address: string;
   areaId?: string;
   shop?: { id: string; name: string; kind: string; icon: string; phone: string; address: string } | null; // the local shop it was bought from
+  slot?: { date: string; window: string }; // the delivery time picked at checkout; none means now
+  note?: string; // for the rider
   payment: string;
   paymentKind?: PaymentKind;
   paid?: boolean;

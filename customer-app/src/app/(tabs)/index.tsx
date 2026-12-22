@@ -88,7 +88,7 @@ export default function Home() {
             <Txt size={20} heavy color={C.white}>⚡ {t("{n} minutes", { n: area?.etaMinutes ?? 10 })}</Txt>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
               <Txt size={13} color={C.white} numberOfLines={1} style={{ flexShrink: 1 }}>
-                {picked && area ? `${t(area.name)}, ${area.pincode}` : t("Choose your village or area")}
+                {picked && area ? `${t(area.name)}, ${area.pincode}` : t("Choose your village")}
               </Txt>
               <Icon name="chevron-down" size={15} color={C.white} />
             </View>

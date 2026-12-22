@@ -8,6 +8,7 @@ import { useShops } from "@/lib/shops";
 import { useT } from "@/lib/i18n";
 import { C } from "@/lib/theme";
 import type { Order } from "@/lib/types";
+import { orderSlotLabel } from "@/lib/website";
 import { Btn, Emoji, Empty, Header, Txt } from "./ui";
 
 export function NeedLogin({ title }: { title?: string }) {
@@ -66,7 +67,7 @@ export function OrderCard({ order }: { order: Order }) {
         {order.lines.length > 5 && <Txt size={13} bold color={C.muted}>+{order.lines.length - 5}</Txt>}
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Txt style={{ flex: 1 }}><Txt heavy size={16}>{rupee(order.total)}</Txt> · {t("{n} items", { n: order.lines.reduce((n, l) => n + l.qty, 0) })}</Txt>
+        <Txt style={{ flex: 1 }}><Txt heavy size={16}>{rupee(order.total)}</Txt> · {t("{n} items", { n: order.lines.reduce((n, l) => n + l.qty, 0) })}{live && order.slot ? ` · 🗓️ ${orderSlotLabel(order.slot, Date.now(), t)}` : ""}</Txt>
         {live ? <Btn small title={t("Track order")} onPress={() => router.push(`/order/${order.id}`)} /> : <Btn small kind="soft" icon="repeat" title={t("Order again")} onPress={() => void reorder(order)} />}
       </View>
     </Pressable>

@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { NeedLogin } from "@/components/account";
 import { Bill } from "@/components/bill";
+import { DeliveryTime, RiderNote } from "@/components/delivery-time";
 import { OrderingFor, overLimit, ParentsOptions } from "@/components/others";
 import { ClosedNotice } from "@/components/shops";
 import { Btn, Card, Empty, Icon, Notice, Page, Radio, Txt, type IconName } from "@/components/ui";
@@ -17,6 +18,7 @@ import { useQuote } from "@/lib/quote";
 import { defaultAddress, useSession } from "@/lib/session";
 import { areaFor, useShop } from "@/lib/shop";
 import { C } from "@/lib/theme";
+import type { OrderSlot } from "@/lib/website";
 import type { Khata, Order, PaymentKind, Wallet } from "@/lib/types";
 
 const PAY_ICON: Record<PaymentKind, IconName> = {
@@ -36,6 +38,8 @@ export default function Checkout() {
   const buyer = useBuyer();
   const [pay, setPay] = useState<PaymentKind>("cod");
   const [money, setMoney] = useState<{ wallet?: Wallet; khata?: Khata }>({});
+  const [slot, setSlot] = useState<OrderSlot | null>(null);
+  const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const placing = useRef(false);
@@ -89,6 +93,8 @@ export default function Checkout() {
         items: JSON.parse(q.items), addressId: address.id, areaId: area?.id, tip, expectedTotal: q.quote.total,
         ...(q.quote.coupon ? { coupon } : {}),
         payment: { kind: pay },
+        ...(slot && !shop ? { slot } : {}),
+        ...(note.trim() ? { note: note.trim() } : {}),
         ...(isForParents(address) ? { forOther: { name: address.name, phone: address.phone, hidePrices } } : {}),
         ...(family?.isOwner && buyer ? { orderedBy: { id: buyer.id } } : {}),
       },
@@ -118,6 +124,7 @@ export default function Checkout() {
       }
     }
     setError(r.error);
+    if (r.code === "bad_slot") setSlot(null); // it started meanwhile
     if (r.code.includes("coupon")) setCoupon(null); // the bill is worked out again without it
     if (r.code === "price_changed" || r.code === "out_of_stock") {
       void load(true);
@@ -151,9 +158,11 @@ export default function Checkout() {
         ))}
         <Btn small kind="soft" icon="add" title={t("Add a new address")} onPress={() => router.push("/address")} />
         {address && config && !area && <Notice kind="warn">{t("We don't deliver there yet. Pakkinti Basket is in Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.")}</Notice>}
-        {area && <Txt size={13} bold color={C.greenDark}>⚡ {t("About {n} minutes", { n: shop?.etaMinutes ?? area.etaMinutes })}</Txt>}
         {address && isForParents(address) && <ParentsOptions name={address.name} phone={address.phone} />}
       </Card>
+
+      {area && <DeliveryTime slot={slot} onSlot={setSlot} minutes={shop?.etaMinutes ?? area.etaMinutes} nowOnly={!!shop} />}
+      <RiderNote note={note} onNote={setNote} />
 
       <OrderingFor total={total} />
 

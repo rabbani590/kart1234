@@ -37,3 +37,9 @@ export function istDate(now: number, offsetDays?: number): string;
 export type Farm = { brand: string; farmer: string; village: string; km: number; icon: string; grows: string; since: number; picked: string };
 export const FARMS: Farm[];
 export function farmByBrand(brand: string): Farm | undefined;
+
+// Delivery times to pick instead of "now" (India time)
+export type OrderSlot = { date: string; window: string }; // "2026-12-23", "5 – 7 PM"
+export function slotDate(now: number, daysLater?: number): string;
+export function openWindows(date: string, now: number): string[];
+export function orderSlotLabel(s: OrderSlot, now: number, t?: (en: string) => string): string;
