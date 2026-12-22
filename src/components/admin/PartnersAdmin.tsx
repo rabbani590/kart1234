@@ -136,7 +136,7 @@ function ApplicationCard({ a, areas, shops, done }: { a: Application; areas: Are
 
   return (
     <Card title={title} action={<span className="text-xs text-kart-muted">{a.submittedAt ? `Sent ${when(a.submittedAt)}` : ""}</span>}>
-      {!a.phoneChecked && (
+      {!a.phoneChecked && a.status === "submitted" && (
         <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
           <b>Call this number before you approve.</b> Login codes are still shown on screen instead of sent by SMS, so the number isn&apos;t proven to be theirs.
         </p>

@@ -3,6 +3,8 @@ import { useState } from "react";
 import { View } from "react-native";
 import { suggestEmojis } from "../emoji/emoji-library";
 import { rupee } from "../format";
+import { photoSrc } from "../api";
+import { PhotoBox, Thumb } from "../PhotoBox";
 import { useNav } from "../nav";
 import { useSession } from "../session";
 import { c } from "../theme";
@@ -78,7 +80,7 @@ export function ShopItems() {
       {data?.items.map((p) => (
         <Card key={p.id}>
           <Row>
-            <T size={28}>{p.icon}</T>
+            <Thumb uri={photoSrc(p.photo)} icon={p.icon} size={52} label={p.name} />
             <View style={{ flex: 1 }}>
               <T bold>{p.name}</T>
               <T small muted>{[p.unit, rupee(p.price) + (p.mrp > p.price ? ` (MRP ${rupee(p.mrp)})` : ""), p.veg === undefined ? "" : p.veg ? "🟢 Veg" : "🔴 Non-veg"].filter(Boolean).join(" · ")}</T>
@@ -122,6 +124,7 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
   const [available, setAvailable] = useState(item ? item.available : true);
   const [veg, setVeg] = useState(item?.veg === undefined ? "" : item.veg ? "yes" : "no");
   const [rx, setRx] = useState(item?.rx === undefined ? "" : item.rx ? "yes" : "no");
+  const [photo, setPhoto] = useState({ id: item?.photo ?? "", uri: photoSrc(item?.photo) });
   const [askDelete, setAskDelete] = useState(false);
   const icon = picked || (suggestEmojis(f.name, 1)[0] ?? "🛒");
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -145,6 +148,7 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
       unit: f.unit.trim(),
       description: f.description.trim(),
       icon,
+      ...(photo.id !== (item?.photo ?? "") ? { photo: photo.id } : {}),
       price: Number(f.price),
       mrp: Number(f.mrp || f.price),
       ...(same ? {} : count),
@@ -181,6 +185,17 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
       <ErrorText text={error} />
       {!item && !restaurant && <Button kind="plain" label="📋 Copy from common products" onPress={() => nav.open(<ReadyList onPick={copy} />)} />}
       <Field label="Name" placeholder={restaurant ? "Chicken biryani" : medical ? "Cough syrup" : "Tomato"} value={f.name} onChangeText={set("name")} maxLength={80} />
+      <PhotoBox
+        title="Photo (optional)"
+        hint="Customers see it instead of the picture below."
+        uri={photo.uri}
+        icon={icon}
+        onPick={async (p) => {
+          const r = await call<{ photo: string }>("POST", "/api/owner/photos", { data: p.data });
+          setPhoto({ id: r.photo, uri: p.uri });
+        }}
+        onRemove={photo.id ? async () => setPhoto({ id: "", uri: undefined }) : undefined}
+      />
       <EmojiPicker value={icon} productName={f.name} onPick={setPicked} />
       <Field label="Section" placeholder="Where it is listed in your shop" value={f.section} onChangeText={set("section")} maxLength={40} />
       {sections.length > 0 && <Chips value={f.section} onChange={set("section")} options={sections.map((x) => ({ key: x, label: x }))} />}
@@ -202,7 +217,7 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
           {rx === "yes" && <Note tone="warn">Medicines that need a prescription are not sold online, so customers won't see it.</Note>}
         </>
       )}
-      {medical && rx !== "yes" && <T small muted>The Pakkinti Basket admin approves each item before customers see it. A new name, size or description needs approval again. A new price or stock doesn't.</T>}
+      {medical && rx !== "yes" && <T small muted>The Pakkinti Basket admin approves each item before customers see it. A new name, size, photo or description needs approval again. A new price or stock doesn't.</T>}
       <Card>
         <Row style={{ justifyContent: "space-between" }}>
           <View style={{ flex: 1 }}>

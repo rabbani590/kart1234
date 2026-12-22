@@ -15,6 +15,9 @@ export type LocalShop = {
   name: string;
   kind: string;
   icon: string;
+  logo?: string; // photo ids, blank when there is none
+  photo?: string;
+  about?: string;
   address: string;
   phone: string;
   areaName: string;

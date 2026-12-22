@@ -8,6 +8,9 @@ export const BASE = Platform.OS === "web" ? "" : (process.env.EXPO_PUBLIC_API_UR
 const BACKUP = Platform.OS === "web" || process.env.EXPO_PUBLIC_API_URL ? null : "https://kart1234.vercel.app";
 let base = BASE;
 
+/** Where a public photo (shop logo, item) is. */
+export const photoSrc = (id: string | undefined) => (id ? `${base}/photos/${id}` : undefined);
+
 export class ApiFail extends Error {
   constructor(
     public status: number, // 0 = no internet

@@ -3,7 +3,7 @@ import { Logo } from "@/components/layout/Logo";
 import { T } from "@/components/i18n/T";
 
 const columns = [
-  { title: "Company", links: [["About", "/about"], ["Help & FAQs", "/help"], ["Offers", "/offers"]] },
+  { title: "Company", links: [["About", "/about"], ["Help & FAQs", "/help"], ["Offers", "/offers"], ["Sell or deliver with us", "/partner"]] },
   { title: "Help", links: [["FAQs", "/help"], ["Contact us", "/help#contact"], ["Pakkinti Wallet", "/wallet"], ["Wishlist", "/wishlist"], ["Notifications", "/notifications"], ["My orders", "/account/orders"]] },
   { title: "Only at Pakkinti Basket", links: [["Local shops", "/shops"], ["Order by voice", "/voice"], ["Festivals", "/festivals"], ["Farm fresh", "/farm-fresh"], ["Pooja items", "/pooja"], ["Mandi prices", "/mandi"], ["Meal planner", "/meal-planner"], ["Recipes", "/recipes"], ["Shop from your list", "/scan-list"]] },
   { title: "Legal", links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"], ["Delete account", "/delete-account"]] },
@@ -22,11 +22,14 @@ export function Footer() {
         {columns.map((col) => (
           <div key={col.title}>
             <h3 className="mb-2.5 text-[15px] font-bold text-white"><T>{col.title}</T></h3>
-            {col.links.map(([label, href]) => (
-              <Link key={label} href={href} className="mb-1.5 block text-sm text-[#BFE6CF] hover:text-white">
-                <T>{label}</T>
-              </Link>
-            ))}
+            {col.links.map(([label, href]) => {
+              const Go = href === "/partner" ? "a" : Link; // the Partner app is not one of the website's own pages
+              return (
+                <Go key={label} href={href} className="mb-1.5 block text-sm text-[#BFE6CF] hover:text-white">
+                  <T>{label}</T>
+                </Go>
+              );
+            })}
           </div>
         ))}
       </div>

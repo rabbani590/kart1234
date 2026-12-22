@@ -757,7 +757,7 @@ const ownerLoginRes = obj({
 
 const ownerEndpoints: Record<string, Record<string, Op>> = {
   "/api/partner": {
-    get: { sum: "What the registration form offers", tag: "Registration", about: "open is false while registration is closed.", res: obj({ open: B, kinds: list(obj({ id: shopKind, name: S, icon: S, licenceName: orNull(S) })), vehicles: list(obj({ id: S, name: S, licence: B })), areas: list(obj({ id: S, name: S, mandal: S })) }) },
+    get: { sum: "What the registration form offers", tag: "Registration", about: "open is false while registration is closed.", res: obj({ open: B, kinds: list(obj({ id: shopKind, name: S, icon: S, licenceName: orNull(S) })), vehicles: list(obj({ id: S, name: S, licence: B })), areas: list(obj({ id: S, name: S, mandal: S, nameTe: d(S, "Telugu"), mandalTe: S })) }) },
   },
   "/api/partner/register": {
     post: { sum: "Start a registration", tag: "Registration", about: "Ask for the code with POST /api/auth/send-otp first. Riders choose a 6-digit PIN as the password. When codes go out by SMS, this also replaces a forgotten password.", body: obj({ role: oneOf("store", "rider"), phone: S, otp: S, otpToken: S, password: S }), status: 201, res: applicantLoginRes, errors: { 400: "weak_password, otp_wrong, otp_expired", 409: "already_partner, already_started", 503: "registration_closed" } },

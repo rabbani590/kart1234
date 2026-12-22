@@ -18,6 +18,7 @@ export type Product = {
   stock: number;
   inStock: boolean;
   discount: number;
+  photo?: string; // photo id of a local shop's item
   veg?: boolean; // food from a local shop
 };
 

@@ -81,7 +81,7 @@ export type Sales = {
 };
 // A local shop's own item. subcategory is the section it is listed under ("Biryani").
 // counted false = the owner only switches it between available and sold out.
-export type ShopItem = Product & { subcategory: string; counted: boolean; available: boolean; description?: string; veg?: boolean; rx?: boolean; pending?: boolean };
+export type ShopItem = Product & { subcategory: string; counted: boolean; available: boolean; description?: string; photo?: string; veg?: boolean; rx?: boolean; pending?: boolean };
 export type ShopItems = { items: ShopItem[]; total: number; sections: string[]; kind: { id: string; name: string; icon: string; sections: string[] } };
 export type ReadyItem = { name: string; unit: string; icon: string };
 export type ShopDetails = {
@@ -95,6 +95,9 @@ export type ShopDetails = {
   legalName: string;
   gstin: string;
   pharmacist: string;
+  logo: string; // photo ids, blank when there is none
+  photo: string;
+  about: string;
   lat: number | null; // null = nobody has set the map point, so riders are sent to the middle of the area
   lng: number | null;
   checked: boolean; // the admin has checked the licence

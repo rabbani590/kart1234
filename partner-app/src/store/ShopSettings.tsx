@@ -3,6 +3,8 @@ import { useState } from "react";
 import { View } from "react-native";
 import { openUrl } from "../format";
 import { whereAmI } from "../location";
+import { photoSrc } from "../api";
+import { PhotoBox } from "../PhotoBox";
 import { useSession } from "../session";
 import { Button, Card, ErrorText, Field, Heading, Loading, Note, Page, Row, Sheet, T, useAction } from "../ui";
 import { useLoad } from "../usePoll";
@@ -62,10 +64,31 @@ export function ShopSettings({ onChange }: { onChange: () => Promise<void> }) {
           <Button kind="plain" label="+" onPress={() => save({ prepMinutes: shop.prepMinutes + PREP_STEP })} />
         </Row>
       </Card>
+      <Pictures shop={shop} save={save} />
       <MapPoint shop={shop} save={save} />
       <Details shop={shop} save={save} />
       <T small muted>The Pakkinti Basket admin sets the shop's name and delivery areas.</T>
     </Page>
+  );
+}
+
+function Pictures({ shop, save }: { shop: ShopDetails; save: (change: object) => Promise<void> }) {
+  const { call } = useSession();
+  const box = (which: "logo" | "photo", title: string, hint: string, icon: string) => (
+    <PhotoBox
+      title={title}
+      hint={hint}
+      uri={photoSrc(shop[which])}
+      icon={icon}
+      onPick={async (p) => save({ [which]: (await call<{ photo: string }>("POST", "/api/owner/photos", { data: p.data })).photo })}
+      onRemove={shop[which] ? () => save({ [which]: "" }) : undefined}
+    />
+  );
+  return (
+    <>
+      {box("logo", "Shop logo", "Shown next to your shop's name.", "🏪")}
+      {box("photo", "Photo of the shop", "From the front, so customers know it.", "📷")}
+    </>
   );
 }
 
@@ -96,13 +119,14 @@ function MapPoint({ shop, save }: { shop: ShopDetails; save: (change: object) =>
 
 function Details({ shop, save }: { shop: ShopDetails; save: (change: object) => Promise<void> }) {
   const [phone, setPhone] = useState(shop.phone);
+  const [about, setAbout] = useState(shop.about);
   const [address, setAddress] = useState(shop.address);
   const [licence, setLicence] = useState(shop.licence);
   const [legalName, setLegalName] = useState(shop.legalName);
   const [gstin, setGstin] = useState(shop.gstin);
   const [pharmacist, setPharmacist] = useState(shop.pharmacist);
   const [ask, setAsk] = useState(false);
-  const now = { phone: phone.trim(), address: address.trim(), licence: licence.trim(), legalName: legalName.trim(), gstin: gstin.trim(), pharmacist: pharmacist.trim() };
+  const now = { phone: phone.trim(), about: about.trim(), address: address.trim(), licence: licence.trim(), legalName: legalName.trim(), gstin: gstin.trim(), pharmacist: pharmacist.trim() };
   const changed = Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== shop[k as keyof typeof now]));
   const recheck = shop.checked && CHECKED.some((k) => k in changed);
   return (
@@ -110,6 +134,7 @@ function Details({ shop, save }: { shop: ShopDetails; save: (change: object) => 
       <Heading>Shown to customers</Heading>
       <Field label="Shop phone" inputMode="tel" value={phone} onChangeText={setPhone} maxLength={15} />
       <Field label="Address" multiline value={address} onChangeText={setAddress} maxLength={200} />
+      <Field label="About the shop (optional)" multiline value={about} onChangeText={setAbout} maxLength={300} />
       <Field label={shop.licenceName || "Licence number"} autoCapitalize="characters" autoCorrect={false} value={licence} onChangeText={setLicence} maxLength={60} />
       <Field label="Legal name of the business" value={legalName} onChangeText={setLegalName} maxLength={120} />
       <Field label="GST number (if you have one)" autoCapitalize="characters" autoCorrect={false} value={gstin} onChangeText={setGstin} maxLength={20} />

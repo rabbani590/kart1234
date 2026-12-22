@@ -10,6 +10,7 @@
 import { randomBytes } from "node:crypto";
 import { isPaper, needsLicence, PAPERS, papersFor, PUBLIC_PAPERS, VEHICLES, type PaperKind } from "@/lib/partners";
 import { serviceAreas } from "@/lib/data/serviceability";
+import { te } from "@/lib/i18n/te";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { kindInfo, LICENCE_NAME, SHOP_KINDS } from "@/lib/shops";
 import { areaById } from "./catalog";
@@ -304,7 +305,7 @@ export const formChoices = () => ({
   open: registrationOpen(),
   kinds: SHOP_KINDS.map(({ id, name, icon, licence }) => ({ id, name, icon, licenceName: licence ? LICENCE_NAME[licence] : null })),
   vehicles: Object.entries(VEHICLES).map(([id, name]) => ({ id, name, licence: needsLicence(id) })),
-  areas: serviceAreas.map((x) => ({ id: x.id, name: x.name, mandal: x.city })),
+  areas: serviceAreas.map((x) => ({ id: x.id, name: x.name, mandal: x.city, nameTe: te[x.name] ?? x.name, mandalTe: te[x.city] ?? x.city })),
 });
 
 // ---------- Admin ----------
