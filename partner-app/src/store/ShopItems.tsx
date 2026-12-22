@@ -86,7 +86,7 @@ export function ShopItems() {
             </View>
             <Button kind="plain" label="Edit" onPress={() => open(p)} />
           </Row>
-          {!isCounted(p, session!.kind) ? (
+          {!p.counted ? (
             <Row style={{ justifyContent: "space-between" }}>
               <T small bold color={p.available ? c.greenDark : c.red}>{p.available ? "Available" : "Sold out"}</T>
               <OnOff label={`${p.name} available`} value={p.available} onChange={(on) => setAvailable(p, on)} />
@@ -101,16 +101,13 @@ export function ShopItems() {
   );
 }
 
-/** The server also calls a sold out dish counted (its stock is 0). In a restaurant it should still have its switch. */
-const isCounted = (p: ShopItem, kind?: string) => p.counted && !(kind === "restaurant" && p.stock <= 0);
-
 function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[]; done: (message: string) => Promise<void> }) {
   const { call, session } = useSession();
   const nav = useNav();
   const { error, run } = useAction();
   const restaurant = session!.kind === "restaurant";
   const medical = session!.kind === "medical";
-  const wasCounted = !!item && isCounted(item, session!.kind);
+  const wasCounted = !!item?.counted;
   const [f, setF] = useState({
     name: item?.name ?? "",
     section: item?.subcategory ?? "",
@@ -167,7 +164,7 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
     }
   };
   const copy = (r: ReadyItem) => {
-    setF((x) => ({ ...x, name: r.name, unit: r.unit, price: String(r.price), mrp: r.mrp > r.price ? String(r.mrp) : "", description: r.description ?? "" }));
+    setF((x) => ({ ...x, name: r.name, unit: r.unit }));
     setPicked(r.icon);
   };
   return (
@@ -256,7 +253,7 @@ function ReadyList({ onPick }: { onPick: (r: ReadyItem) => void }) {
             <T size={28}>{r.icon}</T>
             <View style={{ flex: 1 }}>
               <T bold>{r.name}</T>
-              <T small muted>{r.unit} · usually {rupee(r.price)}</T>
+              <T small muted>{r.unit}</T>
             </View>
           </Row>
         </Card>

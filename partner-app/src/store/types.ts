@@ -79,7 +79,7 @@ export type Sales = {
 // counted false = the owner only switches it between available and sold out.
 export type ShopItem = Product & { subcategory: string; counted: boolean; available: boolean; description?: string; veg?: boolean; rx?: boolean; pending?: boolean };
 export type ShopItems = { items: ShopItem[]; total: number; sections: string[]; kind: { id: string; name: string; icon: string; sections: string[] } };
-export type ReadyItem = { name: string; unit: string; price: number; mrp: number; icon: string; description?: string };
+export type ReadyItem = { name: string; unit: string; icon: string };
 export type ShopDetails = {
   id: string;
   name: string;
@@ -91,6 +91,8 @@ export type ShopDetails = {
   legalName: string;
   gstin: string;
   pharmacist: string;
+  lat: number | null; // null = nobody has set the map point, so riders are sent to the middle of the area
+  lng: number | null;
   checked: boolean; // the admin has checked the licence
   openHour: number;
   closeHour: number;
