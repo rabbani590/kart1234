@@ -97,13 +97,18 @@ check("order outside the delivery area refused", r.data?.error?.code === "not_se
 r = await call("POST", "/api/orders", { items: { 999999: 1 }, addressId, payment: { kind: "cod" } });
 check("unknown product refused", r.status === 400, r.data);
 
-r = await call("POST", "/api/orders", { items, addressId, payment: { kind: "upi", label: "UPI · PhonePe" }, coupon: "FRESH10", expectedTotal: total });
+const indiaDate = (days) => new Date(Date.now() + 5.5 * 3600_000 + days * 86400_000).toISOString().slice(0, 10);
+const slot = { date: indiaDate(1), window: "5 – 7 PM" };
+r = await call("POST", "/api/orders", { items, addressId, payment: { kind: "upi", label: "UPI · PhonePe" }, slot: { ...slot, date: indiaDate(-1) } });
+check("a delivery time that has passed is refused", r.data?.error?.code === "bad_slot" || r.data?.error?.code === "store_closed", r.data);
+r = await call("POST", "/api/orders", { items, addressId, payment: { kind: "upi", label: "UPI · PhonePe" }, coupon: "FRESH10", expectedTotal: total, slot, note: "Leave at the gate" });
 const storeClosed = r.status === 409 && r.data.error.code === "store_closed";
 if (storeClosed) {
   console.log("! store is closed right now (6 AM to 1 AM IST), skipping order checks");
 } else {
   check("order placed", r.status === 201 && r.data.order.total === total && r.data.order.status === "placed", r.data);
   const id = r.data.order.id;
+  check("the picked time and the instructions stay on the order", r.data.order.slot?.date === slot.date && r.data.order.slot.window === slot.window && r.data.order.note === "Leave at the gate", r.data);
 
   r = await call("GET", "/api/orders");
   check("order in history", r.data.orders.some((o) => o.id === id));

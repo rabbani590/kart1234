@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { seoProduct } from "@/server/seo";
+import { SITE_URL } from "@/lib/site";
+import type { Product } from "@/lib/types";
 import { AdminProductView, LiveName } from "@/components/catalog/LiveCatalog";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { ProductRow } from "@/components/catalog/ProductRow";
@@ -22,15 +27,59 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const p = await getProduct(slug);
-  return p ? { title: `${p.name} (${p.unit})`, description: p.description } : { title: "Product" };
+  const r = await seoProduct(slug);
+  if (r.state === "missing") return { title: "Product", robots: { index: false } };
+  if (r.state === "unknown") return { title: "Product" };
+  const p = r.value.product;
+  return {
+    title: `${p.name} (${p.unit})`,
+    description: `Buy ${p.name}, ${p.unit}, for ₹${p.price} online in Vuyyuru with home delivery from Pakkinti Basket. ${p.description}`.trim(),
+  };
+}
+
+/** The product for Google: its real price and whether it is in stock. */
+async function ProductFacts({ slug }: { slug: string }) {
+  const r = await seoProduct(slug);
+  return r.state === "found" ? <ProductLd p={r.value.product} inStock={r.value.inStock} /> : null;
+}
+
+function ProductLd({ p, inStock }: { p: Product; inStock: boolean }) {
+  return (
+    <JsonLd
+      data={{
+        "@type": "Product",
+        name: `${p.name} ${p.unit}`,
+        ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
+        ...(p.description ? { description: p.description } : {}),
+        category: p.subcategory,
+        offers: {
+          "@type": "Offer",
+          url: `${SITE_URL}/p/${p.slug}`,
+          priceCurrency: "INR",
+          price: p.price,
+          availability: `https://schema.org/${inStock ? "InStock" : "OutOfStock"}`,
+        },
+      }}
+    />
+  );
 }
 
 export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
   const { slug } = await params;
   // Products the store added are looked up in the browser; on the live site that is all of them.
   const p = SAMPLE_DATA ? await getProduct(slug) : null;
-  if (!p) return <AdminProductView slug={slug} />;
+  const facts = (
+    <Suspense fallback={null}>
+      <ProductFacts slug={slug} />
+    </Suspense>
+  );
+  if (!p)
+    return (
+      <>
+        {facts}
+        <AdminProductView slug={slug} />
+      </>
+    );
   const [cat, similar] = await Promise.all([getCategory(p.category), getSimilar(p)]);
   const off = discountOf(p);
   const together = boughtTogether(p);
@@ -169,22 +218,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
       {together.length > 0 && <ProductRow title="Frequently bought together" products={together} />}
       {similar.length > 0 && <ProductRow title="You might also like" products={similar} href={`/c/${p.category}`} />}
 
-      <script
-        type="application/ld+json"
-        // Product details for search engines (Google rich results).
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Product",
-            name: `${p.name} ${p.unit}`,
-            brand: { "@type": "Brand", name: p.brand },
-            description: p.description,
-            category: p.subcategory,
-            ...(p.ratingCount ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating.toFixed(1), reviewCount: p.ratingCount } } : {}),
-            offers: { "@type": "Offer", priceCurrency: "INR", price: p.price, availability: "https://schema.org/InStock" },
-          }).replace(/</g, "\\u003c"),
-        }}
-      />
+      {facts}
     </>
   );
 }

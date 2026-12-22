@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { OrderAgain } from "@/components/home/OrderAgain";
 import { T } from "@/components/i18n/T";
 
-export const metadata: Metadata = { title: "Order again" };
+export const metadata: Metadata = { title: "Order again", robots: { index: false } };
 
 export default function OrderAgainPage() {
   return (

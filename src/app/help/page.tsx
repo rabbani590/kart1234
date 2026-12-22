@@ -5,7 +5,10 @@ import { getFaqSections } from "@/lib/api-extras";
 import { ContactButtons } from "@/components/content/ContactButtons";
 import { T } from "@/components/i18n/T";
 
-export const metadata: Metadata = { title: "Help & FAQs" };
+export const metadata: Metadata = {
+  title: "Help & FAQs",
+  description: "Answers about Pakkinti Basket delivery times, delivery areas, fees, payments, refunds, coupons and your account.",
+};
 
 export default async function HelpPage() {
   const sections = await getFaqSections();

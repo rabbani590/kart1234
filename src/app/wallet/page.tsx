@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { WalletView } from "@/components/account/WalletView";
 import { PageTitle } from "@/components/content/PageTitle";
 
-export const metadata: Metadata = { title: "Pakkinti Wallet" };
+export const metadata: Metadata = { title: "Pakkinti Wallet", robots: { index: false } };
 
 export default function WalletPage() {
   return (

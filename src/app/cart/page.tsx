@@ -3,7 +3,7 @@ import { CartContents, CheckoutButton } from "@/components/cart/CartContents";
 import { T } from "@/components/i18n/T";
 import { BackButton } from "@/components/layout/BackButton";
 
-export const metadata: Metadata = { title: "My Cart" };
+export const metadata: Metadata = { title: "My Cart", robots: { index: false } };
 
 // Full-page cart, mainly for phones and shared links.
 export default function CartPage() {

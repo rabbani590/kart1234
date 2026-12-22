@@ -5,7 +5,7 @@ import { PageTitle } from "@/components/content/PageTitle";
 import { getNotifications } from "@/lib/api-extras";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 
-export const metadata: Metadata = { title: "Notifications" };
+export const metadata: Metadata = { title: "Notifications", robots: { index: false } };
 
 export default async function NotificationsPage() {
   const items = await getNotifications();

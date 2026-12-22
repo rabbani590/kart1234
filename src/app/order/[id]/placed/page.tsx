@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { OrderPlaced } from "@/components/checkout/OrderPlaced";
 
-export const metadata: Metadata = { title: "Order placed" };
+export const metadata: Metadata = { title: "Order placed", robots: { index: false } };
 
 // Order ids are created in the browser, so only a sample id is known at build time;
 // real ids render on demand and the receipt is read client-side.

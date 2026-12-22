@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AccountNav, AccountNavFallback } from "@/components/account/AccountNav";
 import { AccountHydrator } from "@/components/account/AccountHydrator";
 import { AccountBackBar } from "@/components/account/AccountBackBar";
+
+// Personal pages: not for search results. The pages inside keep their own titles.
+export const metadata: Metadata = { robots: { index: false } };
 
 export default function AccountLayout({ children }: LayoutProps<"/account">) {
   return (

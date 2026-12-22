@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AdminCategoryView } from "@/components/catalog/LiveCatalog";
 import { CategoryView } from "@/components/catalog/CategoryView";
 import { getCategories, getCategory, getProducts } from "@/lib/api";
+import { seoCategory } from "@/server/seo";
 
 export async function generateStaticParams() {
   const cats = await getCategories();
@@ -10,8 +11,16 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/c/[category]">): Promise<Metadata> {
   const { category } = await params;
-  const cat = await getCategory(category);
-  return { title: cat ? `Buy ${cat.name} online` : "Category" };
+  const known = await getCategory(category);
+  const r = known ? null : await seoCategory(category); // one the store added itself
+  if (r?.state === "missing") return { title: "Category", robots: { index: false } };
+  const cat = known ?? (r?.state === "found" ? r.value : null);
+  if (!cat) return { title: "Category" };
+  const kinds = cat.subcategories.slice(0, 5).join(", ");
+  return {
+    title: `${cat.name} home delivery in Vuyyuru`,
+    description: `Order ${cat.name.toLowerCase()} online from Pakkinti Basket${kinds ? `: ${kinds}` : ""}. Home delivery in Vuyyuru and nearby villages.`,
+  };
 }
 
 export default async function CategoryPage({ params }: PageProps<"/c/[category]">) {

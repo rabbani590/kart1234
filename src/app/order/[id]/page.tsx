@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { OrderTracking } from "@/components/orders/OrderTracking";
 import { SAMPLE_ORDERS } from "@/lib/orders";
 
-export const metadata: Metadata = { title: "Track order" };
+export const metadata: Metadata = { title: "Track order", robots: { index: false } };
 
 // Orders are created in the browser, so only the sample ids are known at build time;
 // any other id renders on demand and is looked up client-side.

@@ -4,7 +4,10 @@ import { getCategories, subcategoryIcon } from "@/lib/api";
 import { T } from "@/components/i18n/T";
 import { ExtraCategories } from "@/components/catalog/LiveCatalog";
 
-export const metadata: Metadata = { title: "All categories" };
+export const metadata: Metadata = {
+  title: "All categories",
+  description: "Browse groceries by category in Vuyyuru: fruits and vegetables, milk and dairy, rice, atta and dal, snacks, drinks, pooja items, personal care and more.",
+};
 
 export default async function CategoriesPage() {
   const cats = await getCategories();
