@@ -3,6 +3,7 @@
 // and then and is separate for each server copy, so data there is not reliable.
 import fs from "node:fs";
 import path from "node:path";
+import { accountsJson, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge, type AccountsData } from "./accounts-json";
 import { seedData } from "./seed";
 import {
   isOpen,
@@ -21,7 +22,7 @@ import {
   scrubOrder,
 } from "./types";
 
-type Data = {
+type Data = AccountsData & {
   version: 2;
   docs?: Record<string, unknown>;
   devices?: Device[];
@@ -90,6 +91,7 @@ function user(d: Data, id: string) {
 
 export const jsonStore: Store = {
   kind: "json",
+  ...accountsJson(load, write),
   async counts() {
     const d = load();
     return { users: d.users.length, orders: d.orders.length };
@@ -150,12 +152,13 @@ export const jsonStore: Store = {
     const o = load().orders.find((x) => x.id === id);
     return o ? copy(o) : null;
   },
-  async createOrder(items, make) {
+  async createOrder(items, make, charge) {
     return write((d) => {
       const short = Object.entries(items)
         .map(([id, qty]) => ({ productId: Number(id), wanted: qty, available: d.stock[Number(id)] ?? 0 }))
         .filter((x) => x.available < x.wanted);
       if (short.length) throw new OutOfStock(short);
+      if (charge) checkCharge(d, charge);
       for (const [id, qty] of Object.entries(items)) d.stock[Number(id)] -= qty;
       const taken = new Set(d.orders.map((o) => o.id));
       let id: string;
@@ -163,6 +166,7 @@ export const jsonStore: Store = {
       while (taken.has(id));
       const order = make(id);
       d.orders.unshift(order);
+      if (charge) takeCharge(d, charge, id);
       return copy(order);
     });
   },
@@ -170,12 +174,14 @@ export const jsonStore: Store = {
     return write((d) => {
       const i = d.orders.findIndex((x) => x.id === id && (userId === null || x.userId === userId));
       if (i < 0) return null;
-      const { order, refund = 0, restock = false } = decide(copy(d.orders[i]));
+      const { order, refund = 0, refundTo = "wallet", refundNote = `Refund for cancelled order #${id}`, restock = false } = decide(copy(d.orders[i]));
       d.orders[i] = order;
       if (restock) for (const l of order.lines) d.stock[l.productId] = (d.stock[l.productId] ?? 0) + l.qty;
-      if (refund) {
-        user(d, order.userId).wallet += refund;
-        d.txns.unshift({ id: newId("wt"), userId: order.userId, at: Date.now(), amount: refund, note: `Refund for cancelled order #${order.id}` });
+      if (refund && refundTo === "khata") addKhataPayment(d, order.userId, { id: newId("kp"), amount: refund, at: Date.now(), method: refundNote, by: "store" });
+      else if (refund) {
+        // A family pays from the owner's wallet; if that account is gone, the customer gets the money.
+        const payee = d.users.some((u) => u.id === order.walletUserId && u.phone !== deletedPhone(u.id)) ? order.walletUserId! : order.userId;
+        moveWallet(d, payee, refund, refundNote);
       }
       return copy(order);
     });
@@ -202,7 +208,8 @@ export const jsonStore: Store = {
   async deleteUser(id, check) {
     write((d) => {
       const u = user(d, id);
-      check?.(copy(u), copy(d.orders.filter((o) => o.userId === id)));
+      check?.(copy(u), copy(d.orders.filter((o) => o.userId === id)), khataOf(d, id));
+      deleteAccounts(d, id);
       d.users[d.users.indexOf(u)] = { id, phone: deletedPhone(id), createdAt: u.createdAt, addresses: [], wallet: 0 };
       d.orders = d.orders.map((o) => (o.userId === id ? scrubOrder(o) : o));
       d.txns = d.txns.filter((t) => t.userId !== id);

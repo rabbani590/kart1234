@@ -2,6 +2,8 @@
 // Vercel's Supabase integration sets) is present.
 import postgres from "postgres";
 import { products } from "@/lib/data/products";
+import { accountsPostgres, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge } from "./accounts-postgres";
+import { ACCOUNTS_SQL } from "./accounts-schema";
 import { SCHEMA_SQL } from "./schema";
 import { seedData } from "./seed";
 import {
@@ -49,6 +51,7 @@ function ready(): Promise<void> {
     .begin(async (tx) => {
       await tx`select pg_advisory_xact_lock(735125)`;
       await tx.unsafe(SCHEMA_SQL);
+      await tx.unsafe(ACCOUNTS_SQL);
       const [{ n }] = await tx`select count(*)::int as n from kart_stock`;
       if (n === 0) await seed(tx);
       else await addNewProducts(tx);
@@ -115,6 +118,7 @@ async function run<T>(fn: (db: Sql) => Promise<T>): Promise<T> {
 
 export const postgresStore: Store = {
   kind: "postgres",
+  ...accountsPostgres(run),
   counts: () =>
     run(async (db) => {
       const [r] = await db`select (select count(*) from kart_users)::int as users, (select count(*) from kart_orders)::int as orders`;
@@ -184,7 +188,7 @@ export const postgresStore: Store = {
       const [r] = await db`select * from kart_orders where id = ${id}`;
       return r ? toOrder(r) : null;
     }),
-  createOrder: (items, make) =>
+  createOrder: (items, make, charge) =>
     run((db) =>
       db.begin(async (tx) => {
         const ids = Object.keys(items).map(Number).sort((a, b) => a - b); // fixed order avoids deadlocks
@@ -193,10 +197,13 @@ export const postgresStore: Store = {
         const short = ids.map((id) => ({ productId: id, wanted: items[id], available: have.get(id) ?? 0 })).filter((x) => x.available < x.wanted);
         if (short.length) throw new OutOfStock(short);
         for (const id of ids) await tx`update kart_stock set qty = qty - ${items[id]} where product_id = ${id}`;
+        if (charge) await checkCharge(tx, charge);
         for (let i = 0; i < 10; i++) {
           const order = make(randomOrderId());
           const saved = await insertOrder(tx, order);
-          if (saved.length) return order;
+          if (!saved.length) continue;
+          if (charge) await takeCharge(tx, charge, order.id);
+          return order;
         }
         throw new Error("could not pick an order number");
       }),
@@ -208,19 +215,21 @@ export const postgresStore: Store = {
           ? await tx`select * from kart_orders where id = ${id} and user_id = ${userId} for update`
           : await tx`select * from kart_orders where id = ${id} for update`;
         if (!r) return null;
-        const { order, refund = 0, restock = false } = decide(toOrder(r));
+        const { order, refund = 0, refundTo = "wallet", refundNote = `Refund for cancelled order #${id}`, restock = false } = decide(toOrder(r));
         const { userId: owner, ...data } = order;
         await tx`update kart_orders set cancelled_at = ${order.cancelledAt ?? null}, total = ${order.total}, data = ${tx.json(data as never)} where id = ${id}`;
         if (restock) {
-          for (const l of order.lines) {
+          for (const l of [...order.lines].sort((a, b) => a.productId - b.productId)) {
             await tx`insert into kart_stock (product_id, qty) values (${l.productId}, ${l.qty})
               on conflict (product_id) do update set qty = kart_stock.qty + excluded.qty`;
           }
         }
-        if (refund) {
-          await tx`update kart_users set wallet = wallet + ${refund} where id = ${owner}`;
-          await tx`insert into kart_wallet_txns (id, user_id, at, amount, note)
-            values (${newId("wt")}, ${owner}, ${Date.now()}, ${refund}, ${`Refund for cancelled order #${order.id}`})`;
+        if (refund && refundTo === "khata") {
+          await addKhataPayment(tx, owner, { id: newId("kp"), amount: refund, at: Date.now(), method: refundNote, by: "store" });
+        } else if (refund) {
+          // A family pays from the owner's wallet; if that account is gone, the customer gets the money.
+          const [w] = await tx`select id from kart_users where id = ${order.walletUserId ?? owner} and phone <> ${deletedPhone(order.walletUserId ?? owner)}`;
+          await moveWallet(tx, w ? String(w.id) : owner, refund, refundNote);
         }
         return order;
       }),
@@ -259,13 +268,14 @@ export const postgresStore: Store = {
         const [r] = await tx`select * from kart_users where id = ${id} for update`;
         if (!r) throw new Error("user not found");
         const orders = (await tx`select * from kart_orders where user_id = ${id} for update`).map(toOrder);
-        check?.(toUser(r), orders);
+        check?.(toUser(r), orders, await khataOf(tx, id));
         for (const o of orders) {
           const { userId: _u, ...data } = scrubOrder(o);
           void _u;
           await tx`update kart_orders set data = ${tx.json(data as never)} where id = ${o.id}`;
         }
         await tx`delete from kart_wallet_txns where user_id = ${id}`;
+        await deleteAccounts(tx, id);
         await tx`delete from kart_devices where user_id = ${id}`;
         await tx`delete from kart_notifications where user_id = ${id}`;
         await tx`update kart_users set phone = ${deletedPhone(id)}, name = null, email = null, last_login_at = null,
@@ -340,7 +350,7 @@ export const postgresStore: Store = {
     run(async (db) => {
       await db.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(735125)`;
-        await tx`truncate kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_users cascade`;
+        await tx`truncate kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_users cascade`;
         await seed(tx);
       });
     }),

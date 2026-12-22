@@ -17,7 +17,7 @@ export async function updateProfile(user: UserRecord, body: Record<string, unkno
   return publicUser(u);
 }
 
-function parseAddress(body: Record<string, unknown>, base?: Address): Omit<Address, "id"> {
+export function parseAddress(body: Record<string, unknown>, base?: Address): Omit<Address, "id"> {
   const get = (k: keyof Address, max: number, required = true) =>
     body[k] === undefined && base ? String(base[k] ?? "") : str(body[k], k, { max, required });
   const label = (body.label ?? base?.label ?? "Home") as AddressLabel;
