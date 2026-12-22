@@ -6,6 +6,7 @@ import { RELATIONS } from "@/lib/family";
 import { CUSTOMER_GROUPS, CUSTOMER_SORTS, QUIET_DAYS, REGULAR_ORDERS } from "./owner-crm";
 import { SHOP_KINDS } from "@/lib/shops";
 import { OWNER_PRODUCT_FIELDS, OWNER_SETTINGS } from "./owner-powers";
+import { CHANGE_KINDS } from "./store/ops-types";
 import { STORE_STATUSES } from "./store/types";
 
 type Schema = Record<string, unknown>;
@@ -1297,6 +1298,18 @@ const endpoints: Record<string, Record<string, Op>> = {
         openOrders: obj({ total: I, latest: list(ref("Order")) }),
         lowStock: obj({ total: I, items: list(obj({ productId: I, name: S, unit: S, stock: I })) }),
         customers: I,
+      }),
+    },
+  },
+  "/api/admin/changes": {
+    get: {
+      sum: "Log of price and setting changes",
+      tag: "Store team",
+      auth: "admin",
+      query: { kind: oneOf(...CHANGE_KINDS), q: d(S, "Part of the product, setting or person's name"), after: d(S, "next from the page before"), limit: I },
+      res: obj({
+        changes: list(obj({ id: S, at: MS, by: obj({ role: oneOf("admin", "owner", "packer", "system"), id: S, name: S }), kind: oneOf(...CHANGE_KINDS), what: S, "ref?": S, "storeId?": S, fields: list(obj({ field: S, from: orNull({}), to: orNull({}) })) })),
+        next: orNull(S),
       }),
     },
   },

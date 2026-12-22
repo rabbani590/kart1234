@@ -3,6 +3,7 @@
 import { products as baseProducts } from "@/lib/data/products";
 import type { Category, Product } from "@/lib/types";
 import { catalog, changeCatalog, saveCatalog, withStock, type CatalogDoc, type ProductEdit } from "./catalog";
+import { logChange, productChange } from "./changes";
 import { getStore } from "./db";
 import { ApiError, int, str } from "./http";
 
@@ -72,6 +73,7 @@ export async function addProduct(body: Record<string, unknown>) {
     return { ...doc, added: [...doc.added, product] };
   });
   await getStore().setStock(product.id, qty);
+  await logChange(productChange(null, product));
   return withStock(product, { [product.id]: qty });
 }
 
@@ -104,6 +106,7 @@ export async function editProduct(id: number, body: Record<string, unknown>, sto
         ? { ...doc, added: doc.added.map((p) => (p.id === id ? { ...p, ...fields } : p)) }
         : { ...doc, edits: { ...doc.edits, [id]: { ...doc.edits[id], ...fields } } },
     );
+    await logChange(productChange(current, { ...current, ...fields }));
   }
   if (body.stock !== undefined) await getStore().setStock(id, int(body.stock, "stock", 0, 100000), storeId);
   const stock = await getStore().stock([id], storeId);
@@ -112,12 +115,14 @@ export async function editProduct(id: number, body: Record<string, unknown>, sto
 
 export async function deleteProduct(id: number) {
   const { byId } = await catalog();
-  if (!byId.get(id)) throw new ApiError(404, "not_found", "Product not found.");
+  const gone = byId.get(id);
+  if (!gone) throw new ApiError(404, "not_found", "Product not found.");
   await changeCatalog((doc) => ({
     ...doc,
     added: doc.added.filter((p) => p.id !== id),
     deleted: doc.added.some((p) => p.id === id) ? doc.deleted : [...new Set([...doc.deleted, id])],
   }));
+  await logChange(productChange(gone, null));
 }
 
 export async function setProductStock(id: number, qty: unknown, storeId?: string) {
@@ -166,7 +171,10 @@ export async function replaceCatalog(body: Record<string, unknown>) {
     extraCategories: body.extraCategories as Category[],
     extraSubcategories: body.extraSubcategories as CatalogDoc["extraSubcategories"],
   };
+  const before = (await catalog()).byId;
   await saveCatalog(doc);
+  const after = (await catalog()).byId;
+  await logChange([...new Set([...before.keys(), ...after.keys()])].map((id) => productChange(before.get(id) ?? null, after.get(id) ?? null)));
   // New products from the panel start with the stock it sent, if any.
   const stock = (isObj(body.stock) ? body.stock : {}) as Record<string, unknown>;
   for (const [id, qty] of Object.entries(stock)) if (Number.isInteger(Number(id)) && Number.isInteger(qty) && (qty as number) >= 0) await getStore().setStock(Number(id), qty as number);

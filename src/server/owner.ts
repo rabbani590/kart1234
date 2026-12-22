@@ -9,6 +9,7 @@
 // demo one too, so a live site never has a public owner login.
 import { cookies } from "next/headers";
 import type { ShopKind } from "@/lib/shops";
+import { setActor } from "./actor";
 import { sameText, sign, verify } from "./crypto";
 import { ApiError } from "./http";
 import { guardLogin } from "./login-guard";
@@ -125,6 +126,7 @@ export async function requireOwner(req: Request, { temporaryOk = false } = {}): 
   const s = await currentOwner(req);
   if (!s) throw new ApiError(401, "unauthorized", "Please log in to the store owner app.");
   if (s.mustChangePassword && !temporaryOk) throw new ApiError(403, "password_change_needed", "Please choose your own password first.");
+  setActor({ role: "owner", id: s.storeId, name: `${s.name} (${s.storeName})` });
   return s;
 }
 
