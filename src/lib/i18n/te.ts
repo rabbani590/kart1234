@@ -3,6 +3,7 @@ import { teRecipes } from "@/lib/i18n/te-recipes";
 import { teLocal } from "@/lib/i18n/te-local";
 import { teDelete } from "@/lib/i18n/te-delete";
 import { teShops } from "@/lib/i18n/te-shops";
+import { tePromotions } from "@/lib/i18n/te-promotions";
 import { teCustomer } from "@/lib/i18n/te-customer";
 import { teEasy } from "@/lib/i18n/te-easy";
 
@@ -974,6 +975,7 @@ export const te: Record<string, string> = {
   ...teEasy,
   ...teShops,
   ...teDelete,
+  ...tePromotions,
   ...teCustomer,
   ...Object.fromEntries(serviceAreas.flatMap((a) => a.villages)),
 };

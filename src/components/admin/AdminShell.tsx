@@ -25,6 +25,7 @@ const NAV = [
   { href: "/admin/store", label: "Hours, zones & fees", icon: "🕒" },
   { href: "/admin/towns", label: "Towns", icon: "📍" },
   { href: "/admin/billing", label: "Counter billing", icon: "🧮" },
+  { href: "/admin/reports", label: "Reports", icon: "📈" },
   { href: "/admin/report", label: "Sales report", icon: "🖨️" },
   { href: "/admin/complaints", label: "Complaints", icon: "💬" },
   { href: "/admin/khata", label: "Khata", icon: "📒" },
@@ -33,6 +34,8 @@ const NAV = [
   { href: "/admin/shops", label: "Local shops", icon: "🍛" },
   { href: "/admin/packers", label: "Packers", icon: "🧺" },
   { href: "/admin/mandi", label: "Mandi prices", icon: "📊" },
+  { href: "/admin/promotions", label: "Promotions", icon: "🎁" },
+  { href: "/admin/messages", label: "Messages", icon: "📣" },
   { href: "/admin/changes", label: "Change log", icon: "🕓" },
 ];
 
