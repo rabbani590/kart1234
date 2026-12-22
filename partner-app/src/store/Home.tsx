@@ -24,6 +24,8 @@ export function StoreHome({ home, goTo }: { home: ReturnType<typeof useLoad<Home
     });
 
   if (!data) return <Page title={session!.name}>{error ? <ErrorText text={error} /> : <Loading />}</Page>;
+  // The main store's own switch is the one that closes every store.
+  const closedHere = data.store.closedBy === "owner" || (data.store.closedBy === "admin" && !session!.branch);
   const { store, today, waiting, openOrders, lowStock } = data;
   return (
     <Page title={session!.name} onRefresh={reload}>
@@ -32,10 +34,10 @@ export function StoreHome({ home, goTo }: { home: ReturnType<typeof useLoad<Home
         <Row style={{ justifyContent: "space-between" }}>
           <View style={{ flex: 1 }}>
             <T bold size={18}>{store.open ? "Store is open" : "Store is closed"}</T>
-            <T small muted>{store.open ? `Closes at ${store.closesAt}` : store.closedBy === "admin" ? "Customers can't order until you open it." : `Opens at ${store.opensAt}`}</T>
+            <T small muted>{store.open ? `Closes at ${store.closesAt}` : closedHere ? "Customers can't order until you open it." : store.closedBy === "admin" ? "The Kart admin has closed all stores for now." : `Opens at ${store.opensAt}`}</T>
           </View>
           {store.open && <Button kind="danger" label="Close" onPress={() => setAskClose(true)} />}
-          {store.closedBy === "admin" && <Button label="Open now" onPress={() => setClosed(false)} />}
+          {closedHere && <Button label="Open now" onPress={() => setClosed(false)} />}
         </Row>
       </Card>
 
@@ -51,7 +53,7 @@ export function StoreHome({ home, goTo }: { home: ReturnType<typeof useLoad<Home
 
       <Todo icon="🔔" text={waiting.newOrders ? `${plural(waiting.newOrders, "new order")} to accept` : ""} onPress={() => goTo("orders")} />
       <Todo icon="↩️" text={waiting.refundRequests ? `${plural(waiting.refundRequests, "refund request")} to answer` : ""} onPress={() => nav.open(<Refunds onChange={reload} />)} />
-      <Todo icon="📒" text={waiting.khataRequests ? `${plural(waiting.khataRequests, "khata request")} to answer` : ""} onPress={() => nav.open(<KhataList onChange={reload} />)} />
+      <Todo icon="📒" text={waiting.khataRequests && !session!.branch ? `${plural(waiting.khataRequests, "khata request")} to answer` : ""} onPress={() => nav.open(<KhataList onChange={reload} />)} />
       <Todo icon="📦" text={lowStock.total ? `${plural(lowStock.total, "product")} running low` : ""} onPress={() => goTo("stock")} />
 
       <Heading>Open orders ({openOrders.total})</Heading>

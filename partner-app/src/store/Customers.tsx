@@ -30,6 +30,7 @@ const PAGE = 40;
 
 export function Customers() {
   const nav = useNav();
+  const { branch } = useSession().session!;
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<Filter>("all");
   const [sort, setSort] = useState("recent");
@@ -46,7 +47,7 @@ export function Customers() {
       top={
         <>
           <Field placeholder="Search name, phone or note" value={q} onChangeText={setQ} autoCorrect={false} />
-          <Chips value={group} onChange={setGroup} options={GROUPS.map((g) => ({ key: g.key, label: data ? `${g.label} ${data.counts[g.key]}` : g.label }))} />
+          <Chips value={group} onChange={setGroup} options={GROUPS.filter((g) => !branch || g.key !== "khata").map((g) => ({ key: g.key, label: data ? `${g.label} ${data.counts[g.key]}` : g.label }))} />
         </>
       }
     >
@@ -84,7 +85,7 @@ export function Customers() {
 
 function CustomerDetail({ id, onChange }: { id: string; onChange: () => Promise<void> }) {
   const nav = useNav();
-  const { call } = useSession();
+  const { call, session } = useSession();
   const { data, error, reload } = useLoad<CustomerPage>(`/api/owner/customers/${id}`);
   const note = useAction();
   const [draft, setDraft] = useState<string | null>(null); // null = not editing
@@ -125,7 +126,7 @@ function CustomerDetail({ id, onChange }: { id: string; onChange: () => Promise<
         </Stats>
       </Card>
 
-      {khata && (
+      {khata && !session!.branch && (
         <Card label="Khata" onPress={() => nav.open(<KhataPage userId={id} onChange={changed} />)}>
           <Row style={{ justifyContent: "space-between" }}>
             <T bold>📒 Khata</T>

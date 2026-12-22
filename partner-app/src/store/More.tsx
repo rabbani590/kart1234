@@ -16,6 +16,7 @@ export function More({ home }: { home: ReturnType<typeof useLoad<Home>> }) {
   const nav = useNav();
   const { logout, session } = useSession();
   const w = home.data?.waiting;
+  const branch = session!.branch;
   const item = (icon: string, title: string, screen: ReactNode, badge?: number) => (
     <Card label={title} onPress={() => nav.open(screen)}>
       <Row>
@@ -30,9 +31,9 @@ export function More({ home }: { home: ReturnType<typeof useLoad<Home>> }) {
     <Page title="More">
       {item("🛵", "Riders", <Riders />)}
       {item("📈", "Sales", <SalesReport />)}
-      {item("📒", "Khata", <KhataList onChange={home.reload} />, w?.khataRequests)}
+      {!branch && item("📒", "Khata", <KhataList onChange={home.reload} />, w?.khataRequests)}
       {item("↩️", "Refund requests", <Refunds onChange={home.reload} />, w?.refundRequests)}
-      {item("🕒", "Hours and areas", <Hours onChange={home.reload} />)}
+      {!branch && item("🕒", "Hours and areas", <Hours onChange={home.reload} />)}
       {/* Known only when the server has per-store logins; the older shared login can't change its password here. */}
       {session!.mustChangePassword !== undefined && item("🔑", "Change password", <ChangePassword />)}
       <Button kind="danger" label="Log out" onPress={logout} />
