@@ -37,6 +37,26 @@ for reference. The tables have row level security on with no policies, so Supaba
 public API keys can't read them; only the server (with the password) can.
 If you use Vercel's Supabase integration instead, it sets `POSTGRES_URL`, which also works.
 
+## Deploy on Render
+
+`render.yaml` describes the whole service, so Render sets everything up from it. The
+Vercel site is not affected and both can use the same Supabase database.
+
+1. On [render.com](https://render.com) sign in with GitHub: **New** → **Blueprint** → pick `kart1234`.
+2. Render asks for `DATABASE_URL`. Paste the Supabase string (step 2 above, with your
+   password in it) and deploy. `KART_SECRET` is generated for you.
+3. When the deploy is live, open `https://<your-service>.onrender.com/api/health`. It should
+   say `"ok":true` and `"database":"postgres"`.
+
+To change a value later: Render → the service → **Environment**. The file uses Render's free
+plan, which sleeps after 15 idle minutes, so the next visit is slow to open. Change
+`plan: free` in `render.yaml` to a paid plan before real customers use it.
+
+## Env file
+
+`.env.example` lists every setting with blank values. For your own computer copy it to
+`.env.local` and fill it in. Git ignores `.env.local`; never put real values in `.env.example`.
+
 ## Try it
 
 ```bash
@@ -98,11 +118,12 @@ server's bill you get `409 price_changed` with the new quote.
 
 | Name | Default | Meaning |
 |---|---|---|
-| `KART_SECRET` | demo secret | Signs OTP tickets and logins. **Set a long random value on Vercel.** |
+| `KART_SECRET` | demo secret | Signs OTP tickets and logins. **Set a long random value on Vercel** (Render generates it). |
 | `OTP_MODE` | `demo` | `sms` stops returning the OTP to the browser (needs a real SMS provider in `src/server/sms.ts`) |
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |
-| `KART_RESET_KEY` | unset | Turns on `POST /api/dev/reset` |
+| `KART_RESET_KEY` | unset | Turns on `POST /api/dev/reset`, which **erases all data**. Leave unset on a live site. |
+| `NEXT_PUBLIC_SITE_URL` | the Render address on Render, else the Vercel one | Public address for the sitemap and share previews. Read at build time, so redeploy after changing it. |
 
 ## Going live (not done yet)
 
