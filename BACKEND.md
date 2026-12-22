@@ -68,6 +68,7 @@ npm run test:api           # 26 end-to-end checks against http://localhost:3000
 npm run test:app-api       # 24 checks of the parts made for the iOS and Android apps
 npm run test:owner         # 46 checks of the store owner app API
 npm run test:openapi       # is every route described in /api/openapi.json?
+npm run test:admin         # 40 store-side checks (admin, packers, statuses, catalogue, settings)
 ```
 
 To run against Postgres locally, start the app with `DATABASE_URL=postgres://...`.
@@ -147,7 +148,8 @@ order; it needs the `FIREBASE_*` values, like customer pushes. All of them are d
 | GET | `/api/products/:idOrSlug` | | one product with stock and pack sizes |
 | GET | `/api/serviceability` | | `?pincode=521165` or `?lat=&lng=` |
 | GET | `/api/coupons` | | all coupons |
-| GET | `/api/store` | | open now?, hours, store phone |
+| GET | `/api/store` | | `?areaId=` open now?, hours, fees right now, zone paused?, phone numbers |
+| GET | `/api/catalog` | | the admin's catalogue changes and stock (the web shop applies these) |
 | POST | `/api/cart/quote` | | `{items, coupon?, tip?, areaId?}` → the exact bill |
 | GET / POST | `/api/orders` | ✓ | your orders / place an order |
 | GET | `/api/orders/:id` | ✓ | one order with live status |
@@ -174,6 +176,42 @@ POST /api/orders
 send `address` (text) and `pincode`. `payment.kind` is one of
 `upi, card, netbanking, wallet, cod, khata`. If `expectedTotal` doesn't match the
 server's bill you get `409 price_changed` with the new quote.
+
+## Store side (admin and packers)
+
+Logins: `POST /api/admin/login {email, password}` (store admin; `ADMIN_EMAIL` / `ADMIN_PASSWORD`,
+demo `admin@kart.in` / `kart1234`) and `POST /api/staff/login {staffId, pin}` (packers PK01 to PK03,
+demo PIN `1234`, or `STAFF_PINS`). Both return a `token` (send it as `Authorization: Bearer`) and
+set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
+
+| Method | Path | Who | What it does |
+|---|---|---|---|
+| GET | `/api/admin/me` | | who is signed in, or `{staff: null}` |
+| POST | `/api/admin/logout` | | ends the store session |
+| GET | `/api/admin/dashboard` | admin | today's orders, sales and statuses, open orders, low stock, customer count |
+| GET | `/api/admin/orders` | staff | `?status=open\|new\|accepted\|picking\|packed\|out\|delivered\|cancelled&since=&limit=&offset=` |
+| GET | `/api/admin/orders/:id` | staff | one order with customer id and status history |
+| POST | `/api/admin/orders/:id/status` | staff | `{status}`: forward only; packers can't mark `delivered` (also `/api/staff/orders/:id/status`) |
+| POST | `/api/admin/orders/:id/cancel` | admin | `{reason?}` until it's out for delivery; paid orders refund to the wallet, stock goes back |
+| GET / POST | `/api/admin/products` | staff / admin | list with stock (`?q=&category=&lowStock=1`) / add a product |
+| PATCH / DELETE | `/api/admin/products/:id` | admin | edit any field (price can't go over MRP) / remove from the shop |
+| PUT | `/api/admin/products/:id/stock` | staff | `{qty}` after a shelf count |
+| POST | `/api/admin/categories` | admin | `{name, icon?, subcategories?}` |
+| POST | `/api/admin/categories/:slug/subcategories` | admin | `{name}` |
+| GET / PATCH | `/api/admin/settings` | admin | hours, late-night and surge fees, zones (fee, paused), store phone numbers |
+| GET / PUT | `/api/admin/catalog` | admin | all catalogue changes at once (the web admin panel uses this) |
+| GET | `/api/admin/customers` | admin | `?q=<phone or name>` |
+| GET | `/api/admin/customers/:id` | admin | profile, addresses and orders |
+
+**Order statuses** go `new → accepted → picking → packed → out → delivered` (or `cancelled`).
+The customer's tracking follows them: `placed` (new, accepted), `packed` (picking, packed),
+`out`, `delivered`. Nothing moves on a timer; an order is only delivered when the store
+marks it. Customers can cancel until picking starts. Every change creates a notification.
+
+The web admin panel (`/admin`) and the packer screen (`/packer`) sign in through these
+routes, load every customer's orders every 15 seconds and send their changes here.
+Catalogue changes, stock counts and store settings are saved on the server and every
+shop loads them.
 
 ## Ordering on WhatsApp
 
@@ -232,6 +270,6 @@ The optional mobile app and WhatsApp settings (`FIREBASE_*`, `APP_*`, `WHATSAPP_
 1. Real SMS: add MSG91 / Twilio / Fast2SMS in `src/server/sms.ts`, set `OTP_MODE=sms`.
 2. Real database: done (Supabase), once `DATABASE_URL` is set on Vercel.
 3. Real payments (Razorpay/Cashfree): payment is still simulated in the browser.
-4. Move the store admin, packer, khata and store settings onto the API. They still
-   save in the browser, so admin price changes and admin-added products are not
-   known to the server (orders with admin-added products stay on that device only).
+4. Store admin, packers, catalogue, stock and store settings: done (on the server).
+   Still only in the browser: packer replacement requests and their answers, and the
+   admin's sales report and counter billing, which read this device's orders.
