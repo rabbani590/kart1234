@@ -48,7 +48,13 @@ export async function appConfig(platform: string | null, version: string | null)
     maintenance: { on: !!maintenance, message: maintenance },
     store: { ...storeState(settings, Date.now()), phone: settings.storePhone, whatsapp: settings.whatsapp },
     delivery: { fee: DELIVERY_FEE, freeAbove: FREE_DELIVERY_ABOVE, handlingFee: HANDLING_FEE },
-    payments: { methods: PAYMENT_TABS.map(({ kind, label, hint }) => ({ kind, label, hint })), codLimit: COD_LIMIT },
+    payments: {
+      methods: [
+        { kind: "kart_wallet", label: "Kart Wallet", hint: "Pay from your Kart balance" },
+        ...PAYMENT_TABS.map(({ kind, label, hint }) => ({ kind, label, hint })),
+      ],
+      codLimit: COD_LIMIT,
+    },
     login: { otpLength: OTP_LENGTH, otpExpiresIn: OTP_TTL_SECONDS, resendIn: RESEND_SECONDS },
     serviceAreas: serviceAreas.map(({ id, name, city, pincode, etaMinutes }) => ({
       id,

@@ -28,6 +28,7 @@ export type OrderRecord = Order & {
   statusHistory?: StatusEntry[];
   coupon?: string;
   discount?: number;
+  via?: "whatsapp"; // where it was ordered, when not the app or website
   paymentKind?: string;
   paid?: boolean;
   walletUserId?: string; // whose Kart wallet refunds go to, when that isn't the customer (family owner)
@@ -62,6 +63,21 @@ export type AppNotification = {
   bodyTe?: string;
   orderId?: string;
   read: boolean;
+};
+
+/** One customer's WhatsApp ordering chat (src/server/whatsapp). */
+export type WaChat = {
+  lang: "en" | "te";
+  cart: Record<number, number>;
+  cartAt: number;
+  step?: "address"; // the next message is (part of) a delivery address
+  draft?: { line?: string; areaId?: string; map?: string }; // address being collected
+  address?: { text: string; pincode: string; areaId: string; line?: string }; // line is set when it isn't saved to the account yet
+  bill?: { key: string; total: number }; // the bill last shown; its buttons carry the key
+  placed?: { key: string; orderId: string }; // so a second tap on the same bill doesn't order twice
+  phone?: string; // for customers whose WhatsApp hides the number, once they share it
+  seen: string[]; // recent message ids: Meta sends some webhooks twice
+  hits: number[]; // recent message times, for the hourly limit
 };
 
 /**
@@ -101,6 +117,8 @@ export interface Store extends AccountsStore {
   /** Store team: every customer's orders, newest first. */
   allOrders(q: { limit: number; offset: number; status?: StoreStatus | "open"; since?: number }): Promise<{ orders: OrderRecord[]; total: number }>;
   setStock(productId: number, qty: number): Promise<void>;
+  /** Adds units (or removes, when negative) in one step; never goes below 0. */
+  addStock(productId: number, units: number): Promise<void>;
 
   listUsers(q: { search?: string; limit: number; offset: number }): Promise<{ users: UserRecord[]; total: number }>;
   findUserByPhone(phone: string): Promise<UserRecord | null>;
@@ -129,6 +147,14 @@ export interface Store extends AccountsStore {
   /** Phones of customers who agreed to offer pushes. */
   offerDevices(): Promise<Device[]>;
   markRead(userId: string, ids: string[] | "all"): Promise<void>;
+
+  /**
+   * Takes a WhatsApp chat for one server copy until `lease` (epoch ms), so two quick messages
+   * from a customer are handled one after the other. "busy" while another copy has it.
+   */
+  claimChat(id: string, lease: number): Promise<{ chat: WaChat | null } | "busy">;
+  /** Saves the chat if this lease still holds it, and lets go of it when `release` is set. */
+  saveChat(id: string, lease: number, chat: WaChat, release: boolean): Promise<void>;
 
   /** Everything back to the dummy data. */
   reset(): Promise<void>;

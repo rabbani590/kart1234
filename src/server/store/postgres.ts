@@ -15,6 +15,7 @@ import {
   type OrderRecord,
   type Store,
   type UserRecord,
+  type WaChat,
   type WalletTxn,
   deletedPhone,
   scrubOrder,
@@ -259,6 +260,11 @@ export const postgresStore: Store = {
       await db`insert into kart_stock (product_id, qty) values (${productId}, ${Math.max(0, qty)})
         on conflict (product_id) do update set qty = excluded.qty`;
     }),
+  addStock: (productId, units) =>
+    run(async (db) => {
+      await db`insert into kart_stock (product_id, qty) values (${productId}, ${Math.max(0, units)})
+        on conflict (product_id) do update set qty = greatest(0, kart_stock.qty + ${units}::int)`;
+    }),
   listUsers: ({ search, limit, offset }) =>
     run(async (db) => {
       const q = search?.trim() ? `%${search.trim().toLowerCase()}%` : null;
@@ -288,6 +294,9 @@ export const postgresStore: Store = {
         await deleteAccounts(tx, id);
         await tx`delete from kart_devices where user_id = ${id}`;
         await tx`delete from kart_notifications where user_id = ${id}`;
+        // WhatsApp chats hold the cart and address; they are found by phone number.
+        const numbers = [String(r.phone), `91${r.phone}`];
+        await tx`delete from kart_wa_chats where id = any(${numbers}) or phone = any(${numbers})`;
         await tx`update kart_users set phone = ${deletedPhone(id)}, name = null, email = null, last_login_at = null,
           addresses = '[]'::jsonb, wallet = 0 where id = ${id}`;
       }),
@@ -353,11 +362,23 @@ export const postgresStore: Store = {
       if (ids === "all") await db`update kart_notifications set read = true where user_id = ${userId}`;
       else if (ids.length) await db`update kart_notifications set read = true where user_id = ${userId} and id = any(${ids})`;
     }),
+  claimChat: (id, lease) =>
+    run(async (db) => {
+      const [r] = await db`insert into kart_wa_chats (id, busy_until) values (${id}, ${lease})
+        on conflict (id) do update set busy_until = excluded.busy_until where kart_wa_chats.busy_until < ${Date.now()}
+        returning data`;
+      return r ? { chat: (r.data as WaChat | null) ?? null } : "busy";
+    }),
+  saveChat: (id, lease, chat, release) =>
+    run(async (db) => {
+      await db`update kart_wa_chats set data = ${db.json(chat as never)}, phone = ${chat.phone ?? id}, updated_at = ${Date.now()},
+        busy_until = ${release ? 0 : lease} where id = ${id} and busy_until = ${lease}`;
+    }),
   reset: () =>
     run(async (db) => {
       await db.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(735125)`;
-        await tx`truncate kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_users cascade`;
+        await tx`truncate kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_users cascade`;
         await seed(tx);
       });
     }),

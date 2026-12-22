@@ -16,6 +16,7 @@ import {
   type OrderRecord,
   type Store,
   type UserRecord,
+  type WaChat,
   type WalletTxn,
   deletedPhone,
   isDeleted,
@@ -27,6 +28,7 @@ type Data = AccountsData & {
   docs?: Record<string, unknown>;
   devices?: Device[];
   notifications?: AppNotification[]; // newest first
+  waChats?: Record<string, { chat: WaChat | null; busyUntil: number }>;
   users: UserRecord[];
   orders: OrderRecord[]; // newest first
   txns: (WalletTxn & { userId: string })[]; // newest first
@@ -196,6 +198,9 @@ export const jsonStore: Store = {
   async setStock(productId, qty) {
     write((d) => void (d.stock[productId] = Math.max(0, qty)));
   },
+  async addStock(productId, units) {
+    write((d) => void (d.stock[productId] = Math.max(0, (d.stock[productId] ?? 0) + units)));
+  },
   async listUsers({ search, limit, offset }) {
     const q = search?.trim().toLowerCase();
     const list = load().users.filter((u) => !isDeleted(u)).filter((u) => !q || u.phone.includes(q) || (u.name ?? "").toLowerCase().includes(q));
@@ -215,6 +220,9 @@ export const jsonStore: Store = {
       d.txns = d.txns.filter((t) => t.userId !== id);
       d.devices = (d.devices ?? []).filter((x) => x.userId !== id);
       d.notifications = (d.notifications ?? []).filter((x) => x.userId !== id);
+      // WhatsApp chats hold the cart and address; they are found by phone number.
+      const numbers = [u.phone, `91${u.phone}`];
+      for (const [key, c] of Object.entries(d.waChats ?? {})) if (numbers.includes(key) || numbers.includes(c.chat?.phone ?? "")) delete d.waChats![key];
     });
   },
   async getDoc<T>(key: string) {
@@ -259,6 +267,20 @@ export const jsonStore: Store = {
   async markRead(userId, ids) {
     write((d) => {
       for (const n of d.notifications ?? []) if (n.userId === userId && (ids === "all" || ids.includes(n.id))) n.read = true;
+    });
+  },
+  async claimChat(id, lease) {
+    return write((d) => {
+      const c = ((d.waChats ??= {})[id] ??= { chat: null, busyUntil: 0 });
+      if (c.busyUntil >= Date.now()) return "busy" as const;
+      c.busyUntil = lease;
+      return { chat: copy(c.chat) };
+    });
+  },
+  async saveChat(id, lease, chat, release) {
+    write((d) => {
+      const c = d.waChats?.[id];
+      if (c?.busyUntil === lease) d.waChats![id] = { chat: copy(chat), busyUntil: release ? 0 : lease };
     });
   },
   async reset() {

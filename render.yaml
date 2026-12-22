@@ -15,7 +15,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Render asks for these four on the first deploy. .env.example explains each one.
+      # Render asks for these on the first deploy. .env.example explains each one.
       - key: DATABASE_URL # Supabase connection string
         sync: false
       - key: ADMIN_EMAIL # your store admin login
@@ -23,6 +23,10 @@ services:
       - key: ADMIN_PASSWORD
         sync: false
       - key: STAFF_PINS # packers, such as PK01:4821,PK02:9930
+        sync: false
+      - key: OWNER_PHONE # store owner app login, 10 digits
+        sync: false
+      - key: OWNER_PASSWORD
         sync: false
       # Made by Render once and kept.
       - key: KART_SECRET
