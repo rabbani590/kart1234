@@ -33,12 +33,17 @@ export type OrderRecord = Order & {
   via?: "whatsapp"; // where it was ordered, when not the app or website
   paymentKind?: string;
   paid?: boolean;
+  storeId?: string; // which shop serves it (MAIN_STORE when left out)
   walletUserId?: string; // whose Kart wallet refunds go to, when that isn't the customer (family owner)
   contact?: { name: string; phone: string }; // who the rider calls
   passedBy?: string[]; // riders who turned this order down
 };
 
 export type StockShort = { productId: number; wanted: number; available: number };
+
+/** The first shop: its stock is kart_stock, and orders without a storeId are its. */
+export const MAIN_STORE = "main";
+export const storeIdOf = (o: { storeId?: string }) => o.storeId || MAIN_STORE;
 
 export class OutOfStock extends Error {
   constructor(public items: StockShort[]) {
@@ -117,8 +122,8 @@ export interface Store extends AccountsStore, RidersStore {
   changeAddresses<T>(userId: string, fn: (list: Address[]) => { list: Address[]; result: T }): Promise<T>;
   wallet(userId: string): Promise<{ balance: number; transactions: WalletTxn[] }>;
 
-  /** Units on the shelf; every product when ids is left out. */
-  stock(ids?: number[]): Promise<Record<number, number>>;
+  /** Units on one shop's shelf (the main shop when storeId is left out); every product when ids is left out. */
+  stock(ids?: number[], storeId?: string): Promise<Record<number, number>>;
 
   ordersSince(ms: number): Promise<OrderRecord[]>;
   listOrders(userId: string, limit: number): Promise<OrderRecord[]>;
@@ -127,17 +132,17 @@ export interface Store extends AccountsStore, RidersStore {
   findOrder(id: string): Promise<OrderRecord | null>;
   /** Takes the stock and saves the order in one step. Throws OutOfStock. `make` gets a free order id.
    * `charge` also checks the wallet, khata and family limit, and takes the wallet money. */
-  createOrder(items: Record<number, number>, make: (id: string) => OrderRecord, charge?: OrderCharge): Promise<OrderRecord>;
+  createOrder(items: Record<number, number>, make: (id: string) => OrderRecord, charge?: OrderCharge, storeId?: string): Promise<OrderRecord>;
   /**
    * Changes one order in one step (status, cancel). `decide` throws to refuse. Pass userId
    * to limit it to that customer's orders, or null for the store team.
    */
   changeOrder(id: string, userId: string | null, decide: (o: OrderRecord) => OrderChange): Promise<OrderRecord | null>;
   /** Store team: every customer's orders, newest first. */
-  allOrders(q: { limit: number; offset: number; status?: StoreStatus | "open"; since?: number }): Promise<{ orders: OrderRecord[]; total: number }>;
-  setStock(productId: number, qty: number): Promise<void>;
+  allOrders(q: { limit: number; offset: number; status?: StoreStatus | "open"; since?: number; storeId?: string }): Promise<{ orders: OrderRecord[]; total: number }>;
+  setStock(productId: number, qty: number, storeId?: string): Promise<void>;
   /** Adds units (or removes, when negative) in one step; never goes below 0. */
-  addStock(productId: number, units: number): Promise<void>;
+  addStock(productId: number, units: number, storeId?: string): Promise<void>;
   /** Saves a counter bill and takes its units off the shelf (never below 0). `make` gets the next bill number. */
   createCounterBill(make: (id: string) => CounterBill): Promise<CounterBill>;
   counterBills(q: { since?: number; until?: number; limit: number }): Promise<CounterBill[]>;

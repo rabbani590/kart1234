@@ -11,7 +11,7 @@ import { advanced, isCod, toApiOrder } from "./orders";
 import { notifyRider } from "./rider-notify";
 import { riderCard, riderProfile } from "./riders";
 import type { Dispatch, RiderRecord } from "./store/rider-types";
-import { isOpen, statusOf } from "./store/types";
+import { isOpen, statusOf, storeIdOf } from "./store/types";
 
 // Trips start at the store in Vuyyuru town. Distances are one way.
 // Pay per trip (Basha, 22 Dec 2026): ₹25 covers the first 5 km, then ₹6 for each km after that.
@@ -99,7 +99,7 @@ const activeOrders = async (riderId: string) => (await getStore().riderOrders(ri
 /** The rider's home screen: orders in hand, and orders waiting for a rider (while online). */
 export async function riderHome(r: RiderRecord) {
   const active = await activeOrders(r.id);
-  const waiting = r.online ? (await getStore().allOrders({ limit: 200, offset: 0, status: "open" })).orders : [];
+  const waiting = r.online ? (await getStore().allOrders({ limit: 200, offset: 0, status: "open", storeId: storeIdOf(r) })).orders : [];
   return {
     online: r.online,
     active: await Promise.all(active.map(full)),
@@ -124,6 +124,7 @@ export async function acceptOrder(r: RiderRecord, id: string) {
   // Checked and taken in one step, so two riders can't both get it.
   const o = await getStore().changeOrder(id, null, (o) => {
     if (o.dispatch?.riderId === r.id && !o.dispatch.failed) return { order: o };
+    if (storeIdOf(o) !== storeIdOf(r)) throw new ApiError(404, "not_found", "Order not found.");
     if (o.dispatch) throw new ApiError(409, "taken", "Another rider already took this order.");
     if (!WAITING.includes(statusOf(o))) throw new ApiError(409, "not_available", "This order is no longer waiting for a rider.");
     return { order: { ...o, rider: riderCard(r), dispatch: newDispatch(o, r.id, "rider") } };
@@ -276,12 +277,15 @@ export async function history(r: RiderRecord, q: { limit: number; offset: number
 
 // ---------- Store admin and customer ----------
 
-/** Admin gives the order to a rider, moves it to another one, or (null) puts it back on offer. */
-export async function assignRider(id: string, riderId: unknown) {
+/** Admin gives the order to a rider, moves it to another one, or (null) puts it back on offer.
+ * storeId: a shop owner, who may only use their own shop's orders and riders. */
+export async function assignRider(id: string, riderId: unknown, storeId?: string) {
   const rider = riderId === null ? null : await getStore().rider(str(riderId, "riderId", { max: 10 }).toUpperCase());
   if (riderId !== null && !rider?.active) throw new ApiError(400, "bad_rider", "That rider was not found or is turned off.");
   let before: string | undefined;
   const o = await getStore().changeOrder(id, null, (o) => {
+    if (storeId && storeIdOf(o) !== storeId) throw new ApiError(404, "not_found", "Order not found.");
+    if (rider && storeIdOf(rider) !== storeIdOf(o)) throw new ApiError(400, "other_store", `${rider.name} delivers for another store.`);
     const s = statusOf(o);
     if (!isOpen(s)) throw new ApiError(409, "order_closed", `This order is already ${s}.`);
     if (o.dispatch?.pickedAt && !o.dispatch.failed) throw new ApiError(409, "already_picked", "The rider already has the bag.");

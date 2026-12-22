@@ -183,8 +183,8 @@ await admin("PATCH", "/api/admin/settings", { openHour: 6, closeHour: 1, forceCl
 r = await owner("POST", "/api/owner/logout", { deviceToken: `owner-phone-${phone}` });
 check("owner logs out", r.status === 200);
 
-// ---------- Guessing the password ----------
-for (let i = 0; i < 5; i++) r = await anon("POST", "/api/owner/login", { phone: "9000000001", password: `guess${i}` });
+// ---------- Guessing the password (5 wrong tries per phone and address, then locked) ----------
+for (let i = 0; i < 6; i++) r = await anon("POST", "/api/owner/login", { phone: "9000000001", password: `guess${i}` });
 check("password guessing is stopped (429)", r.status === 429, r);
 
 console.log(`\nAll ${passed} store owner checks passed against ${BASE}`);

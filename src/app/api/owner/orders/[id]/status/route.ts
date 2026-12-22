@@ -5,7 +5,7 @@ import { requireOwner } from "@/server/owner";
 
 // POST /api/owner/orders/:id/status  { status: "accepted" | "picking" | "packed" | "out" | "delivered" } - forward only
 export const POST = route(async (req: NextRequest, ctx: RouteContext<"/api/owner/orders/[id]/status">) => {
-  await requireOwner(req);
+  const o = await requireOwner(req);
   const { id } = await ctx.params;
-  return ok({ order: await setOrderStatus(id, (await readJson(req)).status, { id: "owner", role: "owner" }) });
+  return ok({ order: await setOrderStatus(id, (await readJson(req)).status, { id: "owner", role: "owner" }, o.storeId) });
 });

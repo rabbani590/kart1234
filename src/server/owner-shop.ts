@@ -1,14 +1,16 @@
 // Store owner app: home screen, order details, stock counts, refund requests and sales.
-// Orders, products, settings and khata use the same code as the admin.
+// Orders, products, settings and khata use the same code as the admin. Every function takes
+// the owner's storeId and sees only that shop's orders and stock.
 import { storeState } from "@/lib/store-rules";
 import { dashboard } from "./admin-reports";
 import { catalog } from "./catalog";
 import { getStore, type OrderRecord } from "./db";
 import { ApiError, int, str } from "./http";
 import { listKhatas } from "./khata";
-import { storeOrder, toApiOrder } from "./orders";
+import { inShop, storeOrder, toApiOrder } from "./orders";
 import { getSettings } from "./settings";
-import { statusOf } from "./store/types";
+import { MAIN_STORE, statusOf, storeIdOf } from "./store/types";
+import { storeById } from "./stores";
 
 const DAY = 86400_000;
 const IST = 5.5 * 3600_000;
@@ -19,19 +21,21 @@ const istDay = (now: number) => Math.floor((now + IST) / DAY) * DAY - IST;
 const istDate = (ms: number) => new Date(ms + IST).toISOString().slice(0, 10);
 
 /** Whether customers can order right now, and until when. */
-export async function storeStatus() {
+export async function storeStatus(storeId: string = MAIN_STORE) {
   const settings = await getSettings();
   const s = storeState(settings, Date.now());
+  const shop = storeId === MAIN_STORE ? null : await storeById(storeId);
+  if (shop?.closed) return { open: false, closedBy: "owner", opensAt: s.opensAt, closesAt: s.closesAt };
   return { open: s.open, closedBy: s.why ?? null, opensAt: s.opensAt, closesAt: s.closesAt };
 }
 
-export async function ownerHome() {
+export async function ownerHome(storeId: string) {
   const [{ today, openOrders, lowStock }, store, refunds, khatas, fresh] = await Promise.all([
-    dashboard(),
-    storeStatus(),
-    refundRequests(),
-    listKhatas(),
-    getStore().allOrders({ limit: 1, offset: 0, status: "new" }),
+    dashboard(storeId),
+    storeStatus(storeId),
+    refundRequests(storeId),
+    storeId === MAIN_STORE ? listKhatas() : Promise.resolve([]), // khata is the main store's (owner-powers.ts)
+    getStore().allOrders({ limit: 1, offset: 0, status: "new", storeId }),
   ]);
   return {
     store,
@@ -47,8 +51,8 @@ export async function ownerHome() {
 }
 
 /** One order, with who to call about it. */
-export async function ownerOrder(id: string) {
-  const order = await storeOrder(id);
+export async function ownerOrder(id: string, storeId: string) {
+  const order = await storeOrder(id, storeId);
   const u = order.userId ? await getStore().findUser(order.userId) : null;
   return { order, customer: u ? { id: u.id, name: u.name ?? null, phone: u.phone } : null };
 }
@@ -57,7 +61,7 @@ export async function ownerOrder(id: string) {
  * Stock for one or many products: `qty` sets it after a count, `add` puts new units on
  * top (or takes damaged ones off, when negative) without losing sales made meanwhile.
  */
-export async function updateStock(body: Record<string, unknown>) {
+export async function updateStock(body: Record<string, unknown>, storeId: string) {
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 200) {
     throw new ApiError(400, "bad_field", "items must be a list of 1 to 200 products.");
   }
@@ -73,19 +77,20 @@ export async function updateStock(body: Record<string, unknown>) {
   });
   const store = getStore();
   for (const c of changes) {
-    if (c.qty !== undefined) await store.setStock(c.productId, c.qty);
-    else await store.addStock(c.productId, c.add);
+    if (c.qty !== undefined) await store.setStock(c.productId, c.qty, storeId);
+    else await store.addStock(c.productId, c.add, storeId);
   }
-  const stock = await store.stock([...new Set(changes.map((c) => c.productId))]);
+  const stock = await store.stock([...new Set(changes.map((c) => c.productId))], storeId);
   return Object.entries(stock).map(([id, n]) => ({ productId: Number(id), name: byId.get(Number(id))!.name, stock: n }));
 }
 
 // ---------- Refund requests ----------
 
 /** Problem reports too big to refund automatically, oldest first. */
-export async function refundRequests() {
+export async function refundRequests(storeId?: string) {
   const orders = await getStore().ordersSince(Date.now() - REVIEW_DAYS * DAY);
   return orders
+    .filter((o) => !storeId || storeIdOf(o) === storeId)
     .flatMap((o) =>
       (o.issues ?? [])
         .filter((i) => i.status === "review")
@@ -95,10 +100,11 @@ export async function refundRequests() {
 }
 
 /** Approve pays the refund (all of it, or `amount`); decline closes the request. */
-export async function answerRefund(orderId: string, issueId: string, body: Record<string, unknown>) {
+export async function answerRefund(orderId: string, issueId: string, body: Record<string, unknown>, storeId?: string) {
   const action = str(body.action, "action", { max: 10 });
   if (action !== "approve" && action !== "decline") throw new ApiError(400, "bad_field", "action must be approve or decline.");
   const order = await getStore().changeOrder(orderId, null, (o) => {
+    if (!inShop(o, storeId)) throw new ApiError(404, "not_found", "Order not found.");
     const issue = o.issues?.find((i) => i.id === issueId);
     if (!issue) throw new ApiError(404, "not_found", "Refund request not found.");
     if (issue.status !== "review") throw new ApiError(409, "already_answered", "This refund request is already answered.");
@@ -120,10 +126,10 @@ export async function answerRefund(orderId: string, issueId: string, body: Recor
 const refundsOf = (o: OrderRecord) => (o.issues ?? []).filter((i) => i.status === "refunded").reduce((n, i) => n + i.refund, 0);
 
 /** Sales for the last `days` days in India time, today included. Cancelled orders don't count. */
-export async function sales(days: number) {
+export async function sales(days: number, storeId?: string) {
   const now = Date.now();
   const from = istDay(now) - (days - 1) * DAY;
-  const all = await getStore().ordersSince(from);
+  const all = (await getStore().ordersSince(from)).filter((o) => !storeId || storeIdOf(o) === storeId);
   const orders = all.filter((o) => !o.cancelledAt);
 
   const byDay = new Map(Array.from({ length: days }, (_, i) => [istDate(from + i * DAY), { orders: 0, sales: 0 }]));

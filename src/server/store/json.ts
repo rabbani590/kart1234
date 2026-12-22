@@ -9,7 +9,9 @@ import { seedData } from "./seed";
 import {
   isOpen,
   newId,
+  MAIN_STORE,
   OutOfStock,
+  storeIdOf,
   randomOrderId,
   statusOf,
   type AppNotification,
@@ -34,9 +36,17 @@ type Data = AccountsData & RidersData & {
   users: UserRecord[];
   orders: OrderRecord[]; // newest first
   txns: (WalletTxn & { userId: string })[]; // newest first
-  stock: Record<number, number>;
+  stock: Record<number, number>; // the main shop
+  storeStock?: Record<string, Record<number, number>>; // other shops, by store id
   counterBills?: CounterBill[]; // newest first
 };
+
+/** One shop's stock; other shops start with an empty shelf. */
+function shelf(d: Data, storeId?: string): Record<number, number> {
+  if (!storeId || storeId === MAIN_STORE) return d.stock;
+  d.storeStock ??= {};
+  return (d.storeStock[storeId] ??= {});
+}
 
 function fresh(): Data {
   const s = seedData();
@@ -139,8 +149,8 @@ export const jsonStore: Store = {
     const d = load();
     return { balance: user(d, userId).wallet, transactions: copy(d.txns.filter((t) => t.userId === userId)).map(({ userId: _u, ...t }) => (void _u, t)) };
   },
-  async stock(ids) {
-    const s = load().stock;
+  async stock(ids, storeId) {
+    const s = shelf(load(), storeId);
     if (!ids) return { ...s };
     return Object.fromEntries(ids.map((id) => [id, s[id] ?? 0]));
   },
@@ -158,14 +168,15 @@ export const jsonStore: Store = {
     const o = load().orders.find((x) => x.id === id);
     return o ? copy(o) : null;
   },
-  async createOrder(items, make, charge) {
+  async createOrder(items, make, charge, storeId) {
     return write((d) => {
+      const stock = shelf(d, storeId);
       const short = Object.entries(items)
-        .map(([id, qty]) => ({ productId: Number(id), wanted: qty, available: d.stock[Number(id)] ?? 0 }))
+        .map(([id, qty]) => ({ productId: Number(id), wanted: qty, available: stock[Number(id)] ?? 0 }))
         .filter((x) => x.available < x.wanted);
       if (short.length) throw new OutOfStock(short);
       if (charge) checkCharge(d, charge);
-      for (const [id, qty] of Object.entries(items)) d.stock[Number(id)] -= qty;
+      for (const [id, qty] of Object.entries(items)) stock[Number(id)] -= qty;
       const taken = new Set(d.orders.map((o) => o.id));
       let id: string;
       do id = randomOrderId();
@@ -182,7 +193,10 @@ export const jsonStore: Store = {
       if (i < 0) return null;
       const { order, refund = 0, refundTo = "wallet", refundNote = `Refund for cancelled order #${id}`, restock = false } = decide(copy(d.orders[i]));
       d.orders[i] = order;
-      if (restock) for (const l of order.lines) d.stock[l.productId] = (d.stock[l.productId] ?? 0) + l.qty;
+      if (restock) {
+        const stock = shelf(d, storeIdOf(order));
+        for (const l of order.lines) stock[l.productId] = (stock[l.productId] ?? 0) + l.qty;
+      }
       if (refund && refundTo === "khata") addKhataPayment(d, order.userId, { id: newId("kp"), amount: refund, at: Date.now(), method: refundNote, by: "store" });
       else if (refund) {
         // A family pays from the owner's wallet; if that account is gone, the customer gets the money.
@@ -192,8 +206,9 @@ export const jsonStore: Store = {
       return copy(order);
     });
   },
-  async allOrders({ limit, offset, status, since }) {
+  async allOrders({ limit, offset, status, since, storeId }) {
     let list = load().orders;
+    if (storeId) list = list.filter((o) => storeIdOf(o) === storeId);
     if (since) list = list.filter((o) => o.placedAt >= since);
     if (status === "open") list = list.filter((o) => isOpen(statusOf(o)));
     else if (status) list = list.filter((o) => statusOf(o) === status);
@@ -210,11 +225,14 @@ export const jsonStore: Store = {
   async counterBills({ since = 0, until = Infinity, limit }) {
     return copy((load().counterBills ?? []).filter((b) => b.at >= since && b.at < until).slice(0, limit));
   },
-  async setStock(productId, qty) {
-    write((d) => void (d.stock[productId] = Math.max(0, qty)));
+  async setStock(productId, qty, storeId) {
+    write((d) => void (shelf(d, storeId)[productId] = Math.max(0, qty)));
   },
-  async addStock(productId, units) {
-    write((d) => void (d.stock[productId] = Math.max(0, (d.stock[productId] ?? 0) + units)));
+  async addStock(productId, units, storeId) {
+    write((d) => {
+      const s = shelf(d, storeId);
+      s[productId] = Math.max(0, (s[productId] ?? 0) + units);
+    });
   },
   async listUsers({ search, limit, offset }) {
     const q = search?.trim().toLowerCase();

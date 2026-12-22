@@ -4,7 +4,10 @@ import { useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/backend";
 import { rupee } from "@/lib/format";
 import { useRiders, type StoreRider } from "@/lib/riders-client";
-import { btnGhost, btnPrimary, Card, inputCls, PageHead } from "./ui";
+import { useStores } from "./StoresAdmin";
+import { btnGhost, btnPrimary, Card, inputCls, inputFit, PageHead } from "./ui";
+
+type ShopChoice = { id: string; name: string };
 
 const digits = (s: string, max: number) => s.replace(/\D/g, "").slice(0, max);
 
@@ -12,12 +15,15 @@ const digits = (s: string, max: number) => s.replace(/\D/g, "").slice(0, max);
 export function RidersAdmin() {
   const { riders, error, load } = useRiders();
   const [added, setAdded] = useState("");
+  const { data: stores } = useStores();
+  const shops: ShopChoice[] = stores ? [stores.mainStore, ...stores.stores.filter((s) => s.active)] : [];
 
   return (
     <div className="max-w-4xl">
       <PageHead title="Riders" sub="Riders log in to the Kart Partner app with the rider ID and PIN you give them here." />
       {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
       <AddRider
+        shops={shops}
         onAdded={(r, pin) => {
           setAdded(`${r.name} can log in now. Rider ID: ${r.id}, PIN: ${pin}. Write the PIN down, it isn't shown again.`);
           void load();
@@ -26,14 +32,14 @@ export function RidersAdmin() {
       {added && <p role="status" className="mt-4 rounded-xl bg-kart-mint p-3 text-sm font-semibold text-kart-green-deep">{added}</p>}
       <div className="mt-4 space-y-4">
         {riders === null && !error && <p className="text-kart-muted">Loading…</p>}
-        {riders?.map((r) => <RiderCard key={r.id} r={r} reload={load} />)}
+        {riders?.map((r) => <RiderCard key={r.id} r={r} reload={load} shops={shops} />)}
       </div>
     </div>
   );
 }
 
-function AddRider({ onAdded }: { onAdded: (r: StoreRider, pin: string) => void }) {
-  const blank = { name: "", phone: "", vehicle: "", pin: "" };
+function AddRider({ onAdded, shops }: { onAdded: (r: StoreRider, pin: string) => void; shops: ShopChoice[] }) {
+  const blank = { name: "", phone: "", vehicle: "", pin: "", storeId: "main" };
   const [f, setF] = useState(blank);
   const [error, setError] = useState("");
   const submit = async (e: FormEvent) => {
@@ -51,6 +57,13 @@ function AddRider({ onAdded }: { onAdded: (r: StoreRider, pin: string) => void }
         <input className={inputCls} required inputMode="numeric" placeholder="Phone (10 digits)" aria-label="Phone" value={f.phone} onChange={(e) => setF({ ...f, phone: digits(e.target.value, 10) })} />
         <input className={inputCls} placeholder="Bike number (AP 16 AB 1234)" aria-label="Bike number" value={f.vehicle} onChange={(e) => setF({ ...f, vehicle: e.target.value })} />
         <input className={inputCls} required inputMode="numeric" placeholder="PIN (4 to 6 digits)" aria-label="PIN" value={f.pin} onChange={(e) => setF({ ...f, pin: digits(e.target.value, 6) })} />
+        {shops.length > 1 && (
+          <select className={`${inputCls} sm:col-span-2`} aria-label="Delivers for" value={f.storeId} onChange={(e) => setF({ ...f, storeId: e.target.value })}>
+            {shops.map((s) => (
+              <option key={s.id} value={s.id}>Delivers for {s.name}</option>
+            ))}
+          </select>
+        )}
         <button type="submit" className={`${btnPrimary} sm:col-span-2 sm:justify-self-start`}>Add rider</button>
       </form>
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p>}
@@ -58,7 +71,7 @@ function AddRider({ onAdded }: { onAdded: (r: StoreRider, pin: string) => void }
   );
 }
 
-function RiderCard({ r, reload }: { r: StoreRider; reload: () => Promise<void> }) {
+function RiderCard({ r, reload, shops }: { r: StoreRider; reload: () => Promise<void>; shops: ShopChoice[] }) {
   const [pin, setPin] = useState("");
   const [cash, setCash] = useState("");
   const [msg, setMsg] = useState("");
@@ -112,6 +125,18 @@ function RiderCard({ r, reload }: { r: StoreRider; reload: () => Promise<void> }
           <input className={inputCls} inputMode="numeric" placeholder="New PIN" aria-label={`New PIN for ${r.name}`} value={pin} onChange={(e) => setPin(digits(e.target.value, 6))} />
           <button type="submit" className={btnGhost}>Change</button>
         </form>
+        {shops.length > 1 && (
+          <select
+            className={inputFit}
+            aria-label={`Store ${r.name} delivers for`}
+            value={r.storeId ?? "main"}
+            onChange={(e) => void send("", "PATCH", { storeId: e.target.value }, "Saved. The rider now gets that store's orders.")}
+          >
+            {shops.map((s) => (
+              <option key={s.id} value={s.id}>{s.name}</option>
+            ))}
+          </select>
+        )}
         <button type="button" className={btnGhost} onClick={() => void send("", "PATCH", { active: !r.active }, r.active ? "Rider blocked and logged out." : "Rider can log in again.")}>
           {r.active ? "Block" : "Unblock"}
         </button>

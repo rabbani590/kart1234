@@ -12,7 +12,8 @@ import { guardLogin } from "./login-guard";
 import { parseLang } from "./notify";
 import { isValidPhone } from "./otp";
 import type { RiderRecord } from "./store/rider-types";
-import type { Device } from "./store/types";
+import { MAIN_STORE, type Device } from "./store/types";
+import { storeById } from "./stores";
 
 type RiderSession = { kind: "rider"; sub: string; v: number; iat: number; exp: number };
 
@@ -130,6 +131,7 @@ async function forAdmin(r: RiderRecord) {
   return {
     ...profile(r),
     active: r.active,
+    storeId: r.storeId ?? MAIN_STORE,
     demo: !!r.demo,
     location: r.location ?? null,
     openOrders: open.filter((o) => !o.dispatch?.failed).map((o) => o.id),
@@ -153,8 +155,19 @@ function parsePhone(v: unknown) {
   return v;
 }
 
+/** A store id from the admin: blank = the main shop. */
+async function parseStoreId(v: unknown) {
+  if (v === undefined || v === null || v === "" || v === MAIN_STORE) return undefined;
+  const id = str(v, "storeId", { max: 10 }).toUpperCase();
+  if (!(await storeById(id))) throw new ApiError(400, "bad_store", "No such store.");
+  return id;
+}
+
+/** storeId: the shop the rider delivers for (a shop owner adding a rider passes their own). */
 export async function addRider(body: Record<string, unknown>) {
+  const storeId = await parseStoreId(body.storeId);
   const base = {
+    ...(storeId ? { storeId } : {}),
     name: str(body.name, "name", { max: 60 }),
     phone: parsePhone(body.phone),
     vehicle: str(body.vehicle, "vehicle", { max: 30, required: false }),
@@ -184,8 +197,10 @@ export async function editRider(id: string, body: Record<string, unknown>) {
   const pinHash = body.pin === undefined ? undefined : hashPin(parsePin(body.pin));
   const { active } = body;
   if (active !== undefined && typeof active !== "boolean") throw new ApiError(400, "bad_field", "active must be true or false.");
+  const storeId = body.storeId === undefined ? null : await parseStoreId(body.storeId);
   const r = await change(id, (r) => ({
     ...r,
+    ...(storeId !== null ? { storeId } : {}),
     name: name ?? r.name,
     phone: phone ?? r.phone,
     vehicle: vehicle ?? r.vehicle,

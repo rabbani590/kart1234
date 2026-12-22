@@ -38,6 +38,14 @@ create table if not exists kart_stock (
   qty        integer not null check (qty >= 0)
 );
 
+-- Stock of every shop other than the main one (whose stock is kart_stock).
+create table if not exists kart_store_stock (
+  store_id   text not null,
+  product_id integer not null,
+  qty        integer not null check (qty >= 0),
+  primary key (store_id, product_id)
+);
+
 create table if not exists kart_docs (
   key        text primary key,
   value      jsonb not null,
@@ -93,6 +101,7 @@ alter table kart_users       enable row level security;
 alter table kart_wallet_txns enable row level security;
 alter table kart_orders      enable row level security;
 alter table kart_stock         enable row level security;
+alter table kart_store_stock   enable row level security;
 alter table kart_docs          enable row level security;
 alter table kart_devices       enable row level security;
 alter table kart_notifications enable row level security;

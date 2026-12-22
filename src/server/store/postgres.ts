@@ -9,7 +9,9 @@ import { SCHEMA_SQL } from "./schema";
 import { seedData } from "./seed";
 import {
   newId,
+  MAIN_STORE,
   OutOfStock,
+  storeIdOf,
   randomOrderId,
   type AppNotification,
   type CounterBill,
@@ -182,9 +184,16 @@ export const postgresStore: Store = {
         transactions: rows.map((t): WalletTxn => ({ id: t.id, at: Number(t.at), amount: Number(t.amount), note: t.note })),
       };
     }),
-  stock: (ids) =>
+  stock: (ids, storeId) =>
     run(async (db) => {
-      const rows = ids ? await db`select product_id, qty from kart_stock where product_id = any(${ids})` : await db`select product_id, qty from kart_stock`;
+      const other = storeId && storeId !== MAIN_STORE;
+      const rows = other
+        ? ids
+          ? await db`select product_id, qty from kart_store_stock where store_id = ${storeId} and product_id = any(${ids})`
+          : await db`select product_id, qty from kart_store_stock where store_id = ${storeId}`
+        : ids
+          ? await db`select product_id, qty from kart_stock where product_id = any(${ids})`
+          : await db`select product_id, qty from kart_stock`;
       const out: Record<number, number> = {};
       if (ids) for (const id of ids) out[id] = 0;
       for (const r of rows) out[Number(r.product_id)] = Number(r.qty);
@@ -203,15 +212,21 @@ export const postgresStore: Store = {
       const [r] = await db`select * from kart_orders where id = ${id}`;
       return r ? toOrder(r) : null;
     }),
-  createOrder: (items, make, charge) =>
+  createOrder: (items, make, charge, storeId) =>
     run((db) =>
       db.begin(async (tx) => {
         const ids = Object.keys(items).map(Number).sort((a, b) => a - b); // fixed order avoids deadlocks
-        const rows = await tx`select product_id, qty from kart_stock where product_id = any(${ids}) order by product_id for update`;
+        const other = storeId && storeId !== MAIN_STORE;
+        const rows = other
+          ? await tx`select product_id, qty from kart_store_stock where store_id = ${storeId} and product_id = any(${ids}) order by product_id for update`
+          : await tx`select product_id, qty from kart_stock where product_id = any(${ids}) order by product_id for update`;
         const have = new Map(rows.map((r) => [Number(r.product_id), Number(r.qty)]));
         const short = ids.map((id) => ({ productId: id, wanted: items[id], available: have.get(id) ?? 0 })).filter((x) => x.available < x.wanted);
         if (short.length) throw new OutOfStock(short);
-        for (const id of ids) await tx`update kart_stock set qty = qty - ${items[id]} where product_id = ${id}`;
+        for (const id of ids) {
+          if (other) await tx`update kart_store_stock set qty = qty - ${items[id]} where store_id = ${storeId} and product_id = ${id}`;
+          else await tx`update kart_stock set qty = qty - ${items[id]} where product_id = ${id}`;
+        }
         if (charge) await checkCharge(tx, charge);
         for (let i = 0; i < 10; i++) {
           const order = make(randomOrderId());
@@ -234,9 +249,15 @@ export const postgresStore: Store = {
         const { userId: owner, ...data } = order;
         await tx`update kart_orders set cancelled_at = ${order.cancelledAt ?? null}, total = ${order.total}, data = ${tx.json(data as never)} where id = ${id}`;
         if (restock) {
+          const shop = storeIdOf(order);
           for (const l of [...order.lines].sort((a, b) => a.productId - b.productId)) {
-            await tx`insert into kart_stock (product_id, qty) values (${l.productId}, ${l.qty})
-              on conflict (product_id) do update set qty = kart_stock.qty + excluded.qty`;
+            if (shop !== MAIN_STORE) {
+              await tx`insert into kart_store_stock (store_id, product_id, qty) values (${shop}, ${l.productId}, ${l.qty})
+                on conflict (store_id, product_id) do update set qty = kart_store_stock.qty + excluded.qty`;
+            } else {
+              await tx`insert into kart_stock (product_id, qty) values (${l.productId}, ${l.qty})
+                on conflict (product_id) do update set qty = kart_stock.qty + excluded.qty`;
+            }
           }
         }
         if (refund && refundTo === "khata") {
@@ -249,12 +270,13 @@ export const postgresStore: Store = {
         return order;
       }),
     ) as never,
-  allOrders: ({ limit, offset, status, since }) =>
+  allOrders: ({ limit, offset, status, since, storeId }) =>
     run(async (db) => {
       // Same rule as statusOf(): cancelled wins, old orders without a status count as delivered.
       const st = db`(case when cancelled_at is not null then 'cancelled' else coalesce(data->>'storeStatus', 'delivered') end)`;
       const where = db`where placed_at >= ${since ?? 0}
-        ${status === "open" ? db`and ${st} not in ('delivered', 'cancelled')` : status ? db`and ${st} = ${status}` : db``}`;
+        ${status === "open" ? db`and ${st} not in ('delivered', 'cancelled')` : status ? db`and ${st} = ${status}` : db``}
+        ${storeId ? db`and coalesce(data->>'storeId', ${MAIN_STORE}) = ${storeId}` : db``}`;
       const rows = await db`select * from kart_orders ${where} order by placed_at desc limit ${limit} offset ${offset}`;
       const [{ n }] = await db`select count(*)::int as n from kart_orders ${where}`;
       return { orders: rows.map(toOrder), total: n };
@@ -279,13 +301,23 @@ export const postgresStore: Store = {
           order by at desc limit ${limit}`
       ).map((r) => r.data as CounterBill),
     ),
-  setStock: (productId, qty) =>
+  setStock: (productId, qty, storeId) =>
     run(async (db) => {
+      if (storeId && storeId !== MAIN_STORE) {
+        await db`insert into kart_store_stock (store_id, product_id, qty) values (${storeId}, ${productId}, ${Math.max(0, qty)})
+          on conflict (store_id, product_id) do update set qty = excluded.qty`;
+        return;
+      }
       await db`insert into kart_stock (product_id, qty) values (${productId}, ${Math.max(0, qty)})
         on conflict (product_id) do update set qty = excluded.qty`;
     }),
-  addStock: (productId, units) =>
+  addStock: (productId, units, storeId) =>
     run(async (db) => {
+      if (storeId && storeId !== MAIN_STORE) {
+        await db`insert into kart_store_stock (store_id, product_id, qty) values (${storeId}, ${productId}, ${Math.max(0, units)})
+          on conflict (store_id, product_id) do update set qty = greatest(0, kart_store_stock.qty + ${units}::int)`;
+        return;
+      }
       await db`insert into kart_stock (product_id, qty) values (${productId}, ${Math.max(0, units)})
         on conflict (product_id) do update set qty = greatest(0, kart_stock.qty + ${units}::int)`;
     }),
@@ -405,7 +437,7 @@ export const postgresStore: Store = {
     run(async (db) => {
       await db.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(735125)`;
-        await tx`truncate kart_counter_bills, kart_riders, kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_users cascade`;
+        await tx`truncate kart_counter_bills, kart_riders, kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_store_stock, kart_users cascade`;
         await seed(tx);
       });
     }),

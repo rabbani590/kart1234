@@ -13,14 +13,15 @@ function startOfIstDay(now: number) {
   return now - istHour(now) * 3600_000 - (now % 60_000);
 }
 
-export async function dashboard() {
+/** Admin: every shop's orders and the main shop's stock. Owner: pass their storeId. */
+export async function dashboard(storeId?: string) {
   const now = Date.now();
   const since = startOfIstDay(now);
   const store = getStore();
   const [{ orders: today }, { orders: open, total: openCount }, stock, { products }, { total: customers }] = await Promise.all([
-    store.allOrders({ limit: 1000, offset: 0, since }),
-    store.allOrders({ limit: 20, offset: 0, status: "open" }),
-    store.stock(),
+    store.allOrders({ limit: 1000, offset: 0, since, storeId }),
+    store.allOrders({ limit: 20, offset: 0, status: "open", storeId }),
+    store.stock(undefined, storeId),
     catalog(),
     store.listUsers({ limit: 1, offset: 0 }),
   ]);

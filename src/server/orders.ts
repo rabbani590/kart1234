@@ -19,7 +19,8 @@ import { refundOf } from "@/lib/packer";
 import { summaryOf } from "./khata";
 import { requireDemoPayments } from "./payments-mode";
 import { getSettings } from "./settings";
-import { isOpen, STORE_STATUSES, statusOf, type StoreStatus } from "./store/types";
+import { isOpen, MAIN_STORE, STORE_STATUSES, statusOf, storeIdOf, type StoreStatus } from "./store/types";
+import { storeForArea } from "./stores";
 import { getStore, OutOfStock, type OrderRecord, type UserRecord } from "./db";
 
 // "wallet" is another company's wallet (Paytm, PhonePe); "kart_wallet" is the balance kept with Kart.
@@ -77,7 +78,7 @@ export type Quote = Awaited<ReturnType<typeof quote>>;
 export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string }, now = Date.now()) {
   const [{ byId }, settings] = await Promise.all([catalog(), getSettings()]);
   const areaId = input.areaId && areaById(input.areaId) ? input.areaId : serviceAreas[0].id;
-  const recent = await getStore().ordersSince(now - 3600_000);
+  const [recent, shop] = await Promise.all([getStore().ordersSince(now - 3600_000), storeForArea(areaId)]);
   const fees = feesFor(settings, areaId, now, recent);
   const t = computeTotals(input.items, fees, (id) => byId.get(id));
   let couponCode: string | undefined;
@@ -110,7 +111,7 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
     total: Math.max(0, t.grand - discount + tip),
     toFreeDelivery: t.toFreeDelivery,
     areaId,
-    store: { open: store.open, opensAt: store.opensAt, closesAt: store.closesAt, zonePaused: !!settings.zones[areaId]?.paused },
+    store: { id: shop.id, name: shop.name, open: store.open && !shop.closed, opensAt: store.opensAt, closesAt: store.closesAt, zonePaused: !!settings.zones[areaId]?.paused },
   };
 }
 
@@ -194,6 +195,8 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
   const payLabel = (labelOk && label) || PAYMENT_LABELS[kind];
 
   const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id }, now);
+  const shop = await storeForArea(area.id);
+  if (shop.closed) throw new ApiError(409, "store_closed", `${shop.name} is closed right now. Please try again later.`);
   if (bill.store.zonePaused) throw new ApiError(409, "zone_paused", `Deliveries to ${area.name} are paused right now. Please try again later.`);
   if (!bill.store.open) throw new ApiError(409, "store_closed", `The store is closed now. We open at ${bill.store.opensAt}.`);
   if (kind === "cod" && bill.total > COD_LIMIT) throw new ApiError(400, "cod_limit", `Cash on delivery is available up to ₹${COD_LIMIT}. Choose another payment method.`);
@@ -233,6 +236,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
       paid: !unpaid(kind),
       rider: DEMO_RIDERS[Math.floor(Math.random() * DEMO_RIDERS.length)].card,
       areaId: area.id,
+      ...(shop.id !== MAIN_STORE ? { storeId: shop.id } : {}),
       contact: address.contact ?? { name: user.name ?? "", phone: user.phone },
       deliveryCode: String(randomInt(1000, 10000)),
       ...(via ? { via } : {}),
@@ -264,7 +268,7 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
           if (bill.total > available) throw new ApiError(409, "khata_limit", `Only ₹${available} left on your khata this month`, { available });
         }
       },
-    });
+    }, shop.id);
     await notifyOrder(order, "new");
     alertOwner(order, "new");
     return toApiOrder(order, now);
@@ -341,8 +345,11 @@ export function advanced(o: OrderRecord, next: StoreStatus, by: string, now: num
   return order;
 }
 
+/** Whether an owner of `storeId` may see this order (no storeId: the admin, every order). */
+export const inShop = (o: OrderRecord, storeId?: string) => !storeId || storeIdOf(o) === storeId;
+
 /** Moves an order forward (never back). Packers can't mark delivered. */
-export async function setOrderStatus(id: string, to: unknown, staff: { id: string; role: StaffRole }) {
+export async function setOrderStatus(id: string, to: unknown, staff: { id: string; role: StaffRole }, storeId?: string) {
   if (typeof to !== "string" || !STORE_STATUSES.includes(to as StoreStatus) || to === "cancelled" || to === "new") {
     throw new ApiError(400, "bad_status", "status must be one of: accepted, picking, packed, out, delivered. To cancel use /cancel.");
   }
@@ -350,6 +357,7 @@ export async function setOrderStatus(id: string, to: unknown, staff: { id: strin
   if (staff.role === "packer" && !PACKER_CAN.includes(next)) throw new ApiError(403, "forbidden", "Only the store admin can mark an order delivered.");
   const now = Date.now();
   const o = await getStore().changeOrder(id, null, (o) => {
+    if (!inShop(o, storeId)) throw new ApiError(404, "not_found", "Order not found.");
     const from = statusOf(o);
     if (!isOpen(from)) throw new ApiError(409, "order_closed", `This order is already ${from}.`);
     if (o.storeStatus && STORE_STATUSES.indexOf(next) <= STORE_STATUSES.indexOf(from)) {
@@ -383,9 +391,10 @@ export function settlePacking(o: OrderRecord) {
 }
 
 /** Store cancels: allowed until the rider has the bag, or when the rider brings it back. Paid orders refund to the wallet. */
-export async function storeCancelOrder(id: string, reason: string) {
+export async function storeCancelOrder(id: string, reason: string, storeId?: string) {
   const now = Date.now();
   const o = await getStore().changeOrder(id, null, (o) => {
+    if (!inShop(o, storeId)) throw new ApiError(404, "not_found", "Order not found.");
     const from = statusOf(o);
     if (!isOpen(from) || (from === "out" && !o.dispatch?.failed)) throw new ApiError(409, "cannot_cancel", `This order is ${from}, so it can't be cancelled.`);
     return cancelled(o, reason, "store", now);
@@ -396,16 +405,17 @@ export async function storeCancelOrder(id: string, reason: string) {
   return toApiOrder(o, now, true);
 }
 
-export async function storeOrders(q: { limit: number; offset: number; status?: string | null; since?: number }) {
+export async function storeOrders(q: { limit: number; offset: number; status?: string | null; since?: number; storeId?: string }) {
   const status = q.status === "open" || STORE_STATUSES.includes(q.status as StoreStatus) ? (q.status as StoreStatus | "open") : undefined;
   if (q.status && !status) throw new ApiError(400, "bad_status", `status must be open or one of: ${STORE_STATUSES.join(", ")}.`);
   const now = Date.now();
-  const { orders, total } = await getStore().allOrders({ limit: q.limit, offset: q.offset, status, since: q.since });
+  const { orders, total } = await getStore().allOrders({ limit: q.limit, offset: q.offset, status, since: q.since, storeId: q.storeId });
   return { orders: orders.map((o) => toApiOrder(o, now, true)), total };
 }
 
-export async function storeOrder(id: string) {
+/** storeId: an owner sees only their own shop's orders (others answer "not found"). */
+export async function storeOrder(id: string, storeId?: string) {
   const o = await getStore().findOrder(id);
-  if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  if (!o || !inShop(o, storeId)) throw new ApiError(404, "not_found", "Order not found.");
   return toApiOrder(o, Date.now(), true);
 }
