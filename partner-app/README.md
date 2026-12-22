@@ -1,0 +1,34 @@
+# Kart Partner
+
+One phone app (Android and iPhone) with two logins:
+
+- **Rider:** go online, accept orders, pick up, deliver with the customer's code, take cash, see pay. English and Telugu.
+- **Store:** orders, stock and prices, customers (CRM), riders, khata, refunds, sales, hours. English.
+
+Built with Expo (React Native). It talks to the Kart server in this repository (`/api/rider/*` and
+`/api/owner/*`, see `../BACKEND.md`).
+
+## Where to get it
+
+- **Android:** the newest `kart-partner.apk` is on the repository's
+  [Releases](https://github.com/rabbani590/kart1234/releases/tag/partner-app) page. GitHub builds it after every change here.
+- **iPhone and any browser:** open `/partner` on the Kart website. On an iPhone, Share > Add to Home Screen.
+  An App Store version needs an Apple Developer account.
+
+## Work on it
+
+```bash
+npm install
+npm start            # then open it in Expo Go or a simulator
+npm run typecheck
+npm run build:web    # updates ../public/partner; run it after a change and commit the result
+```
+
+The phone app uses `https://kart1234.vercel.app`. For another server set `EXPO_PUBLIC_API_URL`
+before building; in GitHub it is the repository variable `KART_API_URL`.
+
+## Before the Play Store
+
+- The APK is signed with Expo's standard test key. The Play Store needs an app bundle signed with your own key.
+- Order alerts work while the app is open. Alerts with the app closed need a Firebase project
+  (`FIREBASE_*` in `../.env.example`) and `expo-notifications` added here.

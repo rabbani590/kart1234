@@ -1,0 +1,43 @@
+// Live location while the rider carries an order. It keeps going when the rider switches to
+// Google Maps: Android shows a notification for it, iPhone a blue bar.
+import * as Location from "expo-location";
+import * as TaskManager from "expo-task-manager";
+import { request } from "./api";
+import { SESSION_KEY, type Session } from "./session";
+import { secret } from "./storage";
+
+const TASK = "kart-rider-location";
+const EVERY_MS = 15_000;
+let sentAt = 0; // iPhone ignores timeInterval and reports every second
+
+async function send(lat: number, lng: number) {
+  const s = await secret.get(SESSION_KEY);
+  const session = s ? (JSON.parse(s) as Session) : null;
+  if (session?.role === "rider") await request("POST", "/api/rider/location", { lat, lng }, session.token);
+}
+
+TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ data, error }) => {
+  const last = data?.locations?.at(-1);
+  if (error || !last || Date.now() - sentAt < EVERY_MS - 1000) return;
+  sentAt = Date.now();
+  await send(last.coords.latitude, last.coords.longitude).catch(() => {});
+});
+
+/** False when the rider said no to location. Deliveries work without it. */
+export async function startSharing(title: string, body: string): Promise<boolean> {
+  const { granted } = await Location.requestForegroundPermissionsAsync();
+  if (!granted) return false;
+  if (await Location.hasStartedLocationUpdatesAsync(TASK)) return true;
+  await Location.startLocationUpdatesAsync(TASK, {
+    accuracy: Location.Accuracy.High,
+    timeInterval: EVERY_MS,
+    distanceInterval: 0,
+    showsBackgroundLocationIndicator: true,
+    foregroundService: { notificationTitle: title, notificationBody: body, notificationColor: "#0E9F4F", killServiceOnDestroy: true },
+  });
+  return true;
+}
+
+export async function stopSharing() {
+  if (await Location.hasStartedLocationUpdatesAsync(TASK)) await Location.stopLocationUpdatesAsync(TASK);
+}

@@ -1,0 +1,74 @@
+# Builds the rider and store app for Android and puts the install file on the
+# "partner-app" release: https://github.com/rabbani590/kart1234/releases/tag/partner-app
+name: Partner app (Android)
+
+on:
+  push:
+    branches: [main]
+    paths: ["partner-app/**", ".github/workflows/partner-app-android.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: partner-app-android
+  cancel-in-progress: true
+
+permissions:
+  contents: write # to publish the release
+
+defaults:
+  run:
+    working-directory: partner-app
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      EXPO_PUBLIC_API_URL: ${{ vars.KART_API_URL }}
+      APP_BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: partner-app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build the APK
+        working-directory: partner-app/android
+        # Real phones are arm; x86_64 is for the emulator check below.
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+      - run: cp android/app/build/outputs/apk/release/app-release.apk kart-partner.apk
+
+      - name: Let the emulator use hardware speed
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Open it on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          working-directory: partner-app
+          script: bash scripts/smoke-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-check
+          path: partner-app/smoke/
+          if-no-files-found: ignore
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view partner-app >/dev/null 2>&1 || gh release create partner-app --title "Kart Partner app (Android)" --notes "Install file for riders and stores. Open kart-partner.apk on an Android phone to install it."
+          gh release upload partner-app kart-partner.apk --clobber

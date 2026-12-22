@@ -1,0 +1,158 @@
+import { useEffect, useRef, useState } from "react";
+import { Vibration, View } from "react-native";
+import { ago, rupee } from "../format";
+import { useT } from "../i18n";
+import { startSharing, stopSharing } from "../location";
+import { useNav } from "../nav";
+import { useSession } from "../session";
+import { c } from "../theme";
+import { Button, Card, Empty, ErrorText, Heading, Loading, Note, OnOff, Page, Pill, Row, T, Tabs, useAction } from "../ui";
+import { useLoad } from "../usePoll";
+import { RiderEarnings } from "./Earnings";
+import { Delivery } from "./Delivery";
+import { RiderProfile } from "./Profile";
+import type { Home, Offer, RiderOrder } from "./types";
+
+const POLL_MS = 8_000;
+
+export function RiderApp() {
+  const t = useT();
+  const [tab, setTab] = useState("orders");
+  const home = useLoad<Home>("/api/rider/orders", POLL_MS);
+  const located = useSharedLocation(home.data);
+  useNewOrderAlert(home.data);
+
+  return (
+    <Tabs
+      value={tab}
+      onChange={setTab}
+      tabs={[
+        { key: "orders", label: t("Orders"), icon: "🛵", badge: home.data?.available.length, screen: <Orders home={home} located={located} /> },
+        { key: "earnings", label: t("Earnings"), icon: "💰", screen: <RiderEarnings /> },
+        { key: "profile", label: t("Profile"), icon: "👤", screen: <RiderProfile /> },
+      ]}
+    />
+  );
+}
+
+/** The customer sees where the rider is, only while a bag is on its way. */
+function useSharedLocation(home?: Home) {
+  const t = useT();
+  const carrying = home && home.active.some((o) => o.stage === "picked" || o.stage === "arrived");
+  const [ok, setOk] = useState(true);
+  useEffect(() => {
+    if (carrying === undefined) return;
+    if (carrying) startSharing(t("Kart delivery"), t("Sharing your location with the customer")).then(setOk, () => setOk(false));
+    else void stopSharing().catch(() => {});
+  }, [carrying, t]);
+  useEffect(() => () => void stopSharing().catch(() => {}), []); // logged out
+  return ok;
+}
+
+function useNewOrderAlert(home?: Home) {
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!home) return;
+    const ids = [...home.available, ...home.active].map((o) => o.id);
+    if (seen.current && ids.some((id) => !seen.current!.has(id))) Vibration.vibrate([0, 500, 250, 500]);
+    seen.current = new Set([...(seen.current ?? []), ...ids]);
+  }, [home]);
+}
+
+function Orders({ home, located }: { home: ReturnType<typeof useLoad<Home>>; located: boolean }) {
+  const t = useT();
+  const { call, session } = useSession();
+  const { data, error, reload } = home;
+  const action = useAction();
+  const setOnline = (online: boolean) =>
+    action.run(async () => {
+      await call("PATCH", "/api/rider/me", { online });
+      await reload();
+    });
+
+  return (
+    <Page title={t("Hello, {name}", { name: session!.name.split(" ")[0] })} onRefresh={reload}>
+      <ErrorText text={action.error || error} />
+      {!data ? (
+        !error && <Loading />
+      ) : (
+        <>
+          <Card style={data.online ? { backgroundColor: c.mint, borderColor: c.green } : undefined}>
+            <Row style={{ justifyContent: "space-between" }}>
+              <View style={{ flex: 1 }}>
+                <T bold size={18}>{t(data.online ? "You are online" : "You are offline")}</T>
+                <T small muted>{t(data.online ? "New orders will show here." : "Go online to get orders.")}</T>
+              </View>
+              <OnOff label={t("Online")} value={data.online} onChange={setOnline} />
+            </Row>
+          </Card>
+          {!located && <Note tone="warn">{t("Turn on location for this app, so the customer can see you coming.")}</Note>}
+
+          {data.active.length > 0 && <Heading>{t("Your orders")}</Heading>}
+          {data.active.map((o) => <ActiveCard key={o.id} o={o} reload={reload} />)}
+
+          {data.online && (
+            <>
+              <Heading>{t("Waiting for a rider")}</Heading>
+              {data.available.length === 0 && <Empty icon="🛵" text={t("No orders right now. Keep the app open.")} />}
+              {data.available.map((o) => <OfferCard key={o.id} o={o} reload={reload} />)}
+            </>
+          )}
+          {!data.online && data.active.length === 0 && <Empty icon="😴" text={t("You won't get orders while offline.")} />}
+        </>
+      )}
+    </Page>
+  );
+}
+
+const NEXT: Record<string, string> = { accepted: "Go to the store", at_store: "Collect the bag", picked: "Deliver to customer", arrived: "Give the order" };
+
+function ActiveCard({ o, reload }: { o: RiderOrder; reload: () => Promise<void> }) {
+  const t = useT();
+  const nav = useNav();
+  return (
+    <Card label={`#${o.id}`} onPress={() => nav.open(<Delivery id={o.id} onChange={reload} />)} style={{ borderColor: c.green, borderWidth: 2 }}>
+      <Row style={{ justifyContent: "space-between" }}>
+        <T bold>#{o.id}</T>
+        <Pill tone="strong" text={t(NEXT[o.stage] ?? "")} />
+      </Row>
+      <T lines={2}>{o.customer?.name} · {o.address}</T>
+      <Row style={{ justifyContent: "space-between" }}>
+        <T small muted>{o.km} km · {t("{n} items", { n: o.itemCount })}</T>
+        {o.collect > 0 ? <Pill tone="warn" text={t("Collect {amount}", { amount: rupee(o.collect) })} /> : <Pill text={t("Paid")} />}
+      </Row>
+    </Card>
+  );
+}
+
+function OfferCard({ o, reload }: { o: Offer; reload: () => Promise<void> }) {
+  const t = useT();
+  const nav = useNav();
+  const { call } = useSession();
+  const { error, run } = useAction();
+  const accept = async () => {
+    const ok = await run(() => call("POST", `/api/rider/orders/${o.id}/accept`));
+    await reload();
+    if (ok) nav.open(<Delivery id={o.id} onChange={reload} />);
+  };
+  return (
+    <Card>
+      <Row style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+        <View style={{ flex: 1 }}>
+          <T bold size={17}>{o.area?.name ?? t("Nearby")}</T>
+          <T small muted>{o.km} km · {t("{n} items", { n: o.itemCount })} · {ago(o.placedAt)}</T>
+        </View>
+        <View style={{ alignItems: "flex-end" }}>
+          <T bold size={22} color={c.greenDark}>{rupee(o.payout + o.tip)}</T>
+          {o.tip > 0 && <T small muted>{t("with {amount} tip", { amount: rupee(o.tip) })}</T>}
+        </View>
+      </Row>
+      {o.collect > 0 && <Pill tone="warn" text={t("Collect {amount}", { amount: rupee(o.collect) })} />}
+      <ErrorText text={error} />
+      <Row>
+        <Button kind="plain" label={t("No")} style={{ flex: 1 }} onPress={() => run(() => call("POST", `/api/rider/orders/${o.id}/pass`)).then(reload)} />
+        <Button label={t("Accept")} style={{ flex: 2 }} onPress={accept} />
+      </Row>
+    </Card>
+  );
+}
