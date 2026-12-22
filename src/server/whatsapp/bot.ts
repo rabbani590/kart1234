@@ -336,7 +336,7 @@ class Bot {
     const r = await checkCoordinates(lat, lng);
     this.chat.step = "address";
     if (!r.serviceable) return [{ text: this.notServed() }];
-    this.chat.draft = { areaId: r.area.id, map: `https://maps.google.com/?q=${lat.toFixed(5)},${lng.toFixed(5)}` };
+    this.chat.draft = { areaId: r.area.id, spot: { lat, lng }, map: `https://maps.google.com/?q=${lat.toFixed(5)},${lng.toFixed(5)}` };
     return [{ text: this.t("askHouse", { area: r.area.name }) }];
   }
 
@@ -390,7 +390,7 @@ class Bot {
     }
     const has = (s: string) => d.line!.toLowerCase().includes(s.toLowerCase());
     const full = [d.line, !has(area.name) && area.name, !has(area.city) && !area.name.includes(area.city) && area.city, `Andhra Pradesh ${area.pincode}`].filter(Boolean).join(", ");
-    chat.address = { text: d.map ? `${full} · ${d.map}` : full, pincode: area.pincode, areaId: area.id, line: d.line };
+    chat.address = { text: d.map ? `${full} · ${d.map}` : full, pincode: area.pincode, areaId: area.id, line: d.line, spot: d.spot };
     delete chat.step;
     delete chat.draft;
     return this.hasCart() ? this.bill() : this.welcome();
@@ -415,6 +415,7 @@ class Bot {
           address: chat.address.text,
           pincode: chat.address.pincode,
           areaId: chat.address.areaId,
+          spot: chat.address.spot,
           payment: { kind: "cod", label: pay === "upi" ? "UPI on delivery" : "Cash on delivery" },
           expectedTotal: chat.bill.total,
         },
@@ -457,6 +458,7 @@ class Bot {
           area: area.name,
           city: area.city,
           pincode: address.pincode,
+          spot: address.spot,
         });
       }
     } catch (e) {

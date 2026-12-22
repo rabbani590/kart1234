@@ -119,6 +119,7 @@ function Checkout() {
         items,
         address: `${address.label} · ${formatAddress(address)}`,
         pincode: address.pincode,
+        spot: address.spot,
         areaId,
         payment: { kind: byKartWallet ? "kart_wallet" : payment.kind, label: describePayment(payment) },
         coupon: discount ? coupon?.code : undefined,
