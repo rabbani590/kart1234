@@ -578,7 +578,9 @@ three server copies, a pooler of 15 connections and 40,000 old orders: 400 custo
 - `.github/workflows/site-watch.yml` opens the site about every 10 minutes. When the site or database
   doesn't answer, the server noted a new problem, or a backup is 2 days late, it opens a GitHub issue
   assigned to the repo owner, which GitHub emails. The issue closes by itself. The repo is public, so
-  issues never hold details. Other address: repository variable `SITE_URL`.
+  issues never hold details. Other address: repository variable `SITE_URL`. GitHub starts scheduled jobs
+  late or not at all when it is busy, so the backup script in the shop's Google account also looks every
+  10 minutes and emails the owner (`watch()` in `src/lib/drive-backup-script.ts`).
 - Test: `npm run test:problems`.
 
 ## Backups

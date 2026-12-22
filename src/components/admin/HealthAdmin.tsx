@@ -62,7 +62,7 @@ function Problems() {
         ))}
       </ul>
       {solved.length > 0 && <p className="mt-2 text-xs text-kart-muted">{solved.length} solved in the last 30 days. A solved problem comes back here if it happens again.</p>}
-      <p className="mt-3 text-xs text-kart-muted">If the site stops working or the server has a problem, GitHub also emails you. To pass a problem on, copy its text to Claude.</p>
+      <p className="mt-3 text-xs text-kart-muted">With backups set up, you also get an email when the site stops working or the server has a problem. To pass a problem on, copy its text to Claude.</p>
     </Card>
   );
 }
@@ -84,7 +84,7 @@ function Backups() {
   }, [load]);
 
   const make = async () => {
-    if (b?.on && !confirm("Backups are already on. A new script stops the old one from working. Go on?")) return;
+    if (b?.on && !confirm("Backups are already on. A new script stops the old one's backups, so delete the old script in Google too. Go on?")) return;
     const r = await apiFetch<{ key: string; site: string }>("/api/admin/backup", { method: "POST" });
     if (!r.ok) return setError(r.error);
     setError("");
@@ -129,7 +129,7 @@ function Backups() {
           )}
           {script && (
             <div className="mt-4">
-              <p className="text-sm text-kart-muted">Do this once, on a computer. The copies go to your own Google Drive, so only you can open them. Copies older than 30 days are removed.</p>
+              <p className="text-sm text-kart-muted">Do this once, on a computer. The copies go to your own Google Drive, so only you can open them. Copies older than 30 days are removed. The script also looks at the site every 10 minutes and emails you when something is wrong.</p>
               <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm">
                 <li><button type="button" className={btnPrimary} onClick={() => void copy()}>{copied ? "Copied ✓" : "Copy the script"}</button></li>
                 <li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noreferrer" className="font-bold text-kart-green-dark underline">a new Google script</a> and sign in with your Google account.</li>

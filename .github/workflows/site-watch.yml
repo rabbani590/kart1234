@@ -1,12 +1,13 @@
 # Emails the shop owner when the live site has a problem: see scripts/site-watch.mjs.
-# GitHub starts it about every 10 minutes, sometimes later when it is busy. It stops scheduled
+# GitHub starts it about every 15 minutes, often later or not at all when it is busy;
+# the script in the shop's Google account (src/lib/drive-backup-script.ts) looks more reliably. It stops scheduled
 # jobs of a repo with no commits for 60 days and sends an email before that; press "Enable" there.
 # Its visits also keep Supabase's free database from being paused for lack of use.
 name: Site watch
 
 on:
   schedule:
-    - cron: "4-59/10 * * * *"
+    - cron: "7-59/15 * * * *"
   workflow_dispatch:
   push:
     branches: [main]

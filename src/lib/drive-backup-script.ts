@@ -1,20 +1,61 @@
 /**
  * The script the shop owner pastes into Google Apps Script (script.google.com). Every night it
  * saves a backup in their own Google Drive, reads the saved file again and has the site check it.
- * The server side is src/server/backup.ts.
+ * The server side is src/server/backup.ts. Every 10 minutes it also looks at the site and emails
+ * the owner when something is wrong: GitHub starts scripts/site-watch.mjs only when it has time.
  */
-export const driveBackupScript = (site: string, key: string) => `// Pakkinti Basket: a safety copy of the shop in your Google Drive, every night.
+export const driveBackupScript = (site: string, key: string) => `// Pakkinti Basket: a safety copy of the shop in your Google Drive every night,
+// and an email to you when the website has a problem.
 // This script holds a secret key. Do not share it with anyone.
 const SITE = ${JSON.stringify(site)};
 const KEY = ${JSON.stringify(key)};
 const KEEP_DAYS = 30;
 
-// Run this one once. It makes the first backup now and sets the nightly time.
+// Run this one once. It makes the first backup now and sets the times for the rest.
 function start() {
   ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger("backup").timeBased().everyDays(1).atHour(3).inTimezone("Asia/Kolkata").create();
+  ScriptApp.newTrigger("watch").timeBased().everyMinutes(10).create();
   backup();
+  watch();
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "Pakkinti Basket: backups and alerts are on", "This is a test. You get an email like this when the website or its database stops working, when the server has a problem, or when a nightly backup is missing.");
   console.log("Done. Look for the folder 'Pakkinti Basket backups' in your Google Drive.");
+}
+
+// Looks at the site and sends one email when a problem starts and one when it is over.
+function watch() {
+  let now = findProblems();
+  if (now.length) {
+    Utilities.sleep(30000); // one slow moment is not a problem
+    now = findProblems();
+  }
+  const p = PropertiesService.getScriptProperties();
+  const before = JSON.parse(p.getProperty("problems") || "[]");
+  const started = now.filter((x) => before.indexOf(x) < 0);
+  const me = Session.getEffectiveUser().getEmail();
+  if (started.length) MailApp.sendEmail(me, "Pakkinti Basket: " + started[0], started.join("\\n") + "\\n\\nMore about it: " + SITE + "/admin/health\\nIf the site doesn't open, look at https://vercel.com/dashboard and https://supabase.com/dashboard");
+  else if (before.length && !now.length) MailApp.sendEmail(me, "Pakkinti Basket: all is well again", "This is over:\\n" + before.join("\\n"));
+  p.setProperty("problems", JSON.stringify(now));
+}
+
+function findProblems() {
+  const get = (path) => {
+    try {
+      return UrlFetchApp.fetch(SITE + path, { headers: {}, muteHttpExceptions: true });
+    } catch (e) {
+      return null;
+    }
+  };
+  const ok = (r) => r && r.getResponseCode() === 200;
+  if (!ok(get("/"))) return ["The website is not working"];
+  const health = get("/api/health");
+  if (health && health.getResponseCode() === 503) return ["The database is not answering"];
+  if (!ok(health)) return ["The website is not working"];
+  const h = JSON.parse(health.getContentText());
+  const list = [];
+  if (h.problems) list.push("Something went wrong on the website");
+  if (h.backup === "late") list.push("The nightly backup did not arrive");
+  return list;
 }
 
 function backup() {

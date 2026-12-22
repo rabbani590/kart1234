@@ -63,6 +63,8 @@ const iterator = (list) => { const l = list.filter((x) => !x.trashed); let i = 0
 const root = new Folder("My Drive");
 const byId = (id) => { if (!all.has(id)) throw new Error("not found"); return all.get(id); };
 const triggers = [];
+const mails = [];
+let site = null; // answers in place of the real site
 const google = {
   console: { log: () => {} },
   DriveApp: { createFolder: (n) => root.createFolder(n), getFolderById: byId, getFileById: byId },
@@ -70,10 +72,17 @@ const google = {
   ScriptApp: {
     getProjectTriggers: () => [...triggers],
     deleteTrigger: (t) => triggers.splice(triggers.indexOf(t), 1),
-    newTrigger: (fn) => { const t = { fn }; const b = { timeBased: () => b, everyDays: () => b, atHour: (h) => ((t.hour = h), b), inTimezone: (z) => ((t.zone = z), b), create: () => triggers.push(t) }; return b; },
+    newTrigger: (fn) => { const t = { fn }; const b = { timeBased: () => b, everyDays: () => b, everyMinutes: (m) => ((t.minutes = m), b), atHour: (h) => ((t.hour = h), b), inTimezone: (z) => ((t.zone = z), b), create: () => triggers.push(t) }; return b; },
   },
+  MailApp: { sendEmail: (to, subject, body) => mails.push({ to, subject, body }) },
+  Session: { getEffectiveUser: () => ({ getEmail: () => "owner@example.com" }) },
   UrlFetchApp: {
     fetch(url, o) {
+      const fake = site && url.startsWith(BASE) ? site(url.slice(BASE.length)) : null;
+      if (fake) {
+        if (!fake.status) throw new Error("Address unavailable");
+        return { getResponseCode: () => fake.status, getContentText: () => JSON.stringify(fake.body ?? {}) };
+      }
       const head = path.join(dir, "head"), out = path.join(dir, "out");
       const args = ["-s", "-D", head, "-o", out, ...Object.entries(o.headers).flatMap(([k, v]) => ["-H", `${k}: ${v}`])];
       if (o.method === "post") args.push("-H", `content-type: ${o.contentType}`, "--data-raw", o.payload);
@@ -88,7 +97,7 @@ const google = {
       };
     },
   },
-  Utilities: { DigestAlgorithm: { SHA_256: 1 }, computeDigest: (_, b) => [...createHash("sha256").update(Buffer.from(b.map((x) => x & 255))).digest()].map((x) => (x > 127 ? x - 256 : x)) },
+  Utilities: { sleep: () => {}, DigestAlgorithm: { SHA_256: 1 }, computeDigest: (_, b) => [...createHash("sha256").update(Buffer.from(b.map((x) => x & 255))).digest()].map((x) => (x > 127 ? x - 256 : x)) },
 };
 const runScript = (key, fn) => vm.runInNewContext(`${driveBackupScript(BASE, key)}\n${fn}();`, { ...google });
 const throws = (fn) => { try { fn(); return ""; } catch (e) { return e.message; } };
@@ -129,7 +138,7 @@ runScript(key, "start");
 const top = root.folders[0];
 const saved = top.files.filter((f) => !f.trashed);
 check("one backup in the Drive folder", saved.length === 1 && /^pakkinti-basket-20\d\d-\d\d-\d\d-\d{4}\.gz$/.test(saved[0].name), saved.map((f) => f.name));
-check("it runs every night at 3 in India", triggers.length === 1 && triggers[0].fn === "backup" && triggers[0].hour === 3 && triggers[0].zone === "Asia/Kolkata", triggers);
+check("it runs every night at 3 in India", triggers.length === 2 && triggers[0].fn === "backup" && triggers[1].fn === "watch" && triggers[1].minutes === 10 && triggers[0].hour === 3 && triggers[0].zone === "Asia/Kolkata", triggers);
 r = await call("GET", "/api/admin/backup", { token });
 check("the site says it arrived safely", r.data.last?.at >= before && r.data.last.bytes === saved[0].bytes.length && r.data.photosAt >= before, r);
 const set = top.folders[0];
@@ -146,6 +155,26 @@ check("the next night: old copies go, no photo is fetched twice", top.files[0].t
 props.set("photosSince", String(Date.now() - 31 * 86400_000));
 runScript(key, "backup");
 check("after a month: a fresh set of photos, then the old one goes", set.trashed && top.folders[1].files.filter((f) => !f.trashed).length === photoCount);
+
+// ---------- Emails about problems ----------
+
+check("a test email at the start", mails.some((m) => m.to === "owner@example.com" && /alerts are on/.test(m.subject)), mails);
+const watch = (answer) => {
+  mails.length = 0;
+  site = answer;
+  runScript(key, "watch");
+  site = null;
+  return mails.map((m) => m.subject).join();
+};
+const fine = (p) => ({ status: 200, body: p === "/" ? {} : { ok: true, problems: 0, backup: "on" } });
+watch(fine);
+check("no email when all is well", watch(fine) === "", mails);
+check("an email when the site can't be reached", watch(() => ({ status: 0 })) === "Pakkinti Basket: The website is not working", mails);
+check("only one email for it", watch(() => ({ status: 500 })) === "", mails);
+check("an email when the database is down", watch((p) => (p === "/" ? fine(p) : { status: 503 })) === "Pakkinti Basket: The database is not answering", mails);
+watch((p) => (p === "/" ? fine(p) : { status: 200, body: { problems: 1, backup: "late" } }));
+check("an email for server problems and a late backup", /went wrong/.test(mails[0].subject) && /did not arrive/.test(mails[0].body), mails);
+check("an email when it is over", watch(fine) === "Pakkinti Basket: all is well again", mails);
 
 // ---------- Put it back ----------
 
