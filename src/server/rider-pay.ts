@@ -1,6 +1,7 @@
 // What riders earn and what the store has paid them: trip pay, tips, incentives, months and
 // payment records. Everything is worked out from the delivered orders, so nothing can drift.
 // The app only records payments; the store gives the money itself (cash, UPI or bank).
+import { logChange } from "./changes";
 import { getStore, newId } from "./db";
 import { ApiError, int, str } from "./http";
 import { BASE_KM, BASE_PAY, PER_KM_PAY } from "./rider-orders";
@@ -30,26 +31,36 @@ const publicIncentive = ({ id, per, trips, amount, from }: Incentive) => ({ id, 
 
 export const listIncentives = async () => running(await allIncentives()).map(publicIncentive);
 
+const incentiveChange = (r: Incentive, from: number | null, to: number | null) => ({
+  kind: "setting" as const,
+  what: `Rider incentive: ${r.trips} trips in a ${r.per}`,
+  ref: r.id,
+  fields: [{ field: "amount", from, to }],
+});
+
 export async function addIncentive(body: Record<string, unknown>, by: string) {
   const per = body.per as Period;
   if (!PERIODS.includes(per)) throw new ApiError(400, "bad_field", "per must be day, week or month.");
   const rule: Incentive = { id: newId("inc"), per, trips: int(body.trips, "trips", 1, 2000), amount: int(body.amount, "amount", 1, 20_000), from: Date.now(), by };
-  return getStore().updateDoc<Incentive[], ReturnType<typeof publicIncentive>>(DOC, (rules) => {
+  const added = await getStore().updateDoc<Incentive[], ReturnType<typeof publicIncentive>>(DOC, (rules) => {
     if (running(rules ?? []).some((r) => r.per === per && r.trips === rule.trips)) {
       throw new ApiError(409, "exists", `There is already an incentive for ${rule.trips} trips in a ${per}. Remove it first.`);
     }
     return { value: [...(rules ?? []), rule], result: publicIncentive(rule) };
   });
+  await logChange(incentiveChange(rule, null, rule.amount));
+  return added;
 }
 
 export async function removeIncentive(id: string) {
   const now = Date.now();
-  await getStore().updateDoc<Incentive[], void>(DOC, (rules) => {
+  const removed = await getStore().updateDoc<Incentive[], Incentive>(DOC, (rules) => {
     const rule = rules?.find((r) => r.id === id && !r.until);
     if (!rule) throw new ApiError(404, "not_found", "Incentive not found.");
     const others = rules!.filter((r) => r.id !== id);
-    return { value: now - rule.from < MISTAKE_MS ? others : [...others, { ...rule, until: now }], result: undefined };
+    return { value: now - rule.from < MISTAKE_MS ? others : [...others, { ...rule, until: now }], result: rule };
   });
+  await logChange(incentiveChange(removed, removed.amount, null));
 }
 
 /** Start of the day, week (Monday) and month in India that `at` falls in. */
