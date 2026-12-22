@@ -132,6 +132,8 @@ export interface Store extends AccountsStore, RidersStore, PartnersStore, Review
   stock(ids?: number[], storeId?: string): Promise<Record<number, number>>;
 
   ordersSince(ms: number): Promise<OrderRecord[]>;
+  /** When the newest orders came in that were not cancelled; much lighter than the orders themselves. */
+  recentOrderTimes(since: number, limit: number): Promise<number[]>;
   listOrders(userId: string, limit: number): Promise<OrderRecord[]>;
   getOrder(userId: string, id: string): Promise<OrderRecord | null>;
   /** Store team: any customer's order. */

@@ -4,15 +4,14 @@ import { ok, route } from "@/server/http";
 import { serviceAreas } from "@/lib/data/serviceability";
 import { areaById } from "@/server/catalog";
 import { addedAreas } from "@/server/areas";
-import { getStore } from "@/server/db";
-import { getSettings } from "@/server/settings";
+import { getSettings, recentOrders } from "@/server/settings";
 
 // GET /api/store?areaId=katuru -> open now?, hours, extra fees right now, zone paused?, phone numbers
 export const GET = route(async (req: NextRequest) => {
   const now = Date.now();
   const s = await getSettings();
   const areaId = areaById(req.nextUrl.searchParams.get("areaId") ?? "")?.id ?? serviceAreas[0].id;
-  const recent = await getStore().ordersSince(now - 3600_000);
+  const recent = await recentOrders(now);
   return ok({
     ...storeState(s, now),
     areaId,

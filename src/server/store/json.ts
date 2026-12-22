@@ -163,6 +163,9 @@ export const jsonStore: Store = {
     if (!ids) return { ...s };
     return Object.fromEntries(ids.map((id) => [id, s[id] ?? 0]));
   },
+  async recentOrderTimes(since, limit) {
+    return load().orders.filter((o) => o.placedAt >= since && !o.cancelledAt).map((o) => o.placedAt).sort((a, b) => b - a).slice(0, limit);
+  },
   async ordersSince(ms) {
     return copy(load().orders.filter((o) => o.placedAt >= ms));
   },

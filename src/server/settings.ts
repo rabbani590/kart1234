@@ -2,7 +2,7 @@
 // admin and used for every bill. Saved as the "settings" document.
 import { serviceAreas } from "@/lib/data/serviceability";
 import { realPhone } from "@/lib/data/help";
-import { DEFAULT_SETTINGS, type StoreSettings, type ZoneRule } from "@/lib/store-rules";
+import { BUSY_ORDERS, BUSY_WINDOW_MIN, DEFAULT_SETTINGS, type StoreSettings, type ZoneRule } from "@/lib/store-rules";
 import { diff, logChange } from "./changes";
 import { getStore } from "./db";
 import { ApiError } from "./http";
@@ -18,6 +18,13 @@ export async function getSettings(): Promise<StoreSettings> {
   s.whatsapp = realPhone(s.whatsapp);
   g.__kartSettings = { at: Date.now(), s };
   return s;
+}
+
+/** The latest orders, as far as the busy-hour fee needs them. Every open shop page and every bill asks for it. */
+export async function recentOrders(now: number) {
+  const s = await getSettings();
+  if (!s.autoSurge || s.surgeOn) return []; // then nobody looks at them
+  return (await getStore().recentOrderTimes(now - BUSY_WINDOW_MIN * 60_000, BUSY_ORDERS)).map((placedAt) => ({ placedAt }));
 }
 
 const hour = (v: unknown, f: string) => {

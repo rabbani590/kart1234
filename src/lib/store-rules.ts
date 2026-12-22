@@ -71,14 +71,16 @@ export function storeState(s: StoreSettings, now: number): StoreState {
   };
 }
 
-export function busy(orders: Order[], now: number) {
+type OrderTime = Pick<Order, "placedAt" | "cancelledAt">;
+
+export function busy(orders: OrderTime[], now: number) {
   return (
     orders.filter((o) => !o.cancelledAt && now - o.placedAt >= 0 && now - o.placedAt < BUSY_WINDOW_MIN * 60_000).length >=
     BUSY_ORDERS
   );
 }
 
-export function feesFor(s: StoreSettings, areaId: string, now: number, orders: Order[]): Fee[] {
+export function feesFor(s: StoreSettings, areaId: string, now: number, orders: OrderTime[]): Fee[] {
   const fees: Fee[] = [];
   const zone = s.zones[areaId];
   if (zone?.fee) {
