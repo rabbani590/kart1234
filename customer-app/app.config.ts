@@ -27,7 +27,7 @@ const config: ExpoConfig = {
     "expo-secure-store",
     ["expo-splash-screen", { backgroundColor: GREEN, image: "./assets/splash.png", imageWidth: 140 }],
     "expo-speech-recognition",
-    ["expo-image-picker", { cameraPermission: "Pakkinti Basket uses the camera to read a photo of your shopping list.", photosPermission: "Pakkinti Basket opens the photo of your shopping list that you pick.", microphonePermission: false }],
+    ["expo-image-picker", { cameraPermission: "Pakkinti Basket uses the camera for photos of your shopping list, or of a problem with an order.", photosPermission: "Pakkinti Basket opens the photos you pick: of your shopping list, or of a problem with an order.", microphonePermission: false }],
     ["expo-location", { locationWhenInUsePermission: "Pakkinti Basket uses your location to check that we deliver to you and to mark your house on the map." }],
   ],
   // The browser version is served by the Pakkinti Basket website at /app.

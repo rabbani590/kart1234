@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { NeedLogin, StatusTag, useReorder } from "@/components/account";
 import { Bill } from "@/components/bill";
+import { PickupCard } from "@/components/pickup";
+import { SentPhotos } from "@/components/photos";
 import { RiderMap, type RiderNow } from "@/components/map";
 import { ShareWithParents } from "@/components/others";
 import { RateSheet, ReceiptButton } from "@/components/reviews";
@@ -23,6 +25,12 @@ const STEPS = [
   { label: "Packing your items", note: "A Pakkinti Basket partner is packing your order", at: ["picking", "packed"] },
   { label: "Out for delivery", note: "Your rider is on the way", at: ["out"] },
   { label: "Delivered", note: "Enjoy your groceries!", at: ["delivered"] },
+];
+const PICKUP_STEPS = [
+  STEPS[0],
+  { label: "Packing your items", note: "The store is packing your order", at: ["picking"] },
+  { label: "Ready to collect", note: "Come to the store and show your code", at: ["packed"] },
+  { label: "Collected", note: "Thank you for shopping with us!", at: ["delivered"] },
 ];
 const REPORT_MS = 48 * 3600_000;
 const REFRESH_MS = 8000;
@@ -71,6 +79,7 @@ export default function OrderScreen() {
   if (!o) return <Page title={t("Track order")}>{error ? <Empty icon="🧾" title={t(error)} action={t("Try again")} onAction={() => void load()} /> : <Loading />}</Page>;
 
   const p = o.progress;
+  const steps = o.pickup ? PICKUP_STEPS : STEPS;
   // The server's time is for the town (10 minutes); villages further out take longer. For a local shop it is already exact.
   const further = o.shop ? 0 : Math.max(0, (areas?.find((a) => a.id === o.areaId)?.etaMinutes ?? 10) - 10);
   const deliveredAt = o.fulfilment?.deliveredAt ?? o.statusHistory?.find((h) => h.status === "delivered")?.at;
@@ -80,7 +89,7 @@ export default function OrderScreen() {
   const pending = o.lines.filter((l) => o.fulfilment?.lines[l.productId]?.sub?.status === "pending");
 
   return (
-    <Page title={t(live ? "Track order" : "Order details")} sub={`#${o.id} · ${dateTime(o.placedAt)}`} onRefresh={load} right={<StatusTag status={o.status} />}>
+    <Page title={t(live ? "Track order" : "Order details")} sub={`#${o.id} · ${dateTime(o.placedAt)}`} onRefresh={load} right={<StatusTag status={o.status} pickup={!!o.pickup} />}>
       {placed && live && <Notice>🎉 {t("Order placed! We'll keep you posted here.")}</Notice>}
       {error ? <Notice kind="warn">{t(error)}</Notice> : null}
 
@@ -96,30 +105,36 @@ export default function OrderScreen() {
             </>
           ) : p.delivered ? (
             <>
-              <Txt size={22} heavy color={C.white}>{t("Delivered")} 🎉</Txt>
+              <Txt size={22} heavy color={C.white}>{t(o.pickup ? "Collected" : "Delivered")} 🎉</Txt>
               <Txt size={13} color={C.white}>{t("Thanks for shopping with Pakkinti Basket.")}</Txt>
+            </>
+          ) : o.pickup && !(o.slot && p.step < 2) ? (
+            <>
+              <Txt size={22} heavy color={C.white}>{t(steps[p.step].label)}</Txt>
+              <Txt size={13} color={C.white}>{o.shop && p.step === 1 ? t("{shop} is getting your order ready", { shop: o.shop.name }) : t(p.step ? steps[p.step].note : "We send you a message when your order is ready to collect.")}</Txt>
             </>
           ) : o.slot && p.step < 2 ? (
             <>
-              <Txt size={13} color={C.white}>{t("Delivery time")}</Txt>
+              <Txt size={13} color={C.white}>{t(o.pickup ? "Collection time" : "Delivery time")}</Txt>
               <Txt size={24} heavy color={C.white}>{orderSlotLabel(o.slot, Date.now(), t)}</Txt>
-              <Txt size={13} color={C.white}>{t(STEPS[p.step].note)}</Txt>
+              <Txt size={13} color={C.white}>{t(steps[p.step].note)}</Txt>
             </>
           ) : (
             <>
-              <Txt size={13} color={C.white}>{o.shop && p.step === 1 ? t("{shop} is getting your order ready", { shop: o.shop.name }) : t(STEPS[p.step].note)}</Txt>
+              <Txt size={13} color={C.white}>{o.shop && p.step === 1 ? t("{shop} is getting your order ready", { shop: o.shop.name }) : t(steps[p.step].note)}</Txt>
               <Txt size={27} heavy color={C.white}>{t("About {n} minutes", { n: onMap?.etaMinutes ?? Math.max(1, Math.ceil(p.secondsLeft / 60)) + further })}</Txt>
             </>
           )}
         </View>
-        <Emoji size={46}>{p.cancelled ? "🚫" : p.delivered ? "🏠" : p.step >= 2 ? "🛵" : "🛍️"}</Emoji>
+        <Emoji size={46}>{p.cancelled ? "🚫" : o.pickup ? (p.step >= 2 ? "🏪" : "🛍️") : p.delivered ? "🏠" : p.step >= 2 ? "🛵" : "🛍️"}</Emoji>
       </View>
 
       {onMap && <RiderMap data={onMap} />}
 
       {o.forOther && !p.cancelled && <ShareWithParents to={o.forOther} orderId={o.id} />}
 
-      {live && o.deliveryCode && (
+      {o.pickup && !p.cancelled && <PickupCard place={o.pickup} code={live ? o.deliveryCode : undefined} />}
+      {live && !o.pickup && o.deliveryCode && (
         <View style={{ borderWidth: 1.5, borderColor: C.green, backgroundColor: C.mint, borderRadius: 16, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View style={{ flex: 1 }}>
             <Txt bold>{t("Delivery code")}</Txt>
@@ -133,7 +148,7 @@ export default function OrderScreen() {
 
       {!p.cancelled && (
         <Card style={{ gap: 0 }}>
-          {STEPS.map((step, i) => {
+          {steps.map((step, i) => {
             const done = i <= p.step;
             const at = i === 0 ? o.placedAt : i === 3 ? deliveredAt : o.statusHistory?.find((h) => step.at.includes(h.status))?.at;
             return (
@@ -154,7 +169,7 @@ export default function OrderScreen() {
         </Card>
       )}
 
-      {live && (
+      {live && !o.pickup && (
         <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.mint, alignItems: "center", justifyContent: "center" }}><Emoji size={24}>🛵</Emoji></View>
           {man ? (
@@ -169,7 +184,7 @@ export default function OrderScreen() {
         </Card>
       )}
 
-      {o.shop && (
+      {o.shop && !o.pickup && (
         <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Emoji size={30}>{o.shop.icon}</Emoji>
           <View style={{ flex: 1 }}>
@@ -201,13 +216,12 @@ export default function OrderScreen() {
         })}
       </Card>
 
-      <Bill bill={o} />
+      <Bill bill={o} pickup={!!o.pickup} />
 
       <Card>
-        <Txt bold>{t("Delivering to")}</Txt>
-        <Txt size={13} color={C.muted}>{o.address}</Txt>
+        {!o.pickup && <><Txt bold>{t("Delivering to")}</Txt><Txt size={13} color={C.muted}>{o.address}</Txt></>}
         {o.note ? <Txt size={13} color={C.muted}>📝 {o.note}</Txt> : null}
-        <Txt bold style={{ marginTop: 6 }}>{t("Payment")}</Txt>
+        <Txt bold style={{ marginTop: o.pickup && !o.note ? 0 : 6 }}>{t("Payment")}</Txt>
         <Txt size={13} color={C.muted}>{t(o.payment)}</Txt>
         {o.orderedBy && <Txt size={13} color={C.muted}>👤 {t("Ordered by {name}", { name: o.orderedBy.name })}</Txt>}
       </Card>
@@ -216,11 +230,14 @@ export default function OrderScreen() {
         <Card>
           <Txt bold>{t("Problems you reported")}</Txt>
           {o.issues.map((i) => (
-            <View key={i.id} style={{ flexDirection: "row", gap: 8 }}>
+            <View key={i.id} style={{ gap: 8 }}>
+            <View style={{ flexDirection: "row", gap: 8 }}>
               <Txt size={13} style={{ flex: 1 }}>{t(o.lines.find((l) => l.productId === i.productId)?.name ?? "Item")} × {i.qty} · {t(REPORT_KINDS.find((k) => k.id === i.kind)?.label ?? i.kind)}</Txt>
               <Txt size={13} bold color={i.status === "refunded" ? C.greenDark : C.amber}>
                 {i.status === "refunded" ? t("{amount} refunded", { amount: rupee(i.refund) }) : t(i.status === "declined" ? "Not refunded" : "Under review")}
               </Txt>
+            </View>
+            <SentPhotos ids={i.photos ?? []} />
             </View>
           ))}
         </Card>
@@ -231,6 +248,7 @@ export default function OrderScreen() {
       {(p.delivered || (p.cancelled && !!o.cancel?.refund)) && <ReceiptButton orderId={o.id} />}
       {!live && <Btn icon="repeat" title={t("Order again")} onPress={() => void reorder(o)} />}
       {o.canCancel && <Btn kind="danger" title={t("Cancel order")} onPress={() => setSheet("cancel")} />}
+      <Btn kind="plain" icon="chatbubble-ellipses-outline" title={t("Write a complaint, with photos")} onPress={() => router.push(`/complaints/new?order=${o.id}`)} />
       <Btn kind="plain" icon="call-outline" title={t("Need help? Call the store")} onPress={() => router.push("/help")} />
 
       <CancelSheet order={o} open={sheet === "cancel"} onClose={() => setSheet(null)} onDone={accept} />
