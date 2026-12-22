@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Image, Pressable, TextInput, View } from "react-native";
 import { Btn, goBack, Notice, Page, Txt } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n";
@@ -63,7 +63,7 @@ export default function Login() {
   return (
     <Page title={t("Log in")} bg={C.white}>
       <View style={{ alignItems: "center", paddingVertical: 14, gap: 10 }}>
-        <View style={{ width: 72, height: 72, borderRadius: 20, backgroundColor: C.green, alignItems: "center", justifyContent: "center" }}><Txt size={42} heavy color={C.white}>k</Txt></View>
+        <Image source={require("../../assets/icon.png")} style={{ width: 72, height: 72, borderRadius: 20 }} accessible={false} />
         <Txt size={22} heavy center>{t(sent ? "Enter the code" : "Groceries in minutes")}</Txt>
         <Txt color={C.muted} center>{sent ? t("We sent a {n}-digit code to +91 {phone}", { n: length, phone }) : t("Log in or sign up with your mobile number")}</Txt>
       </View>

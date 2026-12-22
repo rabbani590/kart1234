@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { api, APP_VERSION, PLATFORM } from "./api";
+import { useShops, type ShopPage } from "./shops";
 import { appStorage } from "./storage";
 import type { AppConfig, Area, Category, Product } from "./types";
 import { setProducts } from "./website";
@@ -100,22 +101,25 @@ export function useArea(): Area | undefined {
 
 export function useProducts() {
   const products = useShop((s) => s.products);
-  return useMemo(() => index(products), [products]);
+  const pages = useShops((s) => s.pages);
+  return useMemo(() => index(products, pages), [products, pages]);
 }
 
-let last: { from: Product[]; to: ReturnType<typeof makeIndex> } | null = null;
-function index(products: Product[]) {
-  if (last?.from !== products) last = { from: products, to: makeIndex(products) };
+type Pages = Record<string, ShopPage>;
+let last: { from: Product[]; pages: Pages; to: ReturnType<typeof makeIndex> } | null = null;
+function index(products: Product[], pages: Pages) {
+  if (last?.from !== products || last.pages !== pages) last = { from: products, pages, to: makeIndex(products, pages) };
   return last.to;
 }
-function makeIndex(products: Product[]) {
-  const byId = new Map(products.map((p) => [p.id, p]));
+/** `list` and `groups` are Pakkinti Basket's own products; `byId` also finds the items of local shops. */
+function makeIndex(products: Product[], pages: Pages) {
+  const byId = new Map([...products, ...Object.values(pages).flatMap((x) => x.items)].map((p) => [p.id, p]));
   const groups = new Map<string, Product[]>();
   for (const p of products) groups.set(p.group, [...(groups.get(p.group) ?? []), p]);
   for (const g of groups.values()) g.sort((a, b) => a.price - b.price);
   return { list: products, byId, groups };
 }
-export const productIndex = () => index(useShop.getState().products);
+export const productIndex = () => index(useShop.getState().products, useShops.getState().pages);
 
 /** The size to offer for a kind of item: the cheapest one in stock. */
 export function productForGroup(groups: ReturnType<typeof makeIndex>["groups"], group: string) {

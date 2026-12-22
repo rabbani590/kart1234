@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { memo } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCart, useCartLines, MAX_QTY } from "@/lib/cart";
+import { useCart, useCartLines, useCartShop, MAX_QTY } from "@/lib/cart";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
 import { useProducts, useShop } from "@/lib/shop";
@@ -114,6 +114,7 @@ export function CartBar({ aboveTabs }: { aboveTabs?: boolean }) {
   const bottom = useSafeAreaInsets().bottom;
   const { count, subtotal, saved, lines } = useCartLines();
   const freeAbove = useShop((s) => s.config?.delivery.freeAbove);
+  const shop = useCartShop();
   if (!count) return null;
   const toFree = freeAbove ? freeAbove - subtotal : 0;
   return (
@@ -127,7 +128,7 @@ export function CartBar({ aboveTabs }: { aboveTabs?: boolean }) {
         <View style={{ flex: 1 }}>
           <Txt bold color={C.white}>{t(count === 1 ? "1 item" : "{n} items", { n: count })} · {rupee(subtotal)}</Txt>
           <Txt size={11} color={C.mint2} numberOfLines={1}>
-            {toFree > 0 ? t("Add {amount} more for free delivery", { amount: rupee(toFree) }) : saved > 0 ? t("You save {amount}", { amount: rupee(saved) }) : t("Free delivery")}
+            {shop ? `${shop.name} · ` : ""}{toFree > 0 ? t("Add {amount} more for free delivery", { amount: rupee(toFree) }) : saved > 0 ? t("You save {amount}", { amount: rupee(saved) }) : t("Free delivery")}
           </Txt>
         </View>
         <Txt size={15} heavy color={C.white}>{t("View cart")}</Txt>
