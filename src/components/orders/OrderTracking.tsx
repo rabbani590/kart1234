@@ -215,10 +215,10 @@ function Tracking({ order, now }: { order: Order; now: number }) {
         <ReportIssueButton order={order} />
         {!live && <ReorderButton order={order} />}
         <Link
-          href="/help"
+          href={`/account/complaints?order=${encodeURIComponent(order.id)}`}
           className="rounded-xl border border-kart-line px-4 py-2.5 text-sm font-bold hover:bg-kart-mint"
         >
-          {t("Need help?")}
+          {t("Get help with this order")}
         </Link>
         <Link
           href="/account/orders"

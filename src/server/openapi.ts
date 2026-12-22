@@ -2,6 +2,7 @@
 // open it in Swagger or Postman, or generate Swift and Kotlin code from it.
 // Adding a route? Add it here too: `npm run test:openapi` lists what is missing.
 import { SITE_URL } from "@/lib/site";
+import { COMPLAINT_TOPICS } from "@/lib/complaints";
 import { RELATIONS } from "@/lib/family";
 import { CUSTOMER_GROUPS, CUSTOMER_SORTS, QUIET_DAYS, REGULAR_ORDERS } from "./owner-crm";
 import { SHOP_KINDS } from "@/lib/shops";
@@ -128,6 +129,18 @@ const okBody = obj({ ok: B });
 const lang = oneOf("en", "te");
 const page = { page: I, limit: I };
 const storeStatus = oneOf(...STORE_STATUSES);
+
+const complaint = {
+  id: S,
+  topic: oneOf(...COMPLAINT_TOPICS.map((t) => t.id)),
+  orderId: orNull(S),
+  status: d(oneOf("open", "answered", "closed"), "open: waits for Pakkinti Basket; answered: waits for the customer"),
+  createdAt: MS,
+  updatedAt: MS,
+  unread: d(B, "An answer the customer hasn't opened yet"),
+  messages: list(obj({ id: S, at: MS, from: oneOf("customer", "store"), text: S, photos: d(list(S), "Photo ids, opened at /api/me/photos/{id} or /api/admin/photos/{id}") })),
+};
+const sentPhotos = d({ ...list(S), maxItems: 3 }, "JPEG, PNG or WebP as base64, shrunk on the phone to a few hundred KB each");
 
 const khata = {
   status: d(oneOf("none", "pending", "approved", "paused"), "none: not asked for yet; pending: waiting for the store"),
@@ -346,6 +359,7 @@ const schemas: Record<string, Schema> = {
     kind: oneOf("missing", "damaged", "wrong", "expired"),
     "note?": S,
     "photo?": B,
+    "photos?": d(list(S), "Photo ids, opened at /api/me/photos/{id} by the customer, /api/admin/photos/{id} by the admin and /api/owner/orders/{id}/photos/{photoId} by the store"),
     at: MS,
     refund: RS,
     status: d(oneOf("refunded", "review", "declined"), "A new report is always \"review\"; the store owner or admin answers it"),
@@ -390,13 +404,16 @@ const schemas: Record<string, Schema> = {
   }),
   Notification: obj({
     id: S,
-    kind: oneOf("order", "offer"),
+    kind: d(oneOf("order", "offer", "help"), "help: an answer to a complaint"),
     at: MS,
     title: S,
     body: S,
     orderId: orNull(S),
+    complaintId: orNull(S),
     read: B,
   }),
+  Complaint: obj(complaint),
+  AdminComplaint: obj({ ...complaint, storeId: orNull(S), customer: obj({ id: S, name: orNull(S), phone: S }) }),
   AppConfig: obj({
     update: obj({
       required: d(B, "Block the app until it is updated"),
@@ -954,6 +971,49 @@ const endpoints: Record<string, Record<string, Op>> = {
     post: { sum: "Mark notifications as read", tag: "Notifications", auth: "customer", body: obj({ "ids?": list(S), "all?": B }), res: obj({ unread: I }), errors: { 400: "bad_field" } },
   },
 
+  "/api/me/complaints": {
+    get: { sum: "My complaints, last changed first", tag: "Complaints", auth: "customer", res: obj({ complaints: list(ref("Complaint")) }) },
+    post: {
+      sum: "Write a complaint, with photos if they help",
+      tag: "Complaints",
+      auth: "customer",
+      body: obj({ topic: oneOf(...COMPLAINT_TOPICS.map((t) => t.id)), text: S, "orderId?": S, "photos?": sentPhotos }),
+      res: obj({ complaint: ref("Complaint") }),
+      status: 201,
+      errors: { 400: "bad_field, bad_photo", 404: "not_found (order)", 409: "too_many_open, too_many_photos", 413: "photo_too_big", 429: "too_many_messages" },
+    },
+  },
+  "/api/me/complaints/{id}": {
+    get: { sum: "One complaint; marks the answer as read", tag: "Complaints", auth: "customer", res: obj({ complaint: ref("Complaint") }), errors: { 404: "not_found" } },
+    post: {
+      sum: "Add a message, or close it with { close: true }",
+      about: "Writing on a closed complaint opens it again, up to 30 days after it was closed.",
+      tag: "Complaints",
+      auth: "customer",
+      body: obj({ "text?": S, "photos?": sentPhotos, "close?": B }),
+      res: obj({ complaint: ref("Complaint") }),
+      errors: { 400: "missing_field, bad_photo", 404: "not_found", 409: "closed, too_long, too_many_photos", 429: "too_many_messages" },
+    },
+  },
+  "/api/me/photos/{id}": { get: { sum: "A photo I sent (the picture itself)", tag: "Complaints", auth: "customer", res: d(S, "image/jpeg, image/png or image/webp"), errors: { 404: "not_found" } } },
+  "/api/admin/photos/{id}": { get: { sum: "A photo a customer sent (the picture itself)", tag: "Complaints", auth: "admin", res: d(S, "image/jpeg, image/png or image/webp"), errors: { 404: "not_found" } } },
+  "/api/owner/orders/{id}/photos/{photoId}": {
+    get: { sum: "The customer's photo from a refund request on this order (the picture itself)", tag: "Complaints", auth: "owner", res: d(S, "image/jpeg, image/png or image/webp"), errors: { 404: "not_found" } },
+  },
+  "/api/admin/complaints": {
+    get: {
+      sum: "Customers' complaints, last changed first",
+      tag: "Complaints",
+      auth: "admin",
+      query: { status: oneOf("open", "answered", "closed"), userId: S, limit: { type: "integer", minimum: 1, maximum: 200, default: 100 } },
+      res: obj({ complaints: list(ref("AdminComplaint")), counts: obj({ open: I, answered: I, closed: I }) }),
+    },
+  },
+  "/api/admin/complaints/{id}": {
+    get: { sum: "One complaint", tag: "Complaints", auth: "admin", res: obj({ complaint: ref("AdminComplaint") }), errors: { 404: "not_found" } },
+    post: { sum: "Answer, close, or both. The customer is told about an answer.", tag: "Complaints", auth: "admin", body: obj({ "text?": S, "close?": B }), res: obj({ complaint: ref("AdminComplaint") }), errors: { 400: "missing_field", 404: "not_found" } },
+  },
+
   "/api/categories": { get: { sum: "Categories", tag: "Shop", res: obj({ categories: list({ allOf: [ref("Category"), obj({ productCount: I })] }) }) } },
   "/api/products": {
     get: {
@@ -1065,7 +1125,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       tag: "Orders",
       auth: "customer",
       about: "Within 48 hours of delivery.",
-      body: obj({ productId: I, "qty?": I, kind: oneOf("missing", "damaged", "wrong", "expired"), "note?": S, "photo?": B }),
+      body: obj({ productId: I, "qty?": I, kind: oneOf("missing", "damaged", "wrong", "expired"), "note?": S, "photos?": sentPhotos, "photo?": d(B, "Older apps: only says there is a photo") }),
       status: 201,
       res: obj({ issue: ref("Issue"), order: ref("Order") }),
       errors: { 400: "bad_field", 404: "not_found", 409: "not_delivered, too_late, already_reported" },

@@ -196,6 +196,9 @@ and `GET /api/shops/:id`. Tests: `npm run test:shops`.
 | GET | `/api/auth/me` | | `{user}` or `{user: null}` |
 | POST | `/api/auth/logout` | | ends the session |
 | GET / PATCH | `/api/me` | ✓ | profile (`name`, `email`) and addresses |
+| GET / POST | `/api/me/complaints` | ✓ | my complaints / `{topic, text, orderId?, photos?}` writes one |
+| GET / POST | `/api/me/complaints/:id` | ✓ | one complaint (marks the answer read) / `{text, photos?}` adds a message, `{close: true}` closes it |
+| GET | `/api/me/photos/:id` | ✓ | a photo I sent |
 | GET / POST | `/api/me/addresses` | ✓ | list / add address |
 | PATCH / DELETE | `/api/me/addresses/:id` | ✓ | edit / remove address |
 | GET | `/api/me/wallet` | ✓ | Pakkinti wallet balance and history (the family's wallet when in a family) |
@@ -221,7 +224,7 @@ and `GET /api/shops/:id`. Tests: `npm run test:shops`.
 | GET | `/api/orders/:id` | ✓ | one order with live status |
 | POST | `/api/orders/:id/cancel` | ✓ | cancel before packing; paid orders refund to wallet |
 | POST | `/api/orders/:id/replacements/:productId` | ✓ | `{approve}`: answer a replacement the packer offered |
-| POST | `/api/orders/:id/issues` | ✓ | `{productId, qty?, kind, note?, photo?}` report a missing, damaged, wrong or expired item within 48 h; every refund waits for the store owner or admin to approve it |
+| POST | `/api/orders/:id/issues` | ✓ | `{productId, qty?, kind, note?, photos?}` report a missing, damaged, wrong or expired item within 48 h; every refund waits for the store owner or admin to approve it |
 | GET | `/api/admin/khata` | admin | every khata, requests first |
 | PATCH | `/api/admin/khata/:userId` | admin | `{action?: "approve"\|"pause"\|"resume"\|"close", limit?}` |
 | POST | `/api/admin/khata/:userId/payments` | admin | `{amount}` cash received at the store |
@@ -251,6 +254,16 @@ send `address` (text) and `pincode`. `payment.kind` is one of
 `409` with code `wallet_low`, `khata_not_active`, `khata_limit` or `family_limit`. If `expectedTotal` doesn't match the
 server's bill you get `409 price_changed` with the new quote.
 
+### Complaints
+
+Customers write from Account, Help or an order, with up to 3 photos a message; the admin answers on
+`/admin/complaints` (`src/server/complaints.ts`, topics in `src/lib/complaints.ts`). `open` waits for the store,
+`answered` for the customer, `closed` is finished; writing on a closed one opens it again for 30 days. Limits: 5 open
+complaints, 30 messages a day and 40 photos per customer. Photos are base64 in the JSON body, shrunk on the phone,
+and private: only that customer and the admin can open them (a refund photo also the order's store, at
+`/api/owner/orders/:id/photos/:photoId`). Deleting the account deletes complaints and photos.
+Test: `npm run test:complaints`.
+
 ## Store side (admin and packers)
 
 Logins: `POST /api/admin/login {email, password}` (store admin; `ADMIN_EMAIL` / `ADMIN_PASSWORD`,
@@ -267,6 +280,9 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 | GET | `/api/admin/orders/:id` | staff | one order with customer id and status history |
 | POST | `/api/admin/orders/:id/status` | staff | `{status}`: forward only; packers can't mark `delivered` (also `/api/staff/orders/:id/status`) |
 | POST | `/api/admin/orders/:id/issues/:issueId` | admin | `{action: "approve"\|"decline", amount?}` answers a refund request |
+| GET | `/api/admin/complaints` | admin | `?status=open\|answered\|closed&userId=&limit=` complaints with how many wait for an answer |
+| GET / POST | `/api/admin/complaints/:id` | admin | one complaint / `{text?, close?}` answers it, closes it, or both; the customer gets a notification |
+| GET | `/api/admin/photos/:id` | admin | a photo a customer sent with a complaint or refund request |
 | POST | `/api/admin/orders/:id/cancel` | admin | `{reason?}` until it's out for delivery; paid orders refund to the wallet, stock goes back |
 | GET / POST | `/api/admin/products` | staff / admin | list with stock (`?q=&category=&lowStock=1`) / add a product |
 | PATCH / DELETE | `/api/admin/products/:id` | admin | edit any field (price can't go over MRP) / remove from the shop |

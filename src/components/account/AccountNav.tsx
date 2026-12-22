@@ -11,6 +11,7 @@ export const ACCOUNT_LINKS = [
   { href: "/account/payments", label: "Payment methods", icon: "💳" },
   { href: "/account/khata", label: "Khata", icon: "📒" },
   { href: "/account/family", label: "Family account", icon: "👨‍👩‍👧" },
+  { href: "/account/complaints", label: "Complaints", icon: "📝" },
   { href: "/help", label: "Help & support", icon: "💬" },
 ] as const;
 

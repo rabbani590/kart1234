@@ -58,6 +58,9 @@ export default async function HelpPage() {
             <T>My orders</T>
           </Link>
         </p>
+        <Link href="/account/complaints" className="mt-4 inline-block rounded-xl bg-white px-5 py-3 font-bold text-kart-green-dark hover:bg-kart-mint">
+          <T>Write a complaint, with photos</T>
+        </Link>
         <ContactButtons />
       </section>
     </div>
