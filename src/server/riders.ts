@@ -8,6 +8,7 @@ import { sameText, sign, verify } from "./crypto";
 import { getStore, newId } from "./db";
 import { DEMO_PIN, DEMO_RIDERS, demoRidersAllowed } from "./demo-riders";
 import { ApiError, int, str } from "./http";
+import { guardLogin } from "./login-guard";
 import { parseLang } from "./notify";
 import { isValidPhone } from "./otp";
 import type { RiderRecord } from "./store/rider-types";
@@ -17,8 +18,6 @@ type RiderSession = { kind: "rider"; sub: string; v: number; iat: number; exp: n
 
 const RIDER_COOKIE = "kart_rider";
 const DAYS = 7;
-const MAX_WRONG = 5;
-const LOCK_MS = 5 * 60_000;
 const MAX_PHONES = 3;
 const NEW_RIDER_RATING = 5;
 
@@ -35,10 +34,6 @@ export const riderCard = (r: RiderRecord): Rider => ({ name: r.name, phone: phon
 const profile = (r: RiderRecord) => ({ id: r.id, name: r.name, phone: r.phone, vehicle: r.vehicle, rating: r.rating, online: r.online });
 
 // ---------- Login ----------
-
-// Wrong PINs per rider ID, in memory (each server copy counts for itself).
-const g = globalThis as unknown as { __kartRiderPins?: Map<string, { n: number; until: number }> };
-const wrongPins = (g.__kartRiderPins ??= new Map());
 
 async function demoRider(id: string): Promise<RiderRecord | null> {
   const d = demoRidersAllowed() && DEMO_RIDERS.find((x) => x.id === id);
@@ -59,22 +54,13 @@ async function demoRider(id: string): Promise<RiderRecord | null> {
   return getStore().rider(id);
 }
 
-export async function riderLogin(riderId: unknown, pin: unknown) {
+export async function riderLogin(req: Request, riderId: unknown, pin: unknown) {
   const id = str(riderId, "riderId", { max: 10 }).toUpperCase();
   const code = str(pin, "pin", { max: 6 });
   const now = Date.now();
   const r = (await getStore().rider(id)) ?? (await demoRider(id));
-  const w = wrongPins.get(id);
-  if (w && w.n >= MAX_WRONG && w.until > now) {
-    const retryAfter = Math.ceil((w.until - now) / 1000);
-    throw new ApiError(429, "login_locked", "Too many wrong PINs. Try again in a few minutes.", { retryAfter });
-  }
-  if (!r || !pinMatches(code, r.pinHash)) {
-    if (r) wrongPins.set(id, { n: w && w.until > now ? w.n + 1 : 1, until: now + LOCK_MS });
-    throw new ApiError(401, "bad_login", "Wrong rider ID or PIN.");
-  }
-  wrongPins.delete(id);
-  if (!usable(r)) throw new ApiError(403, "rider_blocked", "This rider login is turned off. Please ask the store.");
+  await guardLogin(req, "rider", r ? id : "?", () => (r && pinMatches(code, r.pinHash) ? true : null), "Wrong rider ID or PIN.");
+  if (!r || !usable(r)) throw new ApiError(403, "rider_blocked", "This rider login is turned off. Please ask the store.");
   const token = sign({ kind: "rider", sub: id, v: r.pinVersion, iat: now, exp: now + DAYS * 86400_000 } satisfies RiderSession);
   (await cookies()).set(RIDER_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: DAYS * 86400 });
   return { token, expiresIn: DAYS * 86400, rider: profile(r) };

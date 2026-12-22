@@ -57,15 +57,19 @@ export function pickCounts(order: Order) {
 export function refundOf(order: Order) {
   const f = order.fulfilment;
   if (!f) return 0;
-  return order.lines.reduce((sum, l) => {
-    const pl = lineOf(f, l.productId);
-    let r = (pl.missing ?? 0) * l.price;
-    if (pl.sub?.status === "rejected") r += pl.sub.qty * l.price;
-    else if (pl.sub && pl.sub.status !== "pending" && pl.sub.price !== undefined && pl.sub.price < l.price)
-      r += pl.sub.qty * (l.price - pl.sub.price);
-    return sum + r;
-  }, 0);
+  return order.lines.reduce((sum, l) => sum + lineRefund(l, lineOf(f, l.productId)), 0);
 }
+
+export function lineRefund(l: OrderLine, pl: PackLine) {
+  let r = (pl.missing ?? 0) * l.price;
+  if (pl.sub?.status === "rejected") r += pl.sub.qty * l.price;
+  else if (pl.sub && pl.sub.status !== "pending" && pl.sub.price !== undefined && pl.sub.price < l.price)
+    r += pl.sub.qty * (l.price - pl.sub.price);
+  return r;
+}
+
+/** Units of a line that never went into the bag (and were refunded at packing). */
+export const notSent = (pl: PackLine) => (pl.missing ?? 0) + (pl.sub?.status === "rejected" ? pl.sub.qty : 0);
 
 // How long the customer has to answer a replacement before the packer may go on without them.
 export const SUB_REPLY_SECONDS = 90;

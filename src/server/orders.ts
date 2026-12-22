@@ -17,6 +17,7 @@ import { notifyRiders } from "./rider-notify";
 import { alertOwner } from "./owner-alerts";
 import { refundOf } from "@/lib/packer";
 import { summaryOf } from "./khata";
+import { requireDemoPayments } from "./payments-mode";
 import { getSettings } from "./settings";
 import { isOpen, STORE_STATUSES, statusOf, type StoreStatus } from "./store/types";
 import { getStore, OutOfStock, type OrderRecord, type UserRecord } from "./db";
@@ -33,6 +34,8 @@ const PAYMENT_LABELS: Record<PaymentKind, string> = {
   cod: "Cash on delivery",
   khata: KHATA_PAYMENT,
 };
+const MAX_QTY = 20; // of one product in one order
+const COD_LABELS = ["Cash on delivery", "UPI on delivery", "Pay by UPI on delivery"];
 const unpaid = (kind: string) => kind === "cod" || kind === "khata";
 
 // ---------- Input parsing ----------
@@ -55,8 +58,10 @@ export async function parseItems(raw: unknown): Promise<Record<number, number>> 
       unknown.push(id);
       continue;
     }
-    items[pid] = (items[pid] ?? 0) + int(qty, `Quantity of item ${pid}`, 1, 20);
+    items[pid] = (items[pid] ?? 0) + int(qty, `Quantity of item ${pid}`, 1, MAX_QTY);
   }
+  const over = Object.entries(items).find(([, n]) => n > MAX_QTY); // the same product listed twice
+  if (over) throw new ApiError(400, "bad_field", `Quantity of item ${over[0]} must be a whole number from 1 to ${MAX_QTY}.`);
   if (unknown.length) throw new ApiError(400, "unknown_product", "Some items are no longer sold. Remove them and try again.", { productIds: unknown });
   return items;
 }
@@ -181,8 +186,12 @@ export async function placeOrder(user: UserRecord, body: Record<string, unknown>
   const pay = (body.payment ?? {}) as Record<string, unknown>;
   const kind = (typeof pay === "string" ? pay : pay.kind) as PaymentKind;
   if (!PAYMENT_KINDS.includes(kind)) throw new ApiError(400, "bad_payment", `payment.kind must be one of: ${PAYMENT_KINDS.join(", ")}.`);
-  const fixedLabel = kind === "khata" || kind === "kart_wallet"; // the shop reads these labels
-  const payLabel = (!fixedLabel && str(pay.label, "payment.label", { max: 80, required: false })) || PAYMENT_LABELS[kind];
+  if (["upi", "card", "netbanking", "wallet"].includes(kind)) requireDemoPayments("Online payment isn't connected yet. Please choose cash on delivery.");
+  // The shop, rider and sales report read this label, so it can't say something the kind doesn't:
+  // no "Paid by UPI" on a cash order.
+  const label = str(pay.label, "payment.label", { max: 80, required: false });
+  const labelOk = kind === "cod" ? COD_LABELS.includes(label) : kind !== "khata" && kind !== "kart_wallet" && !/on delivery|cash|khata/i.test(label);
+  const payLabel = (labelOk && label) || PAYMENT_LABELS[kind];
 
   const bill = await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id }, now);
   if (bill.store.zonePaused) throw new ApiError(409, "zone_paused", `Deliveries to ${area.name} are paused right now. Please try again later.`);
@@ -295,13 +304,17 @@ export async function cancelOrder(user: UserRecord, id: string, reason: string) 
 }
 
 function cancelled(o: OrderRecord, reason: string, by: "customer" | "store", now: number) {
-  const refund = o.paid ? o.total : 0;
+  const back = o.packRefund ?? 0; // already refunded at packing for items that weren't there
+  const refund = o.paid ? o.total - back : 0;
+  // A cancelled khata order drops off the dues by itself, so its packing refund is taken back.
+  const undo = o.paymentKind === "khata" ? back : 0;
   const order: OrderRecord = {
     ...o,
     cancelledAt: now,
     cancel: { reason, by, refund, refundTo: refund ? "wallet" : "none" },
     ...(o.storeStatus ? { storeStatus: "cancelled" as const, statusHistory: [...(o.statusHistory ?? []), { status: "cancelled" as const, at: now, by }] } : {}),
   };
+  if (undo) return { order, refund: -undo, refundTo: "khata" as const, refundNote: `Refund taken back: order #${o.id} was cancelled`, restock: true };
   return { order, refund, restock: true };
 }
 

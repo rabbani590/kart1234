@@ -1,18 +1,23 @@
 // HMAC-signed tokens (OTP tickets and login sessions). Stateless, so they keep working
 // when Vercel runs several copies of the API at once.
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 
 const DEV_SECRET = "kart-dev-secret-change-me";
 
+// The demo secret is public on GitHub: whoever knows it can sign an admin login. So a site
+// with a real database or admin password never uses it, even when KART_SECRET was forgotten.
+let made: { from: string; key: string } | null = null;
+
 function secret() {
-  const s = process.env.KART_SECRET;
-  if (!s && process.env.NODE_ENV === "production" && !warned) {
-    warned = true;
-    console.warn("[kart] KART_SECRET is not set; using the built-in demo secret. Set it before real users sign in.");
+  if (process.env.KART_SECRET) return process.env.KART_SECRET;
+  const from = [process.env.DATABASE_URL || process.env.POSTGRES_URL || "", process.env.ADMIN_PASSWORD || ""].join("\n");
+  if (from === "\n") return DEV_SECRET;
+  if (made?.from !== from) {
+    console.warn("[kart] KART_SECRET is not set; signing logins with a key made from the other private settings. Please set it.");
+    made = { from, key: scryptSync(from, "kart-signing-key", 32).toString("hex") };
   }
-  return s || DEV_SECRET;
+  return made.key;
 }
-let warned = false;
 
 const b64 = (s: string | Buffer) => Buffer.from(s).toString("base64url");
 

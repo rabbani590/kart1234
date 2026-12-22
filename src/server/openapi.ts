@@ -810,7 +810,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       body: ref("OrderInput"),
       status: 201,
       res: orderRes,
-      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid", 409: "store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit" },
+      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid", 409: "store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit", 501: "payments_not_ready" },
     },
   },
   "/api/orders/{id}": { get: { sum: "One order with live status", tag: "Orders", auth: "customer", res: orderRes, errors: { 404: "not_found" } } },
@@ -915,8 +915,8 @@ const endpoints: Record<string, Record<string, Op>> = {
     post: { sum: "Record cash paid at the store", tag: "Store team", auth: "admin", body: obj({ amount: RS }), status: 201, res: obj({ khata: ref("KhataForStore") }), errors: { 400: "bad_field, too_much", 404: "not_found", 409: "nothing_due" } },
   },
 
-  "/api/admin/login": { post: { sum: "Store admin login", tag: "Store team", body: obj({ email: S, password: S }), res: ref("StaffLogin"), errors: { 401: "bad_login" } } },
-  "/api/staff/login": { post: { sum: "Packer login", tag: "Store team", body: obj({ staffId: S, pin: S }), res: ref("StaffLogin"), errors: { 401: "bad_login" } } },
+  "/api/admin/login": { post: { sum: "Store admin login", tag: "Store team", body: obj({ email: S, password: S }), res: ref("StaffLogin"), errors: { 401: "bad_login", 429: "login_locked" } } },
+  "/api/staff/login": { post: { sum: "Packer login", tag: "Store team", body: obj({ staffId: S, pin: S }), res: ref("StaffLogin"), errors: { 401: "bad_login", 429: "login_locked", 503: "staff_login_off" } } },
   "/api/admin/logout": { post: { sum: "Log out of the store panel", tag: "Store team", res: okBody } },
   "/api/admin/me": { get: { sum: "Which team member is logged in", tag: "Store team", res: obj({ staff: { type: "object", nullable: true, allOf: [ref("Staff")] } }) } },
   "/api/admin/orders": {

@@ -281,7 +281,7 @@ Demo riders `RD01` to `RD03` (PIN `1234`) work only while `ADMIN_PASSWORD` is no
 
 | Method | Path | What it does |
 |---|---|---|
-| POST | `/api/rider/login` | `{riderId, pin}` → `{token, rider}`; locks for 5 min after 5 wrong PINs |
+| POST | `/api/rider/login` | `{riderId, pin}` → `{token, rider}`; locks for 15 min after 5 wrong PINs |
 | POST | `/api/rider/logout` | `{deviceToken?}`; also goes offline |
 | GET / PATCH | `/api/rider/me` | profile and cash in hand / `{online: true}` to get orders |
 | POST | `/api/rider/devices` | `{token, platform, lang?}` phone for push messages |
@@ -310,12 +310,12 @@ Test with `npm run test:rider`.
 
 | Name | Default | Meaning |
 |---|---|---|
-| `KART_SECRET` | demo secret | Signs OTP tickets and logins. **Set a long random value on Vercel** (Render generates it). |
+| `KART_SECRET` | demo secret | Signs OTP tickets and logins. **Set a long random value on Vercel** (Render generates it). If it is forgotten on a site with a database or `ADMIN_PASSWORD`, a key is made from those instead. |
 | `OTP_MODE` | `demo` | `sms` stops returning the OTP to the browser (needs a real SMS provider in `src/server/sms.ts`) |
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
-| `STAFF_PINS` | demo PIN | Packer logins as `ID:PIN`, comma separated |
-| `PAYMENTS_MODE` | demo | `live` turns off pretend wallet top-ups and khata UPI payments. **Set it before real customers use the site**, until a payment gateway is connected. |
+| `STAFF_PINS` | demo PIN | Packer logins as `ID:PIN`, comma separated. The demo PINs turn themselves off once `ADMIN_PASSWORD` is set, so fill this in too. |
+| `PAYMENTS_MODE` | demo | `live` turns off pretend wallet top-ups, khata UPI payments and online payment of orders (cash on delivery, khata and the Kart wallet still work). **Set it before real customers use the site**, until a payment gateway is connected. |
 | `OWNER_PHONE`, `OWNER_PASSWORD` | demo login | Store owner app login. The demo login turns itself off once `ADMIN_PASSWORD` is set. |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | unset | Ordering on WhatsApp (see above) |
 | `WHATSAPP_API_VERSION` | `v26.0` | Meta API version |
@@ -324,6 +324,13 @@ Test with `npm run test:rider`.
 | `NEXT_PUBLIC_SITE_URL` | the Render address on Render, else the Vercel one | Public address for the sitemap and share previews. Read at build time, so redeploy after changing it. |
 
 The optional mobile app and WhatsApp settings (`FIREBASE_*`, `APP_*`, `WHATSAPP_*`) are explained in `.env.example`.
+
+## Login limits
+
+Admin, packer and rider logins lock for 15 minutes after 5 wrong tries from one address, and a
+PIN stops accepting new addresses after 100 wrong tries in a day (`src/server/login-guard.ts`; use
+`guardLogin` for any new login). Changing a password or PIN ends the sessions made with the old one.
+`npm run test:security` checks these limits, refunds and the live-site settings.
 
 ## Going live (not done yet)
 

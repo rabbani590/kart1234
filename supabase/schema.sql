@@ -110,10 +110,11 @@ create table if not exists kart_khata_payments (
   id      text primary key,
   user_id text not null references kart_users(id) on delete cascade,
   at      bigint not null,
-  amount  integer not null check (amount > 0),
+  amount  integer not null, -- negative: a packing refund taken back when the order was cancelled
   method  text not null,
   paid_by text not null
 );
+alter table kart_khata_payments drop constraint if exists kart_khata_payments_amount_check;
 create index if not exists kart_khata_payments_user on kart_khata_payments (user_id, at desc);
 
 create table if not exists kart_families (

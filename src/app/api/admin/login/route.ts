@@ -4,5 +4,5 @@ import { adminLogin } from "@/server/staff";
 // POST /api/admin/login  { email, password } -> { token, expiresIn, staff } + kart_staff cookie
 export const POST = route(async (req: Request) => {
   const b = await readJson(req);
-  return ok(await adminLogin(b.email, b.password));
+  return ok(await adminLogin(req, b.email, b.password));
 });

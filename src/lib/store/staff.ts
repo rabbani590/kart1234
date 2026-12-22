@@ -9,7 +9,7 @@ import { STAFF, type Staff } from "@/lib/packer";
 // saved key ("kart-staff") to know a packer is on shift on this device.
 type StaffState = {
   staff: Staff | null;
-  signIn: (id: string, pin: string) => Promise<boolean>;
+  signIn: (id: string, pin: string) => Promise<string | null>; // null = signed in, else the error
   signOut: () => void;
 };
 
@@ -19,10 +19,10 @@ export const useStaff = create<StaffState>()(
       staff: null,
       signIn: async (id, pin) => {
         const r = await apiFetch<{ staff: { id: string; name: string } }>("/api/staff/login", { body: { staffId: id.trim(), pin } });
-        if (!r.ok) return false;
+        if (!r.ok) return r.status === 401 ? "Staff ID or PIN is wrong. Try again." : r.error;
         const s = STAFF.find((x) => x.id === r.data.staff.id);
         set({ staff: { id: r.data.staff.id, name: r.data.staff.name, pin: s?.pin ?? "" } });
-        return true;
+        return null;
       },
       signOut: () => {
         void apiFetch("/api/admin/logout", { body: {} });

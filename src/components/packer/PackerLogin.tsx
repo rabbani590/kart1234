@@ -15,7 +15,7 @@ export function PackerLogin() {
       onSubmit={async (e) => {
         e.preventDefault();
         setError("");
-        if (!(await signIn(id, pin))) setError("Staff ID or PIN is wrong. Try again.");
+        setError((await signIn(id, pin)) ?? "");
       }}
       className="mx-auto mt-6 max-w-sm rounded-3xl border border-kart-line bg-white p-6"
     >

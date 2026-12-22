@@ -65,7 +65,11 @@ export function int(v: unknown, field: string, min: number, max: number, fallbac
   return n;
 }
 
-/** Client IP for rate limits (Vercel and most proxies set x-forwarded-for). */
+/**
+ * Client IP for rate limits. Vercel replaces x-forwarded-for with the real address. Render
+ * keeps whatever the caller put there, so its own cf-connecting-ip (from Cloudflare) is used.
+ */
 export function clientIp(req: Request) {
+  if (process.env.RENDER) return req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",").pop()!.trim() || "local";
   return req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "local";
 }

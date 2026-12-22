@@ -14,7 +14,8 @@
     "test:owner": "node scripts/owner-test.mjs",
     "test:openapi": "node scripts/openapi-check.mjs",
     "test:admin": "node scripts/admin-test.mjs",
-    "test:rider": "node scripts/rider-test.mjs"
+    "test:rider": "node scripts/rider-test.mjs",
+    "test:security": "node scripts/security-test.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

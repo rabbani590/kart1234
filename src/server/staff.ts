@@ -4,14 +4,16 @@
 //
 // Credentials come from ADMIN_EMAIL / ADMIN_PASSWORD; without them the demo login
 // admin@kart.in / kart1234 works. Packers: STAFF_PINS="PK01:1234,PK02:5678" overrides
-// the demo PIN 1234 for the packers in src/lib/packer.
+// the demo PIN 1234 for the packers in src/lib/packer. The demo PINs are public, so they stop
+// working once ADMIN_PASSWORD is set, like the demo owner and rider logins.
 import { cookies } from "next/headers";
 import { STAFF } from "@/lib/packer";
 import { sameText, sign, verify } from "./crypto";
 import { ApiError } from "./http";
+import { guardLogin } from "./login-guard";
 
 export type StaffRole = "admin" | "packer";
-export type StaffSession = { kind: "staff"; sub: string; name: string; role: StaffRole; iat: number; exp: number };
+export type StaffSession = { kind: "staff"; sub: string; name: string; role: StaffRole; v: string; iat: number; exp: number };
 
 export const STAFF_COOKIE = "kart_staff";
 const HOURS = 12;
@@ -26,29 +28,38 @@ function packerPin(id: string): string | null {
   const raw = process.env.STAFF_PINS?.trim(); // blank counts as not set
   const custom = raw ? raw.split(",").map((x) => x.trim().split(":")) : null;
   if (custom) return custom.find(([k]) => k?.toUpperCase() === id)?.[1] ?? null;
+  if (process.env.ADMIN_PASSWORD) return null;
   return STAFF.find((s) => s.id === id)?.pin ?? null;
+}
+
+/** Changes with the login's password or PIN, so changing it (or removing the packer) ends old sessions. */
+function credsVersion(sub: string, role: StaffRole): string | null {
+  const c = adminCreds();
+  const secret = role === "admin" ? `${c.email}\n${c.password}` : packerPin(sub);
+  return secret && sign({ staff: sub, role, secret }).split(".")[1].slice(0, 16);
 }
 
 async function issue(sub: string, name: string, role: StaffRole) {
   const now = Date.now();
-  const token = sign({ kind: "staff", sub, name, role, iat: now, exp: now + HOURS * 3600_000 } satisfies StaffSession);
+  const token = sign({ kind: "staff", sub, name, role, v: credsVersion(sub, role)!, iat: now, exp: now + HOURS * 3600_000 } satisfies StaffSession);
   (await cookies()).set(STAFF_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: HOURS * 3600 });
   return { token, expiresIn: HOURS * 3600, staff: { id: sub, name, role } };
 }
 
-export async function adminLogin(email: unknown, password: unknown) {
+export function adminLogin(req: Request, email: unknown, password: unknown) {
   const c = adminCreds();
-  if (typeof email !== "string" || typeof password !== "string" || !sameText(email.trim().toLowerCase(), c.email) || !sameText(password, c.password)) {
-    throw new ApiError(401, "bad_login", "Wrong email or password.");
-  }
-  return issue("admin", "Store manager", "admin");
+  const right = typeof email === "string" && typeof password === "string" && sameText(email.trim().toLowerCase(), c.email) && sameText(password, c.password);
+  return guardLogin(req, "admin", "admin", () => (right ? issue("admin", "Store manager", "admin") : null), "Wrong email or password.");
 }
 
-export async function packerLogin(staffId: unknown, pin: unknown) {
+export async function packerLogin(req: Request, staffId: unknown, pin: unknown) {
   const id = typeof staffId === "string" ? staffId.trim().toUpperCase() : "";
+  if (!process.env.STAFF_PINS?.trim() && process.env.ADMIN_PASSWORD) {
+    throw new ApiError(503, "staff_login_off", "Packer logins are not set up yet. Fill in STAFF_PINS on the server.");
+  }
   const want = packerPin(id);
-  if (!want || typeof pin !== "string" || !sameText(pin, want)) throw new ApiError(401, "bad_login", "Wrong staff ID or PIN.");
-  return issue(id, STAFF.find((s) => s.id === id)?.name ?? id, "packer");
+  const right = !!want && typeof pin === "string" && sameText(pin, want);
+  return guardLogin(req, "packer", want ? id : "?", () => (right ? issue(id, STAFF.find((s) => s.id === id)?.name ?? id, "packer") : null), "Wrong staff ID or PIN.");
 }
 
 export async function staffLogout() {
@@ -59,7 +70,7 @@ export async function currentStaff(req: Request): Promise<StaffSession | null> {
   const h = req.headers.get("authorization");
   const token = h?.startsWith("Bearer ") ? h.slice(7).trim() : (await cookies()).get(STAFF_COOKIE)?.value;
   const s = verify<StaffSession>(token);
-  if (!s || s.kind !== "staff" || s.exp < Date.now()) return null;
+  if (!s || s.kind !== "staff" || s.exp < Date.now() || !s.v || s.v !== credsVersion(s.sub, s.role)) return null;
   return s;
 }
 
