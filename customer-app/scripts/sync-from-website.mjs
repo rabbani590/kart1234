@@ -1,7 +1,7 @@
 // Copies what the app shares with the website, so both always agree:
 //   src/data/telugu.json, recipes.json   the Telugu dictionary and the recipe kits
 //   src/lib/website.js                   Kart AI, spoken and written lists, festivals, mandi rates, farmers,
-//                                        delivery times
+//                                        delivery times, sizes and add-ons of local shops
 //   src/lib/list-reader.js               the page that reads a photo of a list (runs in a hidden web view)
 // Run `npm run sync` after changing those on the website.
 import { build } from "esbuild";
@@ -45,6 +45,7 @@ await build({
       export { istDate, MANDI_GROUPS, perKg } from "@/lib/data/mandi";
       export { FARMS, farmByBrand } from "@/lib/data/farms";
       export { openWindows, orderSlotLabel, slotDate } from "@/lib/delivery-slot";
+      export { baseId, hasOptions, lineId, pickedItem, shopIdOf, usualSize } from "@/lib/shops";
       export { setProducts } from "@/lib/data/products";`,
     resolveDir: site,
     loader: "ts",
