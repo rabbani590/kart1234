@@ -16,8 +16,23 @@ export type RiderRecord = {
   location?: { lat: number; lng: number; at: number };
   devices: Omit<Device, "userId" | "offers">[];
   deposits: { id: string; at: number; amount: number; by: string }[]; // cash handed to the store
+  payments?: RiderPayment[]; // pay the store gave the rider, newest first
   createdAt: number;
 };
+
+/** A record that the store paid the rider. Mistakes are cancelled, never deleted. */
+export type RiderPayment = {
+  id: string;
+  at: number;
+  amount: number;
+  method: "cash" | "upi" | "bank";
+  note?: string;
+  by: string;
+  cancelled?: { at: number; by: string };
+};
+
+/** One delivered order, as far as pay goes. */
+export type RiderTrip = { at: number; pay: number; tip: number; km: number };
 
 /** The delivery of one order. Set when a rider accepts it or the admin assigns one. */
 export type Dispatch = {
@@ -44,6 +59,8 @@ export interface RidersStore {
   changeRider(id: string, fn: (r: RiderRecord) => RiderRecord): Promise<RiderRecord | null>;
   /** "open": not delivered or cancelled. "delivered": newest delivery first, from `since`. */
   riderOrders(riderId: string, q: { state: "open" | "delivered"; since?: number; limit: number; offset?: number }): Promise<OrderRecord[]>;
+  /** Every delivery this rider ever made, oldest first. */
+  riderTrips(riderId: string): Promise<RiderTrip[]>;
   /** All cash this rider ever collected (before deposits). */
   riderCash(riderId: string): Promise<number>;
 }

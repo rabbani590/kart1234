@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/backend";
 import { rupee } from "@/lib/format";
 import { useRiders, type StoreRider } from "@/lib/riders-client";
+import { RiderIncentives } from "./RiderPay";
 import { useStores } from "./StoresAdmin";
 import { btnGhost, btnPrimary, Card, inputCls, inputFit, PageHead } from "./ui";
 
@@ -30,6 +32,7 @@ export function RidersAdmin() {
         }}
       />
       {added && <p role="status" className="mt-4 rounded-xl bg-kart-mint p-3 text-sm font-semibold text-kart-green-deep">{added}</p>}
+      <RiderIncentives />
       <div className="mt-4 space-y-4">
         {riders === null && !error && <p className="text-kart-muted">Loading…</p>}
         {riders?.map((r) => <RiderCard key={r.id} r={r} reload={load} shops={shops} />)}
@@ -96,13 +99,16 @@ function RiderCard({ r, reload, shops }: { r: StoreRider; reload: () => Promise<
         {r.demo && " · demo login"}
         {r.openOrders.length > 0 && ` · carrying ${r.openOrders.map((id) => `#${id}`).join(", ")}`}
       </p>
-      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
         <Fact k="Trips today" v={String(r.today.deliveries)} />
         <Fact k="Pay today" v={rupee(r.today.total)} />
         <Fact k={`Last 7 days (${r.week.deliveries} trips)`} v={rupee(r.week.total)} />
+        <Fact k={`This month (${r.month.deliveries} trips)`} v={rupee(r.month.total)} />
         <Fact k="Store cash in hand" v={rupee(r.cashInHand)} />
+        <Fact k="Pay to give the rider" v={rupee(r.due)} />
       </dl>
       <div className="mt-4 flex flex-wrap gap-3">
+        <Link href={`/admin/riders/${r.id}`} className={`${btnPrimary} inline-flex items-center`}>Earnings and payments</Link>
         {r.cashInHand > 0 && (
           <form
             className="flex gap-2"

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/backend";
 
-type Pay = { deliveries: number; pay: number; tips: number; km: number; total: number };
+export type Pay = { deliveries: number; pay: number; tips: number; bonus: number; km: number; total: number };
 export type StoreRider = {
   id: string;
   name: string;
@@ -18,6 +18,8 @@ export type StoreRider = {
   cashInHand: number;
   today: Pay;
   week: Pay;
+  month: Pay;
+  due: number; // earned but not paid yet
 };
 
 export function useRiders() {
