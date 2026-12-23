@@ -11,6 +11,7 @@ import type { PartnersStore } from "./partners-types";
 import type { RidersStore } from "./rider-types";
 import type { TriesStore } from "./tries-types";
 import type { IdentitiesStore } from "./identities";
+import type { RunningLowStore } from "./running-low";
 
 export type WalletTxn = { id: string; at: number; amount: number; note: string };
 
@@ -76,7 +77,7 @@ export type AppNotification = {
   id: string;
   userId: string;
   at: number;
-  kind: "order" | "offer" | "help" | "wallet"; // help: an answer to a complaint; wallet: a referral reward
+  kind: "order" | "offer" | "help" | "wallet" | "reminder"; // help: an answer to a complaint; wallet: a referral reward; reminder: running low
   title: string;
   body: string;
   titleTe?: string; // Telugu
@@ -122,7 +123,7 @@ export type CounterBill = {
   cashier: string;
 };
 
-export interface Store extends AccountsStore, RidersStore, PaymentsStore, PartnersStore, ReviewsStore, OpsStore, ComplaintsStore, TriesStore, IdentitiesStore {
+export interface Store extends AccountsStore, RidersStore, PaymentsStore, PartnersStore, ReviewsStore, OpsStore, ComplaintsStore, TriesStore, IdentitiesStore, RunningLowStore {
   readonly kind: "json" | "postgres";
   counts(): Promise<{ users: number; orders: number }>;
 

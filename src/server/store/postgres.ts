@@ -15,6 +15,7 @@ import { RIDERS_SQL, ridersPostgres } from "./riders-postgres";
 import { PAYMENTS_SQL, paymentsPostgres } from "./payments";
 import { SCHEMA_SQL } from "./schema";
 import { TRIES_SQL, triesPostgres } from "./tries-postgres";
+import { deleteRunningLow, runningLowPostgres, RUNNING_LOW_SQL } from "./running-low";
 import { deleteIdentities, identitiesPostgres, IDENTITIES_SQL } from "./identities";
 import { SAMPLE_TXN_ID, SAMPLE_USER_IDS, sampleFix } from "./sample";
 import { seedData } from "./seed";
@@ -37,7 +38,7 @@ import {
 } from "./types";
 
 /** Every table. A backup carries this along, so it can be put back into an empty database. */
-const TABLES_SQL = [SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, PAYMENTS_SQL, REVIEWS_SQL, PARTNERS_SQL, COMPLAINTS_SQL, OPS_SQL, TRIES_SQL, IDENTITIES_SQL];
+const TABLES_SQL = [SCHEMA_SQL, ACCOUNTS_SQL, RIDERS_SQL, PAYMENTS_SQL, REVIEWS_SQL, PARTNERS_SQL, COMPLAINTS_SQL, OPS_SQL, TRIES_SQL, IDENTITIES_SQL, RUNNING_LOW_SQL];
 
 type Sql = postgres.Sql;
 type Tx = postgres.TransactionSql;
@@ -352,6 +353,7 @@ export const postgresStore: Store = {
   ...opsPostgres(run),
   ...triesPostgres(run),
   ...identitiesPostgres(run, toUser),
+  ...runningLowPostgres(run),
   counts: () =>
     run(async (db) => {
       const [r] = await db`select (select count(*) from kart_users)::int as users, (select count(*) from kart_orders)::int as orders`;
@@ -586,6 +588,7 @@ export const postgresStore: Store = {
         await tx`update kart_payments set data = data - 'order' where user_id = ${id}`; // the address
         await deleteReferrals(tx, id);
         await deleteIdentities(tx, id);
+        await deleteRunningLow(tx, id);
         await tx`delete from kart_devices where user_id = ${id}`;
         await tx`delete from kart_notifications where user_id = ${id}`;
         await tx`delete from kart_complaints where user_id = ${id}`;
@@ -696,7 +699,7 @@ export const postgresStore: Store = {
     run(async (db) => {
       await db.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(735125)`;
-        await tx`truncate kart_identities, kart_passwords, kart_complaints, kart_changes, kart_referral_codes, kart_referrals, kart_applications, kart_files, kart_payments, kart_limits, kart_reviews, kart_counter_bills, kart_riders, kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_store_stock, kart_users cascade`;
+        await tx`truncate kart_running_low, kart_identities, kart_passwords, kart_complaints, kart_changes, kart_referral_codes, kart_referrals, kart_applications, kart_files, kart_payments, kart_limits, kart_reviews, kart_counter_bills, kart_riders, kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_store_stock, kart_users cascade`;
         await seed(tx);
       });
     }),

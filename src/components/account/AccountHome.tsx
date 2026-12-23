@@ -232,6 +232,7 @@ export function AccountHome() {
         <Row href="/account/payments" icon="💳" label="Payment methods" hint={t("{n} saved", { n: payments.length })} />
         <Row href="/account/khata" icon="📒" label="Khata" hint={t("Buy now, pay at month end")} />
         <Row href="/account/family" icon="👨‍👩‍👧" label="Family account" hint={t("Shared address, wallet and orders")} />
+        <Row href="/running-low" icon="🧺" label="Running low?" hint={t("Reminders before things finish")} />
         <Row href="/regular-list" icon="🗒️" label="My regular list" hint={t("Your monthly groceries in one tap")} />
         <Row href="/for-parents" icon="👵" label="Order for your parents" hint={t("Deliver to their house in Vuyyuru")} />
         <Row href="/wishlist" icon="❤️" label="Wishlist" />

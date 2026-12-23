@@ -34,7 +34,7 @@ export function MyNotifications() {
           title: n.title,
           body: n.body,
           at: new Date(n.at).toISOString(),
-          ...(n.complaintId ? { href: `/account/complaints?id=${n.complaintId}` } : n.orderId ? { href: `/order/${n.orderId}` } : n.kind === "offer" ? { href: "/offers" } : n.kind === "wallet" ? { href: "/wallet" } : {}),
+          ...(n.complaintId ? { href: `/account/complaints?id=${n.complaintId}` } : n.orderId ? { href: `/order/${n.orderId}` } : n.kind === "offer" ? { href: "/offers" } : n.kind === "wallet" ? { href: "/wallet" } : n.kind === "reminder" ? { href: "/running-low" } : {}),
         })),
       );
     });
