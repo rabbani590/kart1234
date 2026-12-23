@@ -327,6 +327,21 @@ step is `ready` and they get their code (`deliveryCode`); the store then posts `
 too; `out` means the same here). The admin switches pickup on or off and sets the main store's address (blank on a live site, and then not offered) under Hours, zones &
 fees; branches and local shops use their own address. Test: `npm run test:pickup`.
 
+### Order with neighbours
+
+People on the same street share one trip, so the ₹25 delivery charge is split. Code: `src/server/together.ts`, shared rules in `src/lib/together.ts`, tests in `npm run test:together`.
+
+1. `POST /api/together` `{areaId, minutes}` starts one (30, 60 or 120 minutes). The answer has a `code` and the `link` to send on WhatsApp.
+2. `GET /api/together/CODE` shows how many homes are in it. Names, addresses and items of the others are never shown.
+3. Each home places its own order with `together: CODE` and pays the normal delivery charge. The store does not pack it yet.
+4. It closes when the time is over, when 5 homes are in, or when the starter calls `POST /api/together/CODE/close`. Then every home pays `ceil(25 / homes)`. What was paid online goes back to the bank, wallet money to the wallet, and a cash or khata bill gets lower. Nobody ever pays more later.
+
+- Same area as the starter, one order per home, items for ₹50 or more, our own products only, delivery now (no slot, no pickup).
+- Orders of ₹199 or more have free delivery as always, and still count as a home. The platform fee and the far, late and busy charges stay on every order.
+- While it is open a customer can cancel. After it closes with 2 homes or more only the store can, and the others keep their lower charge.
+- One rider takes all homes and gets the pay of one trip, shared over the orders.
+- Closing on time is done by whoever asks for orders next (customer, store, rider) and by `/api/health`, so it can be a few minutes late when nobody is looking.
+
 ### Complaints
 
 Customers write from Account, Help or an order, with up to 3 photos a message; the admin answers on

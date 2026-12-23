@@ -22,6 +22,7 @@
     "test:shops": "node scripts/shops-test.mjs",
     "test:money": "node scripts/money-test.mjs",
     "test:push": "node scripts/push-test.mjs",
+    "test:together": "node scripts/together-test.mjs",
     "test:payments": "node scripts/payments-test.mjs",
     "test:google": "node scripts/google-test.mjs",
     "test:partners": "node scripts/partners-test.mjs",
