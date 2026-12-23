@@ -728,3 +728,11 @@ One system for both: `src/lib/repeats.ts` (rules), `src/server/repeats.ts` (plan
 - **Monthly ration** (`src/lib/ration.ts`) fills a basket from products in stock for the number of people and the budget. The amounts per person in `STAPLES` are estimates: change them there. Nothing is ordered or charged by itself. The admin's own ration baskets are made at `/admin/boxes`.
 - The phone app uses the same two files (`npm run sync` in `customer-app`).
 - Test: `npm run build && npm run test:running-low` (starts its own copy of the site).
+
+## Gym food and food needs
+
+- **Facts from the packet** (`nutrition`, `food` on a product; rules in `src/lib/nutrition.ts`) are typed in by the store in the product editor. Every fact is optional. A missing one is "Not known" everywhere, never safe and never guessed. The product list has a "No packet facts" filter. Low sugar and low salt use FSSAI's limits (5 g sugar in 100 g, 2.5 g in 100 ml, 120 mg sodium).
+- **Food needs and family plates** can say something about someone's health, so they stay on the customer's device (`src/lib/store/diet.ts`, app `src/lib/diet.ts`). They are never sent to the server. Logging out and deleting the account erase them.
+- **Pages**: `/gym`, `/diet`, `/diet/week` (`makeWeek`), `/diet/plates`. Dishes are the recipe kits; gym packs are the kits of the collection `gym`, next to the admin's ready boxes of kind `gym` and `diet`. Swap ideas are the rules in `src/lib/swaps.ts`. No text may promise a health result.
+- **Gym partners** (`src/server/gyms.ts`, `/admin/gyms`): a gym's code gives its members a group price on our own products. It is off until the admin sets the amount. `POST /api/me/gym` joins; the server then takes it off every order without a coupon (`groupPrice: true` on the quote). Local shops' orders and repeating deliveries don't get it. The gym is never told who joined.
+- Test: `npm run test:diet`.

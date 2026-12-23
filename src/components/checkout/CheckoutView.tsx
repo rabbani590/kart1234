@@ -44,6 +44,7 @@ import { FeeRows, useOrderBlocker } from "@/components/store/StoreStatus";
 import { useStoreNow } from "@/lib/store/store-settings";
 import { useStockIssues } from "@/lib/store/catalog-admin";
 import { useKhataNow } from "@/components/khata/useKhataNow";
+import { useGym } from "@/components/gym/useGym";
 import { FamilyOrderingAs, useFamilyBuyer } from "@/components/family/FamilyOrderingAs";
 import { useCartShop } from "@/lib/store/shops";
 import type { OrderShop } from "@/lib/orders";
@@ -75,6 +76,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
   const tr = useT();
   const khata = useKhataNow();
   const buyer = useFamilyBuyer();
+  const gym = useGym();
   useRehydrate(useWallet);
   const walletBalance = useWallet((s) => s.balance);
 
@@ -99,7 +101,9 @@ function Checkout({ payMode }: { payMode: PayMode }) {
   const stockIssues = useStockIssues(items);
   const full = computeTotals(items, fees);
   const t = pickup ? pickupTotals(full) : full;
-  const discount = local ? 0 : couponDiscount(coupon, t); // coupons are for our own products
+  // Coupons and the gym's group price are for our own products. An order has one of them: a coupon that works wins.
+  const applied = coupon && couponDiscount(coupon, t) ? coupon : (gym?.price ?? null);
+  const discount = local ? 0 : couponDiscount(applied, t);
   const tip = pickup ? 0 : pickedTip;
   const grand = Math.max(0, t.grand - discount + tip);
   // Ordered with neighbours: only our own products, delivered to the door after the shared order closes.
@@ -155,7 +159,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       items,
       ...(pickup ? { pickup: true } : { address: addressText, pincode: address!.pincode, spot: address!.spot }),
       areaId,
-      coupon: discount ? coupon?.code : undefined,
+      coupon: discount && applied === coupon ? coupon?.code : undefined, // the server adds the group price itself
       tip,
       fees: t.fees,
       forOther,
@@ -178,7 +182,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       payment: payLine,
       paymentKind: payment.kind,
       paid: payment.kind !== "cod" && payment.kind !== "khata",
-      coupon: discount ? coupon?.code : undefined,
+      coupon: discount ? applied?.code : undefined,
       bill: {
         subtotal: t.subtotal,
         delivery: t.delivery,
@@ -232,7 +236,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       totals: { ...t, grand },
       areaId,
       tip,
-      ...(discount ? { coupon: coupon!.code, discount } : {}),
+      ...(discount ? { coupon: applied!.code, discount } : {}),
       orderedBy,
       forOther,
       slot: orderSlot,
@@ -309,7 +313,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
               )}
             </Row>}
             {discount > 0 && (
-              <Row label={`${tr("Coupon")} (${coupon?.code})`}>
+              <Row label={`${tr(applied === coupon ? "Coupon" : "Gym group price")} (${applied?.code})`}>
                 <span className="font-bold text-kart-green">−{rupee(discount)}</span>
               </Row>
             )}

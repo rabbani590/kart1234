@@ -71,6 +71,7 @@ export default function Account() {
             <LinkRow icon="people-circle-outline" title={t("Order with neighbours")} sub={t("Split the delivery charge")} onPress={() => router.push("/together")} />
             <LinkRow icon="gift-outline" title={t("Order for your parents")} onPress={() => router.push("/for-parents")} />
             <LinkRow icon="heart-outline" title={t("Wishlist")} onPress={() => router.push("/wishlist")} />
+            <LinkRow icon="nutrition-outline" title={t("My food needs")} onPress={() => router.push("/diet")} />
             <LinkRow icon="pricetags-outline" title={t("Offers & coupons")} onPress={() => router.push("/coupons")} />
             <LinkRow icon="sunny-outline" title={t("Easy shopping help")} onPress={() => router.push("/easy")} />
           </Card>

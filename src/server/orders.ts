@@ -18,6 +18,7 @@ import { baseId, MAX_LINE_ID, shopIdOf, shopOfItems } from "@/lib/shops";
 import { checkNotBlocked } from "./blocked";
 import { areaById } from "./catalog";
 import { couponFor, couponUsed } from "./coupons";
+import { groupPriceFor } from "./gyms";
 import { reviewStates } from "./reviews";
 import { parseSpot } from "./users";
 import { SAMPLE_DATA } from "@/lib/sample-data";
@@ -142,6 +143,7 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
   const t = input.pickup ? pickupTotals(full) : full;
   let couponCode: string | undefined;
   let discount = 0;
+  let groupPrice = false;
   let freeDelivery = false;
   if (input.coupon) {
     if (shop.local) throw new ApiError(400, "coupon_not_valid", "Coupons work on Pakkinti Basket's own products, not on orders from local shops.");
@@ -149,6 +151,11 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
     couponCode = c.code;
     discount = couponDiscount(c, t);
     freeDelivery = c.kind === "free-delivery" && discount > 0;
+  } else if (!shop.local && !input.planned) {
+    // A gym member's group price comes by itself; a coupon takes its place. Repeating deliveries have neither.
+    const g = await groupPriceFor(input.userId);
+    const off = couponDiscount(g, t);
+    if (g && off) [couponCode, discount, groupPrice] = [g.code, off, true];
   }
   const tip = input.pickup ? 0 : (input.tip ?? 0);
   const store = shop.local ? shopHours(input.planned ? { ...shop.local, closed: false } : shop.local, now) : storeState(settings, now);
@@ -165,6 +172,7 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
     handling: t.handling,
     fees: t.fees,
     coupon: couponCode ?? null,
+    groupPrice, // the discount is a gym's group price, which works on every order
     discount,
     ...(freeDelivery ? { freeDelivery } : {}), // the discount is the delivery charge
     tip,
@@ -396,7 +404,7 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
       walletUserId: family?.ownerId ?? user.id,
       walletAmount: kind === "kart_wallet" ? bill.total : 0,
       khata: kind === "khata",
-      coupon: bill.coupon ?? undefined,
+      coupon: (!bill.groupPrice && bill.coupon) || undefined,
       member: buyer?.limit ? { id: buyer.id, since: startOfMonthIST(now) } : undefined,
       check: ({ balance: all, khata, memberSpent = 0, couponUsed: used }) => {
         if (used) throw couponUsed(bill.coupon!); // two orders at once can't both use it

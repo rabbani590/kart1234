@@ -31,6 +31,11 @@
    "icon": "🥤"
   },
   {
+   "id": "gym",
+   "name": "Gym packs",
+   "icon": "💪"
+  },
+  {
    "id": "packs",
    "name": "Party & festival packs",
    "icon": "🎉"
@@ -3221,6 +3226,231 @@
     "id": "e5QkO0oWO7U",
     "channel": "Yours Chef"
    }
+  },
+  {
+   "serves": 1,
+   "slug": "gym-muscle-gain",
+   "name": "Muscle gain pack",
+   "icon": "💪",
+   "collection": "gym",
+   "veg": false,
+   "minutes": 0,
+   "keys": [
+    "muscle gain",
+    "gym pack",
+    "bulking",
+    "protein pack"
+   ],
+   "desc": "Eggs, chicken, paneer, soya, oats, bananas and milk for one person for a week.",
+   "lines": [
+    {
+     "group": "farm-eggs",
+     "qty": 2
+    },
+    {
+     "group": "chicken-curry-cut",
+     "qty": 2
+    },
+    {
+     "group": "fresh-paneer",
+     "qty": 2
+    },
+    {
+     "group": "soya-chunks",
+     "qty": 1
+    },
+    {
+     "group": "rolled-oats",
+     "qty": 1
+    },
+    {
+     "group": "banana-robusta",
+     "qty": 2
+    },
+    {
+     "group": "full-cream-milk",
+     "qty": 3
+    },
+    {
+     "group": "groundnuts",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Eat oats with milk and banana in the morning.",
+    "Have eggs, soya or paneer with lunch.",
+    "Cook chicken for dinner on training days."
+   ],
+   "video": null
+  },
+  {
+   "serves": 1,
+   "slug": "gym-muscle-gain-veg",
+   "name": "Veg muscle gain pack",
+   "icon": "🥛",
+   "collection": "gym",
+   "veg": true,
+   "minutes": 0,
+   "keys": [
+    "veg muscle gain",
+    "veg protein",
+    "veg gym pack"
+   ],
+   "desc": "Paneer, soya, chana, sprouts, oats, bananas and milk, without eggs or meat.",
+   "lines": [
+    {
+     "group": "fresh-paneer",
+     "qty": 3
+    },
+    {
+     "group": "soya-chunks",
+     "qty": 2
+    },
+    {
+     "group": "kala-chana",
+     "qty": 1
+    },
+    {
+     "group": "moong-sprouts",
+     "qty": 2
+    },
+    {
+     "group": "rolled-oats",
+     "qty": 1
+    },
+    {
+     "group": "banana-robusta",
+     "qty": 2
+    },
+    {
+     "group": "full-cream-milk",
+     "qty": 3
+    },
+    {
+     "group": "groundnuts",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Eat oats with milk and banana in the morning.",
+    "Have boiled chana or sprouts as a snack.",
+    "Cook soya or paneer curry for lunch and dinner."
+   ],
+   "video": null
+  },
+  {
+   "serves": 1,
+   "slug": "gym-weight-loss",
+   "name": "Weight loss pack",
+   "icon": "🥗",
+   "collection": "gym",
+   "veg": true,
+   "minutes": 0,
+   "keys": [
+    "weight loss",
+    "diet pack",
+    "slim"
+   ],
+   "desc": "Vegetables, greens, sprouts, dal, curd and millets for one person for a week.",
+   "lines": [
+    {
+     "group": "moong-sprouts",
+     "qty": 2
+    },
+    {
+     "group": "cucumber",
+     "qty": 1
+    },
+    {
+     "group": "hybrid-tomato",
+     "qty": 1
+    },
+    {
+     "group": "carrot-ooty",
+     "qty": 1
+    },
+    {
+     "group": "spinach-palak",
+     "qty": 2
+    },
+    {
+     "group": "lemon",
+     "qty": 1
+    },
+    {
+     "group": "moong-dal",
+     "qty": 1
+    },
+    {
+     "group": "foxtail-millet-korralu",
+     "qty": 1
+    },
+    {
+     "group": "thick-curd",
+     "qty": 2
+    },
+    {
+     "group": "ragi-flour",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Start lunch with a cucumber, carrot and sprouts salad.",
+    "Cook korralu in place of rice.",
+    "Have palakura pappu or moong dal for dinner."
+   ],
+   "video": null
+  },
+  {
+   "serves": 1,
+   "slug": "gym-student-budget",
+   "name": "Student budget pack",
+   "icon": "🎒",
+   "collection": "gym",
+   "veg": false,
+   "minutes": 0,
+   "keys": [
+    "student budget",
+    "hostel pack",
+    "cheap protein"
+   ],
+   "desc": "Low-cost protein for a hostel room: eggs, soya, chana and bananas.",
+   "lines": [
+    {
+     "group": "farm-eggs",
+     "qty": 1
+    },
+    {
+     "group": "soya-chunks",
+     "qty": 1
+    },
+    {
+     "group": "kala-chana",
+     "qty": 1
+    },
+    {
+     "group": "banana-robusta",
+     "qty": 1
+    },
+    {
+     "group": "roasted-chana-putnalu",
+     "qty": 1,
+     "fixed": true,
+     "optional": true
+    }
+   ],
+   "steps": [
+    "Boil two eggs for breakfast with a banana.",
+    "Soak chana overnight and boil it in the morning.",
+    "Add soya chunks to any curry or rice."
+   ],
+   "video": null
   },
   {
    "serves": 6,

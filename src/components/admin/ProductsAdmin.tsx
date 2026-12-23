@@ -8,13 +8,16 @@ import { LOW_STOCK, useCatalogAdmin, useShopState, type ProductDraft } from "@/l
 import type { Category, Product } from "@/lib/types";
 import { describeProduct, guessFromName, suggestMrp } from "@/lib/admin/helpers";
 import { suggestEmojis } from "@/lib/search/emoji-library";
+import { hasFacts } from "@/lib/nutrition";
+import { isFood } from "@/lib/is-food";
+import { FactsFields, fromDraft, toDraft } from "./FactsFields";
 import { ReadyList } from "./ReadyList";
 import { EmojiPicker } from "./EmojiPicker";
 import { BulkBar, CsvTools } from "./ProductTools";
 import { btnGhost, btnPrimary, Card, inputCls, PageHead, StockPill, useAdminCatalog } from "./ui";
 
 type Row = Product & { stock: number };
-type StockFilter = "all" | "low" | "out";
+type StockFilter = "all" | "low" | "out" | "facts";
 
 export function ProductsAdmin() {
   const { products, categories } = useAdminCatalog();
@@ -56,7 +59,7 @@ export function ProductsAdmin() {
   const rows = products.filter(
     (p) =>
       (cat === "all" || p.category === cat) &&
-      (stockFilter === "all" || (stockFilter === "out" ? p.stock <= 0 : p.stock <= LOW_STOCK)) &&
+      (stockFilter === "all" || (stockFilter === "facts" ? isFood(p) && !hasFacts(p) : stockFilter === "out" ? p.stock <= 0 : p.stock <= LOW_STOCK)) &&
       (!s || [p.name, p.brand, p.subcategory, String(p.id)].some((f) => f.toLowerCase().includes(s))),
   );
   const allShownSelected = rows.length > 0 && rows.every((p) => selected.has(p.id));
@@ -120,7 +123,7 @@ export function ProductsAdmin() {
             ))}
           </select>
           <div role="group" aria-label="Stock" className="flex overflow-hidden rounded-lg border border-kart-line text-sm font-bold">
-            {(["all", "low", "out"] as const).map((f) => (
+            {(["all", "low", "out", "facts"] as const).map((f) => (
               <button
                 key={f}
                 type="button"
@@ -128,7 +131,7 @@ export function ProductsAdmin() {
                 onClick={() => router.replace(f === "all" ? "/admin/products" : `/admin/products?stock=${f}`, { scroll: false })}
                 className={`px-3 ${stockFilter === f ? "bg-kart-green text-white" : "bg-white hover:bg-kart-offwhite"}`}
               >
-                {f === "all" ? "All stock" : f === "low" ? "Low" : "Out"}
+                {f === "all" ? "All stock" : f === "low" ? "Low" : f === "out" ? "Out" : "No packet facts"}
               </button>
             ))}
           </div>
@@ -307,6 +310,7 @@ function ProductEditor({
     description: product?.description ?? "",
     tags: product?.tags ?? [],
   }));
+  const [facts, setFacts] = useState(() => toDraft(product));
   const [stock, setStock] = useState(product?.stock ?? 20);
   const [error, setError] = useState("");
   // Until the manager picks an emoji, a new product's picture follows its name.
@@ -343,7 +347,9 @@ function ProductEditor({
     if (!d.name.trim() || !d.unit.trim()) return setError("Name and pack size are needed.");
     if (d.price <= 0) return setError("Price must be more than ₹0.");
     if (d.mrp < d.price) return setError("MRP can't be lower than the selling price.");
-    save(product?.id ?? null, { ...d, name: d.name.trim(), unit: d.unit.trim() }, stock);
+    const packet = fromDraft(facts);
+    if (typeof packet === "string") return setError(packet);
+    save(product?.id ?? null, { ...d, ...packet, name: d.name.trim(), unit: d.unit.trim() }, stock);
     onClose();
   };
 
@@ -453,6 +459,7 @@ function ProductEditor({
           <Field label="Description" className="col-span-2">
             <textarea rows={3} value={d.description} onChange={(e) => set("description", e.target.value)} className={`${inputCls} h-auto py-2`} />
           </Field>
+          <FactsFields value={facts} onChange={setFacts} />
         </div>
         {error && (
           <p role="alert" className="mt-3 text-sm font-semibold text-red-700">

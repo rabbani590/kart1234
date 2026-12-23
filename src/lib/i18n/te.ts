@@ -1,3 +1,4 @@
+import { teDiet } from "@/lib/i18n/te-diet";
 import { tePay } from "./te-pay";
 import { teLogin } from "@/lib/i18n/te-login";
 import { teTogether } from "@/lib/i18n/te-together";
@@ -990,6 +991,7 @@ export const te: Record<string, string> = {
   ...teEasy,
   ...teShops,
   ...teDelete,
+  ...teDiet,
   ...tePay,
   ...teLogin,
   ...teTogether,

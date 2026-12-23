@@ -5,6 +5,7 @@ import kits from "../data/recipes.json";
 import dictionary from "../data/telugu.json";
 var te = dictionary;
 var KITS = kits.kits;
+var kitBySlug = (slug) => KITS.find((k) => k.slug === slug);
 var products = [];
 var setProducts = (list) => {
   products = list;
@@ -12,8 +13,8 @@ var setProducts = (list) => {
 var allProducts = () => products;
 var readyList = () => [];
 var discountOf = (p) => p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 100) : 0;
-function variantsOf(p) {
-  const all = products.filter((x) => x.group === p.group).sort((a, b) => a.price - b.price);
+function variantsOf(p, list = products) {
+  const all = list.filter((x) => x.group === p.group).sort((a, b) => a.price - b.price);
   const left = all.filter((x) => x.inStock);
   return left.length ? left : all;
 }
@@ -30,6 +31,23 @@ function looseSpelling(s) {
 
 // ../src/lib/search/local-names.ts
 var LOCAL_NAMES = {
+  // gym and diet foods
+  mealmaker: "soya-chunks",
+  soya: "soya-chunks",
+  soyachunks: "soya-chunks",
+  senagalu: "kala-chana",
+  sanagalu: "kala-chana",
+  molakalu: "moong-sprouts",
+  sprouts: "moong-sprouts",
+  putnalu: "roasted-chana-putnalu",
+  oats: "rolled-oats",
+  korralu: "foxtail-millet-korralu",
+  korra: "foxtail-millet-korralu",
+  samalu: "little-millet-samalu",
+  sama: "little-millet-samalu",
+  millets: "foxtail-millet-korralu",
+  ragi: "ragi-flour",
+  ragulu: "ragi-flour",
   // local farm-fresh, pooja and festival items
   beerakaya: "ridge-gourd-beerakaya",
   beerakayalu: "ridge-gourd-beerakaya",
@@ -680,9 +698,9 @@ var teNames = null;
 function fromTelugu(input, reorder = true) {
   if (!/[\u0C00-\u0C7F]/.test(input)) return input;
   let s = input.replace(/[౦-౯]/g, (d) => String(d.charCodeAt(0) - 3174));
-  for (const [from, to] of TELUGU) if (typeof from !== "string") s = s.replace(from, to);
+  for (const [from2, to] of TELUGU) if (typeof from2 !== "string") s = s.replace(from2, to);
   const words = TELUGU.filter((e) => typeof e[0] === "string").sort((a, b) => b[0].length - a[0].length);
-  for (const [from, to] of words) s = s.split(from).join(` ${to} `);
+  for (const [from2, to] of words) s = s.split(from2).join(` ${to} `);
   const known = /* @__PURE__ */ new Set([...[...readyList(), ...allProducts()].flatMap((p) => [p.name, p.subcategory]), ...KITS.map((k) => k.name)]);
   teNames ??= Object.entries(te).filter(([en]) => known.has(en)).map(([en, tel]) => [tel.replace(/\s*\(.*?\)\s*/g, " ").trim(), en.toLowerCase()]).filter(([tel]) => tel.length > 1).sort((a, b) => b[0].length - a[0].length);
   for (const [tel, en] of teNames) if (s.includes(tel)) s = s.split(tel).join(` ${en} `);
@@ -775,8 +793,8 @@ function parseListItem(raw, fuzzy = false) {
   const hits = words.filter((w) => SYNONYMS[w]);
   if (hits.length) {
     const nameOf = (g2) => allProducts().find((p) => p.group === g2)?.name.toLowerCase() ?? "";
-    const fits = hits.find((h) => hits.every((o) => o === h || nameOf(SYNONYMS[h]).includes(o)));
-    group = SYNONYMS[fits ?? hits[hits.length - 1]];
+    const fits2 = hits.find((h) => hits.every((o) => o === h || nameOf(SYNONYMS[h]).includes(o)));
+    group = SYNONYMS[fits2 ?? hits[hits.length - 1]];
   }
   if (group && !sizesOf(group).length) group = void 0;
   if (!group) for (const w of words) group ??= groupForWord(w, allProducts());
@@ -811,8 +829,8 @@ function parseListItem(raw, fuzzy = false) {
     const exact = sized.find((v) => Math.abs(packSize(v.unit) - qty) < 1e-6);
     if (exact) return g({ pick: { id: exact.id, qty: 1 } });
     if (sized.length) {
-      const fits = [...sized].sort((a, b) => packSize(b.unit) - packSize(a.unit)).find((v) => packSize(v.unit) <= qty) ?? sized[0];
-      return g({ pick: { id: fits.id, qty: Math.max(1, Math.round(qty / packSize(fits.unit))) } });
+      const fits2 = [...sized].sort((a, b) => packSize(b.unit) - packSize(a.unit)).find((v) => packSize(v.unit) <= qty) ?? sized[0];
+      return g({ pick: { id: fits2.id, qty: Math.max(1, Math.round(qty / packSize(fits2.unit))) } });
     }
     return g({ pick: { id: variants[0].id, qty: Math.max(1, Math.round(qty)) } });
   }
@@ -1278,13 +1296,105 @@ var REOPEN_DAYS = 30;
 var topicOf = (id) => COMPLAINT_TOPICS.find((t) => t.id === id) ?? COMPLAINT_TOPICS[COMPLAINT_TOPICS.length - 1];
 var canWrite = (c, now) => c.status !== "closed" || now - c.updatedAt < REOPEN_DAYS * 864e5;
 
+// ../src/lib/nutrition.ts
+var PER_LABEL = { "100g": "per 100 g", "100ml": "per 100 ml", pack: "per pack", serving: "per serving", piece: "per piece" };
+var NUTRIENTS = [
+  { key: "kcal", label: "Energy", unit: "kcal", max: 5e3 },
+  { key: "protein", label: "Protein", unit: "g", max: 1e3 },
+  { key: "carbs", label: "Carbohydrate", unit: "g", max: 1e3 },
+  { key: "sugar", label: "Total sugars", unit: "g", max: 1e3 },
+  { key: "addedSugar", label: "Added sugars", unit: "g", max: 1e3 },
+  { key: "fibre", label: "Fibre", unit: "g", max: 1e3 },
+  { key: "fat", label: "Total fat", unit: "g", max: 1e3 },
+  { key: "sodium", label: "Sodium", unit: "mg", max: 5e4 }
+];
+var NEEDS = [
+  { id: "low-sugar", label: "Low sugar", icon: "🍬" },
+  { id: "low-salt", label: "Low salt", icon: "🧂" },
+  { id: "veg", label: "Vegetarian", icon: "🟢" },
+  { id: "jain", label: "Jain", icon: "🙏" },
+  { id: "no-peanuts", label: "No peanuts", icon: "🥜" }
+];
+var LOW_SUGAR_G = { "100g": 5, "100ml": 2.5 };
+var LOW_SODIUM_MG = 120;
+function packSize2(unit) {
+  const out = {};
+  const u = unit.toLowerCase().replace(/,/g, "");
+  const size = u.match(/(?:(\d+)\s*[x×]\s*)?(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|grams?|ml|l|ltr|litres?|liters?)\b/);
+  if (size) {
+    const n = Number(size[1] ?? 1) * Number(size[2]);
+    if (size[3].startsWith("k")) out.g = n * 1e3;
+    else if (size[3].startsWith("g")) out.g = n;
+    else if (size[3] === "ml") out.ml = n;
+    else out.ml = n * 1e3;
+  }
+  const pieces = u.match(/(\d+)\s*(pcs?|pieces?|eggs?|nos?|slices?)\b/);
+  if (pieces) out.pieces = Number(pieces[1]);
+  return out;
+}
+function inPack(item, key) {
+  const n = item.nutrition;
+  const v = n?.[key];
+  if (!n || v === void 0) return null;
+  if (n.per === "pack") return v;
+  const size = packSize2(item.unit);
+  const times = n.per === "100g" ? size.g && size.g / 100 : n.per === "100ml" ? size.ml && size.ml / 100 : n.per === "piece" ? size.pieces : void 0;
+  return times ? v * times : null;
+}
+function per100(item, key) {
+  const n = item.nutrition;
+  const v = n?.[key];
+  if (!n || v === void 0) return null;
+  if (n.per === "100g" || n.per === "100ml") return { value: v, of: n.per };
+  const all = inPack(item, key);
+  const size = packSize2(item.unit);
+  if (all === null) return null;
+  if (size.g) return { value: all / size.g * 100, of: "100g" };
+  return size.ml ? { value: all / size.ml * 100, of: "100ml" } : null;
+}
+function proteinPer10(item) {
+  const g = inPack(item, "protein");
+  return g === null || item.price <= 0 ? null : g / item.price * 10;
+}
+function isVeg(item) {
+  const d = item.food?.diet;
+  return d ? d === "veg" || d === "vegan" : item.veg;
+}
+var from = (ok) => ok ? "yes" : "no";
+function fits(need, item) {
+  if (need === "veg") {
+    const veg = isVeg(item);
+    return veg === void 0 ? "unknown" : from(veg);
+  }
+  if (need === "jain") {
+    if (isVeg(item) === false || item.food?.jain === false) return "no";
+    return item.food?.jain ? "yes" : "unknown";
+  }
+  if (need === "no-peanuts") {
+    const p = item.food?.peanuts;
+    return p ? from(p === "none") : "unknown";
+  }
+  const x = per100(item, need === "low-sugar" ? "sugar" : "sodium");
+  if (!x) return "unknown";
+  return from(x.value <= (need === "low-sugar" ? LOW_SUGAR_G[x.of] : LOW_SODIUM_MG));
+}
+function fitsAll(needs, item) {
+  const no = needs.filter((n) => fits(n, item) === "no");
+  const unknown = needs.filter((n) => fits(n, item) === "unknown");
+  return { fit: no.length ? "no" : unknown.length ? "unknown" : "yes", no, unknown };
+}
+var hasFacts = (item) => !!item.nutrition && NUTRIENTS.some((n) => item.nutrition[n.key] !== void 0) || !!item.food && Object.keys(item.food).length > 0;
+var NOT_MEDICAL = "This is not medical advice. For diabetes, allergies or any illness, read the packet and ask your doctor.";
+
 // ../src/lib/filters.ts
-var NO_FILTERS = { sort: "relevance", brands: [], price: "", off: 0, rating: 0, inStock: false };
+var NO_FILTERS = { sort: "relevance", brands: [], price: "", off: 0, rating: 0, inStock: false, needs: [] };
 var FILTER_SORTS = [
   { id: "relevance", label: "Relevance" },
   { id: "price-asc", label: "Price: low to high" },
   { id: "price-desc", label: "Price: high to low" },
-  { id: "discount", label: "Discount" }
+  { id: "discount", label: "Discount" },
+  { id: "protein", label: "Protein per ₹10" }
+  // only where some item's protein is known
 ];
 var BANDS = [
   { id: "0-50", label: "Up to ₹50", from: 0, to: 50 },
@@ -1311,17 +1421,19 @@ function filterChoices(list, inStock) {
     prices: BANDS.map((b) => ({ id: b.id, label: b.label, n: count((p) => inBand(p, b.id)) })).filter((b) => useful(b.n)),
     offs: OFFS.map((off) => ({ off, n: count((p) => offOf(p) >= off) })).filter((x) => useful(x.n)),
     ratings: RATINGS.map((stars) => ({ stars, n: count((p) => starsOf(p) >= stars) })).filter((x) => useful(x.n)),
-    stock: useful(count((p) => inStock(p.id)))
+    stock: useful(count((p) => inStock(p.id))),
+    protein: list.some((p) => proteinPer10(p))
   };
 }
-var filtersOn = (f) => f.brands.length + (f.price ? 1 : 0) + (f.off ? 1 : 0) + (f.rating ? 1 : 0) + (f.inStock ? 1 : 0);
+var filtersOn = (f) => f.brands.length + (f.price ? 1 : 0) + (f.off ? 1 : 0) + (f.rating ? 1 : 0) + (f.inStock ? 1 : 0) + (f.needs.length ? 1 : 0);
 function applyFilters(list, f, inStock) {
   const out = list.filter(
-    (p) => (!f.brands.length || f.brands.includes(p.brand)) && (!f.price || inBand(p, f.price)) && (!f.off || offOf(p) >= f.off) && (!f.rating || starsOf(p) >= f.rating) && (!f.inStock || inStock(p.id))
+    (p) => (!f.brands.length || f.brands.includes(p.brand)) && (!f.price || inBand(p, f.price)) && (!f.off || offOf(p) >= f.off) && (!f.rating || starsOf(p) >= f.rating) && (!f.inStock || inStock(p.id)) && (!f.needs.length || fitsAll(f.needs, p).fit === "yes")
   );
   if (f.sort === "price-asc") out.sort((a, b) => a.price - b.price);
   if (f.sort === "price-desc") out.sort((a, b) => b.price - a.price);
   if (f.sort === "discount") out.sort((a, b) => offOf(b) - offOf(a));
+  if (f.sort === "protein") out.sort((a, b) => (proteinPer10(b) ?? -1) - (proteinPer10(a) ?? -1));
   return out;
 }
 
@@ -1343,18 +1455,6 @@ function splitAddons(addons) {
 }
 var nutritionLine = (n, t = (en, vars) => en.replace("{n}", String(vars?.n))) => n ? [n.kcal !== void 0 && t("{n} kcal", { n: n.kcal }), n.protein !== void 0 && t("{n} g protein", { n: n.protein })].filter(Boolean).join(" · ") : "";
 var NOT_MEDICAL_DISH = "This is not medical advice. For diabetes, allergies or any illness, ask your doctor.";
-
-// ../src/lib/nutrition.ts
-var NUTRIENTS = [
-  { key: "kcal", label: "Energy", unit: "kcal", max: 5e3 },
-  { key: "protein", label: "Protein", unit: "g", max: 1e3 },
-  { key: "carbs", label: "Carbohydrate", unit: "g", max: 1e3 },
-  { key: "sugar", label: "Total sugars", unit: "g", max: 1e3 },
-  { key: "addedSugar", label: "Added sugars", unit: "g", max: 1e3 },
-  { key: "fibre", label: "Fibre", unit: "g", max: 1e3 },
-  { key: "fat", label: "Total fat", unit: "g", max: 1e3 },
-  { key: "sodium", label: "Sodium", unit: "mg", max: 5e4 }
-];
 
 // ../src/lib/shops.ts
 var MAX_ADDONS = 16;
@@ -1461,6 +1561,242 @@ function orderSlotLabel(s, now, t = (x) => x) {
   return `${day}, ${s.window}`;
 }
 
+// ../src/lib/recipes.ts
+var productForGroup = (group, list = allProducts()) => {
+  const p = list.find((x) => x.group === group);
+  return p ? variantsOf(p, list)[0] : void 0;
+};
+function kitGaps(kit, list = allProducts()) {
+  const needed = kit.lines.filter((l) => !l.optional);
+  const missing = needed.filter((l) => !productForGroup(l.group, list)).map((l) => readyList().find((p) => p.group === l.group)?.name ?? l.group);
+  return { missing, enough: missing.length * 2 <= needed.length };
+}
+
+// ../src/lib/diet-plan.ts
+function groceryList(dishes, list = allProducts()) {
+  const map = /* @__PURE__ */ new Map();
+  for (const { kit, people } of dishes) {
+    const scale = people / kit.serves;
+    for (const line of kit.lines) {
+      const e = map.get(line.group) ?? { scaled: 0, fixed: 0, optional: true, meals: 0 };
+      if (line.fixed) e.fixed = Math.max(e.fixed, line.qty);
+      else e.scaled += line.qty * scale;
+      e.optional &&= !!line.optional;
+      e.meals++;
+      map.set(line.group, e);
+    }
+  }
+  const out = [];
+  for (const [group, e] of map) {
+    const product = productForGroup(group, list);
+    if (!product) continue;
+    const qty = Math.max(1, Math.ceil(e.scaled - 0.01) + e.fixed);
+    out.push({ product, qty: Math.min(qty, 20), optional: e.optional, meals: e.meals });
+  }
+  return out.sort((a, b) => a.product.category.localeCompare(b.product.category) || b.meals - a.meals);
+}
+var NEVER_JAIN = /* @__PURE__ */ new Set(["onion", "garlic", "ginger", "ginger-garlic-paste", "potato", "carrot-ooty", "beetroot", "radish"]);
+var PEANUT = /* @__PURE__ */ new Set(["groundnuts"]);
+function kitFit(kit, needs, list = allProducts()) {
+  const no = [];
+  const unknown = [];
+  let bad = needs.includes("veg") && !kit.veg;
+  if (needs.length) {
+    for (const line of kit.lines) {
+      const never = needs.includes("jain") && NEVER_JAIN.has(line.group) || needs.includes("no-peanuts") && PEANUT.has(line.group);
+      const p = productForGroup(line.group, list);
+      if (never) bad = true;
+      if (!p) continue;
+      if (never) no.push(p);
+      else if (!line.optional) {
+        const { fit } = fitsAll(needs, p);
+        if (fit === "no") no.push(p);
+        if (fit === "unknown") unknown.push(p);
+      }
+    }
+  }
+  return { fit: bad || no.length ? "no" : unknown.length ? "unknown" : "yes", no, unknown };
+}
+var GOALS = [
+  { id: "everyday", label: "Everyday home food", icon: "🍛", hint: "Tiffin, pappu and a curry each day" },
+  { id: "protein", label: "More protein", icon: "💪", hint: "More dal, eggs, chicken, fish and paneer" },
+  { id: "light", label: "Lighter meals", icon: "🥗", hint: "More dal, greens and vegetables, no biryani" }
+];
+var PLAN_MEALS = ["Breakfast", "Lunch", "Dinner"];
+var slugs = (...s) => s.flatMap((x) => kitBySlug(x) ?? []);
+var inCollection = (...c) => KITS.filter((k) => c.includes(k.collection));
+function choices(goal, meal) {
+  const rest = meal === "Breakfast" ? inCollection("tiffin") : goal === "light" ? inCollection("dal", "curries") : inCollection("dal", "curries", "biryani");
+  if (goal === "protein") {
+    if (meal === "Breakfast") return { first: slugs("pesarattu", "bread-omelette", "idli-dosa"), rest };
+    if (meal === "Lunch") return { first: slugs("palakura-pappu", "egg-curry", "sambar", "tomato-pappu", "fish-pulusu"), rest };
+    return { first: slugs("andhra-chicken-curry", "paneer-butter-masala", "egg-curry", "fish-pulusu", "gongura-chicken", "mamidikaya-pappu"), rest };
+  }
+  if (goal === "light") {
+    if (meal === "Breakfast") return { first: slugs("pesarattu", "idli-dosa", "upma", "poha"), rest };
+    if (meal === "Lunch") return { first: slugs("palakura-pappu", "tomato-rasam", "tomato-pappu", "majjiga-pulusu", "sambar"), rest };
+    return { first: slugs("bendakaya-fry", "sambar", "gutti-vankaya", "palakura-pappu", "egg-curry"), rest };
+  }
+  if (meal === "Breakfast") return { first: rest, rest };
+  if (meal === "Lunch") return { first: inCollection("dal"), rest };
+  return { first: inCollection("curries"), rest };
+}
+function dishesFor(goal, meal, needs, list = allProducts()) {
+  const { first, rest } = choices(goal, meal);
+  return [.../* @__PURE__ */ new Set([...first, ...rest])].filter((k) => kitGaps(k, list).enough && kitFit(k, needs, list).fit !== "no");
+}
+var STAPLES = {
+  rice: ["sona-masoori-rice", "basmati-rice", "brown-rice"],
+  millet: ["foxtail-millet-korralu", "little-millet-samalu"]
+};
+var GRAMS_A_MEAL = 75;
+function staplePacks(staple, grams, needs, list) {
+  const packs = list.flatMap((product) => {
+    const g = STAPLES[staple].includes(product.group) ? packSize2(product.unit).g : void 0;
+    if (!g || needs.some((n) => fits(n, product) === "no")) return [];
+    const qty = Math.min(20, Math.ceil(grams / g));
+    return [{ product, qty, optional: false, meals: 14 }];
+  });
+  return packs.sort((a, b) => a.product.price * a.qty - b.product.price * b.qty)[0] ?? null;
+}
+var DAYS_A_WEEK = 7;
+var cost = (items) => items.reduce((n, i) => i.optional ? n : n + i.product.price * i.qty, 0);
+function makeWeek({ goal, budget, people, needs, staple, turn = 0 }, list = allProducts()) {
+  const pools = PLAN_MEALS.map((m) => dishesFor(goal, m, needs, list));
+  if (pools.some((p) => !p.length)) return null;
+  const rice = staplePacks(staple, GRAMS_A_MEAL * people * DAYS_A_WEEK * 2, needs, list);
+  const price2 = new Map(pools.flat().map((k) => [k.slug, cost(groceryList([{ kit: k, people }], list))]));
+  const liked = PLAN_MEALS.map((m, i) => {
+    const first = new Set(choices(goal, m).first);
+    const fine = pools[i].filter((k) => first.has(k));
+    return fine.length ? fine : pools[i];
+  });
+  const days = Array.from({ length: DAYS_A_WEEK }, (_, d) => PLAN_MEALS.map((_2, i) => liked[i][(d + turn * 2 + i) % liked[i].length]));
+  const total = () => {
+    const items = groceryList(days.flat().map((kit) => ({ kit, people })), list);
+    const same = rice && items.find((x) => x.product.id === rice.product.id);
+    if (same && rice) Object.assign(same, { qty: Math.min(20, (same.optional ? 0 : same.qty) + rice.qty), optional: false });
+    else if (rice) items.unshift(rice);
+    return { items, sum: cost(items) };
+  };
+  let now = total();
+  let best2 = { days: days.map((d) => [...d]), ...now };
+  const tries = [false, true].flatMap((veg) => Array.from({ length: DAYS_A_WEEK }, (_, i) => ({ veg, n: DAYS_A_WEEK - i })));
+  for (const { veg, n } of tries) {
+    if (best2.sum <= budget) break;
+    const from2 = pools.map((pool) => veg && pool.some((k) => k.veg) ? pool.filter((k) => k.veg) : pool);
+    const cheap = from2.map((pool) => [...pool].sort((a, b) => price2.get(a.slug) - price2.get(b.slug)).slice(0, n));
+    days.forEach((day, d) => PLAN_MEALS.forEach((_, i) => day[i] = cheap[i][(d + i + turn) % cheap[i].length]));
+    now = total();
+    if (now.sum < best2.sum) best2 = { days: days.map((d) => [...d]), ...now };
+  }
+  days.splice(0, days.length, ...best2.days.map((d) => [...d]));
+  now = best2;
+  for (const most of [2, 3, DAYS_A_WEEK]) {
+    for (let sweep = 0; sweep < 2 && now.sum > budget; sweep++) {
+      const before = now.sum;
+      for (let slot = 0; slot < DAYS_A_WEEK * PLAN_MEALS.length && now.sum > budget; slot++) {
+        const [d, i] = [slot % DAYS_A_WEEK, Math.floor(slot / DAYS_A_WEEK)];
+        let pick = days[d][i];
+        for (const k of pools[i]) {
+          if (k === pick || days.flat().filter((x) => x === k).length >= most) continue;
+          const was = days[d][i];
+          days[d][i] = k;
+          const next = total();
+          if (next.sum < now.sum) [now, pick] = [next, k];
+          days[d][i] = was;
+        }
+        days[d][i] = pick;
+      }
+      if (now.sum < best2.sum) best2 = { days: days.map((d) => [...d]), ...now };
+      if (now.sum === before) break;
+    }
+    if (now.sum <= budget) break;
+  }
+  if (best2.sum <= budget) {
+    const week = best2.days.map((d) => [...d]);
+    days.splice(0, days.length, ...week);
+    const used = (k) => days.flat().filter((x) => x === k).length;
+    for (let d = 0; d < DAYS_A_WEEK; d++) {
+      for (let i = 0; i < PLAN_MEALS.length; i++) {
+        const was = days[d][i];
+        const n = used(was);
+        if (n < 2) continue;
+        const twice = days[d].filter((k) => k === was).length > 1;
+        const others = pools[i].filter((k) => !days[d].includes(k) && (twice || used(k) < n - 1)).sort((a, b) => used(a) - used(b) || price2.get(a.slug) - price2.get(b.slug));
+        for (const k of others) {
+          days[d][i] = k;
+          const next = total();
+          if (next.sum <= budget) {
+            best2 = { days: days.map((x) => [...x]), ...next };
+            break;
+          }
+          days[d][i] = was;
+        }
+      }
+    }
+  }
+  return { days: best2.days.map((d) => ({ Breakfast: d[0], Lunch: d[1], Dinner: d[2] })), items: best2.items, total: best2.sum, within: best2.sum <= budget };
+}
+var PLATE_KINDS = [
+  { id: "parent", label: "Parent", icon: "👵", goal: "light", needs: ["low-sugar"] },
+  { id: "child", label: "Child", icon: "🧒", goal: "everyday", needs: [] },
+  { id: "gym", label: "Gym-goer", icon: "🏋️", goal: "protein", needs: [] },
+  { id: "adult", label: "Adult", icon: "🧑", goal: "everyday", needs: [] }
+];
+var MAX_PLATES = 8;
+var MAX_DISHES = 6;
+var plateKind = (id) => PLATE_KINDS.find((k) => k.id === id) ?? PLATE_KINDS[3];
+var newPlate = (kind, id) => ({ id, kind, name: "", needs: [...plateKind(kind).needs], dishes: [] });
+function plateChoices(plate, list = allProducts()) {
+  const { goal } = plateKind(plate.kind);
+  const packs = plate.kind === "gym" ? inCollection("gym").filter((k) => kitGaps(k, list).enough && kitFit(k, plate.needs, list).fit !== "no") : [];
+  return [.../* @__PURE__ */ new Set([...PLAN_MEALS.flatMap((m) => dishesFor(goal, m, plate.needs, list)), ...packs])];
+}
+function suggestDishes(plate, turn = 0, list = allProducts()) {
+  const { goal } = plateKind(plate.kind);
+  const out = [];
+  for (const m of PLAN_MEALS) {
+    const all = dishesFor(goal, m, plate.needs, list).filter((k) => !out.includes(k.slug));
+    if (all.length) out.push(all[turn % all.length].slug);
+  }
+  return out;
+}
+var platesList = (plates, list = allProducts()) => groceryList(plates.flatMap((p) => p.dishes.flatMap((s) => kitBySlug(s) ?? []).map((kit) => ({ kit, people: 1 }))), list);
+
+// ../src/lib/swaps.ts
+var RULES = [
+  { from: ["sona-masoori-rice", "basmati-rice"], to: ["foxtail-millet-korralu", "little-millet-samalu", "brown-rice"], note: "Millets are cooked like rice. Try them for one meal a day.", show: ["fibre", "protein"] },
+  { from: ["sugar"], to: ["jaggery"], note: "Jaggery is still sugar. With diabetes, count it like sugar and ask your doctor.", show: ["sugar"], never: ["low-sugar"] },
+  { from: ["cola", "lemon-soda", "orange-fizz", "energy-drink", "mango-drink"], to: ["masala-buttermilk", "tender-coconut-water", "soda-water"], note: "A cool drink with less sugar.", show: ["sugar"] },
+  { from: ["classic-salted-chips", "masala-chips", "aloo-bhujia", "spicy-mixture"], to: ["roasted-chana-putnalu"], note: "A crunchy snack that isn't fried.", show: ["fat", "sodium", "protein"] },
+  { from: ["full-cream-milk"], to: ["toned-fresh-milk"], note: "Toned milk has less fat.", show: ["fat"] },
+  { from: ["bombay-rava-sooji", "vermicelli-semiya"], to: ["rolled-oats", "ragi-flour"], note: "Oats upma or ragi java for breakfast.", show: ["fibre", "protein"] }
+];
+var LESS = { "A cool drink with less sugar.": "sugar", "Toned milk has less fat.": "fat" };
+function swapsFor(p, needs = [], list = allProducts()) {
+  const rule = RULES.find((r) => r.from.includes(p.group));
+  if (!rule || rule.never?.some((n) => needs.includes(n))) return [];
+  return rule.to.flatMap((group) => {
+    const to = productForGroup(group, list);
+    if (!to) return [];
+    if (needs.some((n) => fits(n, to) === "no" || fits(n, to) === "unknown" && (n === "no-peanuts" || n === "low-sugar"))) return [];
+    const facts = rule.show.flatMap((key) => {
+      const [a, b] = [per100(p, key), per100(to, key)];
+      return a && b && a.of === b.of ? [{ key, from: a.value, to: b.value, of: a.of }] : [];
+    });
+    const less = LESS[rule.note];
+    const known = facts.find((f) => f.key === less);
+    if (less && (!known || known.to >= known.from)) return [];
+    return [{ from: p, to, note: rule.note, facts }];
+  });
+}
+
+// ../src/lib/is-food.ts
+var NOT_FOOD = /* @__PURE__ */ new Set(["pooja", "personal-care", "cleaning", "stationery"]);
+var NOT_FOOD_SUBS = /* @__PURE__ */ new Set(["Diapers & Wipes"]);
+var isFood = (p) => !NOT_FOOD.has(p.category) && !NOT_FOOD_SUBS.has(p.subcategory);
+
 // ../src/lib/ration.ts
 function packAmount(unit) {
   const w = unit.match(/(?:(\d+)\s*[x×*]\s*)?(\d+(?:\.\d+)?)\s*(kgs?|g|gms?|grams?|l|ltrs?|litres?|liters?|ml)\b/i);
@@ -1468,7 +1804,7 @@ function packAmount(unit) {
   const c = unit.match(/^\s*(\d+)\s*([a-z]+)/i);
   return c ? { of: "pc", n: Number(c[1]) * (/^dozen/i.test(c[2]) ? 12 : 1) } : null;
 }
-var STAPLES = [
+var STAPLES2 = [
   { key: "rice", name: "Rice", icon: "🍚", month: 5e3, level: 1, is: /\brice\b|biyyam|బియ్యం/i, not: /basmati|biryani|flour|bran|\boil\b|puffed|flattened|idli|dosa|brown|బాస్మతి|పిండి|noodle|papad/i },
   { key: "toor-dal", name: "Toor Dal", icon: "🫘", month: 500, level: 1, is: /\btoor\b|\btur dal|arhar|kandi ?pappu|కంది ?పప్పు/i, not: /powder|podi|పొడి/i },
   { key: "oil", name: "Cooking Oil", icon: "🛢️", month: 750, level: 1, is: /(sunflower|groundnut|peanut|palm|rice ?bran|cooking|refined|soya\w*|vegetable)\b.*\boil\b|నూనె/i, not: /deepam|lamp|hair|massage|baby|దీప|కొబ్బరి|ఆముదం/i },
@@ -1498,7 +1834,7 @@ var STAPLES = [
   { key: "vermicelli", name: "Vermicelli (Semiya)", icon: "🍜", month: 100, level: 3, is: /vermicelli|semiya|సేమియా/i, not: /mix/i },
   { key: "floor-cleaner", name: "Floor Cleaner", icon: "🧹", month: 250, level: 3, is: /floor cleaner|phenyl|phenol/i }
 ];
-var stapleOf = (name) => STAPLES.find((s) => s.is.test(name) && !s.not?.test(name));
+var stapleOf = (name) => STAPLES2.find((s) => s.is.test(name) && !s.not?.test(name));
 var RATION_PEOPLE = [2, 4, 6];
 var MAX_QTY = 20;
 var ENOUGH = 0.9;
@@ -1541,7 +1877,7 @@ function makeRation(products2, stockOf, wish) {
       choices: (found.get(s.key) ?? []).map((c) => c.product).sort((a, b) => a.price - b.price)
     };
   };
-  const have = STAPLES.filter((s) => found.has(s.key));
+  const have = STAPLES2.filter((s) => found.has(s.key));
   const wanted = have.filter((s) => !home.includes(s.key));
   const taken = /* @__PURE__ */ new Map();
   let left = budget ?? Infinity;
@@ -1570,7 +1906,7 @@ function makeRation(products2, stockOf, wish) {
     lines,
     athome: full(have.filter((s) => home.includes(s.key))),
     left: full(wanted.filter((s) => !taken.has(s.key))),
-    missing: STAPLES.filter((s) => !found.has(s.key)),
+    missing: STAPLES2.filter((s) => !found.has(s.key)),
     total: lines.reduce((n, l) => n + l.product.price * l.qty, 0)
   };
 }
@@ -1583,13 +1919,24 @@ export {
   FARMS,
   FILTER_SORTS,
   FREE_DELIVERY_ABOVE,
+  GOALS,
   HEALTHY,
+  LOW_SODIUM_MG,
+  LOW_SUGAR_G,
   MANDI_GROUPS,
+  MAX_DISHES,
   MAX_HOMES,
+  MAX_PLATES,
   MIN_ITEMS,
+  NEEDS,
+  NOT_MEDICAL,
   NOT_MEDICAL_DISH,
   NO_FILTERS,
+  NUTRIENTS,
   OPEN_MINUTES,
+  PER_LABEL,
+  PLAN_MEALS,
+  PLATE_KINDS,
   RATION_PEOPLE,
   applyFilters,
   ask,
@@ -1602,17 +1949,31 @@ export {
   festivalDateLabel,
   filterChoices,
   filtersOn,
+  fits,
+  fitsAll,
+  groceryList,
+  hasFacts,
   hasOptions,
   healthyOf,
+  inPack,
+  isFood,
   istDate,
+  kitFit,
   lineId,
   makeRation,
+  makeWeek,
+  newPlate,
   nutritionLine,
   openWindows,
   orderSlotLabel,
+  per100,
   perKg,
   pickedItem,
   picksTotal,
+  plateChoices,
+  plateKind,
+  platesList,
+  proteinPer10,
   readList,
   readListLine,
   readSpoken,
@@ -1622,6 +1983,8 @@ export {
   shopIdOf,
   slotDate,
   splitAddons,
+  suggestDishes,
+  swapsFor,
   topicOf,
   upcomingFestivals,
   usualSize,

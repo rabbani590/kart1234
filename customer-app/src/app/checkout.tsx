@@ -113,7 +113,7 @@ export default function Checkout() {
     setError("");
     const body = {
       items: JSON.parse(q.items), ...(pickup ? { pickup } : { addressId: address!.id }), areaId: area?.id, tip: pickup ? 0 : tip, expectedTotal: q.quote.total,
-      ...(q.quote.coupon ? { coupon } : {}),
+      ...(q.quote.coupon && !q.quote.groupPrice ? { coupon } : {}), // the server adds a gym's group price itself
       ...(slot && !shop ? { slot } : {}),
       ...(together ? { together: together.code } : {}),
       ...(note.trim() ? { note: note.trim() } : {}),

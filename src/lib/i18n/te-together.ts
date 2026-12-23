@@ -74,6 +74,7 @@ export const teTogether: Record<string, string> = {
   "This shared order is only for {area}. Pick an address there, or order on your own.": "ఈ ఉమ్మడి ఆర్డర్ {area} కోసం మాత్రమే. అక్కడి చిరునామా ఎంచుకోండి, లేదా విడిగా ఆర్డర్ చేయండి.",
   "Add items for {amount} or more to order with neighbours.": "పొరుగువారితో ఆర్డర్ చేయడానికి కనీసం {amount} వస్తువులు చేర్చండి.",
   // Said by the server
+  "Prices changed: your total is now {amount}. Please check and try again.": "ధరలు మారాయి: ఇప్పుడు మీ మొత్తం {amount}. దయచేసి చూసి మళ్లీ ప్రయత్నించండి.",
   "This shared order was not found. Ask your neighbour for the link again.": "ఈ ఉమ్మడి ఆర్డర్ కనిపించలేదు. లింక్ మళ్లీ పంపమని మీ పొరుగువారిని అడగండి.",
   "Choose your delivery area first.": "ముందుగా మీ డెలివరీ ప్రాంతం ఎంచుకోండి.",
   "The store closes at {time}. Choose a shorter time.": "స్టోర్ {time} కి మూసేస్తాము. తక్కువ సమయం ఎంచుకోండి.",
