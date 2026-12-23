@@ -11,6 +11,7 @@ const FEATURES: [href: string, icon: string, title: string, text: string][] = [
   ["/running-low", "⏰", "Running low?", "We tell you before the things you buy regularly finish at home."],
   ["/", "🔁", "Same as last week?", "On the home screen: your last order again, in one tap."],
   ["/pictures", "🖼️", "Shop by pictures", "Big pictures, few words. Tap a picture to hear its name and price."],
+  ["/kids", "🎒", "Kids corner", "Snack boxes and school things in big pictures. Choose together with your child."],
   ["/for-parents", "👵", "Order for your parents", "Order from another city. We deliver to their house and call them first."],
   ["/voice", "🎙️", "Order by voice", "Say what you need in Telugu or English."],
 ];

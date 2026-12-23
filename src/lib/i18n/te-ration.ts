@@ -22,6 +22,7 @@ export const teRation: Record<string, string> = {
   "Not in our shop right now": "ప్రస్తుతం మా షాప్‌లో లేదు",
   "{amount} over your budget": "మీ బడ్జెట్ కంటే {amount} ఎక్కువ",
   "{n} items. Delivery is added at checkout.": "{n} వస్తువులు. డెలివరీ ఛార్జీ చెక్అవుట్‌లో కలుస్తుంది.",
+  "Baskets chosen by our store": "మా షాప్ ఎంపిక చేసిన బుట్టలు",
   Salt: "ఉప్పు",
   "Cooking Oil": "వంట నూనె",
   "Wheat Atta": "గోధుమ పిండి",

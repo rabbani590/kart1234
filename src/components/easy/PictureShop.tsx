@@ -6,7 +6,7 @@ import { allProducts, onePerGroup } from "@/lib/api";
 import { SoonNote } from "@/components/catalog/LiveShop";
 import { categories } from "@/lib/data/categories";
 import { useCart } from "@/lib/store/cart";
-import { useCatalogVersion } from "@/lib/store/catalog-admin";
+import { useCatalogVersion, useShopStock } from "@/lib/store/catalog-admin";
 import { say } from "@/lib/speech";
 import { rupee } from "@/lib/format";
 import { useLang, useT, useUnit } from "@/lib/i18n";
@@ -93,7 +93,8 @@ function Products({ slug, icon, name }: { slug: string; icon: string; name: stri
   );
 }
 
-function PictureCard({ p }: { p: Product }) {
+/** One product as a big picture: tap it to hear the name and price. */
+export function PictureCard({ p }: { p: Product }) {
   const t = useT();
   const unit = useUnit();
   const lang = useLang((s) => s.lang);
@@ -101,6 +102,8 @@ function PictureCard({ p }: { p: Product }) {
   const qty = useCart((s) => s.items[p.id] ?? 0);
   const add = useCart((s) => s.add);
   const remove = useCart((s) => s.remove);
+  const stock = useShopStock(p.id); // null while loading
+  const full = stock !== null && qty >= stock;
   const spoken = lang === "te" ? `${t(p.name)}, ${unit(p.unit)}, ${p.price} రూపాయలు` : `${p.name}, ${p.unit}, ${p.price} rupees`;
 
   return (
@@ -125,10 +128,12 @@ function PictureCard({ p }: { p: Product }) {
             −
           </button>
           <span className="text-2xl font-extrabold" aria-live="polite">{qty}</span>
-          <button type="button" aria-label={t("One more")} onClick={() => add(p.id)} className="grid h-14 w-14 place-items-center text-3xl font-extrabold">
+          <button type="button" aria-label={t("One more")} onClick={() => add(p.id)} disabled={full} className="grid h-14 w-14 place-items-center text-3xl font-extrabold disabled:opacity-40">
             +
           </button>
         </div>
+      ) : full ? (
+        <p className="mt-2 grid h-14 place-items-center rounded-2xl bg-kart-offwhite text-center text-[15px] leading-tight font-bold text-kart-muted">{t("Sold out for now")}</p>
       ) : (
         <button
           type="button"

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { BoxCard } from "@/components/boxes/BoxCard";
+import { useBoxes } from "@/components/boxes/useBoxes";
 import { SoonNote, useProducts } from "@/components/catalog/LiveShop";
 import { SaveAsRegular } from "@/components/easy/SaveAsRegular";
 import { BigStepper } from "@/components/easy/Stepper";
@@ -30,6 +32,7 @@ export function MonthlyRation() {
   const stock = useCatalogAdmin((s) => s.stock);
   const orders = useOrders((s) => s.orders);
   const addKit = useAddKit();
+  const boxes = useBoxes("ration"); // baskets the store put together itself
   const [added, setAdded] = useState<string | null>(null);
   const [typing, setTyping] = useState<string | null>(null); // the budget box, while it is being typed in
 
@@ -184,6 +187,13 @@ export function MonthlyRation() {
               <SaveAsRegular items={items} />
             </div>
           )}
+        </section>
+      )}
+
+      {boxes.length > 0 && (
+        <section className="mt-6">
+          <h2 className="mb-3 text-xl font-extrabold">{t("Baskets chosen by our store")}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">{boxes.map((b) => <BoxCard key={b.id} box={b} />)}</div>
         </section>
       )}
     </div>
