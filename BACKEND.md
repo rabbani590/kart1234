@@ -356,6 +356,17 @@ step is `ready` and they get their code (`deliveryCode`); the store then posts `
 too; `out` means the same here). The admin switches pickup on or off and sets the main store's address (blank on a live site, and then not offered) under Hours, zones &
 fees; branches and local shops use their own address. Test: `npm run test:pickup`.
 
+### Office group lunch
+
+One person starts a lunch at a restaurant and shares the link, everyone picks their own dish, and the starter places it as one order. Code: `src/server/lunch.ts`, shared rules in `src/lib/lunch.ts`, tests in `npm run test:lunch`.
+
+- Picks wait in the document `lunch:CODE` (`lunch-recent` lists the latest). Nothing is ordered or taken off the shelf before the starter orders, and nothing is ordered by itself when the time is over.
+- The order is a normal cash order of the starter with `order.lunch.people`: each name, their dishes and `pay` (their dishes plus an equal part of delivery and fees; all parts add up to the total). The restaurant, packer and admin see it to write a name on each box. Everyone else gets a message with their part.
+- Restaurants only, 15 minutes to 2 hours, up to 20 people, 6 items each, and ₹3,000 in all (the cash limit).
+- The starter sees all picks. Others see only their own, how many have picked, and the starter's first name.
+- An order can't be placed twice: the lunch is held while it is placed, and an order that already carries its code is found again.
+- On the website and in the app the normal cart is used: while a lunch is active, the cart from that restaurant is sent to the lunch instead of the checkout.
+
 ### Order with neighbours
 
 People on the same street share one trip, so the ₹25 delivery charge is split. Code: `src/server/together.ts`, shared rules in `src/lib/together.ts`, tests in `npm run test:together`.

@@ -16,7 +16,9 @@ import { useCheckout } from "@/lib/store/checkout";
 import { useLocation } from "@/lib/store/location";
 import { chooseFor, useLunch } from "@/lib/store/lunch";
 import { loadShop, useShops } from "@/lib/store/shops";
+import { useOrders } from "@/lib/store/orders";
 import { useUser } from "@/lib/store/user";
+import type { Order } from "@/lib/orders";
 import { clockIST } from "@/lib/together";
 
 const box = "rounded-3xl border border-kart-line bg-white p-5";
@@ -154,6 +156,12 @@ function OneLunch({ code }: { code: string }) {
     const timer = setInterval(() => document.visibilityState === "visible" && void load(), REFRESH_MS);
     return () => clearInterval(timer);
   }, [load]);
+
+  // The order page shows orders this device knows, and this one was placed by the server.
+  const orderId = l?.order?.id;
+  useEffect(() => {
+    if (orderId) void accountFetch<{ order: Order }>(`/api/orders/${encodeURIComponent(orderId)}`).then((r) => r.ok && useOrders.getState().mergeServerOrders([r.data.order]));
+  }, [orderId]);
 
   /** Runs a change and shows the lunch as it is after it. */
   async function run(request: Promise<ApiResult<{ lunch: Lunch }>>) {
@@ -314,13 +322,12 @@ function useOrderArea() {
 
 function PlaceIt({ l, area: { address, area }, busy, onPlace }: { l: Lunch; area: ReturnType<typeof useOrderArea>; busy: boolean; onPlace: (body: Record<string, unknown>) => Promise<boolean> }) {
   const t = useT();
-  const router = useRouter();
   const [note, setNote] = useState("");
   const b = l.bill;
   const problem = address && !area ? notServedText(address.pincode) : l.problem;
   async function place() {
     if (!address || !area || !b) return;
-    if (await onPlace({ address: `${address.label} · ${formatAddress(address)}`, pincode: address.pincode, spot: address.spot, areaId: area.id, note: note.trim() || undefined, expectedTotal: b.total })) router.refresh();
+    if (await onPlace({ address: `${address.label} · ${formatAddress(address)}`, pincode: address.pincode, spot: address.spot, areaId: area.id, note: note.trim() || undefined, expectedTotal: b.total })) window.scrollTo({ top: 0 }); // the result is at the top
   }
   return (
     <>
