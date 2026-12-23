@@ -9,6 +9,7 @@ import { ApiError } from "./http";
 import { OTP_LENGTH, OTP_TTL_SECONDS, RESEND_SECONDS } from "./otp";
 import { payMode } from "./payments-mode";
 import { publicPromotions } from "./promotions";
+import { googleLoginOn } from "./google";
 import { getSettings } from "./settings";
 
 const VERSION = /^\d+(\.\d+){0,3}$/;
@@ -59,7 +60,7 @@ export async function appConfig(platform: string | null, version: string | null)
       // Real online payment: POST /api/payments. Not in `methods`, because older apps would place unpaid orders with it.
       online: payMode() === "gateway",
     },
-    login: { otpLength: OTP_LENGTH, otpExpiresIn: OTP_TTL_SECONDS, resendIn: RESEND_SECONDS },
+    login: { otpLength: OTP_LENGTH, otpExpiresIn: OTP_TTL_SECONDS, resendIn: RESEND_SECONDS, google: googleLoginOn() },
     serviceAreas: serviceAreas.map(({ id, name, city, pincode, etaMinutes, lat, lng, villages }) => ({
       id,
       name,

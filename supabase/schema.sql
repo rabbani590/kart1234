@@ -278,3 +278,15 @@ create index if not exists kart_referrals_referrer on kart_referrals (referrer_i
 alter table kart_changes enable row level security;
 alter table kart_referral_codes enable row level security;
 alter table kart_referrals enable row level security;
+
+-- Google and email logins (src/server/store/identities.ts)
+create table if not exists kart_identities (
+  provider text not null,
+  id       text not null,
+  user_id  text not null references kart_users(id) on delete cascade,
+  at       bigint not null,
+  primary key (provider, id),
+  unique (user_id, provider)
+);
+
+alter table kart_identities enable row level security;

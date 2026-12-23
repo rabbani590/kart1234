@@ -8,6 +8,11 @@ picks it up automatically). Route handlers are in `src/app/api/`, the logic is i
   used once, allows 5 wrong tries, and can be re-sent after 30 s (max 5 an hour).
   With the `MESSAGECENTRAL_*` keys the code is texted by Message Central. Without
   them it is returned in the API response as `demoOtp`, and the login box shows it.
+- **Google login:** "Continue with Google" (`src/server/google.ts`) on the website and in the
+  customer app. The first time the customer also proves their phone number with one SMS code; the
+  Google account is then linked to that number's account (`kart_identities`), and later logins
+  need no SMS. The phone number stays the account. Another login (such as email) plugs in with
+  `loginWithIdentity()` in `src/server/identities.ts`. Off while login codes are shown on screen.
 - **Session:** signed `kart_session` cookie (httpOnly, 30 days). A mobile app can
   send the `token` from verify-otp as `Authorization: Bearer <token>` instead.
 - **Data:** Supabase (Postgres) when `DATABASE_URL` is set. The app creates its
@@ -239,7 +244,10 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 |---|---|---|---|
 | GET | `/api/health` | | API status |
 | POST | `/api/auth/send-otp` | | `{phone}` → `{otpToken, expiresIn, resendIn, demoOtp}` |
-| POST | `/api/auth/verify-otp` | | `{phone, otp, otpToken}` → `{user, isNew, token}` + cookie |
+| POST | `/api/auth/verify-otp` | | `{phone, otp, otpToken, joinToken?}` → `{user, isNew, linked, token}` + cookie |
+| GET | `/api/auth/options` | | `{google}`: which other logins are on |
+| GET | `/api/auth/google/start` | | `?to=web\|webapp\|app&challenge=` → Google's page |
+| POST | `/api/auth/google` | | `{code, state, verifier}` → `{user, token}` + cookie, or `{needPhone: true, joinToken}` |
 | GET | `/api/auth/me` | | `{user}` or `{user: null}` |
 | POST | `/api/auth/logout` | | ends the session |
 | GET / PATCH | `/api/me` | ✓ | profile (`name`, `email`) and addresses |
@@ -567,6 +575,7 @@ payments (pretend top-ups) is left out of the balance (`wallet-real.ts`). Test w
 | `MESSAGECENTRAL_CUSTOMER_ID`, `MESSAGECENTRAL_PASSWORD` | unset | Real SMS login through Message Central (`src/server/sms.ts`). While unset, the code is shown on screen. |
 | `SMS_DAILY_LIMIT` | 500 | Most login codes texted in 24 hours by the whole site |
 | `OTP_MODE` | unset | `demo` shows the code on screen even with the SMS keys set; `sms` never shows it |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | unset | "Continue with Google". Needs the SMS keys too. Redirect URI at Google: `<site>/api/auth/google/callback`. Test with `npm run test:google`. |
 | `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY` | unset | Real online payment (see "Online payment"). Cashfree's test keys work on test copies only; on the live site they leave online payment off. Redeploy after changing them. |
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
