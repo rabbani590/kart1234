@@ -4,6 +4,7 @@ import { LunchPeople } from "@/components/lunch/LunchPeople";
 import { useState } from "react";
 import { orderSlotLabel } from "@/lib/delivery-slot";
 import { rupee } from "@/lib/format";
+import { togetherNote, waitsForNeighbours } from "@/lib/together";
 import { itemCount, type Fulfilment, type Order, type OrderLine, type PackLine } from "@/lib/orders";
 import {
   handled,
@@ -114,6 +115,7 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
           </span>
         </div>
         {order.pickup && <p className="mt-2 rounded-xl bg-kart-mint px-3 py-2 text-sm font-bold text-kart-green-dark">🏪 The customer collects this order. No rider.</p>}
+        {togetherNote(order, now) && <p className="mt-2 rounded-xl bg-violet-50 px-3 py-2 text-sm font-bold text-violet-900">{togetherNote(order, now)}</p>}
         {order.slot && <p className="mt-2 rounded-xl bg-sky-50 px-3 py-2 text-sm font-bold text-sky-900">🗓 {order.pickup ? "Collects" : "Deliver"} {orderSlotLabel(order.slot, now)}</p>}
         {order.note && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">📝 {order.note}</p>}
         {order.forOther && (
@@ -131,7 +133,7 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
         </p>
       </section>
 
-      {stage === "new" && (
+      {stage === "new" && !waitsForNeighbours(order, now) && (
         <button
           type="button"
           onClick={() => change((cur) => ({ ...cur, startedAt: Date.now(), packer: staff.name }), "picking")}

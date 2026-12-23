@@ -7,6 +7,7 @@ import { useState } from "react";
 import { products as baseProducts } from "@/lib/data/products";
 import { orderSlotLabel } from "@/lib/delivery-slot";
 import { rupee } from "@/lib/format";
+import { packFrom, togetherNote, waitsForNeighbours } from "@/lib/together";
 import { formatOrderDate, itemCount } from "@/lib/orders";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useAdminAuth } from "@/lib/store/admin-auth";
@@ -51,7 +52,7 @@ export function OrdersAdmin() {
   const matches = (o: AdminOrder) =>
     !needle || o.id.toLowerCase().includes(needle) || o.lines.some((l) => l.name.toLowerCase().includes(needle)) || o.address.toLowerCase().includes(needle);
   const shown = orders.filter((o) => matches(o) && (tab === "all" ? true : tab === "open" ? isOpenStatus(o.status) : o.status === tab));
-  const newOnes = orders.filter((o) => o.status === "new");
+  const newOnes = orders.filter((o) => o.status === "new" && !waitsForNeighbours(o, now));
   const count = (t: Tab) => orders.filter((o) => (t === "all" ? true : t === "open" ? isOpenStatus(o.status) : o.status === t)).length;
 
   // Demo helper: a customer order from a few random products, as if placed on the shop.
@@ -136,14 +137,16 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelError, setCancelError] = useState("");
   const handOver = !!o.pickup && o.status === "packed"; // the customer comes for it, no rider
-  const next = handOver ? undefined : NEXT_STATUS[o.status];
+  const waits = waitsForNeighbours(o, now); // neighbours can still join
+  const shared = togetherNote(o, now);
+  const next = handOver || waits ? undefined : NEXT_STATUS[o.status];
   const canCancel = o.status !== "out" && isOpenStatus(o.status);
   const advance = (to: StoreStatus) => advanceOrder(o.id, to, staff);
   const cancel = () => {
     if (!cancelOrder(o.id, staff)) setCancelError("This order can't be cancelled any more.");
     setConfirmCancel(false);
   };
-  const waitingMin = o.status === "new" ? Math.floor((now - o.placedAt) / 60000) : 0;
+  const waitingMin = o.status === "new" ? Math.floor((now - packFrom(o)) / 60000) : 0;
 
   return (
     <Card className={o.status === "new" ? "border-kart-warn" : ""}>
@@ -154,6 +157,7 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
             #{o.id} <span className="font-normal text-kart-muted">· {timeAgo(o.placedAt, now)}</span>
             {o.pickup && <span className="ml-2 inline-block rounded-full bg-kart-mint px-2 py-0.5 text-xs font-bold text-kart-green-dark">🏪 Store pickup</span>}
             {o.slot && <span className="ml-2 inline-block rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-900">🗓 {orderSlotLabel(o.slot, now)}</span>}
+            {shared && <span className="ml-2 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-900">{shared}</span>}
             {waitingMin >= 3 && !o.slot && (
               <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">Waiting {waitingMin} min</span>
             )}

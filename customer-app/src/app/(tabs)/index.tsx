@@ -33,6 +33,7 @@ const EASY: Tile[] = [
   { to: "/easy", icon: "🌟", label: "Easy shopping help", tint: [C.mint, "#F7FEE7"] },
 ];
 const LOCAL: Tile[] = [
+  { to: "/together", icon: "👥", label: "Order with neighbours", tint: ["#CCFBF1", C.mint] },
   { to: "/voice", icon: "🎙️", label: "Order by voice", tint: ["#D1FAE5", "#F7FEE7"] },
   { to: "/festivals", icon: "🎉", label: "Festivals", tint: ["#FEF3C7", "#FFF7ED"] },
   { to: "/farm-fresh", icon: "🌱", label: "Farm fresh", tint: ["#DCFCE7", "#F7FEE7"] },

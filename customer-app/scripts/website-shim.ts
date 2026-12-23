@@ -16,6 +16,7 @@ export const setProducts = (list: Product[]) => {
 };
 
 export const allProducts = () => products;
+export const productById = (id: number) => products.find((p) => p.id === id);
 /** The app has no list of items the store doesn't sell. */
 export const readyList = (): (Product & { name: string })[] => [];
 

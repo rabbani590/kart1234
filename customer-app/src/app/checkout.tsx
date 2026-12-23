@@ -16,11 +16,13 @@ import { addressText, rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { useOrders } from "@/lib/orders";
 import { payMode, SIMULATED, usePay } from "@/lib/pay";
+import { TogetherBox, TogetherHint } from "@/components/together";
+import { useMyTogether, useTogether } from "@/lib/together";
 import { useQuote } from "@/lib/quote";
 import { defaultAddress, useSession } from "@/lib/session";
 import { areaFor, useArea, useShop } from "@/lib/shop";
 import { C } from "@/lib/theme";
-import type { OrderSlot } from "@/lib/website";
+import { clockIST, type OrderSlot } from "@/lib/website";
 import type { Khata, Order, PaymentKind, Wallet } from "@/lib/types";
 
 const ONLINE = { kind: "online", label: "Pay online", hint: "UPI (GPay, PhonePe, Paytm), cards and net banking" } as const;
@@ -41,7 +43,7 @@ export default function Checkout() {
   const buyer = useBuyer();
   const [pay, setPay] = useState<PaymentKind>("cod");
   const [money, setMoney] = useState<{ wallet?: Wallet; khata?: Khata }>({});
-  const [slot, setSlot] = useState<OrderSlot | null>(null);
+  const [pickedSlot, setSlot] = useState<OrderSlot | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,6 +58,19 @@ export default function Checkout() {
   const pickup = wantsPickup;
   const total = q.quote?.total ?? 0;
   const shop = useCartShop();
+  // Ordered with neighbours: only our own products, brought to the door after the shared order closes.
+  const { group, look: lookTogether } = useMyTogether();
+  const together = !shop && !pickup ? group : null;
+  const togetherProblem = !together
+    ? ""
+    : area && area.id !== together.areaId
+      ? t("This shared order is only for {area}. Pick an address there, or order on your own.", { area: t(together.areaName) })
+      : q.quote && q.quote.subtotal < together.minItems
+        ? t("Add items for {amount} or more to order with neighbours.", { amount: rupee(together.minItems) })
+        : together.homes >= together.maxHomes
+          ? t("This shared order is full. You can start your own.")
+          : "";
+  const slot = together ? null : pickedSlot;
 
   useFocusEffect(useCallback(() => {
     if (!loggedIn) return;
@@ -92,7 +107,7 @@ export default function Checkout() {
   const payOff = methods.find((m) => m.kind === pay) ? payNote(pay, "").off : true;
 
   async function place() {
-    if (placing.current || (!pickup && !address) || !q.quote) return;
+    if (placing.current || (!pickup && !address) || !q.quote || togetherProblem) return;
     placing.current = true;
     setBusy(true);
     setError("");
@@ -100,6 +115,7 @@ export default function Checkout() {
       items: JSON.parse(q.items), ...(pickup ? { pickup } : { addressId: address!.id }), areaId: area?.id, tip: pickup ? 0 : tip, expectedTotal: q.quote.total,
       ...(q.quote.coupon && !q.quote.groupPrice ? { coupon } : {}), // the server adds a gym's group price itself
       ...(slot && !shop ? { slot } : {}),
+      ...(together ? { together: together.code } : {}),
       ...(note.trim() ? { note: note.trim() } : {}),
       ...(!pickup && address && isForParents(address) ? { forOther: { name: address.name, phone: address.phone, hidePrices } } : {}),
       ...(family?.isOwner && buyer ? { orderedBy: { id: buyer.id } } : {}),
@@ -110,6 +126,7 @@ export default function Checkout() {
     if (r.ok) {
       if (!("order" in r.data)) return setBusy(false);
       useOrders.getState().put(r.data.order);
+      if (together) useTogether.getState().setCode(null);
       setChosen(null); // the next order goes to the usual address again
       void load(true); // stock went down
       if (shop) void refreshCartShop(area?.id);
@@ -132,6 +149,7 @@ export default function Checkout() {
       }
     }
     setError(r.error);
+    if (r.code.startsWith("together_")) void lookTogether(); // it closed or filled up meanwhile
     if (r.code === "pickup_off") setWantsPickup(false);
     if (r.code === "bad_slot") setSlot(null); // it started meanwhile
     if (r.code.includes("coupon")) setCoupon(null); // the bill is worked out again without it
@@ -149,11 +167,13 @@ export default function Checkout() {
         <>
           {error ? <Notice kind="error">{t(error)}</Notice> : null}
           <Btn title={!q.quote ? t("Place order") : pay === "online" ? t("Pay {amount}", { amount: rupee(total) }) : `${t("Place order")} · ${rupee(total)}`} busy={busy || (q.loading && !q.quote)}
-            disabled={(!pickup && (!address || !area || q.quote?.store.zonePaused || q.quote?.store.delivers === false)) || !q.quote || payOff || overLimit(buyer, total) || !q.quote.store.open} onPress={() => void place()} />
+            disabled={(!pickup && (!address || !area || q.quote?.store.zonePaused || q.quote?.store.delivers === false)) || !q.quote || payOff || !!togetherProblem || overLimit(buyer, total) || !q.quote.store.open} onPress={() => void place()} />
         </>
       }
     >
       {(q.place || pickup) && (q.place ? <PickupChoice place={q.place} pickup={pickup} onChange={setWantsPickup} /> : q.error ? <Btn kind="soft" title={t("Deliver to me")} onPress={() => setWantsPickup(false)} /> : null)}
+      {together && <TogetherBox group={together} problem={togetherProblem} charged={!q.quote || q.quote.delivery > 0} />}
+      {!together && !shop && !pickup && !!q.quote?.delivery && <TogetherHint group={null} />}
       {!pickup && <Card style={{ gap: 12 }}>
         <Txt size={16} heavy>{t("Delivery address")}</Txt>
         {addresses.map((a) => (
@@ -171,7 +191,7 @@ export default function Checkout() {
         {address && isForParents(address) && <ParentsOptions name={address.name} phone={address.phone} />}
       </Card>}
 
-      {area && <DeliveryTime slot={slot} onSlot={setSlot} minutes={shop?.etaMinutes ?? area.etaMinutes} nowOnly={!!shop} pickup={pickup} />}
+      {area && <DeliveryTime slot={slot} onSlot={setSlot} minutes={shop?.etaMinutes ?? area.etaMinutes} nowOnly={!!shop || !!together} after={together ? clockIST(together.closesAt) : undefined} pickup={pickup} />}
       <RiderNote note={note} onNote={setNote} pickup={pickup} />
 
       <OrderingFor total={total} />

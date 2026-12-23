@@ -10,14 +10,19 @@ import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
 import { T } from "@/components/i18n/T";
 import { ShareWithParents } from "@/components/easy/ShareWithParents";
-import { useOrders, useOrdersHydrated } from "@/lib/store/orders";
+import { TogetherCard } from "@/components/together/TogetherCard";
+import { clockIST, waitsForNeighbours } from "@/lib/together";
+import { useNow, useOrders, useOrdersHydrated } from "@/lib/store/orders";
 
 export function OrderPlaced({ id }: { id: string }) {
   const mounted = useMounted();
   const unit = useUnit();
   const order = useCheckout((s) => s.orders[id]);
   useOrdersHydrated();
-  const forOther = useOrders((s) => s.orders.find((o) => o.id === id)?.forOther);
+  const saved = useOrders((s) => s.orders.find((o) => o.id === id));
+  const forOther = saved?.forOther;
+  const now = useNow();
+  const waits = !!saved && waitsForNeighbours(saved, now);
   const t = useT();
   const router = useRouter();
   // The receipt is only on the phone that ordered; the order's own page works everywhere.
@@ -44,7 +49,9 @@ export function OrderPlaced({ id }: { id: string }) {
         </div>
         <h1 className="mt-4 text-2xl font-extrabold">{t("Order placed!")}</h1>
         <p className="mt-1 opacity-90">
-          {order.pickup
+          {waits
+            ? t("Neighbours can join until {time}. We pack and deliver after that.", { time: clockIST(saved.together!.closesAt) })
+            : order.pickup
             ? t("We send you a message when your order is ready to collect.")
             : order.shop
             ? t("{shop} is getting your order ready. It will arrive in about {n} minutes.", { shop: order.shop.name, n: order.shop.etaMinutes })
@@ -72,6 +79,8 @@ export function OrderPlaced({ id }: { id: string }) {
           </p>
           <p className="text-kart-muted">{formatAddress(order.address)}</p>
         </div>}
+
+        {waits && <div className="[&>section]:mt-0"><TogetherCard order={saved} now={now} /></div>}
 
         {forOther && <ShareWithParents name={forOther.name} phone={forOther.phone} orderId={order.id} hidePrices={forOther.hidePrices} />}
 

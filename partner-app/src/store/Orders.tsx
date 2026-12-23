@@ -27,8 +27,13 @@ const NEXT: Partial<Record<Status, { to: Status; label: string }>> = {
 };
 /** Packed and waiting for the customer, who collects it: <HandOver /> asks for the code. */
 const toCollect = (o: Order) => !!o.pickup && o.storeStatus === "packed";
+/** Ordered with neighbours, and others can still join: the server refuses to pack it before. */
+const canJoin = (o: Order) => !!o.together && o.together.homes === undefined && o.storeStatus !== "cancelled" && Date.now() < o.together.closesAt;
+const sharedNote = (o: Order) =>
+  canJoin(o) ? `👥 Neighbours can join until ${new Date(o.together!.closesAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}. Pack it after that.`
+    : (o.together?.homes ?? 1) > 1 ? `👥 ${o.together!.homes} homes, one rider trip · ${o.together!.code}` : "";
 /** With a rider on the order, picking up and delivering are the rider's to mark. */
-const nextStep = (o: Order) => (toCollect(o) ? undefined : o.riderAssigned && !o.dispatch?.failed && (o.storeStatus === "packed" || o.storeStatus === "out") ? undefined : NEXT[o.storeStatus]);
+const nextStep = (o: Order) => (toCollect(o) || canJoin(o) ? undefined : o.riderAssigned && !o.dispatch?.failed && (o.storeStatus === "packed" || o.storeStatus === "out") ? undefined : NEXT[o.storeStatus]);
 const items = (o: Order) => plural(o.lines.reduce((n, l) => n + l.qty, 0), "item");
 
 type Filter = "open" | Status | "all";
@@ -84,6 +89,7 @@ export function OrderCard({ o, onChange }: { o: Order; onChange: () => Promise<v
           <T bold>#{o.id}</T>
           <Pill {...pill(o)} />
         </Row>
+        {!!sharedNote(o) && <T small bold color={c.greenDark}>{sharedNote(o)}</T>}
         {o.slot && <Pill tone="warn" text={`🕒 ${o.pickup ? "Collects" : "Deliver"}: ${slotLabel(o.slot)}`} />}
         <T lines={1}>{o.pickup ? "🏪 Customer collects" : o.address}</T>
         <Row style={{ justifyContent: "space-between" }}>
@@ -136,6 +142,7 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
         <Pill {...pill(o)} />
         <T small muted>{dateTime(o.placedAt)}{o.via === "whatsapp" ? " · WhatsApp" : ""}</T>
       </Row>
+      {open && !!sharedNote(o) && <Note>{sharedNote(o)}</Note>}
       {open && o.slot && <Note tone="warn">🕒 {o.pickup ? "Collects" : "Deliver"}: {slotLabel(o.slot)}</Note>}
       {toCollect(o) && <HandOver o={o} give={(code) => act("POST", "status", { status: "delivered", ...(code ? { code } : {}) })} />}
       {failed && <Note tone="warn">The rider could not deliver: {failed.reason}. Choose another rider or cancel the order.</Note>}

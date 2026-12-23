@@ -101,6 +101,14 @@ export type Quote = {
   store: { open: boolean; opensAt: string; closesAt: string; zonePaused?: boolean; id?: string; name?: string; local?: boolean; delivers?: boolean };
 };
 
+/** Ordered with neighbours. `homes` is there once it closed; 1 means nobody else joined. */
+export type OrderTogether = { code: string; closesAt: number; homes?: number; back?: number };
+/** GET /api/together/{code}: the shared order, without names or bills of the others. */
+export type TogetherGroup = {
+  code: string; link: string; areaId: string; areaName: string; startedBy: string | null; mine: boolean; myOrderId: string | null;
+  closesAt: number; open: boolean; homes: number; maxHomes: number; minItems: number; deliveryFee: number; deliveryNow: number; deliveryNext: number;
+};
+
 export type OrderLine = { productId: number; slug: string; name: string; icon: string; unit: string; price: number; mrp: number; qty: number };
 
 export type IssueKind = "missing" | "damaged" | "wrong" | "expired";
@@ -136,6 +144,7 @@ export type Order = {
   lunch?: { code: string; people: { name: string; items: { productId: number; name: string; unit: string; qty: number }[]; pay: number }[] }; // office group lunch: whose dish is whose
   slot?: { date: string; window: string }; // the delivery time picked at checkout; none means now
   note?: string; // for the rider
+  together?: OrderTogether;
   payment: string;
   paymentKind?: PaymentKind;
   paid?: boolean;

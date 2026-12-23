@@ -180,7 +180,7 @@ export async function joinTogether(o: OrderRecord): Promise<OrderRecord> {
 
 /** One order's part, once. Khata and cash orders simply cost less; paid ones get the difference back. */
 function settled(o: OrderRecord, homes: number, place: number): OrderChange {
-  const t: OrderTogether = { ...o.together!, homes, place };
+  const t: OrderTogether = { ...o.together!, closesAt: Math.min(o.together!.closesAt, Date.now()), homes, place };
   const back = homes > 1 && !t.free ? Math.min(Math.max(0, o.delivery - sharedDelivery(homes)), o.total) : 0;
   if (!back) return { order: { ...o, together: t } };
   const order: OrderRecord = { ...o, together: { ...t, back }, delivery: o.delivery - back, total: o.total - back };

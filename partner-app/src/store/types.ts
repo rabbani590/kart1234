@@ -24,6 +24,7 @@ export type Order = {
   riderAssigned: boolean;
   rider: { name: string; phone: string };
   dispatch?: { riderId: string; pickedAt?: number; arrivedAt?: number; failed?: { reason: string }; noCodeReason?: string; collected?: { method: string; amount: number } };
+  together?: { code: string; closesAt: number; homes?: number }; // ordered with neighbours; no homes yet = they can still join
   slot?: Slot; // the delivery time the customer picked; none = as soon as possible
   note?: string; // "Leave at the gate"
   lunch?: { people: { name: string; items: { productId: number; name: string; unit: string; qty: number }[]; pay: number }[] }; // office group lunch
