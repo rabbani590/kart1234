@@ -42,6 +42,53 @@ function obj(props: Record<string, Schema>): Schema {
 const PROBLEM = obj({ id: S, source: oneOf("server", "browser"), place: S, message: S, firstAt: MS, lastAt: MS, count: I, "solvedAt?": MS });
 const BACKUP = obj({ possible: B, on: B, late: B, last: orNull(obj({ at: MS, bytes: I, rows: I })), photosAt: orNull(MS) });
 
+const DAY_BILL = obj({ subtotal: RS, delivery: RS, fees: list(obj({ label: S, amount: RS })), total: RS });
+const REPEAT_BODY = obj({
+  items: d(map(I), "Product id to quantity, like a cart. All from Pakkinti Basket, or all tiffin dishes of one restaurant"),
+  window: d(S, "One of windows or meals from /api/repeats/options"),
+  "weekdays?": d(list(I), "0 = Sunday. Left out: every day"),
+  "from?": d(S, "2026-12-24. Left out: the first possible day"),
+  "until?": d(orNull(S), "The last day. Left out: until it is stopped"),
+  "addressId?": d(S, "A saved address, or send address"),
+  "address?": d({ type: "object" }, "The same fields as POST /api/me/addresses"),
+  "areaId?": S,
+  "note?": S,
+  "expectedTotal?": d(RS, "What the customer saw for one day; 409 price_changed when it is different now"),
+});
+const DAY_VIEW = obj({ date: S, state: oneOf("planned", "ordered", "delivered", "skipped", "missed", "cancelled", "paused", "off"), "orderId?": S, "total?": RS, "why?": S, "can?": d(oneOf("skip", "undo"), "What the customer can still do with this day") });
+const REPEAT = obj({
+  id: S,
+  kind: oneOf("daily", "tiffin"),
+  shop: orNull(obj({ id: S, name: S })),
+  lines: list(obj({ productId: I, name: S, unit: S, icon: S, "photo?": S, price: RS, qty: I })),
+  weekdays: list(I),
+  window: S,
+  from: S,
+  until: orNull(S),
+  ended: B,
+  to: obj({ text: S, name: S, phone: S, pincode: S, "spot?": obj({ lat: N, lng: N }) }),
+  note: S,
+  bill: d(orNull(DAY_BILL), "One day at today's prices"),
+  problem: d(orNull(S), "Why it can't be delivered as it is"),
+  pause: orNull(obj({ from: S, until: orNull(S), why: orNull(S) })),
+  days: d(list(DAY_VIEW), "The coming two weeks"),
+  past: d(list(DAY_VIEW), "Newest first"),
+  month: obj({ delivered: I, paid: RS }),
+});
+const COMING = list(obj({
+  date: S,
+  off: d(B, "The store doesn't deliver on this day"),
+  made: d(B, "The orders of this day are made already"),
+  windows: list(obj({
+    window: S,
+    deliveries: I,
+    items: list(obj({ productId: I, name: S, unit: S, icon: S, qty: I, stock: d(orNull(I), "null when it isn't counted") })),
+    areas: list(obj({ name: S, deliveries: I })),
+    "customers?": d(list(obj({ name: S, phone: S, area: S, items: S, orderId: orNull(S) })), "Not for riders"),
+  })),
+}));
+const ADMIN_COMING = obj({ storeId: S, stores: list(obj({ id: S, name: S, plans: I })), days: COMING });
+
 type Op = {
   sum: string;
   tag: string;
@@ -1603,6 +1650,66 @@ const endpoints: Record<string, Record<string, Op>> = {
   "/api/me/khata/pay": {
     post: { sum: "Pay money due on the khata", tag: "Wallet and khata", auth: "customer", body: obj({ amount: RS, "method?": oneOf("UPI") }), res: khataRes, errors: { 400: "bad_field, too_much", 409: "nothing_due" } },
   },
+  "/api/repeats/options": {
+    get: {
+      sum: "What can come every day",
+      tag: "Daily deliveries",
+      query: { areaId: S },
+      res: obj({
+        firstDay: d(S, "The first day that can still be ordered"),
+        cutoffHour: d(I, "The evening before, until this hour, a day can be changed or skipped"),
+        windows: list(S),
+        meals: list(obj({ meal: oneOf("lunch", "dinner"), window: S })),
+        daily: list(obj({ id: I, name: S, unit: S, icon: S, price: RS })),
+        tiffins: list(obj({ shop: obj({ id: S, name: S, "logo?": S, icon: S, "rating?": orNull(N), "ratingCount?": I }), items: d(list({ type: "object" }), "Like the items of /api/shops/{id}, with tiffin: [lunch, dinner]") })),
+      }),
+    },
+  },
+  "/api/me/repeats": {
+    get: { sum: "My daily deliveries and tiffins", tag: "Daily deliveries", auth: "customer", res: obj({ repeats: list(REPEAT) }) },
+    post: {
+      sum: "Start one",
+      tag: "Daily deliveries",
+      about: "Nothing is paid in advance. Every evening after 8 PM an ordinary order is made for the next day, paid at the door. Skipped and paused days have no order.",
+      auth: "customer",
+      body: REPEAT_BODY,
+      res: obj({ repeat: REPEAT }),
+      status: 201,
+      errors: { 400: "bad_window, bad_date, bad_address, not_serviceable, cod_limit", 409: "price_changed, not_a_tiffin, shop_not_here, store_closed, too_late, too_many" },
+    },
+  },
+  "/api/me/repeats/quote": { post: { sum: "What one day costs", tag: "Daily deliveries", auth: "customer", body: REPEAT_BODY, res: obj({ bill: DAY_BILL }) } },
+  "/api/me/repeats/{id}": {
+    patch: {
+      sum: "Change, pause or start again",
+      tag: "Daily deliveries",
+      about: "Send any field of a new one, or {pause: {from?, until?}} to pause (until = the day it starts again), or {pause: null} to start again.",
+      auth: "customer",
+      body: obj({ "pause?": orNull(obj({ "from?": S, "until?": S })), "items?": map(I), "window?": S, "weekdays?": list(I), "from?": S, "until?": orNull(S), "addressId?": S, "address?": { type: "object" }, "note?": S, "expectedTotal?": RS }),
+      res: obj({ repeat: REPEAT }),
+      errors: { 404: "not_found", 409: "price_changed, too_late" },
+    },
+    delete: { sum: "Stop it for good", tag: "Daily deliveries", about: "An order already made for tomorrow stays; cancel it like any order.", auth: "customer", res: okBody, errors: { 404: "not_found" } },
+  },
+  "/api/me/repeats/{id}/days/{date}": {
+    put: {
+      sum: "Skip a day, or take that back",
+      tag: "Daily deliveries",
+      about: "Once the order of that day is made, skipping cancels it, while the store hasn't started on it.",
+      auth: "customer",
+      body: obj({ skip: B }),
+      res: obj({ repeat: REPEAT }),
+      errors: { 409: "too_late, try_again" },
+    },
+  },
+  "/api/cron/repeats": {
+    get: { sum: "Make the orders of daily deliveries that are due", tag: "Daily deliveries", about: "Called by Vercel's timer. Safe to call at any time.", res: obj({ made: I, failed: I, left: I }), errors: { 429: "too_many" } },
+  },
+  "/api/owner/coming": { get: { sum: "Daily deliveries and tiffins of the coming week", tag: "Daily deliveries", auth: "owner", res: obj({ days: COMING }) } },
+  "/api/owner/coming/{date}": { put: { sum: "Don't deliver them on a day", tag: "Daily deliveries", about: "The customers are told and pay nothing.", auth: "owner", body: obj({ off: B }), res: obj({ days: COMING }), errors: { 400: "bad_date" } } },
+  "/api/admin/coming": { get: { sum: "A store's daily deliveries and tiffins of the coming week", tag: "Daily deliveries", auth: "admin", query: { storeId: S }, res: ADMIN_COMING } },
+  "/api/admin/coming/{date}": { put: { sum: "Don't deliver them on a day", tag: "Daily deliveries", auth: "admin", body: obj({ off: B, "storeId?": S }), res: ADMIN_COMING, errors: { 400: "bad_date" } } },
+  "/api/rider/coming": { get: { sum: "How many daily deliveries come in the next week, by time and village", tag: "Daily deliveries", auth: "rider", res: obj({ days: COMING }) } },
   "/api/me/regular-list": {
     get: { sum: "The monthly shopping list", tag: "Account", auth: "customer", res: obj({ list: ref("RegularList") }) },
     put: {

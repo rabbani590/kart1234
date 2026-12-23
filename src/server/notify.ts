@@ -114,6 +114,8 @@ export async function notifyRefundToWallet(o: OrderRecord, amount: number) {
 
 /** Tells the customer about their order. Never throws: an order must not fail because of it. */
 export async function notifyOrder(o: OrderRecord, status: StoreStatus) {
+  // Someone with milk every morning isn't told about each step; repeats.ts tells them what is coming.
+  if (o.repeat && ["new", "accepted", "picking", "packed"].includes(status)) return;
   try {
     const n: AppNotification = { id: newId("ntf"), userId: o.userId, at: Date.now(), kind: "order", ...((o.pickup && PICKUP[status]) || MESSAGES[status])(o), orderId: o.id, read: false };
     await getStore().addNotification(n);
@@ -125,6 +127,17 @@ export async function notifyOrder(o: OrderRecord, status: StoreStatus) {
   // Every way of delivering an order (rider, store, admin) comes through here.
   if (status === "delivered") after(async () => (await import("./receipt-email")).emailDeliveredReceipt(o)); // loaded only now: it brings the PDF maker
   if (status === "delivered") await rewardFor(o).catch((e) => console.error(`[referrals] reward for #${o.id} failed`, e));
+}
+
+/** What a repeating delivery will bring, or why it won't come. Never throws. */
+export async function notifyRepeat(userId: string, text: Text, orderId?: string) {
+  try {
+    const n: AppNotification = { id: newId("ntf"), userId, at: Date.now(), kind: "order", ...text, ...(orderId ? { orderId } : {}), read: false };
+    await getStore().addNotification(n);
+    after(async () => pushAll(await getStore().devicesOf(userId), n, { kind: "order", ...(orderId ? { orderId } : {}), notificationId: n.id }, "orders"));
+  } catch (e) {
+    console.warn("[pakkinti-basket] notification failed", e);
+  }
 }
 
 /** Tells the customer their complaint was answered. Never throws. */

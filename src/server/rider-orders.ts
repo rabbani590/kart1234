@@ -86,6 +86,7 @@ function summary(o: OrderRecord) {
     from: { ...pickupOf(o), area: o.shop ? nearestArea(o.shop).name : "Vuyyuru" },
     itemCount: o.lines.reduce((n, l) => n + l.qty, 0),
     collect: toCollect(o),
+    daily: !!o.repeat, // a repeating delivery: milk every morning, a daily tiffin
     slot: o.slot ?? null, // a rider must not take a tomorrow order for one to deliver now
   };
 }
@@ -147,7 +148,8 @@ const newDispatch = (o: OrderRecord, riderId: string, by: Dispatch["by"]): Dispa
 
 export async function acceptOrder(r: RiderRecord, id: string) {
   if (!r.online) throw new ApiError(409, "offline", "Go online to accept orders.");
-  if ((await activeOrders(r.id)).length >= MAX_AT_ONCE) throw new ApiError(409, "too_many", `You can carry ${MAX_AT_ONCE} orders at a time. Deliver one first.`);
+  // Repeating deliveries come many on one round, and are taken the evening before.
+  if ((await activeOrders(r.id)).filter((o) => !o.repeat).length >= MAX_AT_ONCE) throw new ApiError(409, "too_many", `You can carry ${MAX_AT_ONCE} orders at a time. Deliver one first.`);
   // Checked and taken in one step, so two riders can't both get it.
   const o = await getStore().changeOrder(id, null, (o) => {
     if (o.dispatch?.riderId === r.id && !o.dispatch.failed) return { order: o };
