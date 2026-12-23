@@ -56,7 +56,7 @@ export type AppConfig = {
   store: { open: boolean; opensAt: string; closesAt: string; phone: string; whatsapp: string };
   delivery: { fee: number; freeAbove: number; platformFee?: number };
   payments: { methods: { kind: PaymentKind; label: string; hint: string }[]; codLimit: number; online?: boolean }; // online: real payment works (lib/pay.ts)
-  login: { otpLength: number; resendIn: number; google?: boolean }; // google: show Continue with Google
+  login: { otpLength: number; resendIn: number; google?: boolean; email?: boolean; password?: boolean }; // which logins are on besides a code by SMS
   serviceAreas: Area[];
   promotions?: {
     featured: { title: string; titleTe: string | null; productIds: number[] }; // the admin's pick, in order

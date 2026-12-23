@@ -4,16 +4,18 @@ import { realBalance } from "./wallet-real";
 import { cookies } from "next/headers";
 import { sign, verify } from "./crypto";
 import { ApiError } from "./http";
+import { otpDemoMode } from "./sms";
 import { getStore, type UserRecord } from "./db";
 
 export const SESSION_COOKIE = "kart_session";
 const SESSION_DAYS = 30;
 
-type Session = { sub: string; iat: number; exp: number; kind?: string };
+// demo: made while login codes were shown on screen, so anyone could have made it. It ends when real SMS starts.
+type Session = { sub: string; iat: number; exp: number; kind?: string; demo?: true };
 
 export function createSessionToken(userId: string) {
   const now = Date.now();
-  return { token: sign({ sub: userId, iat: now, exp: now + SESSION_DAYS * 86400_000 } satisfies Session), maxAge: SESSION_DAYS * 86400 };
+  return { token: sign({ sub: userId, iat: now, exp: now + SESSION_DAYS * 86400_000, ...(otpDemoMode() ? { demo: true as const } : {}) } satisfies Session), maxAge: SESSION_DAYS * 86400 };
 }
 
 export async function setSessionCookie(token: string, maxAge: number) {
@@ -39,7 +41,9 @@ async function tokenFrom(req: Request) {
 export async function currentUser(req: Request): Promise<UserRecord | null> {
   const s = verify<Session>(await tokenFrom(req));
   if (!s || s.kind || typeof s.sub !== "string" || s.exp < Date.now()) return null; // staff tokens are not customer logins
-  return getStore().findUser(s.sub);
+  if (s.demo && !otpDemoMode()) return null;
+  const u = await getStore().findUser(s.sub);
+  return u?.loginsFrom && s.iat < u.loginsFrom ? null : u;
 }
 
 export async function requireUser(req: Request): Promise<UserRecord> {

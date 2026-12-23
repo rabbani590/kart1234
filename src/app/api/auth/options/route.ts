@@ -1,5 +1,5 @@
 import { ok, route } from "@/server/http";
-import { googleLoginOn } from "@/server/google";
+import { loginOptions } from "@/server/login-options";
 
-// GET /api/auth/options -> which ways to log in are on, besides the phone number
-export const GET = route(async () => ok({ google: googleLoginOn() }));
+// GET /api/auth/options -> { google, email, password }: which ways to log in are on, besides a code by SMS
+export const GET = route(async () => ok(loginOptions()));
