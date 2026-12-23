@@ -59,7 +59,7 @@ export function watchMe(onMove: (p: Place) => void): () => void {
   const go = async () => {
     if (!(await mayLocate())) return void waiting.add(go);
     if (stopped || id !== undefined) return;
-    id = navigator.geolocation.watchPosition(({ coords }) => onMove({ lat: coords.latitude, lng: coords.longitude }), () => {}, { enableHighAccuracy: true });
+    id = navigator.geolocation.watchPosition(({ coords }) => onMove({ lat: coords.latitude, lng: coords.longitude }), () => {}, { enableHighAccuracy: true, maximumAge: 15_000 });
   };
   void go();
   return () => {
