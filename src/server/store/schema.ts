@@ -32,6 +32,7 @@ create table if not exists kart_orders (
 );
 create index if not exists kart_orders_user on kart_orders (user_id, placed_at desc);
 create index if not exists kart_orders_placed on kart_orders (placed_at desc);
+create index if not exists kart_orders_store on kart_orders ((coalesce(data->>'storeId', 'main')));
 
 create table if not exists kart_stock (
   product_id integer primary key,

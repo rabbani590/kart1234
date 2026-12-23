@@ -244,6 +244,23 @@ const riderPayRes = obj({
   month: riderMonth,
   payments: list(obj({ ...riderPayment, by: S, cancelled: orNull(obj({ at: MS, by: S })) })),
 });
+const payTo = obj({ "upi?": S, "holder?": S, "account?": S, "ifsc?": S });
+const shopPayment = { ...riderPayment, direction: d(oneOf("to_shop", "from_shop"), "to_shop: Pakkinti Basket paid the shop") };
+const shopMoneyOf = (payments: Schema) =>
+  obj({
+    shop: obj({ id: S, name: S, phone: S, ownerName: S }),
+    payTo: orNull(payTo),
+    orders: d(I, "Delivered orders"),
+    earned: d(RS, "The shop's part of every delivered order: its items, less refunds"),
+    held: d(RS, "Customers' cash the shop took itself (collected orders, or delivered by the shop)"),
+    paid: d(I, "Paid to the shop, less what it paid back. Can be below 0."),
+    due: d(I, "earned minus held minus paid. Above 0: the shop has to be paid. Below 0: the shop has to pay."),
+    recent: list(obj({ id: S, at: MS, bill: RS, refunds: RS, payment: S, share: RS, held: RS })),
+    payments,
+  });
+const shopMoneyRes = shopMoneyOf(list(obj({ ...shopPayment, by: S, cancelled: orNull(obj({ at: MS, by: S })) })));
+const ownerMoneyRes = shopMoneyOf(list(obj(shopPayment)));
+const moneySplit = obj({ orders: I, customers: d(I, "Bills after refunds"), shops: I, riders: d(I, "Trip pay and tips"), you: d(I, "What is left; can be below 0") });
 const dropSpot = obj({ lat: N, lng: N, exact: d(B, "false: only the middle of the village, because the customer did not mark the house") });
 const pickupSpot = obj({ name: S, lat: N, lng: N });
 
@@ -764,6 +781,31 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
   "/api/admin/riders/{id}/payments/{paymentId}": {
     delete: { sum: "Cancel a payment recorded by mistake", tag: "Store team", auth: "admin", about: "It stays in the admin's list as cancelled.", res: riderPayRes, errors: { 404: "not_found" } },
   },
+  "/api/admin/money": {
+    get: {
+      sum: "What shops and riders are owed, and how a month's orders split up",
+      tag: "Store team",
+      auth: "admin",
+      query: { month: payMonth },
+      res: obj({
+        shops: list(obj({ id: S, name: S, orders: I, earned: RS, held: RS, paid: I, due: I })),
+        riders: list(obj({ id: S, name: S, due: I, cashInHand: RS })),
+        month: obj({ month: payMonth, local: moneySplit, own: moneySplit, incentives: RS }),
+        rates: obj({ platformFee: RS, freeDeliveryAbove: RS, riderBase: RS, riderBaseKm: N, riderPerKm: RS }),
+      }),
+      errors: { 400: "bad_field" },
+    },
+  },
+  "/api/admin/money/shops/{id}": { get: { sum: "One local shop's money", tag: "Store team", auth: "admin", res: shopMoneyRes, errors: { 404: "not_found" } } },
+  "/api/admin/money/shops/{id}/payments": {
+    post: { sum: "Record money paid to or by a shop", tag: "Store team", auth: "admin", about: "A record only: no money is moved. It can't be more than is owed.", body: obj({ amount: RS, direction: shopPayment.direction, method: riderPayment.method, "note?": S }), status: 201, res: shopMoneyRes, errors: { 400: "bad_field", 404: "not_found", 409: "too_much" } },
+  },
+  "/api/admin/money/shops/{id}/payments/{paymentId}": {
+    delete: { sum: "Cancel a shop payment recorded by mistake", tag: "Store team", auth: "admin", about: "It stays in the admin's list as cancelled.", res: shopMoneyRes, errors: { 404: "not_found" } },
+  },
+  "/api/admin/money/shops/{id}/payout": {
+    put: { sum: "Where a shop is paid", tag: "Store team", auth: "admin", body: payTo, res: shopMoneyRes, errors: { 400: "bad_upi, bad_account, bad_ifsc", 404: "not_found" } },
+  },
   "/api/admin/rider-incentives": {
     get: { sum: "Trip targets running now", tag: "Store team", auth: "admin", res: obj({ incentives: list(obj(riderIncentive)) }) },
     post: { sum: "Add a trip target", tag: "Store team", auth: "admin", about: "Counts trips from the start of the current day, week (Monday) or month. In one period only the highest target reached pays.", body: obj({ per: payPeriod, trips: I, amount: RS }), status: 201, res: obj({ incentive: obj(riderIncentive) }), errors: { 400: "bad_field", 409: "exists" } },
@@ -1134,6 +1176,12 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
       res: ownerSettingsRes,
       errors: { 400: "bad_field", 403: "admin_only" },
     }),
+  },
+  "/api/owner/money": {
+    get: ownerOp({ sum: "A local shop's money with Pakkinti Basket", about: "Local shops only: our own stores get not_found.", res: ownerMoneyRes, errors: { 404: "not_found" } }),
+  },
+  "/api/owner/money/payout": {
+    put: ownerOp({ sum: "Where the shop is paid", body: payTo, res: ownerMoneyRes, errors: { 400: "bad_upi, bad_account, bad_ifsc", 404: "not_found" } }),
   },
   "/api/owner/sales": {
     get: ownerOp({

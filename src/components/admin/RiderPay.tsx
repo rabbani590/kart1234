@@ -10,8 +10,8 @@ import { btnGhost, btnPrimary, Card, inputCls, inputFit, PageHead } from "./ui";
 
 type Per = "day" | "week" | "month";
 type Incentive = { id: string; per: Per; trips: number; amount: number };
-type Payment = { id: string; at: number; amount: number; method: "cash" | "upi" | "bank"; note: string; cancelled: { at: number } | null };
-type PayTo = { upi?: string; holder?: string; account?: string; ifsc?: string };
+export type Payment = { id: string; at: number; amount: number; method: "cash" | "upi" | "bank"; note: string; cancelled: { at: number } | null };
+export type PayTo = { upi?: string; holder?: string; account?: string; ifsc?: string };
 type PayPage = {
   rider: { id: string; name: string; phone: string; active: boolean };
   payTo: PayTo | null;
@@ -23,14 +23,14 @@ type PayPage = {
   payments: Payment[];
 };
 
-const METHOD = { cash: "Cash", upi: "UPI", bank: "Bank transfer" };
-const digits = (s: string, max: number) => s.replace(/\D/g, "").slice(0, max);
+export const METHOD = { cash: "Cash", upi: "UPI", bank: "Bank transfer" };
+export const digits = (s: string, max: number) => s.replace(/\D/g, "").slice(0, max);
 const trips = (n: number) => `${n} ${n === 1 ? "trip" : "trips"}`;
-const monthName = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+export const monthName = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 const dayName = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
-const dateTime = (ms: number) => new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+export const dateTime = (ms: number) => new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
-function Problem({ text }: { text: string }) {
+export function Problem({ text }: { text: string }) {
   return text ? <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{text}</p> : null;
 }
 
@@ -192,6 +192,17 @@ export function RiderPay() {
   );
 }
 
+/** UPI and bank details, easy to copy. Nothing when there are none. */
+export function PayToBox({ payTo }: { payTo: PayTo | null }) {
+  if (!payTo?.upi && !payTo?.account) return null;
+  const rows = [["UPI", payTo.upi], ["Account name", payTo.holder], ["Account number", payTo.account], ["IFSC", payTo.ifsc]] as const;
+  return (
+    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl bg-kart-mint p-3 text-sm">
+      {rows.map(([k, v]) => v && <Fragment key={k}><dt className="text-kart-muted">{k}</dt><dd className="font-bold break-all select-all">{v}</dd></Fragment>)}
+    </dl>
+  );
+}
+
 function PayForm({ due, payTo, base, reload }: { due: number; payTo: PayTo | null; base: string; reload: () => Promise<void> }) {
   const [f, setF] = useState({ amount: due > 0 ? String(due) : "", method: "cash", note: "" });
   const [error, setError] = useState("");
@@ -207,13 +218,7 @@ function PayForm({ due, payTo, base, reload }: { due: number; payTo: PayTo | nul
   return (
     <Card title="Record a payment">
       <p className="text-sm text-kart-muted">Pay the rider first, then write it down here. This page doesn&apos;t send any money. The rider sees the payment in the app.</p>
-      {(payTo?.upi || payTo?.account) && (
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl bg-kart-mint p-3 text-sm">
-          {([["UPI", payTo.upi], ["Account name", payTo.holder], ["Account number", payTo.account], ["IFSC", payTo.ifsc]] as const).map(
-            ([k, v]) => v && <Fragment key={k}><dt className="text-kart-muted">{k}</dt><dd className="font-bold break-all select-all">{v}</dd></Fragment>,
-          )}
-        </dl>
-      )}
+      <PayToBox payTo={payTo} />
       {due <= 0 ? (
         <p className="mt-3 text-sm font-semibold">Nothing to pay now.</p>
       ) : (
@@ -231,7 +236,7 @@ function PayForm({ due, payTo, base, reload }: { due: number; payTo: PayTo | nul
   );
 }
 
-function PaymentRow({ p, base, reload }: { p: Payment; base: string; reload: () => Promise<void> }) {
+export function PaymentRow({ p, base, reload, label }: { p: Payment; base: string; reload: () => Promise<void>; label?: string }) {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
   const cancel = async () => {
@@ -244,7 +249,7 @@ function PaymentRow({ p, base, reload }: { p: Payment; base: string; reload: () 
     <li className="py-2 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className={p.cancelled ? "text-kart-muted line-through" : ""}>
-          <b className="tabular-nums">{rupee(p.amount)}</b> · {METHOD[p.method]} · {dateTime(p.at)}
+          {label && `${label} `}<b className="tabular-nums">{rupee(p.amount)}</b> · {METHOD[p.method]} · {dateTime(p.at)}
           {p.note && <span className="block text-kart-muted">{p.note}</span>}
         </div>
         {p.cancelled ? (
@@ -263,7 +268,7 @@ function PaymentRow({ p, base, reload }: { p: Payment; base: string; reload: () 
   );
 }
 
-function Big({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
+export function Big({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
   return (
     <div>
       <dt className="text-xs text-kart-muted">{k}</dt>

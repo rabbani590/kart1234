@@ -211,6 +211,19 @@ and `GET /api/shops/:id`. Tests: `npm run test:shops`.
 - Test: `npm run test:stores` (64 checks; restart the server before running it twice within 15
   minutes, because its wrong-password checks trigger the login lock).
 
+### Paying the shops
+
+`/admin/money` shows what every shop and rider is owed, and how a month's bills split between shops, riders and Pakkinti
+Basket. Code: `src/server/shop-money.ts`; tests: `npm run test:money`. Like rider pay, it only records payments.
+
+- The shop earns its items, less anything missing at packing and refunds approved later. The platform fee and delivery
+  charges stay with Pakkinti Basket, which pays the rider. When the customer collects the order, or the owner marks it
+  delivered and no rider had it, the shop gets everything but the platform fee.
+- `due = earned - held - paid`. `held` is cash the shop took itself, so a shop with only collected orders owes the fees.
+- Everything but the payments and the UPI or bank details (`shop_money:<store id>`) is worked out from the orders.
+- Shops see it in the Partner app (More, Money) through `GET /api/owner/money`.
+- Local shops' orders still can't be paid online: that needs Cashfree Easy Split, so that Cashfree pays the shop itself.
+
 ### Many products at once
 
 `POST /api/owner/products/bulk` (and the admin's `/api/admin/stores/:id/items/bulk`) takes an

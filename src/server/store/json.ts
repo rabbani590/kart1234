@@ -230,6 +230,9 @@ export const jsonStore: Store = {
     else if (status) list = list.filter((o) => statusOf(o) === status);
     return { orders: copy(list.slice(offset, offset + limit)), total: list.length };
   },
+  async deliveredOf(storeId) {
+    return copy(load().orders.filter((o) => storeIdOf(o) === storeId && statusOf(o) === "delivered"));
+  },
   async createCounterBill(make) {
     return write((d) => {
       const bill = make(`B-${String((d.counterBills?.length ?? 0) + 1).padStart(4, "0")}`);

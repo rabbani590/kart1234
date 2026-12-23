@@ -118,7 +118,7 @@ const FIELDS: Record<PartnerRole, string[]> = {
   rider: [...COMMON, "vehicleType", "vehicle", "drivingLicence"],
 };
 
-function payoutFields(v: unknown): PayoutDetails {
+export function payoutFields(v: unknown): PayoutDetails {
   if (!v || typeof v !== "object") throw new ApiError(400, "bad_field", "payout must have upi, or holder, account and ifsc.");
   const b = v as Record<string, unknown>;
   const p: PayoutDetails = {
@@ -253,6 +253,11 @@ export function missingOf(a: ApplicationRecord): string[] {
 function checkFormats(a: ApplicationRecord) {
   const { payout: p, ...d } = a.details;
   if (a.role === "store") shopFields(d.kind!, { homeAreaId: d.homeAreaId, licence: d.licence }, false);
+  checkPayout(p);
+}
+
+/** UPI and bank details that can really be paid to. Blank is fine. */
+export function checkPayout(p: PayoutDetails | undefined) {
   if (p?.upi && !/^[\w.-]{2,}@[a-zA-Z][\w.-]*$/.test(p.upi)) throw new ApiError(400, "bad_upi", "The UPI ID doesn't look right. It is like name@bank.");
   if (p?.account && !/^\d{6,18}$/.test(p.account)) throw new ApiError(400, "bad_account", "The account number must have only digits.");
   if (p?.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(p.ifsc)) throw new ApiError(400, "bad_ifsc", "The IFSC doesn't look right. It has 11 letters and digits, like SBIN0001234.");
@@ -414,8 +419,8 @@ export async function deleteApplication(id: string) {
   await getStore().deleteApplications([id]);
 }
 
-/** Where a rider wants to be paid, as they filled it in when registering. For the admin only. */
-export async function riderPayout(applicationId: string | undefined): Promise<PayoutDetails | null> {
+/** Where a rider or shop wants to be paid, as they filled it in when registering. For the admin and themselves only. */
+export async function payoutOf(role: PartnerRole, applicationId: string | undefined): Promise<PayoutDetails | null> {
   const a = applicationId ? await getStore().application(applicationId) : null;
-  return a?.role === "rider" ? (a.details.payout ?? null) : null;
+  return a?.role === role ? (a.details.payout ?? null) : null;
 }

@@ -4,7 +4,7 @@
 import { logChange } from "./changes";
 import { getStore, newId } from "./db";
 import { ApiError, int, str } from "./http";
-import { riderPayout } from "./partners";
+import { payoutOf } from "./partners";
 import { BASE_KM, BASE_PAY, PER_KM_PAY } from "./rider-orders";
 import { riderProfile } from "./riders";
 import type { RiderPayment, RiderRecord, RiderTrip } from "./store/rider-types";
@@ -203,7 +203,7 @@ async function findRider(id: string) {
 /** The admin's pay page for one rider. */
 export async function riderPay(id: string, month?: string | null) {
   const r = await findRider(id);
-  const [b, payTo] = await Promise.all([book(id), riderPayout(r.applicationId)]);
+  const [b, payTo] = await Promise.all([book(id), payoutOf("rider", r.applicationId)]);
   const paid = paidTo(r);
   return {
     rider: { id: r.id, name: r.name, phone: r.phone, active: r.active },
@@ -241,6 +241,14 @@ export async function cancelPayment(id: string, paymentId: string, by: string) {
   });
   if (!r) throw new ApiError(404, "not_found", "Rider not found.");
   return riderPay(id);
+}
+
+/** Incentives all these riders earned in one month ("2026-12"). */
+export async function incentivesIn(month: string, riders: RiderRecord[]) {
+  const rules = await allIncentives();
+  if (!rules.length) return 0;
+  const books = await Promise.all(riders.map((r) => book(r.id, rules)));
+  return books.reduce((n, b) => n + monthDetail(b, month).bonus, 0);
 }
 
 /** For lists of riders: recent pay, this month, and what the store owes. */

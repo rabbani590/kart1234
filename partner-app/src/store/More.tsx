@@ -10,6 +10,7 @@ import { KhataList } from "./Khata";
 import { Refunds } from "./Refunds";
 import { Riders } from "./Riders";
 import { SalesReport } from "./SalesReport";
+import { ShopMoney } from "./ShopMoney";
 import { ShopSettings } from "./ShopSettings";
 import type { Home } from "./types";
 
@@ -31,6 +32,7 @@ export function More({ home }: { home: ReturnType<typeof useLoad<Home>> }) {
     <Page title="More">
       {item("🛵", "Riders", <Riders />)}
       {item("📈", "Sales", <SalesReport />)}
+      {session!.kind && item("💰", "Money", <ShopMoney />)}
       {isMainStore(session!) && item("📒", "Khata", <KhataList onChange={home.reload} />, w?.khataRequests)}
       {item("↩️", "Refund requests", <Refunds onChange={home.reload} />, w?.refundRequests)}
       {isMainStore(session!) && item("🕒", "Hours and areas", <Hours onChange={home.reload} />)}

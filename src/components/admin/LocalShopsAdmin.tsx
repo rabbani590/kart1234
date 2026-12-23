@@ -20,7 +20,7 @@ export function LocalShopsAdmin() {
     <div className="max-w-4xl">
       <PageHead
         title="Local shops"
-        sub="Restaurants, vegetable shops, medical shops and others with their own items and prices. Customers pick one that delivers to their town."
+        sub="Restaurants, vegetable shops, medical shops and others with their own items and prices. What you owe each shop is on the Money to pay page."
         action={
           data && !adding && (
             <button type="button" className={btnPrimary} onClick={() => setAdding(true)}>

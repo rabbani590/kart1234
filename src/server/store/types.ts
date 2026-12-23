@@ -151,6 +151,8 @@ export interface Store extends AccountsStore, RidersStore, PaymentsStore, Partne
   changeOrder(id: string, userId: string | null, decide: (o: OrderRecord) => OrderChange): Promise<OrderRecord | null>;
   /** Store team: every customer's orders, newest first. */
   allOrders(q: { limit: number; offset: number; status?: StoreStatus | "open"; since?: number; storeId?: string }): Promise<{ orders: OrderRecord[]; total: number }>;
+  /** Every delivered order of one shop, for working out its money: without the items, address and names. */
+  deliveredOf(storeId: string): Promise<OrderRecord[]>;
   setStock(productId: number, qty: number, storeId?: string): Promise<void>;
   /** Adds units (or removes, when negative) in one step; never goes below 0. */
   addStock(productId: number, units: number, storeId?: string): Promise<void>;

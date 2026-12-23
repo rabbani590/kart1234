@@ -111,3 +111,16 @@ export type ShopDetails = {
   prepMinutes: number;
   problems: string[]; // why customers can't see the shop yet
 };
+
+export type PayTo = { upi?: string; holder?: string; account?: string; ifsc?: string };
+/** A local shop's account with Pakkinti Basket. `due` below 0: the shop has to pay. */
+export type ShopMoney = {
+  payTo: PayTo | null;
+  orders: number;
+  earned: number;
+  held: number;
+  paid: number;
+  due: number;
+  recent: { id: string; at: number; bill: number; refunds: number; payment: string; share: number; held: number }[];
+  payments: { id: string; at: number; amount: number; direction: "to_shop" | "from_shop"; method: "cash" | "upi" | "bank"; note: string }[];
+};

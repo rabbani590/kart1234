@@ -497,6 +497,11 @@ export const postgresStore: Store = {
       const [{ n }] = await db`select count(*)::int as n from kart_orders ${where}`;
       return { orders: rows.map(toOrder), total: n };
     }),
+  deliveredOf: (storeId) =>
+    run(async (db) =>
+      (await db`select user_id, data - '{lines,address,contact,rider,shop,forOther}'::text[] as data from kart_orders
+        where coalesce(data->>'storeId', ${MAIN_STORE}) = ${storeId} and cancelled_at is null and coalesce(data->>'storeStatus', 'delivered') = 'delivered'`).map(toOrder),
+    ),
   createCounterBill: (make) =>
     run((db) =>
       db.begin(async (tx) => {
