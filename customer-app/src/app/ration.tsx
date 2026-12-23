@@ -1,13 +1,14 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
+import { BoxCard, useBoxes } from "@/components/box-card";
 import { Hero, Soon } from "@/components/local";
 import { Btn, Card, Chip, Emoji, Icon, Notice, Page, Sheet, Txt } from "@/components/ui";
 import { useCart } from "@/lib/cart";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
 import { useRation } from "@/lib/ration";
-import { useProducts } from "@/lib/shop";
+import { useProducts, useShop } from "@/lib/shop";
 import { C } from "@/lib/theme";
 import type { Product } from "@/lib/types";
 import { makeRation, RATION_PEOPLE, type RationLine } from "@/lib/website";
@@ -23,6 +24,9 @@ export default function Ration() {
   const wish = useRation();
   const { people, budget, change } = wish;
   const { list } = useProducts();
+  const load = useShop((s) => s.load);
+  const boxes = useBoxes("ration"); // baskets the store put together itself
+  useEffect(() => void load(), [load]); // the page can be opened before the home screen
   const [typing, setTyping] = useState<string | null>(null); // the budget box, while it is being typed in
   const [swap, setSwap] = useState<RationLine | null>(null);
   useEffect(() => {
@@ -138,6 +142,9 @@ export default function Ration() {
           <Txt size={13} color={C.muted}>{r.missing.map((s) => t(s.name)).join(", ")}</Txt>
         </Card>
       )}
+
+      {boxes.length > 0 && <Txt size={18} heavy>{t("Baskets chosen by our store")}</Txt>}
+      {boxes.map((b) => <BoxCard key={b.id} box={b} />)}
 
       <Sheet open={!!swap} title={swap ? t(swap.staple.name) : ""} onClose={() => setSwap(null)}>
         {swap?.choices.map((p) => (
