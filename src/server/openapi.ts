@@ -6,6 +6,7 @@ import { COMPLAINT_TOPICS } from "@/lib/complaints";
 import { RELATIONS } from "@/lib/family";
 import { CUSTOMER_GROUPS, CUSTOMER_SORTS, QUIET_DAYS, REGULAR_ORDERS } from "./owner-crm";
 import { PAPERS, VEHICLES } from "@/lib/partners";
+import { DIETS, NUTRIENTS, PEANUTS, PER } from "@/lib/nutrition";
 import { SHOP_KINDS } from "@/lib/shops";
 import { OWNER_PRODUCT_FIELDS, OWNER_SETTINGS } from "./owner-powers";
 import { CHANGE_KINDS } from "./store/ops-types";
@@ -218,7 +219,9 @@ const bulkRes = obj({
   rows: list(obj({ row: I, action: oneOf("add", "update", "same", "error"), "id?": I, name: S, unit: S, "section?": S, "price?": RS, "was?": d(RS, "The old price"), "veg?": B, "sizes?": S, "addons?": S, "error?": S })),
 });
 const bulkErrors = { 400: "missing_field, bad_file, no_header, empty_list, too_many", 413: "too_big" };
-const itemOption = { name: S, price: RS, "veg?": d(B, "Add-ons at food shops"), "off?": d(B, "Sold out for now") };
+const nutrition = orNull(obj({ per: oneOf(...PER), ...Object.fromEntries(NUTRIENTS.map((n) => [`${n.key}?`, d(N, `${n.label}, ${n.unit}`)])) }));
+const foodFacts = orNull(obj({ "diet?": oneOf(...DIETS), "jain?": d(B, "No onion, garlic, potato or other roots"), "peanuts?": oneOf(...PEANUTS) }));
+const itemOption = { name: S, price: RS, "veg?": d(B, "Add-ons at food shops"), "off?": d(B, "Sold out for now"), "nutrition?": d(nutrition, "Of this size, or what this add-on brings") };
 const shopItem = {
   ...product,
   subcategory: d(S, "The section it is listed under"),
@@ -228,7 +231,10 @@ const shopItem = {
   "photo?": d(S, "Photo id: the picture is at /photos/{id}. Without one show icon."),
   "pending?": d(B, "Medical shops: waits for the admin's approval. Never sent to customers."),
   "sizes?": d(list(obj({ id: I, ...itemOption })), "Pick one. Each has its full price; the item's own price is the cheapest one's. To order a size and add-ons, productId is id + 1000000000 x (size id + 100 x the sum of 2^(add-on id - 1))"),
-  "addons?": d(list(obj({ id: I, ...itemOption })), "Pick any. The price is on top"),
+  "addons?": d(list(obj({ id: I, ...itemOption })), "Pick any. The price is on top. Add-ons named Less oil, Less salt, No sugar and Extra protein are the healthy choices: show them apart from extras such as raita"),
+  "nutrition?": d(nutrition, "Typed by the shop. Missing or null: not known, so show nothing. With sizes, each size has its own"),
+  "food?": d(foodFacts, "Typed by the shop. Missing or null: not known, never safe"),
+  "recipe?": d(S, "GET /api/shops/{id} only: slug of the recipe kit to cook this dish at home"),
 };
 
 const address = {
@@ -489,6 +495,8 @@ const schemas: Record<string, Schema> = {
     "available?": d(B, "Instead of stock: true sells without counting, false is sold out"),
     "veg?": d(B, "Must be sent for a restaurant's items"),
     "rx?": d(B, "Needs a doctor's prescription, so customers can't order it. Must be sent for a medical shop's items."),
+    "nutrition?": d(nutrition, "Calories, protein and so on, only as the shop knows them. With sizes, send it on each size. null: not known"),
+    "food?": d(foodFacts, "null: not known"),
     "photo?": d(S, "Photo id from POST /api/owner/photos. Blank takes the photo off."),
   }),
   Quote: obj({
@@ -1525,6 +1533,23 @@ const endpoints: Record<string, Record<string, Op>> = {
       about: "Put its items in the cart like any product. One order holds items from one shop only.",
       query: { areaId: S },
       res: obj({ shop: ref("Shop"), delivers: d(B, "Whether it delivers to areaId"), sections: list(S), items: list(ref("ShopItem")) }),
+      errors: { 404: "not_found" },
+    },
+  },
+  "/api/recipes/{slug}/dishes": {
+    get: {
+      sum: "A recipe's dish ready-made, from restaurants delivering to an area",
+      tag: "Shop",
+      about: "Open restaurants first, then the cheapest. Empty when none sells it now.",
+      query: { areaId: S },
+      res: obj({
+        dishes: list(obj({
+          id: I, name: S, icon: S, "photo?": S, "veg?": B,
+          price: d(RS, "The cheapest size"),
+          from: d(B, "Other sizes cost more"),
+          shop: obj({ id: S, name: S, open: B, opensAt: S, etaMinutes: I, rating: N, ratingCount: I }),
+        })),
+      }),
       errors: { 404: "not_found" },
     },
   },

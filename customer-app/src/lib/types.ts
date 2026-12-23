@@ -1,6 +1,9 @@
 // Shapes of the Pakkinti Basket API (see /api/openapi.json on the website). Money is whole rupees, times are ms.
 /** A size ("Half") or an add-on ("Raita") of a local shop's item. */
-export type ItemOption = { id: number; name: string; price: number; veg?: boolean; off?: boolean };
+export type ItemOption = { id: number; name: string; price: number; veg?: boolean; off?: boolean; nutrition?: Nutrition | null };
+/** Food facts as the shop typed them; missing or null: not known. */
+export type Nutrition = { per: "100g" | "100ml" | "pack" | "serving" | "piece"; kcal?: number; protein?: number; carbs?: number; sugar?: number; addedSugar?: number; fibre?: number; fat?: number; sodium?: number };
+export type FoodFacts = { diet?: "vegan" | "veg" | "egg" | "nonveg"; jain?: boolean; peanuts?: "contains" | "may" | "none" };
 export type Product = {
   id: number;
   slug: string;
@@ -24,7 +27,12 @@ export type Product = {
   veg?: boolean; // food from a local shop
   sizes?: ItemOption[];
   addons?: ItemOption[];
+  nutrition?: Nutrition | null;
+  food?: FoodFacts | null;
+  recipe?: string; // the recipe kit to cook the same dish at home
 };
+/** A recipe's dish ready-made, from a restaurant (GET /api/recipes/{slug}/dishes). */
+export type Dish = { id: number; name: string; icon: string; photo?: string; veg?: boolean; price: number; from: boolean; shop: { id: string; name: string; open: boolean; etaMinutes: number } };
 
 export type Category = { slug: string; name: string; icon: string; subcategories: string[]; productCount: number };
 

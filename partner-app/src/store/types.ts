@@ -43,7 +43,10 @@ export type Home = {
 // shared = every store's price, when this one has its own.
 export type Product = { id: number; name: string; brand: string; category: string; unit: string; price: number; mrp: number; icon: string; stock: number; own?: boolean; hidden?: boolean; shared?: { price: number; mrp: number } };
 /** A size ("Half") or an add-on ("Raita") of a shop's item. off = sold out. */
-export type ItemOption = { id: number; name: string; price: number; veg?: boolean; off?: boolean };
+/** Same fields as src/lib/nutrition.ts on the website. The form asks for calories and protein; the rest is kept as it was. */
+export type Nutrition = { per: "100g" | "100ml" | "pack" | "serving" | "piece"; kcal?: number; protein?: number };
+export type FoodFacts = { diet?: string; jain?: boolean; peanuts?: "contains" | "may" | "none" };
+export type ItemOption = { id: number; name: string; price: number; veg?: boolean; off?: boolean; nutrition?: Nutrition | null };
 export type Category = { slug: string; name: string; icon: string; subcategories: string[] };
 export type Group = "new" | "regular" | "quiet" | "khata";
 export type Customer = { id: string; name: string | null; phone: string; orders: number; spent: number; lastOrderAt: number | null; khataDue: number; groups: Group[]; note: string | null };
@@ -86,7 +89,7 @@ export type Sales = {
 };
 // A local shop's own item. subcategory is the section it is listed under ("Biryani").
 // counted false = the owner only switches it between available and sold out.
-export type ShopItem = Product & { subcategory: string; counted: boolean; available: boolean; description?: string; photo?: string; veg?: boolean; rx?: boolean; pending?: boolean; sizes?: ItemOption[]; addons?: ItemOption[] };
+export type ShopItem = Product & { subcategory: string; counted: boolean; available: boolean; description?: string; photo?: string; veg?: boolean; rx?: boolean; pending?: boolean; sizes?: ItemOption[]; addons?: ItemOption[]; nutrition?: Nutrition | null; food?: FoodFacts | null };
 export type ShopItems = { items: ShopItem[]; total: number; sections: string[]; kind: { id: string; name: string; icon: string; sections: string[] } };
 export type ReadyItem = { name: string; unit: string; icon: string };
 export type ShopDetails = {

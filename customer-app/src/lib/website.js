@@ -423,12 +423,12 @@ function distance(a, b, max) {
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const cur = [i];
-    let best2 = i;
+    let best = i;
     for (let j = 1; j <= b.length; j++) {
       cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      best2 = Math.min(best2, cur[j]);
+      best = Math.min(best, cur[j]);
     }
-    if (best2 > max) return max + 1;
+    if (best > max) return max + 1;
     prev = cur;
   }
   return prev[b.length];
@@ -437,14 +437,14 @@ function fuzzyGroupForWord(word, catalogue) {
   const l = looseSpelling(word);
   if (l.length < 4) return void 0;
   const max = l.length >= 7 ? 2 : 1;
-  let best2;
+  let best;
   for (const p of catalogue)
     for (const k of looseKeys(p, false)) {
       if (k.length < 4) continue;
       const d = distance(l, k, max);
-      if (d <= max && (!best2 || d < best2.d)) best2 = { group: p.group, d };
+      if (d <= max && (!best || d < best.d)) best = { group: p.group, d };
     }
-  return best2?.group;
+  return best?.group;
 }
 
 // ../src/lib/i18n/translate.ts
@@ -709,11 +709,11 @@ function parseBudget(t) {
   return m ? Number(m[1]) : null;
 }
 function findRecipe(t) {
-  let best2 = null;
+  let best = null;
   for (const r of RECIPES)
     for (const k of r.keys)
-      if (new RegExp(`\\b${k}\\b`).test(t) && (!best2 || k.length > best2.len)) best2 = { r, len: k.length };
-  return best2?.r ?? null;
+      if (new RegExp(`\\b${k}\\b`).test(t) && (!best || k.length > best.len)) best = { r, len: k.length };
+  return best?.r ?? null;
 }
 function recipePicks(r, people) {
   const scale = people / (r.serves ?? 4);
@@ -781,12 +781,12 @@ function parseListItem(raw, fuzzy = false) {
   if (group && !sizesOf(group).length) group = void 0;
   if (!group) for (const w of words) group ??= groupForWord(w, allProducts());
   if (!group) {
-    let best2 = 0;
+    let best = 0;
     for (const p of allGroups()) {
       const hay = `${p.name} ${p.brand} ${p.subcategory}`.toLowerCase();
       const score = fuzzy ? words.filter((w) => w.length >= 4 && hay.split(/[^a-z]+/).some((h) => h === w || h === w.replace(/s$/, ""))).length : words.filter((w) => w.length > 2 && hay.includes(w.replace(/s$/, ""))).length;
-      if (score > best2) {
-        best2 = score;
+      if (score > best) {
+        best = score;
         group = p.group;
       }
     }
@@ -1347,6 +1347,37 @@ function orderSlotLabel(s, now, t = (x) => x) {
   return `${day}, ${s.window}`;
 }
 
+// ../src/lib/healthy.ts
+var HEALTHY = [
+  { id: "less-oil", name: "Less oil", icon: "💧" },
+  { id: "less-salt", name: "Less salt", icon: "🧂" },
+  { id: "no-sugar", name: "No sugar", icon: "🚫" },
+  { id: "extra-protein", name: "Extra protein", icon: "💪", food: true }
+  // more food: it has a price and a veg mark
+];
+var healthyOf = (o) => HEALTHY.find((h) => h.name.toLowerCase() === o.name.trim().toLowerCase());
+function splitAddons(addons) {
+  const all = addons ?? [];
+  return {
+    healthy: HEALTHY.flatMap((h) => all.find((a) => healthyOf(a) === h) ?? []),
+    extras: all.filter((a) => !healthyOf(a))
+  };
+}
+var nutritionLine = (n, t = (en, vars) => en.replace("{n}", String(vars?.n))) => n ? [n.kcal !== void 0 && t("{n} kcal", { n: n.kcal }), n.protein !== void 0 && t("{n} g protein", { n: n.protein })].filter(Boolean).join(" · ") : "";
+var NOT_MEDICAL_DISH = "This is not medical advice. For diabetes, allergies or any illness, ask your doctor.";
+
+// ../src/lib/nutrition.ts
+var NUTRIENTS = [
+  { key: "kcal", label: "Energy", unit: "kcal", max: 5e3 },
+  { key: "protein", label: "Protein", unit: "g", max: 1e3 },
+  { key: "carbs", label: "Carbohydrate", unit: "g", max: 1e3 },
+  { key: "sugar", label: "Total sugars", unit: "g", max: 1e3 },
+  { key: "addedSugar", label: "Added sugars", unit: "g", max: 1e3 },
+  { key: "fibre", label: "Fibre", unit: "g", max: 1e3 },
+  { key: "fat", label: "Total fat", unit: "g", max: 1e3 },
+  { key: "sodium", label: "Sodium", unit: "mg", max: 5e4 }
+];
+
 // ../src/lib/shops.ts
 var MAX_ADDONS = 16;
 var PER_SHOP = 1e6;
@@ -1368,6 +1399,31 @@ function usualSize(p) {
   const on = sizes.filter((s) => !s.off);
   return [...on.length ? on : sizes].sort((a, b) => a.price - b.price)[0];
 }
+function factsWith(p, size, addons) {
+  let nutrition = (p.sizes?.length ? size?.nutrition : p.nutrition) ?? null;
+  const more = addons.filter((a) => healthyOf(a)?.food ?? !healthyOf(a));
+  if (addons.length > more.length) nutrition = null;
+  for (const a of more) {
+    const n = a.nutrition;
+    if (!nutrition || !n || n.per !== nutrition.per) {
+      nutrition = null;
+      break;
+    }
+    const sum = { per: n.per };
+    for (const { key } of NUTRIENTS) {
+      const [x, y] = [nutrition[key], n[key]];
+      if (x !== void 0 && y !== void 0) sum[key] = Math.round((x + y) * 100) / 100;
+    }
+    nutrition = sum;
+  }
+  let food = p.food ?? null;
+  let veg = p.veg;
+  if (more.length) {
+    if (veg) veg = more.some((a) => a.veg === false) ? false : more.every((a) => a.veg) ? true : void 0;
+    if (food) food = { ...food.diet && (food.diet === "nonveg" || more.every((a) => a.veg)) ? { diet: food.diet === "vegan" ? "veg" : food.diet } : {}, ...food.jain === false ? { jain: false } : {}, ...food.peanuts && food.peanuts !== "none" ? { peanuts: food.peanuts } : {} };
+  }
+  return { nutrition, food, veg };
+}
 function pickedItem(p, id) {
   const { size: sizeNo, addons: nos } = choiceOf(id);
   if (!hasOptions(p)) return sizeNo || nos.length ? void 0 : p;
@@ -1376,8 +1432,12 @@ function pickedItem(p, id) {
   if (sizeNo && !size || addons.some((a) => !a)) return void 0;
   const extras = addons;
   const more = extras.reduce((n, a) => n + a.price, 0);
+  const facts = factsWith(p, size, extras);
   return {
     ...p,
+    ..."nutrition" in p || facts.nutrition ? { nutrition: facts.nutrition } : {},
+    ...p.food ? { food: facts.food } : {},
+    ...p.veg !== void 0 ? { veg: facts.veg } : {},
     id,
     price: (size?.price ?? p.price) + more,
     mrp: (size?.price ?? p.mrp) + more,
@@ -1387,120 +1447,6 @@ function pickedItem(p, id) {
     ...size?.off || extras.some((a) => a.off) ? { optionOff: true } : {}
   };
 }
-
-// ../src/lib/ration.ts
-function packAmount(unit) {
-  const w = unit.match(/(?:(\d+)\s*[x×*]\s*)?(\d+(?:\.\d+)?)\s*(kgs?|g|gms?|grams?|l|ltrs?|litres?|liters?|ml)\b/i);
-  if (w) return { of: "w", n: Number(w[1] ?? 1) * Number(w[2]) * (/^(k|l)/i.test(w[3]) ? 1e3 : 1) };
-  const c = unit.match(/^\s*(\d+)\s*([a-z]+)/i);
-  return c ? { of: "pc", n: Number(c[1]) * (/^dozen/i.test(c[2]) ? 12 : 1) } : null;
-}
-var STAPLES = [
-  { key: "rice", name: "Rice", icon: "🍚", month: 5e3, level: 1, is: /\brice\b|biyyam|బియ్యం/i, not: /basmati|biryani|flour|bran|\boil\b|puffed|flattened|idli|dosa|brown|బాస్మతి|పిండి|noodle|papad/i },
-  { key: "toor-dal", name: "Toor Dal", icon: "🫘", month: 500, level: 1, is: /\btoor\b|\btur dal|arhar|kandi ?pappu|కంది ?పప్పు/i, not: /powder|podi|పొడి/i },
-  { key: "oil", name: "Cooking Oil", icon: "🛢️", month: 750, level: 1, is: /(sunflower|groundnut|peanut|palm|rice ?bran|cooking|refined|soya\w*|vegetable)\b.*\boil\b|నూనె/i, not: /deepam|lamp|hair|massage|baby|దీప|కొబ్బరి|ఆముదం/i },
-  { key: "salt", name: "Salt", icon: "🧂", month: 250, level: 1, is: /\bsalt\b|ఉప్పు/i, not: /salted|chips|butter|bath|black salt|biscuit/i },
-  { key: "sugar", name: "Sugar", icon: "🍚", month: 500, level: 1, is: /\bsugar\b|panchadara|పంచదార|చక్కెర/i, not: /free|no sugar|less|biscuit|candy|cane juice/i },
-  { key: "tamarind", name: "Tamarind", icon: "🟤", month: 100, level: 1, is: /tamarind|chintapandu|చింతపండు/i, not: /paste|sauce|candy/i },
-  { key: "chilli", name: "Red Chilli Powder", icon: "🔴", month: 75, level: 1, is: /chill?i powder|\bkaram\b|(^|\s)కారం/i, not: /podi|idli/i },
-  { key: "turmeric", name: "Turmeric Powder", icon: "🟡", month: 25, level: 1, is: /turmeric|\bhaldi\b|pasupu|పసుపు/i, not: /pooja|soap|cream|milk/i },
-  { key: "tea", name: "Tea Powder", icon: "🍵", month: 125, level: 1, is: /\btea (powder|dust)\b|\btea$|టీ ?పొడి|టీ పౌడర్/i, not: /green|iced|ice|lemon/i },
-  { key: "atta", name: "Wheat Atta", icon: "🌾", month: 1250, level: 2, is: /\batta\b|wheat flour|గోధుమ ?పిండి/i, not: /noodle|biscuit|bread|ragi|multi/i },
-  { key: "urad-dal", name: "Urad Dal", icon: "🫘", month: 250, level: 2, is: /\burad\b|mina ?pappu|minapa|మినప/i, not: /papad|appadal|flour|vada/i },
-  { key: "moong-dal", name: "Moong Dal", icon: "🫘", month: 125, level: 2, is: /moong dal|pesara ?pappu|పెసర ?పప్పు/i, not: /namkeen|fried|snack/i },
-  { key: "chana-dal", name: "Chana Dal", icon: "🫘", month: 125, level: 2, is: /chana dal|senaga ?pappu|శనగ ?పప్పు/i, not: /namkeen|fried|snack|roasted/i },
-  { key: "mustard", name: "Mustard Seeds", icon: "⚫", month: 25, level: 2, is: /mustard seed|\bavalu\b|ఆవాలు/i },
-  { key: "cumin", name: "Cumin Seeds (Jeera)", icon: "🌰", month: 25, level: 2, is: /cumin|\bjeera\b|jeelakarra|జీలకర్ర/i, not: /soda|rice|biscuit|drink|water/i },
-  { key: "coriander-powder", name: "Coriander Powder", icon: "🫙", month: 50, level: 2, is: /(coriander|dhaniy?a) powder|ధనియాల పొడి/i },
-  { key: "detergent", name: "Detergent Powder", icon: "🫧", month: 250, level: 2, is: /detergent|washing powder|బట్టల/i, not: /\bbar\b|dish/i },
-  { key: "soap", name: "Bath Soap", icon: "🧼", month: 100, level: 2, is: /\bsoap\b|సబ్బు/i, not: /dish|detergent|hand ?wash|washing|laundry|baby|బట్టల/i, piece: 100 },
-  { key: "toothpaste", name: "Toothpaste", icon: "🪥", month: 40, level: 2, is: /tooth ?paste|టూత్ ?పేస్ట్/i },
-  { key: "dishwash", name: "Dishwash", icon: "🧽", month: 125, level: 2, is: /dish ?wash|గిన్నెలు/i },
-  { key: "rava", name: "Bombay Rava (Sooji)", icon: "🌾", month: 200, level: 2, is: /\brava\b|\bsooji\b|\bsuji\b|రవ్వ/i, not: /idli|dosa|mix/i },
-  { key: "groundnuts", name: "Groundnuts", icon: "🥜", month: 125, level: 2, is: /ground ?nuts?\b|peanuts?\b|palli|వేరుశనగ|పల్లీ/i, not: /oil|butter|chikki|salted|masala|fried/i },
-  { key: "poha", name: "Poha (Atukulu)", icon: "🍚", month: 125, level: 3, is: /\bpoha\b|atukulu|అటుకులు/i, not: /mix|chivda/i },
-  { key: "jaggery", name: "Jaggery", icon: "🟫", month: 125, level: 3, is: /jaggery|\bbellam\b|బెల్లం/i, not: /chikki|powder drink/i },
-  { key: "besan", name: "Besan", icon: "🌾", month: 125, level: 3, is: /\bbesan\b|gram flour|శనగ ?పిండి/i },
-  { key: "ghee", name: "Desi Ghee", icon: "🧈", month: 125, level: 3, is: /\bghee\b|నెయ్యి/i, not: /biscuit|sweet|mysore|roast/i },
-  { key: "vermicelli", name: "Vermicelli (Semiya)", icon: "🍜", month: 100, level: 3, is: /vermicelli|semiya|సేమియా/i, not: /mix/i },
-  { key: "floor-cleaner", name: "Floor Cleaner", icon: "🧹", month: 250, level: 3, is: /floor cleaner|phenyl|phenol/i }
-];
-var stapleOf = (name) => STAPLES.find((s) => s.is.test(name) && !s.not?.test(name));
-var RATION_PEOPLE = [2, 4, 6];
-var MAX_QTY = 20;
-var ENOUGH = 0.9;
-function best(need, list, max) {
-  let pick = null;
-  for (const c of list) {
-    const full = Math.max(1, Math.ceil(need * ENOUGH / c.amount));
-    const qty = Math.min(full, c.stock, MAX_QTY, Math.floor(max / c.product.price));
-    if (qty < 1) continue;
-    const covers = Math.min(1, qty * c.amount / need / ENOUGH);
-    const x = { c, qty, cost: qty * c.product.price, covers };
-    if (!pick || covers > pick.covers || covers === pick.covers && (x.cost < pick.cost || x.cost === pick.cost && c.amount > pick.c.amount)) pick = x;
-  }
-  return pick;
-}
-function makeRation(products2, stockOf, wish) {
-  const { people, budget, home = [], must = [], choose = {}, qty: typed = {} } = wish;
-  const found = /* @__PURE__ */ new Map();
-  for (const product of products2) {
-    const s = stapleOf(product.name);
-    const a = s && packAmount(product.unit);
-    const amount = !a ? 0 : a.of === "w" ? a.n : a.n * (s.piece ?? 0);
-    const stock = stockOf(product);
-    if (s && amount > 0 && stock > 0 && product.price > 0) found.set(s.key, [...found.get(s.key) ?? [], { product, stock, amount }]);
-  }
-  const need = (s) => s.month * people;
-  const listOf = (s) => {
-    const all = found.get(s.key) ?? [];
-    const own = all.filter((c) => c.product.id === choose[s.key]);
-    return own.length ? own : all;
-  };
-  const line = (s, x) => {
-    const qty = Math.min(typed[s.key] ?? x.qty, x.c.stock, MAX_QTY);
-    return {
-      staple: s,
-      product: x.c.product,
-      qty,
-      stock: Math.min(x.c.stock, MAX_QTY),
-      less: qty * x.c.amount < need(s) * ENOUGH,
-      choices: (found.get(s.key) ?? []).map((c) => c.product).sort((a, b) => a.price - b.price)
-    };
-  };
-  const have = STAPLES.filter((s) => found.has(s.key));
-  const wanted = have.filter((s) => !home.includes(s.key));
-  const taken = /* @__PURE__ */ new Map();
-  let left = budget ?? Infinity;
-  const take = (s, part, atLeast, noLimit = false) => {
-    const old = taken.get(s.key);
-    const x = best(need(s) * part, listOf(s), noLimit ? Infinity : left + (old?.cost ?? 0));
-    if (!x || x.covers < atLeast) return;
-    if (old && x.qty * x.c.amount <= old.qty * old.c.amount) return;
-    left += (old?.cost ?? 0) - x.cost;
-    taken.set(s.key, x);
-  };
-  for (const s of wanted) if (must.includes(s.key) || typed[s.key]) take(s, 1, 0, true);
-  const fixed = new Set(taken.keys());
-  const rest = wanted.filter((s) => !fixed.has(s.key));
-  for (const [key, x] of taken) if (typed[key]) left += x.cost - Math.min(typed[key], x.c.stock, MAX_QTY) * x.c.product.price;
-  left = Math.max(0, left);
-  const round = (level, part, atLeast) => rest.forEach((s) => s.level === level && take(s, part, atLeast));
-  round(1, 0.5, 0);
-  round(2, 0.5, 0.5);
-  round(1, 1, 0);
-  round(2, 1, 0);
-  round(3, 1, 0.5);
-  const full = (list) => list.map((s) => line(s, best(need(s), listOf(s), Infinity)));
-  const lines = wanted.flatMap((s) => taken.has(s.key) ? [line(s, taken.get(s.key))] : []);
-  return {
-    lines,
-    athome: full(have.filter((s) => home.includes(s.key))),
-    left: full(wanted.filter((s) => !taken.has(s.key))),
-    missing: STAPLES.filter((s) => !found.has(s.key)),
-    total: lines.reduce((n, l) => n + l.product.price * l.qty, 0)
-  };
-}
 export {
   COMPLAINT_PHOTOS,
   COMPLAINT_STATUS_LABEL,
@@ -1508,9 +1454,10 @@ export {
   COMPLAINT_TOPICS,
   FARMS,
   FILTER_SORTS,
+  HEALTHY,
   MANDI_GROUPS,
+  NOT_MEDICAL_DISH,
   NO_FILTERS,
-  RATION_PEOPLE,
   applyFilters,
   ask,
   baseId,
@@ -1522,9 +1469,10 @@ export {
   filterChoices,
   filtersOn,
   hasOptions,
+  healthyOf,
   istDate,
   lineId,
-  makeRation,
+  nutritionLine,
   openWindows,
   orderSlotLabel,
   perKg,
@@ -1536,6 +1484,7 @@ export {
   setProducts,
   shopIdOf,
   slotDate,
+  splitAddons,
   topicOf,
   upcomingFestivals,
   usualSize,
