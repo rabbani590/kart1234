@@ -8,6 +8,7 @@ import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
 import { FeeRows, useOrderBlocker } from "@/components/store/StoreStatus";
 import { useStoreNow } from "@/lib/store/store-settings";
+import { SwapIdeas } from "@/components/diet/SwapIdeas";
 import { SaveAsRegular } from "@/components/easy/SaveAsRegular";
 import { itemHref } from "@/lib/shops";
 import { useLocation } from "@/lib/store/location";
@@ -108,6 +109,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
 
       {!local && (
         <>
+          <SwapIdeas products={Object.keys(items).flatMap((id) => productById(Number(id)) ?? [])} className="rounded-2xl bg-white p-3.5" />
           <SaveAsRegular items={items} onNavigate={onNavigate} />
           <MissedSomething items={items} />
         </>

@@ -21,6 +21,9 @@ const samples = (): SavedCoupon[] => SAMPLE_COUPONS.map((c) => ({ ...c, active: 
 const load = async () => (await getStore().getDoc<SavedCoupon[]>(KEY)) ?? samples();
 const change = <R>(fn: (list: SavedCoupon[]) => { value: SavedCoupon[]; result: R }) => getStore().updateDoc<SavedCoupon[], R>(KEY, (cur) => fn(cur ?? samples()));
 
+/** Codes in use, which gyms may not reuse. */
+export const couponCodes = async () => (await load()).map((c) => c.code);
+
 const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 
 function stateOf(c: SavedCoupon, uses: number): CouponState {
@@ -69,7 +72,11 @@ export const couponUsed = (code: string) => new ApiError(409, "coupon_used", `Yo
  */
 export async function couponFor(code: string, totals: CartTotals, userId?: string): Promise<Coupon> {
   const c = (await load()).find((x) => x.code === code.trim().toUpperCase());
-  if (!c) throw new ApiError(400, "bad_coupon", "That coupon code doesn't exist.");
+  if (!c) {
+    const { gymCodes } = await import("./gyms");
+    if ((await gymCodes()).includes(code.trim().toUpperCase())) throw new ApiError(400, "bad_coupon", "This is a gym code. Enter it once on the Gym page and your group price comes by itself.");
+    throw new ApiError(400, "bad_coupon", "That coupon code doesn't exist.");
+  }
   const [uses, mine] = await Promise.all([getStore().couponUses(), userId ? history(userId) : null]);
   if (mine?.used.has(c.code)) throw couponUsed(c.code);
   const refuse = (why: string) => new ApiError(400, "coupon_not_valid", why);
@@ -148,6 +155,8 @@ function parse(code: string, body: Record<string, unknown>, createdAt: number): 
 export async function addCoupon(body: Record<string, unknown>) {
   const code = str(body.code, "code", { max: 15 }).toUpperCase();
   if (!/^[A-Z0-9]{3,15}$/.test(code)) throw new ApiError(400, "bad_field", "The code must be 3 to 15 letters and numbers, without spaces.");
+  const { gymCodes } = await import("./gyms");
+  if ((await gymCodes()).includes(code)) throw new ApiError(409, "exists", `${code} is already the code of a gym.`);
   const c = parse(code, body, Date.now());
   await change((list) => {
     if (list.some((x) => x.code === code)) throw new ApiError(409, "exists", `There already is a coupon ${code}.`);

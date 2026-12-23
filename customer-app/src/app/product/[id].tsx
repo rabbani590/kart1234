@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
+import { PacketFacts } from "@/components/diet";
 import { KitRow, LocalFacts } from "@/components/local";
 import { AddButton, CartBar, ProductRow } from "@/components/product";
 import { RecentlyViewed } from "@/components/recently-viewed";
@@ -87,6 +88,7 @@ export default function ProductScreen() {
             <Txt size={16} heavy>{t("About this item")}</Txt>
             <Txt style={{ lineHeight: 21 }}>{t(p.description)}</Txt>
           </Card>
+          <PacketFacts product={p} />
           <Card style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Icon name="shield-checkmark-outline" color={C.green} />
             <Txt size={13} style={{ flex: 1 }}>{t("Missing or damaged? Tell us within 48 hours. The store checks it and refunds you.")}</Txt>

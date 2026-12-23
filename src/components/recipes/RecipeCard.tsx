@@ -31,6 +31,7 @@ const BG: Record<Kit["collection"], string> = {
   tiffin: "from-sky-100 to-cyan-50",
   snacks: "from-rose-100 to-orange-50",
   drinks: "from-cyan-100 to-sky-50",
+  gym: "from-emerald-100 to-sky-50",
   packs: "from-violet-100 to-pink-50",
 };
 export const kitBg = (k: Kit) => BG[k.collection];

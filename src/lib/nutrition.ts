@@ -37,6 +37,22 @@ export type FoodFacts = {
 /** Anything the checks below can look at. `veg` is the local shops' own veg mark. */
 export type FoodItem = { unit: string; nutrition?: Nutrition | null; food?: FoodFacts | null; veg?: boolean };
 
+/** What is wrong with typed-in numbers, or null. The admin page and the server both ask. */
+export function nutritionProblem(n: Nutrition): string | null {
+  const wrong = NUTRIENTS.find((x) => n[x.key] !== undefined && !(n[x.key]! >= 0 && n[x.key]! <= x.max));
+  if (wrong) return `${wrong.label} must be a number from 0 to ${wrong.max}.`;
+  if (n.per === "100g" || n.per === "100ml") {
+    const over = NUTRIENTS.find((x) => x.unit === "g" && (n[x.key] ?? 0) > 100);
+    if (over) return `${over.label} can't be more than 100 g in 100 g.`;
+    if ((n.kcal ?? 0) > 950) return "Energy can't be more than 950 kcal in 100 g.";
+  }
+  if (n.sugar !== undefined && n.carbs !== undefined && n.sugar > n.carbs) return "Total sugars can't be more than the carbohydrate.";
+  if (n.sugar !== undefined && n.addedSugar !== undefined && n.addedSugar > n.sugar) return "Added sugars can't be more than the total sugars.";
+  return null;
+}
+
+export const foodProblem = (f: FoodFacts): string | null => (f.jain && (f.diet === "egg" || f.diet === "nonveg") ? "Food with egg, meat or fish can't be Jain." : null);
+
 // ---------- Food needs ----------
 
 export const NEEDS = [

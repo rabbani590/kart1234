@@ -1,6 +1,7 @@
 // Sorting and filters over a list of products: category, search and brand pages. The rules are the website's.
 import { useMemo, useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
+import { useDiet } from "@/lib/diet";
 import { useT } from "@/lib/i18n";
 import type { Product } from "@/lib/types";
 import { applyFilters, FILTER_SORTS, filterChoices, filtersOn, NO_FILTERS, type Filters } from "@/lib/website";
@@ -15,7 +16,9 @@ export function useFilters(list: Product[]) {
   }, [list]);
   const choices = useMemo(() => filterChoices(list, inStock), [list, inStock]);
   // Brands picked in another section don't count here.
-  const filters = useMemo(() => ({ ...picked, brands: picked.brands.filter((b) => choices.brands.some((x) => x.name === b)) }), [picked, choices]);
+  // The needs count as they are now, also after the customer changes them.
+  const needs = useDiet((s) => s.needs);
+  const filters = useMemo(() => ({ ...picked, brands: picked.brands.filter((b) => choices.brands.some((x) => x.name === b)), needs: picked.needs.length ? needs : [] }), [picked, choices, needs]);
   const shown = useMemo(() => applyFilters(list, filters, inStock).sort((a, b) => Number(b.inStock) - Number(a.inStock)), [list, filters, inStock]);
   return { filters, setFilters, choices, shown };
 }
@@ -24,12 +27,17 @@ type State = ReturnType<typeof useFilters>;
 export function FilterBar({ state, pad = 10 }: { state: State; pad?: number }) {
   const t = useT();
   const { filters: f, setFilters: set, choices: c } = state;
+  const needs = useDiet((s) => s.needs);
   const [open, setOpen] = useState<"filters" | "sort" | null>(null);
   const on = filtersOn(f);
   const off = c.offs[0]?.off;
-  const any = c.brands.length || c.prices.length || c.offs.length || c.ratings.length || c.stock;
+  const any = c.brands.length || c.prices.length || c.offs.length || c.ratings.length || c.stock || c.protein || needs.length;
   if (!any && !on) return null;
   const sort = FILTER_SORTS.find((s) => s.id === f.sort)!;
+  // Sorting by protein needs an item whose protein is known; the food needs filter needs food needs.
+  const sorts = FILTER_SORTS.filter((s) => s.id !== "protein" || c.protein);
+  const fit = f.needs.length > 0;
+  const setFit = () => set({ ...f, needs: fit ? [] : needs });
   const clear = () => set({ ...NO_FILTERS, sort: f.sort });
   return (
     <>
@@ -37,12 +45,13 @@ export function FilterBar({ state, pad = 10 }: { state: State; pad?: number }) {
         <Chip title={`⚙️ ${t("Filters")}${on ? ` (${on})` : ""}`} on={on > 0} onPress={() => setOpen("filters")} />
         <Chip title={`↕ ${t(f.sort === "relevance" ? "Sort by" : sort.label)}`} on={f.sort !== "relevance"} onPress={() => setOpen("sort")} />
         {(c.stock || f.inStock) && <Chip title={t("In stock")} on={f.inStock} onPress={() => set({ ...f, inStock: !f.inStock })} />}
+        {(needs.length > 0 || fit) && <Chip title={`🥗 ${t("Fits my food needs")}`} on={fit} onPress={setFit} />}
         {off !== undefined && <Chip title={t("{n}% off or more", { n: f.off || off })} on={f.off > 0} onPress={() => set({ ...f, off: f.off ? 0 : off })} />}
         {c.prices.slice(0, 2).map((b) => <Chip key={b.id} title={t(b.label)} on={f.price === b.id} onPress={() => set({ ...f, price: f.price === b.id ? "" : b.id })} />)}
         {on > 0 && <Chip title={`✕ ${t("Clear all")}`} on={false} onPress={clear} />}
       </ScrollView>
       <Sheet open={open === "sort"} title={t("Sort by")} onClose={() => setOpen(null)}>
-        {FILTER_SORTS.map((s) => <Btn key={s.id} kind={s.id === f.sort ? "soft" : "plain"} title={t(s.label)} onPress={() => { set({ ...f, sort: s.id }); setOpen(null); }} />)}
+        {sorts.map((s) => <Btn key={s.id} kind={s.id === f.sort ? "soft" : "plain"} title={t(s.label)} onPress={() => { set({ ...f, sort: s.id }); setOpen(null); }} />)}
       </Sheet>
       <Sheet open={open === "filters"} title={t("Filters")} onClose={() => setOpen(null)}
         footer={

@@ -29,6 +29,7 @@
     "test:partners": "node scripts/partners-test.mjs",
     "test:reviews": "node scripts/reviews-test.mjs",
     "test:email": "node scripts/email-test.mjs",
+    "test:diet": "node scripts/diet-test.mjs",
     "test:menu": "node scripts/menu-test.mjs",
     "test:healthy": "node scripts/healthy-test.mjs",
     "test:voice": "node scripts/voice-test.mjs",

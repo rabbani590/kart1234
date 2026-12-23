@@ -4,6 +4,7 @@ import Link from "next/link";
 import { WishlistButton } from "@/components/account/WishlistButton";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { ProductAction } from "@/components/catalog/ProductAction";
+import { FitBadge, ProteinLine } from "@/components/diet/FitBadge";
 import { ProductRating } from "@/components/reviews/Stars";
 import { discountOf, variantsOf } from "@/lib/api";
 import type { Product } from "@/lib/types";
@@ -11,13 +12,14 @@ import { T } from "@/components/i18n/T";
 import { useLiveProduct } from "@/lib/store/catalog-admin";
 
 // Shows the store admin's latest price and name once their edits load; removed products disappear.
-export function ProductCard({ p: base }: { p: Product }) {
+// `protein` adds how much protein ₹10 buys, on lists that are about that.
+export function ProductCard({ p: base, protein = false }: { p: Product; protein?: boolean }) {
   const p = useLiveProduct(base);
   if (!p) return null;
-  return <Card p={p} />;
+  return <Card p={p} protein={protein} />;
 }
 
-function Card({ p }: { p: Product }) {
+function Card({ p, protein }: { p: Product; protein: boolean }) {
   const off = discountOf(p);
   const variants = variantsOf(p);
   return (
@@ -55,6 +57,8 @@ function Card({ p }: { p: Product }) {
             </>
           )}
         </p>
+        {protein && <ProteinLine p={p} />}
+        <FitBadge item={p} className="mt-1.5" />
         <ProductRating p={p} className="mt-1.5 text-xs text-kart-muted" />
       </Link>
     </article>

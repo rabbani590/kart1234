@@ -3,6 +3,7 @@ import { setBlocked } from "./blocked";
 import { ApiError } from "./http";
 import { removeCustomerNotes } from "./customer-notes";
 import { getStore, type UserRecord } from "./db";
+import { leaveGym } from "./gyms";
 import { summaryOf } from "./khata";
 import { isOpen, statusOf } from "./store/types";
 
@@ -22,5 +23,6 @@ export async function deleteAccount(user: UserRecord, q: { confirm: boolean; for
     }
   });
   await removeCustomerNotes(user.id);
+  await leaveGym(user.id);
   await setBlocked(user.id, null);
 }
