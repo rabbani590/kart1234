@@ -2,7 +2,7 @@
 // Google Maps: Android shows a notification for it, iPhone a blue bar.
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
-import { Linking } from "react-native";
+import { Linking, PermissionsAndroid, Platform } from "react-native";
 import { request } from "./api";
 import { SESSION_KEY, type Session } from "./session";
 import { secret } from "./storage";
@@ -34,8 +34,11 @@ export const mayLocate = async () => (await Location.getForegroundPermissionsAsy
 /** The phone's own question. Show LocationAsk.tsx first: Google wants the reason told before it. */
 export async function askToLocate(): Promise<boolean> {
   const p = await Location.requestForegroundPermissionsAsync();
-  if (p.granted) waiting.forEach((go) => go());
-  else if (!p.canAskAgain) await Linking.openSettings(); // the phone no longer shows the question
+  if (p.granted) {
+    // From Android 13 the notification that location is being shared shows only when allowed.
+    if (Platform.OS === "android" && Platform.Version >= 33) await PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS").catch(() => {});
+    waiting.forEach((go) => go());
+  } else if (!p.canAskAgain) await Linking.openSettings(); // the phone no longer shows the question
   return p.granted;
 }
 
