@@ -156,7 +156,7 @@ function ItemRow({ p }: { p: ShopItemView }) {
   const t = useT();
   const unit = useUnit();
   // Half and Full differ, so each size says its own in the size list.
-  const facts = p.sizes?.length ? p.sizes.map((x) => ({ x, line: nutritionLine(x.nutrition, t) })).filter((s) => s.line).map((s) => `${unit(s.x.name)}: ${s.line}`).join(" / ") : nutritionLine(p.nutrition, t);
+  const facts = p.sizes?.length ? p.sizes.map((x) => ({ x, line: nutritionLine(x.nutrition, t) })).filter((s) => s.line).map((s) => `${unit(s.x.name)}: ${s.line}`) : [nutritionLine(p.nutrition, t)].filter(Boolean);
   const healthy = splitAddons(p.addons?.filter((a) => !a.off)).healthy;
   return (
     <li className="flex items-center gap-3 border-b border-kart-line py-3">
@@ -170,7 +170,7 @@ function ItemRow({ p }: { p: ShopItemView }) {
         {p.description && <p className="line-clamp-2 text-[13px] text-kart-muted">{t(p.description)}</p>}
         {!((p.sizes?.length ?? 0) > 1) && <PriceBlock price={p.price} mrp={p.mrp} />}
         <RatingText rating={p.rating} count={p.ratingCount} className="text-xs text-kart-muted" />
-        {facts && <p className="mt-1 text-[13px] font-semibold">🔥 {facts}</p>}
+        {facts.map((line) => <p key={line} className="text-[13px] font-semibold">🔥 {line}</p>)}
         {healthy.length > 0 && <p className="mt-1 text-xs font-semibold text-kart-green-dark">🌿 {healthy.map((a) => unit(a.name)).join(" · ")}</p>}
         {p.recipe && (
           <Link href={`/recipes/${p.recipe}`} className="mt-1 inline-flex min-h-8 items-center text-[13px] font-bold text-kart-green hover:underline">

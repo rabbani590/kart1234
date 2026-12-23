@@ -96,7 +96,7 @@ export function ShopItemRow({ item: p, closed }: { item: Product; closed?: boole
   const t = useT();
   const unit = useUnit();
   // Half and Full differ, so each size says its own.
-  const facts = p.sizes?.length ? p.sizes.flatMap((x) => (nutritionLine(x.nutrition, t) ? [`${unit(x.name)}: ${nutritionLine(x.nutrition, t)}`] : [])).join(" / ") : nutritionLine(p.nutrition, t);
+  const facts = p.sizes?.length ? p.sizes.flatMap((x) => (nutritionLine(x.nutrition, t) ? [`${unit(x.name)}: ${nutritionLine(x.nutrition, t)}`] : [])) : [nutritionLine(p.nutrition, t)].filter(Boolean);
   const healthy = splitAddons(p.addons?.filter((a) => !a.off)).healthy;
   return (
     <View style={{ flexDirection: "row", gap: 12, alignItems: "center", backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 12 }}>
@@ -118,7 +118,7 @@ export function ShopItemRow({ item: p, closed }: { item: Product; closed?: boole
         )}
         <RatingText of={p} />
         {p.description ? <Txt size={12} color={C.muted} numberOfLines={3}>{t(p.description)}</Txt> : null}
-        {facts ? <Txt size={12} bold>🔥 {facts}</Txt> : null}
+        {facts.map((line) => <Txt key={line} size={12} bold>🔥 {line}</Txt>)}
         {healthy.length > 0 && <Txt size={12} bold color={C.greenDark}>🌿 {healthy.map((a) => unit(a.name)).join(" · ")}</Txt>}
         {p.recipe ? (
           <Pressable onPress={() => router.push(`/recipe/${p.recipe}`)} accessibilityRole="link" hitSlop={8} style={{ paddingVertical: 4 }}>

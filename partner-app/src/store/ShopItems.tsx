@@ -149,6 +149,7 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
     !sizes.length && !Number(f.price) && "price",
     !draftsReady(sizes, false) && "a name and price for each size",
     !draftsReady(addons, true) && "a name and price for each add-on",
+    addons.some((a) => a.name === "Extra protein" && a.veg === undefined) && "veg or non-veg for the extra protein",
     counted && stock === "" && "stock",
     restaurant && !veg && "veg or non-veg",
     medical && !rx && "prescription",

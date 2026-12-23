@@ -15,8 +15,8 @@ export const draftsReady = (list: OptionDraft[], free: boolean) => list.every((o
 export function FactFields({ value, of, onChange }: { value: Partial<FactsDraft>; of: string; onChange: (change: Partial<FactsDraft>) => void }) {
   return (
     <Row>
-      <View style={{ flex: 1 }}><Field accessibilityLabel={`${of}: calories`} placeholder="Calories (kcal)" inputMode="decimal" value={value.kcal ?? ""} onChangeText={(v) => onChange({ kcal: decimal(v) })} /></View>
-      <View style={{ flex: 1 }}><Field accessibilityLabel={`${of}: protein in grams`} placeholder="Protein (g)" inputMode="decimal" value={value.protein ?? ""} onChangeText={(v) => onChange({ protein: decimal(v) })} /></View>
+      <View style={{ flex: 1 }}><Field label="Calories (kcal)" accessibilityLabel={`${of}: calories`} placeholder="Not known" inputMode="decimal" value={value.kcal ?? ""} onChangeText={(v) => onChange({ kcal: decimal(v) })} /></View>
+      <View style={{ flex: 1 }}><Field label="Protein (g)" accessibilityLabel={`${of}: protein in grams`} placeholder="Not known" inputMode="decimal" value={value.protein ?? ""} onChangeText={(v) => onChange({ protein: decimal(v) })} /></View>
     </Row>
   );
 }
@@ -26,11 +26,11 @@ export function HealthyRows({ list, max, onChange }: { list: OptionDraft[]; max:
   return (
     <Card>
       <T bold>🌿 Make it healthy</T>
-      <T small muted>Switch on only what your kitchen really does for this dish. The customer's choice is printed on the order.</T>
+      <T small muted>Switch on only what your kitchen really does for this dish. The customer's choice is shown on the order.</T>
       {HEALTHY.map((h) => {
         const o = list.find((x) => x.name.trim().toLowerCase() === h.name.toLowerCase());
         const set = (change: Partial<OptionDraft>) => onChange(list.map((x) => (x === o ? { ...x, ...change } : x)));
-        const flip = (on: boolean) => onChange(on ? [...list, { name: h.name, price: h.food ? "" : "0", ...(h.food ? { veg: true } : {}) }] : list.filter((x) => x !== o));
+        const flip = (on: boolean) => onChange(on ? [...list, { name: h.name, price: h.food ? "" : "0" }] : list.filter((x) => x !== o));
         return (
           <View key={h.name} style={{ gap: 6 }}>
             <Row style={{ justifyContent: "space-between" }}>
@@ -40,7 +40,7 @@ export function HealthyRows({ list, max, onChange }: { list: OptionDraft[]; max:
             {o && h.food && (
               <>
                 <Field label="Price of the extra protein ₹" inputMode="numeric" value={o.price} onChangeText={(v) => set({ price: v.replace(/\D/g, "").slice(0, 6) })} />
-                <Chips value={o.veg === false ? "no" : "yes"} onChange={(k) => set({ veg: k === "yes" })} options={[{ key: "yes", label: "🟢 Veg" }, { key: "no", label: "🔴 Non-veg" }]} />
+                <Chips value={o.veg === undefined ? "" : o.veg ? "yes" : "no"} onChange={(k) => set({ veg: k === "yes" })} options={[{ key: "yes", label: "🟢 Veg" }, { key: "no", label: "🔴 Non-veg" }]} />
                 <FactFields value={o} of={h.name} onChange={set} />
               </>
             )}

@@ -189,7 +189,7 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
         </div>}
         {shop.kind !== "medical" && (
           <>
-            <OptionRows title="Size" hint="with its own full price, such as Half and Full" example="Half" list={sizes} max={MAX_SIZES} facts={food} onChange={setSizes} />
+            <OptionRows title="Size" hint={`with its own full price, such as Half and Full${food ? ". Boxes: price ₹, calories (kcal), protein (g)" : ""}`} example="Half" list={sizes} max={MAX_SIZES} facts={food} onChange={setSizes} />
             <OptionRows title="Add-on" hint="the customer may add these; the price is on top" example="Raita" list={addons.filter((a) => !healthyOf(a))} max={MAX_ADDONS - addons.filter(healthyOf).length} veg={food} onChange={(l) => setAddons([...l, ...addons.filter(healthyOf)])} />
             {shop.kind === "restaurant" && <HealthyRows list={addons} max={MAX_ADDONS} onChange={setAddons} />}
           </>

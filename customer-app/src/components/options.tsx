@@ -65,10 +65,10 @@ function OptionsSheet({ item: p, left, onClose }: { item: Product; left: number;
               const facts = nutritionLine(a.nutrition, t);
               return (
                 <Pressable key={a.id} onPress={() => toggle(a)} disabled={a.off} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !!a.off }} accessibilityLabel={unit(a.name)}
-                  style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: on ? C.green : C.line, backgroundColor: on ? C.green : C.white, opacity: a.off ? 0.45 : 1 }}>
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, maxWidth: "100%", paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: on ? C.green : C.line, backgroundColor: on ? C.green : C.white, opacity: a.off ? 0.45 : 1 }}>
                   <Txt size={14} color={on ? C.white : C.ink}>{on ? "✓" : healthyOf(a)!.icon}</Txt>
                   {healthyOf(a)!.food && a.veg !== undefined && <VegMark veg={a.veg} />}
-                  <Txt size={14} bold color={on ? C.white : C.ink}>{unit(a.name)}{facts ? ` (${facts})` : ""}{a.price > 0 ? ` + ${rupee(a.price)}` : ""}{a.off ? ` · ${t("Sold out")}` : ""}</Txt>
+                  <Txt size={14} bold color={on ? C.white : C.ink} style={{ flexShrink: 1 }}>{unit(a.name)}{facts ? ` (${facts})` : ""}{a.price > 0 ? ` + ${rupee(a.price)}` : ""}{a.off ? ` · ${t("Sold out")}` : ""}</Txt>
                 </Pressable>
               );
             })}

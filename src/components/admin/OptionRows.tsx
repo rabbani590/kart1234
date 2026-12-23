@@ -24,7 +24,7 @@ export function FactInputs({ value, of, onChange }: { value: Partial<FactsDraft>
 export function HealthyRows({ list, max, onChange }: { list: OptionDraft[]; max: number; onChange: (list: OptionDraft[]) => void }) {
   return (
     <fieldset className="sm:col-span-2">
-      <legend className="text-sm font-semibold">Make it healthy <span className="font-normal text-kart-muted">tick only what the kitchen really does for this dish</span></legend>
+      <legend className="text-sm font-semibold">Make it healthy <span className="font-normal text-kart-muted">tick only what the kitchen really does for this dish. Extra protein: price ₹, veg or non-veg, calories (kcal), protein (g)</span></legend>
       <div className="mt-1 space-y-2">
         {HEALTHY.map((h) => {
           const at = list.findIndex((o) => healthyOf(o) === h);
@@ -37,14 +37,15 @@ export function HealthyRows({ list, max, onChange }: { list: OptionDraft[]; max:
                   type="checkbox"
                   checked={!!o}
                   disabled={!o && list.length >= max}
-                  onChange={() => onChange(o ? list.filter((x) => x !== o) : [...list, { name: h.name, price: h.food ? "" : "0", ...(h.food ? { veg: true } : {}) }])}
+                  onChange={() => onChange(o ? list.filter((x) => x !== o) : [...list, { name: h.name, price: h.food ? "" : "0" }])}
                 />
                 {h.icon} {h.name}
               </label>
               {o && h.food && (
                 <>
                   <input className={`${inputFit} w-24`} aria-label={`${h.name}: price ₹`} placeholder="₹" type="number" required min={0} value={o.price} onChange={(e) => set({ price: e.target.value })} />
-                  <select className={`${inputFit} w-28`} aria-label={`${h.name}: veg or non-veg`} value={o.veg === false ? "no" : "yes"} onChange={(e) => set({ veg: e.target.value === "yes" })}>
+                  <select className={`${inputFit} w-28`} aria-label={`${h.name}: veg or non-veg`} required value={o.veg === undefined ? "" : o.veg ? "yes" : "no"} onChange={(e) => set({ veg: e.target.value === "yes" })}>
+                    <option value="" disabled>Veg?</option>
                     <option value="yes">Veg</option>
                     <option value="no">Non-veg</option>
                   </select>
