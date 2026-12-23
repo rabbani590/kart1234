@@ -59,7 +59,7 @@ r = await patch({ kind: "gym", boxes: [{ ...good, name: "Gym" }] });
 check("another kind is kept apart", r.data.gym.length === 1 && r.data.kids.length === 2, r.data);
 r = await patch({ kidsLists: { stationery: [pencil.id, pencil.id] } });
 check("picture lists are saved once each, boxes stay", r.status === 200 && r.data.kidsLists.stationery.length === 1 && r.data.kidsLists.snacks.length === 0 && r.data.kids.length === 2, r.data);
-r = await anon("GET", "/api/app/config");
+r = await anon("GET", "/api/app/config?platform=android&version=1.0.0");
 check("the phone app gets the same", r.data.boxes.kids.length === 1 && r.data.boxes.kidsLists.stationery[0] === pencil.id, r.data.boxes);
 
 r = await admin("GET", "/api/admin/changes?q=monday+box");
