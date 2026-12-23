@@ -3,6 +3,7 @@
 // The owner changes them from the store app and the admin from the Stores page.
 import { discountOf, readyList, searchIn } from "@/lib/api";
 import { baseId, isCounted, isShopItem, itemId, kindInfo, MAX_ADDONS, MAX_SIZES, NOT_COUNTED, pickedItem, shopIdOf, usualSize, type ItemOption, type ShopItem, type ShopItemView } from "@/lib/shops";
+import { MEALS, type Meal } from "@/lib/repeats";
 import type { Product } from "@/lib/types";
 import { branchesDoc, storeCatalog } from "./catalog";
 import { logChange, productChange } from "./changes";
@@ -122,7 +123,7 @@ export async function listShopItems(shop: LocalShop, q: { search?: string | null
 
 // ---------- Changes ----------
 
-const FIELDS = ["name", "section", "subcategory", "unit", "price", "mrp", "icon", "description", "veg", "rx", "photo", "stock", "available", "sizes", "addons", "nutrition", "food"];
+const FIELDS = ["name", "section", "subcategory", "unit", "price", "mrp", "icon", "description", "veg", "rx", "photo", "stock", "available", "sizes", "addons", "nutrition", "food", "tiffin"];
 
 function flag(v: unknown, field: string) {
   if (typeof v !== "boolean") throw new ApiError(400, "bad_field", `${field} must be true or false.`);
@@ -234,6 +235,12 @@ function itemFields(shop: LocalShop, body: Record<string, unknown>, full: boolea
   if (body.food !== undefined) {
     f.food = parseFood(body.food);
     if (f.food) foodOnly(shop, "food");
+  }
+  if (body.tiffin !== undefined) {
+    if (shop.kind !== "restaurant") throw new ApiError(400, "bad_field", "Only restaurants have a daily tiffin.");
+    const meals = body.tiffin;
+    if (!Array.isArray(meals) || meals.some((m) => !MEALS.includes(m as Meal))) throw new ApiError(400, "bad_field", "tiffin must be a list with lunch, dinner, both or nothing.");
+    f.tiffin = MEALS.filter((m) => meals.includes(m));
   }
   if (body.rx !== undefined) f.rx = flag(body.rx, "rx");
   else if (full && shop.kind === "medical") throw new ApiError(400, "missing_field", "Say whether it needs a doctor's prescription.");

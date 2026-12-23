@@ -43,6 +43,7 @@ export type Dispatch = {
   acceptedAt: number;
   km: number;
   payout: number; // rupees for this trip, without the tip
+  tripPay?: number; // neighbours' orders: the pay of the whole trip, which `payout` is a part of
   reachedStoreAt?: number;
   pickedAt?: number;
   arrivedAt?: number;

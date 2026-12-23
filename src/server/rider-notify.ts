@@ -53,7 +53,7 @@ export async function notifyRiders(o: OrderRecord, status: StoreStatus) {
   if (mine) {
     if (status === "cancelled") notifyRider(mine, "cancelled", o.id);
     if (status === "packed") notifyRider(mine, "bag_ready", o.id);
-  } else if (status === "accepted" || status === "packed") {
+  } else if (status === "packed" || (status === "accepted" && !o.repeat)) {
     after(async () => {
       try {
         const free = (await getStore().riders()).filter((r) => r.active && r.online && deliversFor(r, o) && (!r.demo || demoRidersAllowed()) && !o.passedBy?.includes(r.id));
