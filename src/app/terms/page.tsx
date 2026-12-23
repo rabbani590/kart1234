@@ -10,7 +10,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of use"
-      updated="20 December 2026"
+      updated="23 December 2026"
       intro="These terms apply when you use the Pakkinti Basket website or app to browse or order. They are a starting draft and will be reviewed by a lawyer before launch."
       sections={[
         { heading: "Who we are", body: ["Pakkinti Basket operates a grocery delivery service in Vuyyuru, Andhra Pradesh. By placing an order you agree to these terms."] },

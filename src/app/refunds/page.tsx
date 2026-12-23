@@ -10,7 +10,7 @@ export default function RefundsPage() {
   return (
     <LegalPage
       title="Refund & cancellation policy"
-      updated="20 December 2026"
+      updated="23 December 2026"
       intro="If something is wrong with your order, we make it right quickly. The store checks every refund request, usually within 24 hours."
       sections={[
         { heading: "Cancelling an order", body: ["You can cancel for free until your order is packed. After packing, cancellation is not possible because the order is already on its way."] },

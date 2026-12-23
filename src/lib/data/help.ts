@@ -1,11 +1,14 @@
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { FaqSection } from "@/lib/types-extras";
 
-// Not real: on the live site both stay blank, and every place that shows them hides them.
+// Not real: on the live site SUPPORT_PHONE stays blank, and every place that shows it hides it.
 // The admin types the store's own numbers in Store settings.
 export const SAMPLE_PHONE = "+91 80000 12345";
 export const SUPPORT_PHONE = SAMPLE_DATA ? SAMPLE_PHONE : "";
-export const SUPPORT_EMAIL = SAMPLE_DATA ? "support@pakkintibasket.example" : "";
+/** Where customers reach the owner: on the Help page and every policy page (Basha, 2026-12-23). */
+export const SUPPORT_EMAIL = SAMPLE_DATA ? "support@pakkintibasket.example" : "rabbanibasha590@gmail.com";
+/** The number in the policies. The Help page shows it until the admin types the store's own number. */
+export const CONTACT_PHONE = SAMPLE_DATA ? SAMPLE_PHONE : "+91 73373 80079";
 /** The number to show: blank instead of the invented one, which older saved settings may still hold. */
 export const realPhone = (n: string) => (!SAMPLE_DATA && n.replace(/\D/g, "").endsWith("8000012345") ? "" : n.trim());
 

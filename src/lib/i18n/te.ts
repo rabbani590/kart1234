@@ -385,6 +385,7 @@ export const te: Record<string, string> = {
   "Privacy": "గోప్యత",
   "Terms": "నిబంధనలు",
   "Refunds": "రీఫండ్‌లు",
+  "Delivery policy": "డెలివరీ విధానం",
   "₹100 off your first order": "మీ మొదటి ఆర్డర్‌పై ₹100 తగ్గింపు",
   "Use code WELCOME100 on orders above ₹499": "₹499 పైన ఆర్డర్లకు WELCOME100 కోడ్ వాడండి",
   "Vuyyuru launch offer": "ఉయ్యూరు ప్రారంభ ఆఫర్",
