@@ -12,8 +12,11 @@ import type { User } from "@/lib/types";
 export default function Profile() {
   const t = useT();
   const { loggedIn, user, refresh, logout } = useSession();
-  const [name, setName] = useState(user?.name ?? "");
-  const [email, setEmail] = useState(user?.email ?? "");
+  // The saved details can arrive after the page opens, so they show until something is typed.
+  const [typedName, setName] = useState<string>();
+  const name = typedName ?? user?.name ?? "";
+  const [typedEmail, setEmail] = useState<string>();
+  const email = typedEmail ?? user?.email ?? "";
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);

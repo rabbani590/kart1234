@@ -199,12 +199,12 @@ export const pushProduct = {
 
 /** Everyone loads the store's hours, fees and zones from the server. */
 export async function pullSettings() {
-  const r = await apiFetch<{ settings: Record<string, unknown>; storePhone: string; whatsapp: string; addedAreas: AddedArea[] }>("/api/store");
+  const r = await apiFetch<{ settings: Record<string, unknown>; storePhone: string; whatsapp: string; busy: boolean; addedAreas: AddedArea[] }>("/api/store");
   if (!r.ok) return;
   const { useAreas } = await import("@/lib/store/areas");
   useAreas.getState().setAdded(r.data.addedAreas);
   const { useStoreSettings } = await import("@/lib/store/store-settings");
-  useStoreSettings.setState({ ...r.data.settings, storePhone: r.data.storePhone, whatsapp: r.data.whatsapp } as never);
+  useStoreSettings.setState({ ...r.data.settings, storePhone: r.data.storePhone, whatsapp: r.data.whatsapp, busyNow: r.data.busy } as never);
 }
 
 /** The board shows the rates the store typed, on every phone. */

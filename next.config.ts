@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
   // Never make pakkintibasket.in the main name in Vercel while this is here: the two would send visitors round in circles.
   redirects: async () => [
     { source: "/:path((?!api/).*)", has: [{ type: "host", value: "pakkintibasket.in" }], destination: "https://www.pakkintibasket.in/:path", permanent: true },
+    { source: "/account/payments", destination: "/account", permanent: false }, // saved cards and UPI IDs are gone: Cashfree's page asks for them
   ],
   // Browser version of the rider and store app (partner-app/), a static page in public/partner.
   // Browser version of the customer app (customer-app/) in public/app; it has its own pages below /app.

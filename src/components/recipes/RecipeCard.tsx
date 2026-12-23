@@ -110,7 +110,7 @@ export function RecipeRow({ title, kits, href, subtitle }: { title: string; kits
           </Link>
         )}
       </div>
-      <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+      <div className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1">
         {kits.map((k) => (
           <div key={k.slug} className="w-40 shrink-0 snap-start sm:w-44">
             <RecipeCard kit={k} />

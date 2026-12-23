@@ -12,11 +12,13 @@ import { BUSY_FEE, BUSY_ORDERS, BUSY_WINDOW_MIN, DEFAULT_SETTINGS, busy, feesFor
 import type { StoreSettings, StoreState, ZoneRule } from "@/lib/store-rules";
 export { BUSY_FEE, BUSY_ORDERS, BUSY_WINDOW_MIN, DEFAULT_SETTINGS, busy, feesFor, hourLabel, istHour, storeState };
 export type { StoreSettings, StoreState, ZoneRule };
-import { useNow, useOrders } from "@/lib/store/orders";
+import { useNow } from "@/lib/store/orders";
 import { useLocation } from "@/lib/store/location";
 import { pullSettings, pushSettings } from "@/lib/store-sync";
 
 type SettingsState = StoreSettings & {
+  busyNow: boolean; // many orders in the whole store right now, as the server counts them
+
   update: (change: Partial<StoreSettings>) => void;
   setZone: (id: string, change: Partial<ZoneRule>) => void;
   reset: () => void;
@@ -26,6 +28,7 @@ export const useStoreSettings = create<SettingsState>()(
   persist(
     (set) => ({
       ...DEFAULT_SETTINGS,
+      busyNow: false,
       // Admin changes are saved on the server too (every bill is worked out there).
       update: (change) => {
         set(change);
@@ -97,7 +100,6 @@ export function useStoreNow(addressArea?: ServiceArea | null) {
   const settings = useStoreSettings();
   const picked = useLocation((s) => s.area);
   const area = addressArea ?? picked;
-  const orders = useOrders((s) => s.orders);
   const now = useNow();
   if (!ready || !now) {
     return { ready: false, state: null, fees: [] as Fee[], zonePaused: false, area };
@@ -105,7 +107,7 @@ export function useStoreNow(addressArea?: ServiceArea | null) {
   return {
     ready: true,
     state: storeState(settings, now),
-    fees: feesFor(settings, area.id, now, orders),
+    fees: feesFor(settings, area.id, now, settings.busyNow),
     zonePaused: !!settings.zones[area.id]?.paused,
     area,
   };
