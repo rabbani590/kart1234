@@ -1,0 +1,47 @@
+# Builds the customer app in Google Play's upload format (.aab). Started by hand, for a new version on Play.
+# The file made here carries Expo's public test signature, which Play refuses. It is signed again with the
+# shop's private upload key outside GitHub, because this repository is public: see customer-app/README.md.
+name: Customer app (Google Play file)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: customer-app
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      EXPO_PUBLIC_API_URL: ${{ vars.KART_API_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: customer-app/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: customer-app/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      # Play wants a higher number for every upload.
+      - run: APP_BUILD_NUMBER=$((100 + GITHUB_RUN_NUMBER)) npx expo prebuild --platform android --no-install
+      - name: Build the bundle
+        working-directory: customer-app/android
+        run: ./gradlew bundleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+      - uses: actions/upload-artifact@v5
+        with:
+          name: play-bundle
+          path: customer-app/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
