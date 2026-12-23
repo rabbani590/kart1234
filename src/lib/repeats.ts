@@ -144,3 +144,17 @@ export const DAY_STATES: Record<DayView["state"], { icon: string; label: string 
   paused: { icon: "⏸", label: "Paused" },
   off: { icon: "✕", label: "Store is off" },
 };
+
+/** One of the coming days, as a store sees it (GET /api/owner/coming). Riders get no customers. */
+export type ComingDay = {
+  date: string;
+  off: boolean; // the store doesn't deliver on this day
+  made: boolean; // the evening before has passed: the orders are being made or are there
+  windows: {
+    window: string;
+    deliveries: number;
+    items: { productId: number; name: string; unit: string; icon: string; qty: number; stock: number | null }[]; // stock null: not counted
+    areas: { name: string; deliveries: number }[];
+    customers?: { name: string; phone: string; area: string; items: string; orderId: string | null }[];
+  }[];
+};

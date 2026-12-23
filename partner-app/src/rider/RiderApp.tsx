@@ -10,6 +10,7 @@ import { useSession } from "../session";
 import { c } from "../theme";
 import { Button, Card, Empty, ErrorText, Heading, Loading, Note, OnOff, Page, Pill, Row, T, Tabs, useAction } from "../ui";
 import { useLoad } from "../usePoll";
+import { RiderComing } from "./Coming";
 import { RiderEarnings } from "./Earnings";
 import { Delivery } from "./Delivery";
 import { LocationAsk } from "./LocationAsk";
@@ -98,6 +99,7 @@ function useNewOrderAlert(home?: Home) {
 
 function Orders({ home, noPlace, askPlace }: { home: ReturnType<typeof useLoad<Home>>; noPlace: boolean; askPlace: () => void }) {
   const t = useT();
+  const nav = useNav();
   const { call, session } = useSession();
   const { data, error, reload } = home;
   const action = useAction();
@@ -130,6 +132,8 @@ function Orders({ home, noPlace, askPlace }: { home: ReturnType<typeof useLoad<H
               <Button kind="plain" label={t("Turn on location")} onPress={askPlace} />
             </>
           )}
+
+          <Button kind="plain" label={`🗓️ ${t("Coming days")}`} onPress={() => nav.open(<RiderComing />)} />
 
           {data.active.length > 0 && <Heading>{t("Your orders")}</Heading>}
           {data.active.map((o) => <ActiveCard key={o.id} o={o} reload={reload} />)}

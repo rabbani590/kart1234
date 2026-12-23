@@ -48,6 +48,7 @@ await build({
       export { applyFilters, FILTER_SORTS, filterChoices, filtersOn, NO_FILTERS } from "@/lib/filters";
       export { openWindows, orderSlotLabel, slotDate } from "@/lib/delivery-slot";
       export { HEALTHY, healthyOf, NOT_MEDICAL_DISH, nutritionLine, splitAddons } from "@/lib/healthy";
+      export { addDays, DAY_STATES, dayText, EVERY_DAY, weekday, WEEKDAYS, weekdaysText } from "@/lib/repeats";
       export { baseId, hasOptions, lineId, pickedItem, shopIdOf, usualSize } from "@/lib/shops";
       export { setProducts } from "@/lib/data/products";`,
     resolveDir: site,

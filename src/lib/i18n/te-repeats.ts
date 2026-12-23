@@ -85,6 +85,7 @@ export const teRepeats: Record<string, string> = {
   "Last day: {day}": "చివరి రోజు: {day}",
   "Where to?": "ఎక్కడికి?",
   "Note for the rider, like: leave it at the gate": "రైడర్‌కు గమనిక, ఉదా: గేటు దగ్గర పెట్టండి",
+  "Delivery": "డెలివరీ",
   "Each day, paid at the door": "రోజుకు, డెలివరీ సమయంలో",
   "You pay nothing now. If a price changes, we tell you the evening before and you can cancel that day. If something is sold out, you pay only for what comes.": "ఇప్పుడు ఏమీ చెల్లించనవసరం లేదు. ధర మారితే ముందు రోజు సాయంత్రం చెబుతాం, ఆ రోజు రద్దు చేయవచ్చు. ఏదైనా అయిపోతే, వచ్చిన వాటికే చెల్లించండి.",
   "Log in to start": "మొదలుపెట్టడానికి లాగిన్ అవ్వండి",

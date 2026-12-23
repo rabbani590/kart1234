@@ -7,7 +7,7 @@ import { COD_LIMIT } from "@/lib/checkout/payments";
 import { areaForAddress, notServedText } from "@/lib/data/serviceability";
 import {
   addDays, CUTOFF_HOUR, DAILY_WINDOWS, firstOpenDay, isDate, istTime, MAX_REPEATS, MEAL_WINDOWS, MEALS, wants, windowOf,
-  type DayView, type RepeatOptions, type RepeatPlan, type RepeatView,
+  type ComingDay, type DayView, type RepeatOptions, type RepeatPlan, type RepeatView,
 } from "@/lib/repeats";
 import { baseId, forCustomers, NOT_COUNTED, shopIdOf } from "@/lib/shops";
 import { withinHours } from "@/lib/store-rules";
@@ -75,7 +75,7 @@ export async function repeatOptions(areaId: string | null, now = Date.now()): Pr
     windows: DAILY_WINDOWS.filter((w) => always || withinHours(w.from, settings.openHour, settings.closeHour)).map((w) => w.label),
     meals: MEALS.map((m) => ({ meal: m, window: MEAL_WINDOWS[m].label })),
     daily: catalog.products
-      .filter((p) => DAILY.test(p.name) && ["dairy-breakfast", "fruits-vegetables", "bakery"].includes(p.category))
+      .filter((p) => DAILY.test(p.name) && !/rusk|bar\b/i.test(p.name) && ["dairy-breakfast", "fruits-vegetables", "bakery"].includes(p.category))
       .sort((a, b) => rank(a.name) - rank(b.name))
       .slice(0, 24)
       .map((p) => ({ id: p.id, name: p.name, unit: p.unit, icon: p.icon, price: p.price })),
@@ -343,24 +343,11 @@ async function view(r: RepeatRecord, orders: Map<string, OrderRecord>, off: Days
 
 const COMING_DAYS = 8; // today and a week
 
-type Coming = {
-  date: string;
-  off: boolean; // the store doesn't deliver on this day
-  made: boolean; // the evening before has passed: the orders are being made or are there
-  windows: {
-    window: string;
-    deliveries: number;
-    items: { productId: number; name: string; unit: string; icon: string; qty: number; stock: number | null }[]; // stock null: not counted
-    areas: { name: string; deliveries: number }[];
-    customers?: { name: string; phone: string; area: string; items: string; orderId: string | null }[]; // for the store only
-  }[];
-};
-
 /**
  * The coming week of repeating deliveries: how many, what to buy or cook, and where to.
  * storeId: one store's own. fleetId: what riders of that store bring, local shops' tiffins included.
  */
-export async function comingDays(q: { storeId?: string; fleetId?: string }, now = Date.now()): Promise<Coming[]> {
+export async function comingDays(q: { storeId?: string; fleetId?: string }, now = Date.now()): Promise<ComingDay[]> {
   const today = slotDate(now);
   const [all, off, recent] = await Promise.all([getStore().runningRepeats(), daysOff(), getStore().ordersSince(now - 48 * 3600_000)]);
   const orders = new Map(recent.filter((o) => o.repeat).map((o) => [o.id, o]));
@@ -380,7 +367,7 @@ export async function comingDays(q: { storeId?: string; fleetId?: string }, now 
     if (q.storeId) stocks.set(id, await getStore().stock([...new Set(ids.map(baseId))], id));
   }
   return dates.map((date) => {
-    const windows = new Map<string, Coming["windows"][number]>();
+    const windows = new Map<string, ComingDay["windows"][number]>();
     for (const { r, storeId } of plans) {
       const d = r.days[date];
       const o = d?.orderId ? orders.get(d.orderId) : undefined;

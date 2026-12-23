@@ -35,7 +35,8 @@ export function ChooseButton({ item: p }: { item: Product }) {
   );
 }
 
-function OptionsSheet({ item: p, left, onClose }: { item: Product; left: number; onClose: () => void }) {
+/** onPick: take the choice somewhere else than the cart. */
+export function OptionsSheet({ item: p, left, onClose, onPick }: { item: Product; left: number; onClose: () => void; onPick?: (id: number, qty: number) => void }) {
   const t = useT();
   const unit = useUnit();
   const { healthy, extras } = splitAddons(p.addons);
@@ -91,11 +92,13 @@ function OptionsSheet({ item: p, left, onClose }: { item: Product; left: number;
           <Step icon="add" label={t("One more")} off={qty >= most} onPress={() => setQty(qty + 1)} />
         </View>
         <Btn
-          title={`${t("Add to cart")} · ${rupee(one * qty)}`}
+          title={`${t(onPick ? "Add" : "Add to cart")} · ${rupee(one * qty)}`}
           style={{ flex: 1 }}
           onPress={() => {
             onClose();
-            addMany([{ id: lineId(p.id, size, addons), qty }]);
+            const id = lineId(p.id, size, addons);
+            if (onPick) onPick(id, qty);
+            else addMany([{ id, qty }]);
           }}
         />
       </View>

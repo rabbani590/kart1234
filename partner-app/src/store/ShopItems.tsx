@@ -90,7 +90,7 @@ export function ShopItems() {
             <Thumb uri={photoSrc(p.photo)} icon={p.icon} size={52} label={p.name} />
             <View style={{ flex: 1 }}>
               <T bold>{p.name}</T>
-              <T small muted>{[...(p.sizes?.length ? p.sizes.map((s) => `${s.name} ${rupee(s.price)}${s.off ? " (sold out)" : ""}`) : [p.unit, rupee(p.price) + (p.mrp > p.price ? ` (MRP ${rupee(p.mrp)})` : "")]), p.veg === undefined ? "" : p.veg ? "🟢 Veg" : "🔴 Non-veg"].filter(Boolean).join(" · ")}</T>
+              <T small muted>{[...(p.sizes?.length ? p.sizes.map((s) => `${s.name} ${rupee(s.price)}${s.off ? " (sold out)" : ""}`) : [p.unit, rupee(p.price) + (p.mrp > p.price ? ` (MRP ${rupee(p.mrp)})` : "")]), p.veg === undefined ? "" : p.veg ? "🟢 Veg" : "🔴 Non-veg", p.tiffin?.length ? `🍱 Daily ${p.tiffin.join(" and ")}` : ""].filter(Boolean).join(" · ")}</T>
               {p.addons?.length ? <T small muted>Add-ons: {p.addons.map((a) => `${a.name}${a.off ? " (sold out)" : ""}`).join(", ")}</T> : null}
               {p.rx ? <Pill tone="quiet" text="Not sold online" /> : p.pending ? <Pill tone="warn" text="Waiting for approval" /> : null}
             </View>
@@ -138,6 +138,7 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
   const [facts, setFacts] = useState(() => factsDraft(item?.nutrition));
   const [jain, setJain] = useState(item?.food?.jain === undefined ? "" : item.food.jain ? "yes" : "no");
   const [peanuts, setPeanuts] = useState<string>(item?.food?.peanuts ?? "");
+  const [tiffin, setTiffin] = useState(item?.tiffin ?? []);
   const [askDelete, setAskDelete] = useState(false);
   const icon = picked || (suggestEmojis(f.name, 1)[0] ?? "🛒");
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -172,6 +173,7 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
       ...(rx ? { rx: rx === "yes" } : {}),
       ...(restaurant
         ? {
+            tiffin,
             ...(sizes.length ? {} : { nutrition: fromFacts(facts, item?.sizes?.length ? null : item?.nutrition) }), // with sizes, each has its own
             food: { ...item?.food, jain: jain && veg !== "no" ? jain === "yes" : null, peanuts: peanuts || null },
           }
@@ -233,6 +235,16 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
         <>
           <T small bold>Veg or non-veg?</T>
           <Chips value={veg} onChange={setVeg} options={[{ key: "yes", label: "🟢 Veg" }, { key: "no", label: "🔴 Non-veg" }]} />
+          <Card>
+            <T bold>Daily tiffin</T>
+            <T small muted>Tick it and customers can order this dish for every day, for a week or a month. You get each day's orders the evening before, and see the coming days under More.</T>
+            {(["lunch", "dinner"] as const).map((m) => (
+              <Row key={m} style={{ justifyContent: "space-between" }}>
+                <T style={{ flex: 1 }}>{m === "lunch" ? "Lunch, 12 – 2 PM" : "Dinner, 7 – 9 PM"}</T>
+                <OnOff label={m === "lunch" ? "Daily lunch" : "Daily dinner"} value={tiffin.includes(m)} onChange={(on) => setTiffin((l) => (on ? [...l, m] : l.filter((x) => x !== m)))} />
+              </Row>
+            ))}
+          </Card>
         </>
       )}
       {medical && (

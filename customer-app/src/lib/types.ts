@@ -26,6 +26,7 @@ export type Product = {
   photo?: string; // photo id of a local shop's item
   veg?: boolean; // food from a local shop
   sizes?: ItemOption[];
+  tiffin?: string[]; // meals it can be ordered for every day
   addons?: ItemOption[];
   nutrition?: Nutrition | null;
   food?: FoodFacts | null;
@@ -131,6 +132,7 @@ export type Order = {
   pickup?: PickupPlace; // the customer collects it: "ready" instead of "out", and no rider
   areaId?: string;
   shop?: { id: string; name: string; kind: string; icon: string; phone: string; address: string } | null; // the local shop it was bought from
+  repeat?: { id: string; date: string }; // came from a daily delivery
   slot?: { date: string; window: string }; // the delivery time picked at checkout; none means now
   note?: string; // for the rider
   payment: string;

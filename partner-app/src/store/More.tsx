@@ -6,6 +6,7 @@ import { isMainStore, useSession } from "../session";
 import { c } from "../theme";
 import { Button, Card, Page, Pill, Row, T } from "../ui";
 import type { useLoad } from "../usePoll";
+import { Coming } from "./Coming";
 import { Hours } from "./Hours";
 import { KhataList } from "./Khata";
 import { Refunds } from "./Refunds";
@@ -31,6 +32,7 @@ export function More({ home }: { home: ReturnType<typeof useLoad<Home>> }) {
   );
   return (
     <Page title="More">
+      {(isMainStore(session!) || !session!.kind || session!.kind === "restaurant") && item(session!.kind ? "🍱" : "🥛", "Daily deliveries", <Coming />)}
       {item("🛵", "Riders", <Riders />)}
       {item("📈", "Sales", <SalesReport />)}
       {session!.kind && item("💰", "Money", <ShopMoney />)}

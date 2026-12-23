@@ -7,6 +7,7 @@ import { C } from "@/lib/theme";
 
 const FEATURES: { to: Href; icon: string; title: string; text: string }[] = [
   { to: "/regular", icon: "🗒️", title: "My regular list", text: "Save your monthly groceries once. Next month, add them all in one tap." },
+  { to: "/daily", icon: "🥛", title: "Daily deliveries", text: "Milk and eggs every morning, or a tiffin every day. Pay each day at the door." },
   { to: "/again", icon: "🔁", title: "Same as last week?", text: "On the home screen: your last order again, in one tap." },
   { to: "/pictures", icon: "🖼️", title: "Shop by pictures", text: "Big pictures, few words. Tap a picture to hear its name and price." },
   { to: "/for-parents", icon: "👵", title: "Order for your parents", text: "Order from another city. We deliver to their house and call them first." },

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AccountHydrator } from "@/components/account/AccountHydrator";
 import { DailyView } from "@/components/daily/DailyView";
 
 export const metadata: Metadata = {
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 export default function DailyPage() {
   return (
     <Suspense fallback={<div className="h-96" />}>
+      <AccountHydrator />
       <DailyView />
     </Suspense>
   );

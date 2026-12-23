@@ -31,7 +31,7 @@ export function QuickCards() {
   }, [loggedIn]));
 
   const linesOf = (list: { id: number; qty: number }[]) => list.flatMap(({ id, qty }): Line[] => (byId.get(id)?.inStock ? [{ p: byId.get(id)!, qty }] : []));
-  const last = orders?.find((o) => o.progress.delivered && !shopOf(o.lines[0]?.productId ?? 0));
+  const last = orders?.find((o) => o.progress.delivered && !o.repeat && !shopOf(o.lines[0]?.productId ?? 0));
   const again = linesOf((last?.lines ?? []).map((l) => ({ id: l.productId, qty: l.qty })));
   const regular = linesOf(Object.entries(items ?? {}).map(([id, qty]) => ({ id: Number(id), qty })));
   const days = last ? (Date.now() - last.placedAt) / DAY : 0;
