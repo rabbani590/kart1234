@@ -1487,7 +1487,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       sum: "Is the store open, and which extra fees apply now",
       tag: "Shop",
       query: { areaId: S },
-      res: obj({ open: B, "why?": S, opensAt: S, closesAt: S, late: B, areaId: S, zonePaused: B, fees, storePhone: S, whatsapp: S, pickup: obj({ on: B, address: S }), settings: { type: "object" } }),
+      res: obj({ open: B, "why?": S, opensAt: S, closesAt: S, late: B, areaId: S, zonePaused: B, busy: d(B, "Many orders right now, so the busy-hour fee applies unless a surge fee is on"), fees, storePhone: S, whatsapp: S, pickup: obj({ on: B, address: S }), settings: { type: "object" } }),
     },
   },
   "/api/catalog": {

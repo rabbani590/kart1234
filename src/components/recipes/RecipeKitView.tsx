@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DeliveryMinutes } from "@/components/location/DeliveryMinutes";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { COLLECTIONS, KITS, type Kit } from "@/lib/data/recipes";
@@ -77,7 +78,7 @@ export function RecipeKitView({ slug }: { slug: string }) {
           <div className="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
             {kit.minutes > 0 && <span className="rounded-lg bg-kart-offwhite px-2.5 py-1">⏱ {t("{n} min", { n: kit.minutes })}</span>}
             <span className="rounded-lg bg-kart-offwhite px-2.5 py-1">{kit.veg ? "🟢 " + t("Veg") : "🔴 " + t("Non-veg")}</span>
-            <span className="rounded-lg bg-kart-mint px-2.5 py-1 text-kart-green-dark">⚡ {t("Delivered in 10 mins")}</span>
+            {chosen.length > 0 && <DeliveryMinutes />}
           </div>
 
           <div className="mt-5">

@@ -147,7 +147,7 @@ function LanguageRow() {
 
 export function AccountHome() {
   useRehydrate(useWallet);
-  const { hydrated, profile, addresses, payments } = useAccount();
+  const { hydrated, profile, addresses } = useAccount();
   const user = useUser((s) => s.user);
   const setLoginOpen = useUser((s) => s.setLoginOpen);
   const logout = useUser((s) => s.logout);
@@ -229,7 +229,6 @@ export function AccountHome() {
       <Group title="Your information">
         <Row href="/account/orders" icon="📦" label="My orders" hint={t("Track, reorder or get help")} />
         <Row href="/account/addresses" icon="🏠" label="Saved addresses" hint={t("{n} saved", { n: addresses.length })} />
-        <Row href="/account/payments" icon="💳" label="Payment methods" hint={t("{n} saved", { n: payments.length })} />
         <Row href="/account/khata" icon="📒" label="Khata" hint={t("Buy now, pay at month end")} />
         <Row href="/account/family" icon="👨‍👩‍👧" label="Family account" hint={t("Shared address, wallet and orders")} />
         <Row href="/regular-list" icon="🗒️" label="My regular list" hint={t("Your monthly groceries in one tap")} />

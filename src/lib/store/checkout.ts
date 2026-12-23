@@ -24,6 +24,7 @@ export type PlacedOrder = {
   pickup?: PickupPlace;
   shop?: { name: string; etaMinutes: number }; // a local shop's order
   slot: DeliverySlot;
+  etaMinutes?: number; // left out on orders from before it was kept
   payment: string; // human readable, e.g. "UPI · Google Pay"
   paymentKind: string;
   paid: boolean; // false for cash on delivery

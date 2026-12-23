@@ -238,7 +238,7 @@ export function LoginFlow({ join: first, back, notice = "", onDone }: { join?: J
           {t(join ? "Check your mobile number" : "Log in or sign up")}
         </h2>
         <p className="mt-1 text-sm text-kart-muted">
-          {join ? t("We text you a code this one time. Next time, {email} is enough.", { email: join.email }) : t("Groceries delivered in 10 minutes")}
+          {join ? t("We text you a code this one time. Next time, {email} is enough.", { email: join.email }) : t("Groceries delivered to your home")}
         </p>
         {!join && !on && <div className="mt-5 h-12 animate-pulse rounded-xl bg-kart-offwhite" />}
         {!join && on?.google && (
