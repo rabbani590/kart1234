@@ -13,6 +13,11 @@ picks it up automatically). Route handlers are in `src/app/api/`, the logic is i
   Google account is then linked to that number's account (`kart_identities`), and later logins
   need no SMS. The phone number stays the account. Another login (such as email) plugs in with
   `loginWithIdentity()` in `src/server/identities.ts`. Off while login codes are shown on screen.
+- **Email login:** a code by email (`email-otp.ts`), linked to the phone number the same way. Needs
+  the Brevo key too. The email in the profile is typed by the customer and never opens an account.
+- **Passwords** (`src/server/passwords.ts`): offered right after a login with a code, then phone (or
+  proven email) + password logs in without SMS. A forgotten one is replaced after a new code, which
+  ends all other logins. Five wrong tries lock it for 15 minutes. Off while codes are on screen.
 - **Session:** signed `kart_session` cookie (httpOnly, 30 days). A mobile app can
   send the `token` from verify-otp as `Authorization: Bearer <token>` instead.
 - **Data:** Supabase (Postgres) when `DATABASE_URL` is set. The app creates its
@@ -247,7 +252,12 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | GET | `/api/health` | | API status |
 | POST | `/api/auth/send-otp` | | `{phone}` → `{otpToken, expiresIn, resendIn, demoOtp}` |
 | POST | `/api/auth/verify-otp` | | `{phone, otp, otpToken, joinToken?}` → `{user, isNew, linked, token}` + cookie |
-| GET | `/api/auth/options` | | `{google}`: which other logins are on |
+| GET | `/api/auth/options` | | `{google, email, password}`: which other logins are on |
+| POST | `/api/auth/methods` | | `{login}` → `{password}`: does this phone or email have a password |
+| POST | `/api/auth/password` | | `{login, password}` → `{user, token}` + cookie |
+| POST | `/api/me/password` | ✓ | `{password, passwordToken}` → `{token}`; the ticket comes with a login by code |
+| POST | `/api/auth/email/send` | | `{email}` → `{emailToken, expiresIn, resendIn}` |
+| POST | `/api/auth/email/verify` | | `{email, otp, emailToken}` → as `/api/auth/google` |
 | GET | `/api/auth/google/start` | | `?to=web\|webapp\|app&challenge=` → Google's page |
 | POST | `/api/auth/google` | | `{code, state, verifier}` → `{user, token}` + cookie, or `{needPhone: true, joinToken}` |
 | GET | `/api/auth/me` | | `{user}` or `{user: null}` |

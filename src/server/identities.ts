@@ -1,4 +1,5 @@
 // Logging in with something other than the phone number: a Google account, or an email address.
+// (Passwords are in passwords.ts.)
 // The phone number stays the real account. The first time, the customer also proves their number
 // with one SMS code, and the login is linked to that number's account. After that no SMS is needed.
 //
@@ -7,6 +8,7 @@ import { createSessionToken, publicMe } from "./auth";
 import { sign, verify } from "./crypto";
 import { getStore, type UserRecord } from "./db";
 import { ApiError } from "./http";
+import { passwordStep } from "./passwords";
 import { otpDemoMode } from "./sms";
 import type { Provider } from "./store/identities";
 
@@ -34,7 +36,7 @@ export async function loginWithIdentity(i: Identity) {
     return { needPhone: true as const, joinToken: sign(ticket), email: i.email, name: i.name ?? null };
   }
   const { token, maxAge } = createSessionToken(user.id);
-  return { needPhone: false as const, user: await publicMe(user), isNew: false, token, expiresIn: maxAge };
+  return { needPhone: false as const, user: await publicMe(user), isNew: false, token, expiresIn: maxAge, ...(await passwordStep(user.id)) };
 }
 
 /**
@@ -46,6 +48,8 @@ export async function linkWaiting(joinToken: unknown, user: UserRecord): Promise
   if (t?.kind !== "join" || t.e < Date.now() || !identityLoginOn()) return { user, linked: false };
   const store = getStore();
   await store.linkIdentity(t.i, user.id);
+  // Google itself runs gmail.com, so that address is proven too: a code by email or a password works with it from now on.
+  if (t.i.provider === "google" && t.i.email.endsWith("@gmail.com")) await store.linkIdentity({ provider: "email", id: t.i.email }, user.id, true);
   const fill = { ...(!user.name && t.i.name ? { name: t.i.name } : {}), ...(!user.email ? { email: t.i.email } : {}) };
   return { user: Object.keys(fill).length ? await store.updateUser(user.id, fill) : user, linked: true };
 }

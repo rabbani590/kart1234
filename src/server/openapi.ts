@@ -588,7 +588,7 @@ const schemas: Record<string, Schema> = {
     store: obj({ open: B, "why?": oneOf("hours", "admin"), opensAt: S, closesAt: S, late: B, phone: S, whatsapp: S }),
     delivery: obj({ fee: RS, freeAbove: d(RS, "Our own products only: orders from local shops always pay the fee"), handlingFee: d(RS, "Always 0 now; the platform fee replaced it"), platformFee: d(RS, "Charged on every order; comes in fees with key platform") }),
     payments: obj({ methods: list(obj({ kind: S, label: S, hint: S })), codLimit: RS, online: d(B, "Real online payment works: use POST /api/payments") }),
-    login: obj({ otpLength: I, otpExpiresIn: d(I, "Seconds"), resendIn: d(I, "Seconds"), google: d(B, "Show Continue with Google") }),
+    login: obj({ otpLength: I, otpExpiresIn: d(I, "Seconds"), resendIn: d(I, "Seconds"), google: d(B, "Show Continue with Google"), email: d(B, "Codes by email work"), password: d(B, "Passwords work") }),
     serviceAreas: list(obj({ id: S, name: S, city: S, pincode: S, etaMinutes: I, lat: N, lng: N, villages: list(S), paused: B })),
     promotions,
     currency: S,
@@ -647,6 +647,7 @@ const partial = (name: string): Schema => ({ type: "object", properties: schemas
 
 // ---------- Endpoints ----------
 
+const identityRes = obj({ needPhone: B, "joinToken?": S, "email?": S, "name?": orNull(S), "user?": ref("User"), "isNew?": B, "token?": S, "expiresIn?": d(I, "Seconds"), "hasPassword?": B, "passwordToken?": d(S, "Lets the customer create a password: POST /api/me/password") });
 const orderRes = obj({ order: ref("Order") });
 const productRes = obj({ product: ref("Product") });
 // ---------- Registration (partners.ts) ----------
@@ -1276,12 +1277,27 @@ const endpoints: Record<string, Record<string, Op>> = {
       sum: "Log in with the code",
       tag: "Login",
       about: "Keep the token in the phone's secure storage (Keychain or Keystore) and send it as Authorization: Bearer. It lasts 30 days.",
-      body: obj({ phone: S, otp: S, otpToken: S, "joinToken?": d(S, "From POST /api/auth/google: links that login to this phone number") }),
-      res: obj({ user: ref("User"), isNew: B, linked: d(B, "The Google login was linked"), token: S, expiresIn: d(I, "Seconds") }),
+      body: obj({ phone: S, otp: S, otpToken: S, "joinToken?": d(S, "From POST /api/auth/google or /api/auth/email/verify: links that login to this phone number") }),
+      res: obj({ user: ref("User"), isNew: B, linked: d(B, "The Google or email login was linked"), hasPassword: B, "passwordToken?": d(S, "Lets the customer create a password: POST /api/me/password"), token: S, expiresIn: d(I, "Seconds") }),
       errors: { 400: "invalid_phone, invalid_otp, otp_wrong, otp_expired, otp_used, otp_session", 429: "otp_locked" },
     },
   },
-  "/api/auth/options": { get: { sum: "Which ways to log in are on, besides the phone number", tag: "Login", res: obj({ google: B }) } },
+  "/api/auth/options": { get: { sum: "Which ways to log in are on, besides the phone number", tag: "Login", res: obj({ google: B, email: B, password: B }) } },
+  "/api/auth/methods": {
+    post: { sum: "Does this customer have a password?", tag: "Login", about: "If not, send a code.", body: obj({ login: d(S, "Phone number or email address") }), res: obj({ password: B }), errors: { 400: "bad_field", 429: "too_many", 503: "login_off" } },
+  },
+  "/api/auth/password": {
+    post: { sum: "Log in with a password", tag: "Login", about: "An email address works once it was proven with a code or by Google.", body: obj({ login: d(S, "Phone number or email address"), password: S }), res: obj({ user: ref("User"), isNew: B, token: S, expiresIn: d(I, "Seconds") }), errors: { 400: "bad_field", 401: "bad_login", 429: "login_locked", 503: "login_off" } },
+  },
+  "/api/me/password": {
+    post: { sum: "Create or replace the password", tag: "Login", auth: "customer", about: "Within 15 minutes of logging in with a code. Replacing one ends every other login, so keep the new token.", body: obj({ password: d(S, "8 to 100 characters"), passwordToken: d(S, "From the login") }), res: obj({ token: S, expiresIn: d(I, "Seconds") }), errors: { 400: "weak_password", 403: "code_needed", 503: "login_off" } },
+  },
+  "/api/auth/email/send": {
+    post: { sum: "Send a login code by email", tag: "Login", body: obj({ email: S }), res: obj({ emailToken: d(S, "Send it back with the code"), expiresIn: I, resendIn: I }), errors: { 400: "bad_email", 429: "otp_cooldown, otp_limit", 501: "email_off", 502: "email_failed", 503: "login_off" } },
+  },
+  "/api/auth/email/verify": {
+    post: { sum: "Log in with the code from the email", tag: "Login", about: "Answers like POST /api/auth/google: the first time, needPhone is true.", body: obj({ email: S, otp: S, emailToken: S }), res: identityRes, errors: { 400: "bad_email, invalid_otp, otp_wrong, otp_expired, otp_used, otp_session", 429: "otp_locked", 503: "login_off" } },
+  },
   "/api/auth/google/start": {
     get: { sum: "Open Google's login page", tag: "Login", about: "Open it in the phone's browser, never in a web view: Google refuses those. The customer comes back to pakkintibasket://google (app), /app/google (webapp) or /login/google (web) with code and state, or with error.", query: { "to!": oneOf("web", "webapp", "app"), "challenge!": d(S, "base64url SHA-256 of a random verifier of 43 to 128 characters") }, status: 307, res: d(S, "A redirect to Google"), errors: { 400: "bad_field", 503: "login_off" } },
   },
@@ -1292,7 +1308,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       tag: "Login",
       about: "The first time, needPhone is true: check the phone number with send-otp and verify-otp and send joinToken along. Later logins need no SMS.",
       body: obj({ code: S, state: S, verifier: S }),
-      res: obj({ needPhone: B, "joinToken?": S, "email?": S, "name?": orNull(S), "user?": ref("User"), "isNew?": B, "token?": S, "expiresIn?": d(I, "Seconds") }),
+      res: identityRes,
       errors: { 400: "google_expired, google_no_email", 429: "too_many", 502: "google_failed", 503: "login_off" },
     },
   },

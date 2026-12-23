@@ -13,7 +13,9 @@ type Saved = { verifier: string; next: string };
 
 /** A login that is proven but not linked to a phone number yet. */
 export type Join = { joinToken: string; email: string };
-export type GoogleAnswer = { needPhone: false; user: User; token: string } | ({ needPhone: true } & Join);
+/** passwordToken: lets the customer create or replace a password right after a login with a code. */
+export type LoggedIn = { user: User; token: string; hasPassword?: boolean; passwordToken?: string };
+export type IdentityAnswer = ({ needPhone: false } & LoggedIn) | ({ needPhone: true } & Join);
 
 const urlSafe = (base64: string) => base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -42,4 +44,4 @@ export async function takeSaved(): Promise<Saved | null> {
   }
 }
 
-export const finishGoogle = (code: string, state: string, verifier: string): Promise<ApiResult<GoogleAnswer>> => api("/api/auth/google", { body: { code, state, verifier } });
+export const finishGoogle = (code: string, state: string, verifier: string): Promise<ApiResult<IdentityAnswer>> => api("/api/auth/google", { body: { code, state, verifier } });
