@@ -105,7 +105,7 @@ What an app does, in order:
    `Authorization: Bearer <token>`.
 3. **Push:** after login, and whenever Firebase gives a new token, `POST /api/me/devices`
    `{token, platform, lang, offers, appVersion}`. `lang` is `en` or `te`. Send `offers: true` only
-   if the customer said yes to offers. Android needs notification channels `orders` and `offers`.
+   if the customer said yes to offers. Android needs notification channels `orders` and `offers`; the Partner app also has `new_orders`, which rings for 5 seconds.
 4. **Inbox:** `GET /api/me/notifications?lang=te`, and `POST /api/me/notifications/read` `{ids}` or `{all: true}`.
 5. **Logout:** `DELETE /api/me/devices?token=...`, then forget the saved token.
 6. **Delete account:** `DELETE /api/me?confirm=true`. It is refused while an order is on the way or
@@ -119,7 +119,9 @@ The store admin sends an offer to everyone with `POST /api/admin/notifications` 
 **Turn on real push messages:** create a Firebase project, add the iOS and Android apps to it
 (for iPhone, also upload the Apple push key there), then fill in `FIREBASE_PROJECT_ID`,
 `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`. While they are blank, pushes are only
-written to the server log; the inbox works either way.
+written to the server log; the inbox works either way. `/api/health` shows `push`: `on`, `off` (values
+blank) or `wrong keys` (Google refuses them). Each app also needs Firebase's `google-services.json` in its own
+folder (`customer-app/`, `partner-app/`) when it is built. Test: `scripts/push-test.mjs`.
 
 **Update prompt and maintenance:** the `APP_*` variables. All can stay blank.
 

@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AppState, Linking, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AlertsRunner } from "@/components/alerts";
 import { PaySheet } from "@/components/pay-sheet";
 import { NewCartSheet } from "@/components/shops";
 import { Btn, Empty } from "@/components/ui";
@@ -55,6 +56,7 @@ export default function Root() {
         </Stack>
       )}
       <NewCartSheet />
+      <AlertsRunner />
       {ready && loggedIn && <PaySheet />}
     </SafeAreaProvider>
   );

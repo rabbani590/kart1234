@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Vibration, View } from "react-native";
+import { useAlerts } from "../alerts";
+import { AlertsCard } from "../AlertsCard";
 import { ago, rupee, slotLabel } from "../format";
 import { useT } from "../i18n";
 import { askToLocate, mayLocate, startSharing, stopSharing } from "../location";
@@ -22,6 +24,14 @@ export function RiderApp() {
   const home = useLoad<Home>("/api/rider/orders", POLL_MS);
   const place = useSharedLocation(home.data);
   useNewOrderAlert(home.data);
+  const nav = useNav();
+  useAlerts((d) => {
+    if (d.kind !== "rider") return;
+    nav.closeAll();
+    setTab("orders");
+    void home.reload();
+    if (d.orderId && (d.event === "assigned" || d.event === "bag_ready")) nav.open(<Delivery id={d.orderId} onChange={home.reload} />);
+  }, home.reload);
 
   return (
     <>
@@ -113,6 +123,7 @@ function Orders({ home, noPlace, askPlace }: { home: ReturnType<typeof useLoad<H
               <OnOff label={t("Online")} value={data.online} onChange={setOnline} />
             </Row>
           </Card>
+          <AlertsCard role="rider" />
           {noPlace && (
             <>
               <Note tone="warn">{t("Turn on location for this app, so the customer can see you coming.")}</Note>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, Vibration, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAlerts } from "../alerts";
 import { useNav } from "../nav";
 import { isMainStore, useSession } from "../session";
 import { c } from "../theme";
@@ -32,6 +33,14 @@ export function StoreApp() {
         }}
       />,
     );
+
+  useAlerts((d) => {
+    if (d.kind !== "owner_order") return;
+    nav.closeAll();
+    setTab("orders");
+    setChanges((n) => n + 1);
+    void home.reload();
+  }, home.reload);
 
   // Buzz when a new order comes in.
   const known = useRef<number | null>(null);

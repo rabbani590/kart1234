@@ -2,6 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { NeedLogin } from "@/components/account";
+import { AlertsCard } from "@/components/alerts";
 import { Card, Emoji, Empty, Loading, Page, Txt } from "@/components/ui";
 import { api } from "@/lib/api";
 import { dateTime } from "@/lib/format";
@@ -30,6 +31,7 @@ export default function Notifications() {
   if (!loggedIn) return <NeedLogin title={t("Notifications")} />;
   return (
     <Page title={t("Notifications")} onRefresh={load}>
+      <AlertsCard offers />
       {!list && (error ? <Empty icon="📶" title={t(error)} action={t("Try again")} onAction={() => void load()} /> : <Loading />)}
       {list?.length === 0 && <Empty icon="🔔" title={t("Nothing here yet")} text={t("Order updates and offers will show here.")} />}
       {list?.map((n) => (

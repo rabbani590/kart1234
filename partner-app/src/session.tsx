@@ -1,5 +1,6 @@
 // Who is logged in on this phone: a rider, the store, or someone whose registration is not approved yet.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { forgetPhone } from "./alerts";
 import { ApiFail, request } from "./api";
 import { secret } from "./storage";
 
@@ -63,6 +64,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         if (e instanceof ApiFail && e.status === 401 && token) {
           setNotice("Please log in again.");
+          forgetPhone();
           await save(null);
         }
         throw e;
@@ -116,8 +118,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await save({ ...fromStore(await request<StoreLogin>("POST", "/api/owner/password", { current, next }, token)), mustChangePassword: false });
       },
       logout: async () => {
-        // Goes offline on the server too. Without internet the phone still forgets the login.
-        if (role !== "applicant") await request("POST", role === "rider" ? "/api/rider/logout" : "/api/owner/logout", {}, token).catch(() => {});
+        // Goes offline on the server too, and stops the alerts. Without internet the phone still forgets the login.
+        const deviceToken = forgetPhone() ?? undefined;
+        if (role !== "applicant") await request("POST", role === "rider" ? "/api/rider/logout" : "/api/owner/logout", { deviceToken }, token).catch(() => {});
         setNotice("");
         await save(null);
       },
