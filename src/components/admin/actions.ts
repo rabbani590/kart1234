@@ -30,7 +30,7 @@ export function advanceOrder(orderId: string, to: StoreStatus, staff: string): b
   return true;
 }
 
-// Refunds an online payment to the customer's Pakkinti wallet. Returns false if the order
+// The server sends the money back the way it was paid. Returns false if the order
 // couldn't be cancelled (already out for delivery, delivered or cancelled).
 export function cancelOrder(orderId: string, staff: string): boolean {
   const from = currentStatus(orderId);

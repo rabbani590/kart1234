@@ -40,7 +40,7 @@ export const faqSections: FaqSection[] = [
     icon: "↩️",
     faqs: [
       { q: "An item was damaged or missing.", a: "Report it from the order page within 48 hours with a photo. We refund it to your wallet or original payment method, no questions asked." },
-      { q: "How long do refunds take?", a: "Wallet refunds are instant. Refunds to UPI or cards take 3 to 5 working days, depending on your bank." },
+      { q: "How long do refunds take?", a: "Wallet refunds are instant. Refunds to UPI or cards can take up to 10 working days, depending on your bank." },
       { q: "Can I cancel an order?", a: "You can cancel free of charge until the order is packed. After that it's already on its way to you." },
     ],
   },

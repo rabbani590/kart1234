@@ -5,7 +5,7 @@
 import { pushReplacementAnswer } from "@/lib/store-sync";
 import { useState } from "react";
 import { rupee } from "@/lib/format";
-import { orderProgress, paysLater, stepStartedAt, type Issue, type IssueKind, type Order } from "@/lib/orders";
+import { orderProgress, paidOnline, paysLater, stepStartedAt, type Issue, type IssueKind, type Order } from "@/lib/orders";
 import { SUB_REPLY_SECONDS } from "@/lib/packer";
 import { useNow, useOrders } from "@/lib/store/orders";
 import { refreshMoney } from "@/lib/account-sync";
@@ -121,7 +121,7 @@ export function CancelButton({ order }: { order: Order }) {
         <Sheet title={t("Cancel this order?")} onClose={() => setOpen(false)}>
           <p className="text-sm text-kart-muted">
             {paid
-              ? t("{amount} goes back to your Pakkinti wallet right away.", { amount: rupee(order.total) })
+              ? t(paidOnline(order) ? "{amount} goes back to the account you paid from. Banks take up to 10 working days." : "{amount} goes back to your Pakkinti wallet right away.", { amount: rupee(order.total) })
               : t("You haven't paid anything, so there is nothing to refund.")}
           </p>
           <fieldset className="mt-3 grid gap-2">
@@ -155,14 +155,39 @@ export function CancelButton({ order }: { order: Order }) {
 export function CancelledNote({ order }: { order: Order }) {
   const t = useT();
   const c = order.cancel;
-  if (!c) return <>{t("Any amount paid online will be refunded in 3 to 5 days.")}</>;
+  if (!c) return <>{t("Any amount paid online will be refunded within 10 working days.")}</>;
   return (
     <>
       {c.by === "store" ? t("The store cancelled this order.") : t("You cancelled this order: {reason}.", { reason: t(c.reason) })}{" "}
       {c.refund
-        ? t("{amount} was refunded to your Pakkinti wallet.", { amount: rupee(c.refund) })
+        ? c.refundTo === "source"
+          ? t("{amount} is refunded to the account you paid from.", { amount: rupee(c.refund) })
+          : t("{amount} was refunded to your Pakkinti wallet.", { amount: rupee(c.refund) })
         : t("No payment was taken.")}
     </>
+  );
+}
+
+const BANK_REFUND = {
+  waiting: "{amount} is going back to the account you paid from. Banks take up to 10 working days.",
+  sent: "{amount} is going back to the account you paid from. Banks take up to 10 working days.",
+  done: "{amount} was sent back to the account you paid from.",
+  wallet: "Your bank could not take back {amount}, so it is in your Pakkinti wallet.",
+};
+
+/** Where the refunds of an order paid online have got to. */
+export function BankRefunds({ order }: { order: Order }) {
+  const t = useT();
+  if (!order.bankRefunds?.length) return null;
+  return (
+    <section className="rounded-2xl border border-kart-line p-4">
+      <h3 className="font-bold">{t("Refunds")}</h3>
+      <ul className="mt-1.5 space-y-1 text-sm text-kart-muted">
+        {order.bankRefunds.map((r) => (
+          <li key={r.id}>{r.status === "done" || r.status === "wallet" ? "✅" : "⏳"} {t(BANK_REFUND[r.status], { amount: rupee(r.amount) })}</li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -241,7 +266,7 @@ function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) 
     setDone(
       auto
         ? t(khata ? "{amount} is taken off your khata. Sorry about that!" : "{amount} is in your Pakkinti wallet. Sorry about that!", { amount: rupee(issue.refund) })
-        : t(khata ? "Thanks. The store will check this within 24 hours. If approved, {amount} comes off your khata." : "Thanks. The store will check this within 24 hours. If approved, {amount} goes to your Pakkinti wallet.", { amount: rupee(issue.refund) }),
+        : t(khata ? "Thanks. The store will check this within 24 hours. If approved, {amount} comes off your khata." : paidOnline(order) ? "Thanks. The store will check this within 24 hours. If approved, {amount} goes back to the account you paid from." : "Thanks. The store will check this within 24 hours. If approved, {amount} goes to your Pakkinti wallet.", { amount: rupee(issue.refund) }),
     );
   }
 

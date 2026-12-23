@@ -7,6 +7,7 @@
 // customer's Pakkinti wallet at once.
 import { randomBytes } from "node:crypto";
 import { SITE_URL } from "@/lib/site";
+import { sendRefunds } from "./bank-refunds";
 import { cashfreeStatus, openCashfreeOrder } from "./cashfree";
 import { sha256 } from "./crypto";
 import { getStore, type UserRecord } from "./db";
@@ -129,6 +130,12 @@ async function fulfil(p: PaymentRecord): Promise<PaymentRecord> {
   }
   await addPaidMoney(user, p.amount, "Money back for an order that couldn't be placed", p.id);
   return done;
+}
+
+/** Cashfree has news about a payment: it may be the money, or a refund that went through. */
+export async function newsOf(id: string) {
+  const p = await settlePayment(id);
+  if (p?.orderId) await sendRefunds(p.orderId);
 }
 
 /** Payments the customer made but never came back from. Never throws: their orders must still open. */

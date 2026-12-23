@@ -25,6 +25,7 @@ import { notifyRiders } from "./rider-notify";
 import { alertOwner } from "./owner-alerts";
 import { refundOf } from "@/lib/packer";
 import { summaryOf } from "./khata";
+import { giveBack, sendRefundsSoon } from "./bank-refunds";
 import { pickupPlace } from "./pickup";
 import { payMode, requireDemoPayments } from "./payments-mode";
 import { getSettings, recentOrders } from "./settings";
@@ -192,6 +193,7 @@ export function toApiOrder(o: OrderRecord, now = Date.now(), forStore = false) {
   const rest: Omit<OrderRecord, "userId"> & { userId?: string; riderAssigned: boolean } = { ...o, riderAssigned: !!o.dispatch };
   delete rest.walletUserId;
   delete rest.paymentId;
+  delete rest.refundDue;
   if (forStore) delete rest.deliveryCode; // only the customer may read it out
   else {
     delete rest.userId;
@@ -420,6 +422,7 @@ export async function cancelOrder(user: UserRecord, id: string, reason: string) 
     return cancelled(o, reason, "customer", now);
   });
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  sendRefundsSoon(o);
   await notifyOrder(o, "cancelled");
   await notifyRiders(o, "cancelled");
   alertOwner(o, "cancelled");
@@ -434,11 +437,11 @@ function cancelled(o: OrderRecord, reason: string, by: "customer" | "store", now
   const order: OrderRecord = {
     ...o,
     cancelledAt: now,
-    cancel: { reason, by, refund, refundTo: refund ? "wallet" : "none" },
+    cancel: { reason, by, refund, refundTo: !refund ? "none" : o.paymentId ? "source" : "wallet" },
     ...(o.storeStatus ? { storeStatus: "cancelled" as const, statusHistory: [...(o.statusHistory ?? []), { status: "cancelled" as const, at: now, by }] } : {}),
   };
   if (undo) return { order, refund: -undo, refundTo: "khata" as const, refundNote: `Refund taken back: order #${o.id} was cancelled`, restock: true };
-  return { order, refund, restock: true };
+  return { ...(refund ? giveBack(order, refund) : { order }), restock: true };
 }
 
 // ---------- Store team (admin and packers) ----------
@@ -495,6 +498,7 @@ export async function setOrderStatus(id: string, to: unknown, staff: { id: strin
     return withPacker.fulfilment?.packedAt ? settlePacking(withPacker) : { order: withPacker };
   });
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  sendRefundsSoon(o);
   await notifyOrder(o, next);
   await notifyRiders(o, next);
   return toApiOrder(o, now, true);
@@ -503,7 +507,7 @@ export async function setOrderStatus(id: string, to: unknown, staff: { id: strin
 /**
  * Once packed: replacements the customer didn't answer are left out, and items the store
  * didn't have (or the customer declined, or cheaper replacements) are refunded once.
- * Paid orders get it in the Pakkinti wallet, khata orders off the khata; cash orders just pay less.
+ * Orders paid online get it back in the bank, wallet orders in the Pakkinti wallet, khata orders off the khata; cash orders just pay less.
  */
 export function settlePacking(o: OrderRecord) {
   if (o.packRefund !== undefined || !o.fulfilment) return { order: o };
@@ -514,10 +518,10 @@ export function settlePacking(o: OrderRecord) {
   order.packRefund = amount;
   const khata = order.paymentKind === "khata";
   if (!amount || (!moneyCame(order) && !khata)) return { order };
-  return { order, refund: amount, refundTo: khata ? ("khata" as const) : ("wallet" as const), refundNote: `Refund for items not in order #${order.id}` };
+  return giveBack(order, amount, `Refund for items not in order #${order.id}`);
 }
 
-/** Store cancels: allowed until the rider has the bag, or when the rider brings it back. Paid orders refund to the wallet. */
+/** Store cancels: allowed until the rider has the bag, or when the rider brings it back. Paid orders are refunded the way they were paid. */
 export async function storeCancelOrder(id: string, reason: string, storeId?: string) {
   const now = Date.now();
   const o = await getStore().changeOrder(id, null, (o) => {
@@ -527,6 +531,7 @@ export async function storeCancelOrder(id: string, reason: string, storeId?: str
     return cancelled(o, reason, "store", now);
   });
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  sendRefundsSoon(o);
   await notifyOrder(o, "cancelled");
   await notifyRiders(o, "cancelled");
   return toApiOrder(o, now, true);

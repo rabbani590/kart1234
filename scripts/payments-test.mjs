@@ -17,6 +17,9 @@ function check(name, cond, extra) {
 const codes = new Map(); // verificationId -> { code, used }
 const orders = new Map(); // order_id -> Cashfree order
 let smsDown = false;
+const refunds = new Map(); // refund_id -> Cashfree refund
+let refundsDown = false;
+
 const fake = http.createServer(async (req, res) => {
   let raw = "";
   for await (const c of req) raw += c;
@@ -40,6 +43,15 @@ const fake = http.createServer(async (req, res) => {
     return send(200, { responseCode: answer, data: { responseCode: String(answer), verificationStatus: answer === 200 ? "VERIFICATION_COMPLETED" : "VERIFICATION_FAILED" } });
   }
   if (req.headers["x-client-id"] !== "app1" || req.headers["x-client-secret"] !== "secret1") return send(401, { message: "authentication Failed" });
+  const back = /\/orders\/([^/]+)\/refunds(?:\/([^/]+))?$/.exec(url.pathname);
+  if (back) {
+    if (refundsDown) return send(500, { code: "api_error" });
+    if (req.method === "GET") return refunds.has(back[2]) ? send(200, refunds.get(back[2])) : send(404, { code: "refund_not_found" });
+    const x = { ...JSON.parse(raw), order_id: back[1], refund_status: "PENDING" };
+    if (refunds.has(x.refund_id)) return send(409, { code: "refund_already_exists" });
+    refunds.set(x.refund_id, x);
+    return send(200, x);
+  }
   if (req.method === "POST") {
     const o = { ...JSON.parse(raw), order_status: "ACTIVE", payment_session_id: "session_x" };
     orders.set(o.order_id, o);
@@ -126,16 +138,67 @@ try {
   check("paid: one order, however many ask at once", done.status === "done" && list.length === 1 && list[0].id === done.orderId, { done, n: list.length });
   check("the order is paid, with the amount paid", list[0].paid && list[0].total === p.amount && list[0].payment === "Paid online" && list[0].paymentKind === "online" && list[0].paymentId === undefined, list[0]);
   r = await c("POST", `/api/orders/${done.orderId}/cancel`, { reason: "x" });
-  check("cancelling gives the money back to the wallet", r.data.order.cancel.refund === p.amount && (await wallet()) === p.amount, r.data);
-  r = await c("POST", "/api/orders", { ...order, payment: { kind: "kart_wallet" } });
-  check("and it buys the next order", r.status === 201 && (await wallet()) === 0, r.data);
+  check("cancelling sends the money back to the bank, not to the wallet", r.data.order.cancel.refund === p.amount && r.data.order.cancel.refundTo === "source" && (await wallet()) === 0, r.data);
+  const of = async (id) => (await c("GET", `/api/orders/${id}`)).data.order;
+  const until = async (id, status) => {
+    for (let i = 0; i < 50; i++) {
+      const o = await of(id);
+      if (o.bankRefunds?.at(-1)?.status === status) return o;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return of(id);
+  };
+  let o = await until(done.orderId, "sent");
+  const sent = [...refunds.values()];
+  check("Cashfree is asked once, for the full amount, on the right payment", sent.length === 1 && sent[0].refund_amount === p.amount && sent[0].order_id === p.id && sent[0].refund_id.length <= 40 && o.bankRefunds[0].status === "sent", { sent, o: o.bankRefunds });
+  check("the customer isn't shown our inner numbers", o.refundDue === undefined && o.paymentId === undefined);
+  await webhook(p.id);
+  check("a forged webhook doesn't finish a refund", (await of(done.orderId)).bankRefunds[0].status === "sent");
+  sent[0].refund_status = "SUCCESS";
+  await Promise.all([webhook(p.id), webhook(p.id)]);
+  check("the refund went through", (await of(done.orderId)).bankRefunds[0].status === "done" && refunds.size === 1 && (await wallet()) === 0);
+  check("it can't be cancelled again", code(await c("POST", `/api/orders/${done.orderId}/cancel`, { reason: "x" })) === "already_cancelled");
+
+  // Items missing at packing, then a request the store approves.
+  const paidOrder = async () => {
+    const q = (await start()).data.payment;
+    orders.get(q.id).order_status = "PAID";
+    return { pay: q, id: (await look(q.id)).orderId };
+  };
+  const m = await paidOrder();
+  const full = await of(m.id);
+  const price = (id) => full.lines.find((l) => l.productId === id).price;
+  refundsDown = true;
+  await admin("POST", `/api/admin/orders/${m.id}/status`, { status: "accepted" });
+  await admin("PUT", `/api/staff/orders/${m.id}/packing`, { lines: { 11: { picked: 1, missing: 1 }, 1: { picked: 1 } } });
+  r = await admin("POST", `/api/admin/orders/${m.id}/status`, { status: "packed" });
+  check("a missing item is refunded to the bank", r.status === 200 && r.data.order.packRefund === price(11) && r.data.order.bankRefunds?.[0]?.amount === price(11), r.data);
+  await new Promise((r) => setTimeout(r, 700));
+  o = await of(m.id);
+  check("while Cashfree is down the refund waits", o.bankRefunds[0].status === "waiting" && o.bankRefunds[0].tries >= 1, o.bankRefunds);
+  refundsDown = false;
+  await webhook(m.pay.id);
+  check("and is sent later, once", (await of(m.id)).bankRefunds[0].status === "sent" && refunds.size === 2);
+  await admin("POST", `/api/admin/orders/${m.id}/status`, { status: "delivered" });
+  r = await c("POST", `/api/orders/${m.id}/issues`, { productId: 1, qty: 1, kind: "damaged" });
+  check("a reported item waits for the store: nothing is sent", r.data.issue?.status === "review" && refunds.size === 2 && (await of(m.id)).bankRefunds.length === 1, r.data);
+  const answer = () => admin("POST", `/api/admin/orders/${m.id}/issues/${r.data.issue.id}`, { action: "approve" });
+  const answers = await Promise.all([answer(), answer()]);
+  o = await until(m.id, "sent");
+  check("approved once: the bank gets it once", answers.filter((x) => x.status === 200).length === 1 && o.bankRefunds.length === 2 && o.bankRefunds[1].amount === price(1) && refunds.size === 3, { a: answers.map((x) => [x.status, x.data?.error]), b: o.bankRefunds });
+  refunds.get(o.bankRefunds[1].id).refund_status = "CANCELLED";
+  await Promise.all([webhook(m.pay.id), webhook(m.pay.id)]);
+  check("the bank refuses: the money is in the wallet, once", (await of(m.id)).bankRefunds[1].status === "wallet" && (await wallet()) === price(1), { w: await wallet() });
+  check("and the customer is told", (await c("GET", "/api/me/notifications")).data.notifications.some((n) => n.title === "Refund in your Pakkinti wallet"));
+  check("never more than was paid", [...refunds.values()].filter((x) => x.order_id === m.pay.id).reduce((n, x) => n + x.refund_amount, 0) <= m.pay.amount);
+  const spare = await wallet();
 
   // ---------- When it doesn't go to plan ----------
   const a = (await start()).data.payment;
   await stock(1, 0);
   orders.get(a.id).order_status = "PAID";
   r = await look(a.id);
-  check("sold out after paying: the money is in the wallet, once", r.status === "wallet" && /sold out/.test(r.message) && (await look(a.id)).status === "wallet" && (await wallet()) === a.amount, r);
+  check("sold out after paying: the money is in the wallet, once", r.status === "wallet" && /sold out/.test(r.message) && (await look(a.id)).status === "wallet" && (await wallet()) === spare + a.amount, r);
   check("sold out is noticed before paying too", code(await start()) === "out_of_stock");
   await stock(1, 500);
   const b = (await start()).data.payment;
@@ -143,7 +206,7 @@ try {
   check("not paid in time", (await look(b.id)).status === "failed");
   orders.get(b.id).order_status = "PAID";
   await webhook(b.id);
-  check("money that comes late goes to the wallet, with no surprise order", (await look(b.id)).status === "wallet" && (await wallet()) === a.amount + b.amount && (await mine()).length === 2);
+  check("money that comes late goes to the wallet, with no surprise order", (await look(b.id)).status === "wallet" && (await wallet()) === spare + a.amount + b.amount && (await mine()).length === 2);
   const never = (await start()).data.payment;
   orders.get(never.id).order_status = "PAID";
   check("paid but never came back: found when the orders are opened", (await mine()).length === 3 && (await look(never.id)).status === "done");
@@ -154,6 +217,10 @@ try {
   orders.get(w.id).order_status = "PAID";
   await Promise.all([webhook(w.id), look(w.id), look(w.id)]);
   check("wallet money is added once", (await look(w.id)).status === "done" && (await wallet()) === before + 250);
+  r = await c("POST", "/api/orders", { ...order, payment: { kind: "kart_wallet" } });
+  check("and it buys an order", r.status === 201 && (await wallet()) === before + 250 - r.data.order.total, r.data);
+  r = await c("POST", `/api/orders/${r.data.order.id}/cancel`, { reason: "x" });
+  check("an order paid from the wallet is refunded to the wallet", r.data.order.cancel.refundTo === "wallet" && (await wallet()) === before + 250, r.data);
   check("nothing to pay on the khata", code(await c("POST", "/api/payments", { purpose: "khata", amount: 50 })) === "nothing_due");
   await c("POST", "/api/me/khata", { name: "Test Person" });
   const uid = (await c("GET", "/api/auth/me")).data.user.id;

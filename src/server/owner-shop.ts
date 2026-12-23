@@ -1,6 +1,7 @@
 // Store owner app: home screen, order details, stock counts, refund requests and sales.
 // Orders, products, settings and khata use the same code as the admin. Every function takes
 // the owner's storeId and sees only that shop's orders and stock.
+import { giveBack, sendRefundsSoon } from "./bank-refunds";
 import { storeState } from "@/lib/store-rules";
 import { dashboard } from "./admin-reports";
 import { getStore, type OrderRecord } from "./db";
@@ -117,14 +118,11 @@ export async function answerRefund(orderId: string, issueId: string, body: Recor
     if (issue.status !== "review") throw new ApiError(409, "already_answered", "This refund request is already answered.");
     const refund = action === "approve" ? int(body.amount, "amount", 1, Math.max(1, issue.refund), issue.refund) : 0;
     const status = action === "approve" ? ("refunded" as const) : ("declined" as const);
-    return {
-      order: { ...o, issues: o.issues!.map((i) => (i.id === issueId ? { ...i, status, refund } : i)) },
-      refund,
-      refundTo: o.paymentKind === "khata" ? "khata" : "wallet",
-      refundNote: `Refund: ${o.lines.find((l) => l.productId === issue.productId)?.name ?? "item"}, order #${o.id}`,
-    };
+    const answered = { ...o, issues: o.issues!.map((i) => (i.id === issueId ? { ...i, status, refund } : i)) };
+    return giveBack(answered, refund, `Refund: ${o.lines.find((l) => l.productId === issue.productId)?.name ?? "item"}, order #${o.id}`);
   });
   if (!order) throw new ApiError(404, "not_found", "Order not found.");
+  sendRefundsSoon(order);
   return toApiOrder(order, Date.now(), true);
 }
 

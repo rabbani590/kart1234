@@ -1,4 +1,4 @@
-// The two Cashfree calls Pakkinti Basket needs: open an order to be paid, and ask how it stands.
+// The Cashfree calls Pakkinti Basket needs: open an order to be paid, ask how it stands, and give money back.
 import { ApiError } from "./http";
 import { cashfreeKeys } from "./payments-mode";
 import { SITE_URL } from "@/lib/site";
@@ -8,8 +8,9 @@ const VERSION = "2025-01-01";
 const failed = () => new ApiError(502, "payment_unavailable", "Online payment isn't working right now. Please try again, or choose cash on delivery.");
 
 type CashfreeOrder = { order_id?: string; order_status?: string; order_amount?: number; order_currency?: string; payment_session_id?: string; message?: string; code?: string };
+type CashfreeRefund = { refund_id?: string; refund_amount?: number; refund_status?: string };
 
-async function call(path: string, body?: unknown): Promise<CashfreeOrder> {
+async function call<T = CashfreeOrder>(path: string, body?: unknown): Promise<T> {
   const keys = cashfreeKeys();
   if (!keys) throw failed();
   const base = process.env.CASHFREE_API_URL || (keys.test ? "https://sandbox.cashfree.com/pg" : "https://api.cashfree.com/pg");
@@ -26,7 +27,7 @@ async function call(path: string, body?: unknown): Promise<CashfreeOrder> {
     console.error("[payments] no answer from Cashfree:", (e as Error).name);
     throw failed();
   }
-  const data = ((await res.json().catch(() => null)) ?? {}) as CashfreeOrder;
+  const data = ((await res.json().catch(() => null)) ?? {}) as T & { code?: string; message?: string };
   if (!res.ok) {
     console.error("[payments] Cashfree said no:", res.status, data.code ?? "", data.message ?? "");
     throw failed();
@@ -59,4 +60,20 @@ export async function cashfreeStatus(id: string, amount: number): Promise<"paid"
     throw failed();
   }
   return r.order_status === "EXPIRED" || r.order_status === "TERMINATED" ? "over" : "open";
+}
+
+/**
+ * Sends a refund, or finds out how it stands. The refund's own id makes a second try the same
+ * refund at Cashfree, never another one. Throws when Cashfree can't say.
+ */
+export async function cashfreeRefund(paymentId: string, r: { id: string; amount: number; status: string }): Promise<"sent" | "done" | "refused"> {
+  const path = `/orders/${encodeURIComponent(paymentId)}/refunds`;
+  const look = () => call<CashfreeRefund>(`${path}/${encodeURIComponent(r.id)}`);
+  const found =
+    r.status === "sent"
+      ? await look()
+      : await call<CashfreeRefund>(path, { refund_id: r.id, refund_amount: r.amount, refund_note: "Refund from Pakkinti Basket", refund_speed: "STANDARD" }).catch(look); // it may have got there on an earlier try
+  if (found.refund_id !== r.id || Number(found.refund_amount) !== r.amount) throw failed();
+  if (found.refund_status === "SUCCESS") return "done";
+  return ["CANCELLED", "REJECTED", "FAILED"].includes(found.refund_status ?? "") ? "refused" : "sent";
 }

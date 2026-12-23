@@ -6,7 +6,7 @@ import { BackButton } from "@/components/layout/BackButton";
 import { useNow } from "@/lib/store/orders";
 import { useUser } from "@/lib/store/user";
 import { useServerOrder } from "@/lib/store-sync";
-import { CancelButton, CancelledNote, IssueList, ReportIssueButton, SubstitutionApprovals } from "./OrderActions";
+import { BankRefunds, CancelButton, CancelledNote, IssueList, ReportIssueButton, SubstitutionApprovals } from "./OrderActions";
 import { canCancel, formatOrderDate, itemCount, orderProgress, stepsOf, stepStartedAt, type Order } from "@/lib/orders";
 import { orderSlotLabel } from "@/lib/delivery-slot";
 import { rupee } from "@/lib/format";
@@ -217,6 +217,7 @@ function Tracking({ order, now }: { order: Order; now: number }) {
       </section>
 
       <IssueList order={order} />
+      <BankRefunds order={order} />
 
       <h2 className="mt-6 mb-2 text-lg font-bold">{t("Items")}</h2>
       <OrderLines order={order} />

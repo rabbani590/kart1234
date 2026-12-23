@@ -212,6 +212,7 @@ create table if not exists kart_limits (
 
 -- One online payment can never become two orders.
 create unique index if not exists kart_orders_payment on kart_orders ((data->>'paymentId')) where data->>'paymentId' is not null;
+create index if not exists kart_orders_refund_due on kart_orders (((data->>'refundDue')::bigint)) where data->>'refundDue' is not null;
 
 alter table kart_payments enable row level security;
 alter table kart_limits   enable row level security;

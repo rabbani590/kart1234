@@ -1,6 +1,8 @@
 import { connection } from "next/server";
 import { ok } from "@/server/http";
 import { databaseInfo } from "@/server/store/postgres";
+import { after } from "next/server";
+import { sendDueRefunds } from "@/server/bank-refunds";
 import { getStore } from "@/server/db";
 import { payMode } from "@/server/payments-mode";
 import { otpDemoMode } from "@/server/sms";
@@ -14,6 +16,7 @@ export async function GET() {
   const store = getStore();
   try {
     await store.counts(); // only to see that the database answers; the numbers are the shop's own business
+    after(() => sendDueRefunds().catch((e) => console.error("[refunds] round failed", e)));
     const [problems, backup] = await Promise.all([openProblems(), backupStatus()]);
     return ok({ ok: true, time: new Date().toISOString(), database: store.kind, ...(store.kind === "postgres" ? { connection: databaseInfo() } : {}), otpMode: otpDemoMode() ? "demo" : "sms", payments: payMode(), problems, backup: backup.late ? "late" : backup.on ? "on" : "off" });
   } catch (e) {

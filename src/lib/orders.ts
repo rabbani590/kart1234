@@ -54,6 +54,7 @@ export type Order = {
   platformFee?: { amount: number; paidBy: "customer" | "shop" }; // what Pakkinti Basket earns; in the total only when the customer pays
   fees?: Fee[]; // extra charges: platform fee, surge, late night, far zone
   cancel?: { reason: string; by: "customer" | "store"; refund: number; refundTo?: "wallet" | "source" | "none" };
+  bankRefunds?: BankRefund[]; // orders paid online only
   issues?: Issue[]; // missing, damaged or wrong items reported after delivery
   orderedBy?: { id: string; name: string }; // family member who placed it (src/lib/store/family.ts)
   deliveryCode?: string; // the customer reads it to the rider at the door
@@ -63,6 +64,18 @@ export type Order = {
   note?: string; // delivery instructions from the customer
   forOther?: { name: string; phone: string; hidePrices: boolean }; // sent to parents / family at another address
 };
+
+/** Money on its way back to the bank or UPI account an order was paid from. */
+export type BankRefund = {
+  id: string; // also the refund's number at Cashfree
+  amount: number;
+  at: number;
+  status: "waiting" | "sent" | "done" | "wallet"; // sent: Cashfree has it; wallet: the bank refused, so it is in the Pakkinti wallet
+  tries?: number;
+};
+export const PAID_ONLINE = "Paid online"; // the payment label of those orders
+/** Refunds of an order paid online go back to the bank, not to the Pakkinti wallet. */
+export const paidOnline = (o: Pick<Order, "payment">) => o.payment === PAID_ONLINE;
 
 export type Fee = { key: string; label: string; amount: number };
 
