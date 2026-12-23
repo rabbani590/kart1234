@@ -134,7 +134,8 @@ export type Order = {
   rider: { name: string; phone: string; rating: number; vehicle: string };
   forOther?: { name: string; phone: string; hidePrices: boolean };
   orderedBy?: { id: string; name: string };
-  cancel?: { reason: string; by: "customer" | "store"; refund: number };
+  cancel?: { reason: string; by: "customer" | "store"; refund: number; refundTo?: "wallet" | "source" | "none" }; // source: the bank account it was paid from
+  bankRefunds?: { id: string; amount: number; at: number; status: "waiting" | "sent" | "done" | "wallet" }[]; // paid online; wallet: the bank refused it
   issues?: Issue[];
   review?: "open" | "done"; // a delivered order: not rated yet, or rated (it can be changed)
   fulfilment?: { deliveredAt?: number; lines: Record<string, PackLine> };

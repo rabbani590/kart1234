@@ -14,6 +14,7 @@ import { api } from "@/lib/api";
 import { dateTime, rupee, time } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
 import { useOrders } from "@/lib/orders";
+import { paidOnline } from "@/lib/pay";
 import { useSession } from "@/lib/session";
 import { useShop } from "@/lib/shop";
 import { C } from "@/lib/theme";
@@ -32,6 +33,12 @@ const PICKUP_STEPS = [
   { label: "Ready to collect", note: "Come to the store and show your code", at: ["packed"] },
   { label: "Collected", note: "Thank you for shopping with us!", at: ["delivered"] },
 ];
+const BANK_REFUND = {
+  waiting: "{amount} is going back to the account you paid from. Banks take up to 10 working days.",
+  sent: "{amount} is going back to the account you paid from. Banks take up to 10 working days.",
+  done: "{amount} was sent back to the account you paid from.",
+  wallet: "Your bank could not take back {amount}, so it is in your Pakkinti wallet.",
+};
 const REPORT_MS = 48 * 3600_000;
 const REFRESH_MS = 8000;
 
@@ -100,7 +107,7 @@ export default function OrderScreen() {
               <Txt size={21} heavy color={C.white}>{t("Order cancelled")}</Txt>
               <Txt size={13} color={C.white}>
                 {o.cancel?.by === "store" ? t("The store cancelled this order.") : ""}{" "}
-                {o.cancel?.refund ? t("{amount} was refunded to your Pakkinti wallet.", { amount: rupee(o.cancel.refund) }) : t("No payment was taken.")}
+                {o.cancel?.refund ? t(o.cancel.refundTo === "source" ? "{amount} is refunded to the account you paid from." : "{amount} was refunded to your Pakkinti wallet.", { amount: rupee(o.cancel.refund) }) : t("No payment was taken.")}
               </Txt>
             </>
           ) : p.delivered ? (
@@ -216,6 +223,13 @@ export default function OrderScreen() {
         })}
       </Card>
 
+      {!!o.bankRefunds?.length && (
+        <Card>
+          <Txt bold>{t("Refunds")}</Txt>
+          {o.bankRefunds.map((r) => <Txt key={r.id} size={13} color={C.muted}>{r.status === "done" || r.status === "wallet" ? "✅" : "⏳"} {t(BANK_REFUND[r.status], { amount: rupee(r.amount) })}</Txt>)}
+        </Card>
+      )}
+
       <Bill bill={o} pickup={!!o.pickup} />
 
       <Card>
@@ -313,7 +327,7 @@ function CancelSheet({ order, open, onClose, onDone }: { order: Order; open: boo
   const [error, setError] = useState("");
   return (
     <Sheet open={open} title={t("Cancel this order?")} onClose={onClose}>
-      <Txt color={C.muted}>{order.paid ? t("{amount} goes back to your Pakkinti wallet right away.", { amount: rupee(order.total) }) : t("You haven't paid anything, so there is nothing to refund.")}</Txt>
+      <Txt color={C.muted}>{order.paid ? t(paidOnline(order) ? "{amount} goes back to the account you paid from. Banks take up to 10 working days." : "{amount} goes back to your Pakkinti wallet right away.", { amount: rupee(order.total) }) : t("You haven't paid anything, so there is nothing to refund.")}</Txt>
       {REASONS.map((r) => (
         <Pressable key={r} onPress={() => setReason(r)} accessibilityRole="radio" accessibilityState={{ selected: r === reason }} style={{ flexDirection: "row", gap: 10, alignItems: "center", paddingVertical: 7 }}>
           <Radio on={r === reason} /><Txt size={15}>{t(r)}</Txt>

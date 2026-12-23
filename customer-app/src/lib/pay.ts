@@ -15,6 +15,9 @@ export const SIMULATED: PaymentKind[] = ["upi", "card", "netbanking", "wallet"];
 export const payMode = (c: AppConfig | null) =>
   c?.payments.online ? "gateway" : c?.payments.methods.some((m) => SIMULATED.includes(m.kind)) ? "demo" : "off";
 
+/** Refunds of an order paid online go back to the bank, not to the Pakkinti wallet. */
+export const paidOnline = (o: { payment: string }) => o.payment === "Paid online";
+
 export type Payment = {
   id: string;
   purpose: "order" | "wallet" | "khata";

@@ -10,9 +10,9 @@ const FAQS = [
   ["How much is delivery?", "Free on orders above ₹{free}. Below that it is ₹{fee}. Local shop orders always pay ₹{fee}. Some villages have a small distance fee, shown before you pay."],
   ["Is there any other charge?", "A platform fee of ₹{platform} applies to every order. It is shown in the bill before you pay."],
   ["Something is missing or damaged", "Open the order and press “Report a problem” within 48 hours. The store checks it and then refunds you."],
-  ["Can I cancel?", "Yes, free of charge until we start packing. Money you paid goes to your Pakkinti wallet."],
+  ["Can I cancel?", "Yes, free of charge until we start packing. Money paid online goes back to the account you paid from, and money paid from your Pakkinti wallet goes back there."],
   ["How do I apply a coupon?", "Open your cart and press “Use a coupon”. One coupon per order, and each coupon only once."],
-  ["What is Pakkinti Wallet?", "Money kept in your Pakkinti Basket account. Refunds land there, and you can pay for orders with it."],
+  ["What is Pakkinti Wallet?", "Money kept in your Pakkinti Basket account. You can pay for orders with it."],
   ["How do I delete my account?", "Open Account, press your name, then “Delete my account”. Your details are erased at once."],
 ] as const;
 
