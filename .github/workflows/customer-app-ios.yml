@@ -3,10 +3,7 @@
 name: Customer app (iPhone check)
 
 on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["customer-app/package-lock.json", "customer-app/app.config.ts", ".github/workflows/customer-app-ios.yml"]
+  workflow_dispatch: # only by hand: no iPhone work for now
 
 concurrency:
   group: customer-app-ios
