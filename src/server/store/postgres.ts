@@ -212,6 +212,7 @@ function toUser(r: Row): UserRecord {
     ...(r.email ? { email: String(r.email) } : {}),
     createdAt: Number(r.created_at),
     ...(r.last_login_at ? { lastLoginAt: Number(r.last_login_at) } : {}),
+    ...(r.logins_from ? { loginsFrom: Number(r.logins_from) } : {}),
     addresses: (r.addresses as UserRecord["addresses"]) ?? [],
     wallet: Number(r.wallet),
   };
@@ -698,7 +699,7 @@ export const postgresStore: Store = {
     run(async (db) => {
       await db.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(735125)`;
-        await tx`truncate kart_repeats, kart_identities, kart_complaints, kart_changes, kart_referral_codes, kart_referrals, kart_applications, kart_files, kart_payments, kart_limits, kart_reviews, kart_counter_bills, kart_riders, kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_store_stock, kart_users cascade`;
+        await tx`truncate kart_repeats, kart_identities, kart_passwords, kart_complaints, kart_changes, kart_referral_codes, kart_referrals, kart_applications, kart_files, kart_payments, kart_limits, kart_reviews, kart_counter_bills, kart_riders, kart_wa_chats, kart_khata, kart_khata_payments, kart_families, kart_family_members, kart_regular_lists, kart_notifications, kart_devices, kart_docs, kart_wallet_txns, kart_orders, kart_stock, kart_store_stock, kart_users cascade`;
         await seed(tx);
       });
     }),

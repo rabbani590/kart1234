@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LoginFlow } from "@/components/auth/LoginModal";
-import { finishGoogle, takeSaved, type Join } from "@/lib/google-login";
+import type { Join } from "@/lib/auth";
+import { finishGoogle, takeSaved } from "@/lib/google-login";
 import { useT } from "@/lib/i18n";
 import { syncSession } from "@/lib/session-sync";
 import { useUser } from "@/lib/store/user";

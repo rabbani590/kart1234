@@ -22,6 +22,7 @@ export type UserRecord = {
   email?: string;
   createdAt: number;
   lastLoginAt?: number;
+  loginsFrom?: number; // logins from before this moment are over (the password was replaced)
   addresses: Address[];
   wallet: number; // Pakkinti wallet balance in rupees
 };
