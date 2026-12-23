@@ -55,7 +55,7 @@ export function alertOwner(o: OrderRecord, event: "new" | "cancelled") {
       const phones = (await load()).filter((d) => (d.storeId ?? MAIN_STORE) === shopId && d.v === v);
       await Promise.all(
         phones.map(async (d) => {
-          const r = await sendPush({ ...d, userId: "owner", offers: false }, { ...message(o, event, d.lang === "te"), data: { kind: "owner_order", orderId: o.id, event }, channel: "orders" });
+          const r = await sendPush({ ...d, userId: "owner", offers: false }, { ...message(o, event, d.lang === "te"), data: { kind: "owner_order", orderId: o.id, event }, channel: event === "new" ? "new_orders" : "orders" });
           if (r === "gone") await removeOwnerDevice(d.token);
         }),
       );

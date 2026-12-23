@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { NeedLogin, StatusTag, useReorder } from "@/components/account";
+import { AlertsCard } from "@/components/alerts";
 import { Bill } from "@/components/bill";
 import { PickupCard } from "@/components/pickup";
 import { SentPhotos } from "@/components/photos";
@@ -98,6 +99,7 @@ export default function OrderScreen() {
   return (
     <Page title={t(live ? "Track order" : "Order details")} sub={`#${o.id} · ${dateTime(o.placedAt)}`} onRefresh={load} right={<StatusTag status={o.status} pickup={!!o.pickup} />}>
       {placed && live && <Notice>🎉 {t("Order placed! We'll keep you posted here.")}</Notice>}
+      {live && <AlertsCard ask={!!placed} />}
       {error ? <Notice kind="warn">{t(error)}</Notice> : null}
 
       <View style={{ backgroundColor: p.cancelled ? C.muted : C.green, borderRadius: 20, padding: 18, flexDirection: "row", alignItems: "center" }} accessibilityLiveRegion="polite">

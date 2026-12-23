@@ -38,5 +38,6 @@ before building; in GitHub it is the repository variable `KART_API_URL`.
   never kept in this repository, which is public. Phones with the test version must uninstall it once.
 - Play's rules the app depends on: `src/rider/LocationAsk.tsx` (the reason, before the phone asks for location; keep
   its wording) and `src/Account.tsx` (privacy policy, deleting the account).
-- Order alerts work while the app is open. Alerts with the app closed need a Firebase project
-  (`FIREBASE_*` in `../.env.example`) and `expo-notifications` added here.
+- Order alerts work while the app is open. Alerts with the app closed (`src/alerts.ts`) need a
+  Firebase project: `google-services.json` in this folder when the app is built, and `FIREBASE_*` in
+  `../.env.example` on the server. Android only; the browser version has none.

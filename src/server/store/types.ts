@@ -10,6 +10,7 @@ import type { OpsStore } from "./ops-types";
 import type { PartnersStore } from "./partners-types";
 import type { RidersStore } from "./rider-types";
 import type { TriesStore } from "./tries-types";
+import type { IdentitiesStore } from "./identities";
 
 export type WalletTxn = { id: string; at: number; amount: number; note: string };
 
@@ -120,7 +121,7 @@ export type CounterBill = {
   cashier: string;
 };
 
-export interface Store extends AccountsStore, RidersStore, PaymentsStore, PartnersStore, ReviewsStore, OpsStore, ComplaintsStore, TriesStore {
+export interface Store extends AccountsStore, RidersStore, PaymentsStore, PartnersStore, ReviewsStore, OpsStore, ComplaintsStore, TriesStore, IdentitiesStore {
   readonly kind: "json" | "postgres";
   counts(): Promise<{ users: number; orders: number }>;
 

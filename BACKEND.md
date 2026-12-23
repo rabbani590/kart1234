@@ -8,6 +8,11 @@ picks it up automatically). Route handlers are in `src/app/api/`, the logic is i
   used once, allows 5 wrong tries, and can be re-sent after 30 s (max 5 an hour).
   With the `MESSAGECENTRAL_*` keys the code is texted by Message Central. Without
   them it is returned in the API response as `demoOtp`, and the login box shows it.
+- **Google login:** "Continue with Google" (`src/server/google.ts`) on the website and in the
+  customer app. The first time the customer also proves their phone number with one SMS code; the
+  Google account is then linked to that number's account (`kart_identities`), and later logins
+  need no SMS. The phone number stays the account. Another login (such as email) plugs in with
+  `loginWithIdentity()` in `src/server/identities.ts`. Off while login codes are shown on screen.
 - **Session:** signed `kart_session` cookie (httpOnly, 30 days). A mobile app can
   send the `token` from verify-otp as `Authorization: Bearer <token>` instead.
 - **Data:** Supabase (Postgres) when `DATABASE_URL` is set. The app creates its
@@ -100,7 +105,7 @@ What an app does, in order:
    `Authorization: Bearer <token>`.
 3. **Push:** after login, and whenever Firebase gives a new token, `POST /api/me/devices`
    `{token, platform, lang, offers, appVersion}`. `lang` is `en` or `te`. Send `offers: true` only
-   if the customer said yes to offers. Android needs notification channels `orders` and `offers`.
+   if the customer said yes to offers. Android needs notification channels `orders` and `offers`; the Partner app also has `new_orders`, which rings for 5 seconds.
 4. **Inbox:** `GET /api/me/notifications?lang=te`, and `POST /api/me/notifications/read` `{ids}` or `{all: true}`.
 5. **Logout:** `DELETE /api/me/devices?token=...`, then forget the saved token.
 6. **Delete account:** `DELETE /api/me?confirm=true`. It is refused while an order is on the way or
@@ -114,7 +119,9 @@ The store admin sends an offer to everyone with `POST /api/admin/notifications` 
 **Turn on real push messages:** create a Firebase project, add the iOS and Android apps to it
 (for iPhone, also upload the Apple push key there), then fill in `FIREBASE_PROJECT_ID`,
 `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`. While they are blank, pushes are only
-written to the server log; the inbox works either way.
+written to the server log; the inbox works either way. `/api/health` shows `push`: `on`, `off` (values
+blank) or `wrong keys` (Google refuses them). Each app also needs Firebase's `google-services.json` in its own
+folder (`customer-app/`, `partner-app/`) when it is built. Test: `scripts/push-test.mjs`.
 
 **Update prompt and maintenance:** the `APP_*` variables. All can stay blank.
 
@@ -239,7 +246,10 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 |---|---|---|---|
 | GET | `/api/health` | | API status |
 | POST | `/api/auth/send-otp` | | `{phone}` → `{otpToken, expiresIn, resendIn, demoOtp}` |
-| POST | `/api/auth/verify-otp` | | `{phone, otp, otpToken}` → `{user, isNew, token}` + cookie |
+| POST | `/api/auth/verify-otp` | | `{phone, otp, otpToken, joinToken?}` → `{user, isNew, linked, token}` + cookie |
+| GET | `/api/auth/options` | | `{google}`: which other logins are on |
+| GET | `/api/auth/google/start` | | `?to=web\|webapp\|app&challenge=` → Google's page |
+| POST | `/api/auth/google` | | `{code, state, verifier}` → `{user, token}` + cookie, or `{needPhone: true, joinToken}` |
 | GET | `/api/auth/me` | | `{user}` or `{user: null}` |
 | POST | `/api/auth/logout` | | ends the session |
 | GET / PATCH | `/api/me` | ✓ | profile (`name`, `email`) and addresses |
@@ -575,6 +585,7 @@ payments (pretend top-ups) is left out of the balance (`wallet-real.ts`). Test w
 | `EMAIL_FROM`, `EMAIL_REPLY_TO` | `noreply@pakkintibasket.in`, the support email | Sender (its domain must be authenticated in Brevo) and where replies go |
 | `EMAIL_DAILY_LIMIT` | 300 | Emails in 24 hours: two thirds for receipts, one third for login codes |
 | `OTP_MODE` | unset | `demo` shows the code on screen even with the SMS keys set; `sms` never shows it |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | unset | "Continue with Google". Needs the SMS keys too. Redirect URI at Google: `<site>/api/auth/google/callback`. Test with `npm run test:google`. |
 | `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY` | unset | Real online payment (see "Online payment"). Cashfree's test keys work on test copies only; on the live site they leave online payment off. Redeploy after changing them. |
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |

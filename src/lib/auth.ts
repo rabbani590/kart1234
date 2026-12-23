@@ -21,8 +21,8 @@ export async function sendOtp(
   return { ok: true, ...r.data };
 }
 
-export async function verifyOtp(phone: string, otp: string, otpToken: string): Promise<{ ok: true; user: ApiUser } | { ok: false; error: string }> {
-  const r = await apiFetch<{ user: ApiUser }>("/api/auth/verify-otp", { body: { phone, otp, otpToken } });
+export async function verifyOtp(phone: string, otp: string, otpToken: string, joinToken?: string): Promise<{ ok: true; user: ApiUser } | { ok: false; error: string }> {
+  const r = await apiFetch<{ user: ApiUser }>("/api/auth/verify-otp", { body: { phone, otp, otpToken, joinToken } });
   return r.ok ? { ok: true, user: r.data.user } : { ok: false, error: r.error };
 }
 

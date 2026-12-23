@@ -38,5 +38,6 @@ and server calls, cart and login in `src/lib`.
   `customer-app/scripts/sign-for-play.sh app-release.aab <key folder> out.aab`. The key is never kept in this
   repository, which is public. Phones with the test version must uninstall it once.
 - Login codes are shown on screen until an SMS service is connected.
-- Alerts while the app is closed need a Firebase project (`FIREBASE_*` in `../.env.example`) and
-  `expo-notifications` added here. Until then order news is in the app's Notifications page.
+- Alerts while the app is closed (`src/lib/alerts.ts`) need a Firebase project: `google-services.json` in this folder
+  when the app is built, and `FIREBASE_*` in `../.env.example` on the server. Until then order news is in the app's
+  Notifications page. Android only; the browser version has none.

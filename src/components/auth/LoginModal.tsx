@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { OTP_LENGTH, RESEND_SECONDS, isValidPhone, sendOtp, verifyOtp } from "@/lib/auth";
+import { GoogleButton } from "@/components/auth/GoogleButton";
+import { googleCanOpen, loginOptions, type Join } from "@/lib/google-login";
 import { syncSession } from "@/lib/session-sync";
 import { useUser } from "@/lib/store/user";
 import { useT } from "@/lib/i18n";
@@ -61,17 +63,23 @@ export function LoginModal() {
   );
 }
 
-function LoginFlow() {
+/**
+ * join: a Google login waiting for its phone number; the code then also links the two.
+ * back: the page Google returns to, when it isn't this one. notice: why an earlier try failed.
+ */
+export function LoginFlow({ join, back, notice = "", onDone }: { join?: Join; back?: string; notice?: string; onDone?: () => void }) {
   const login = useUser((s) => s.login);
   const t = useT();
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(notice);
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const [otpToken, setOtpToken] = useState("");
   const [demoOtp, setDemoOtp] = useState("");
+  const [google, setGoogle] = useState<boolean | null>(join ? false : null); // null: not known yet
+  const phoneRef = useRef<HTMLInputElement>(null);
   const otpRef = useRef<HTMLInputElement>(null);
   // Bumped whenever the flow changes, so late async results are ignored.
   const reqId = useRef(0);
@@ -82,6 +90,20 @@ function LoginFlow() {
       ids.current++; // modal closed: drop any pending request
     };
   }, []);
+
+  useEffect(() => {
+    if (join) return;
+    let gone = false;
+    void loginOptions().then((o) => {
+      if (gone) return;
+      const show = o.google && googleCanOpen();
+      setGoogle(show);
+      if (!show) phoneRef.current?.focus(); // with Google on offer, the keyboard would cover its button
+    });
+    return () => {
+      gone = true;
+    };
+  }, [join]);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -112,7 +134,7 @@ function LoginFlow() {
     const id = ++reqId.current;
     setBusy(true);
     setError("");
-    const res = await verifyOtp(phone, code, otpToken);
+    const res = await verifyOtp(phone, code, otpToken, join?.joinToken);
     if (id !== reqId.current) return;
     setBusy(false);
     if (!res.ok) {
@@ -121,6 +143,7 @@ function LoginFlow() {
     }
     login({ phone, name: res.user.name ?? undefined });
     syncSession();
+    onDone?.();
   };
 
   if (step === "phone") {
@@ -135,13 +158,23 @@ function LoginFlow() {
           🛒
         </div>
         <h2 id="login-title" className="text-xl font-bold">
-          {t("Log in or sign up")}
+          {t(join ? "Check your mobile number" : "Log in or sign up")}
         </h2>
-        <p className="mt-1 text-sm text-kart-muted">{t("Groceries delivered in 10 minutes")}</p>
+        <p className="mt-1 text-sm text-kart-muted">
+          {join ? t("We text you a code this one time. Next time, {email} is enough.", { email: join.email }) : t("Groceries delivered in 10 minutes")}
+        </p>
+        {google === null && <div className="mt-5 h-12 animate-pulse rounded-xl bg-kart-offwhite" />}
+        {google && (
+          <div className="mt-5">
+            <GoogleButton back={back} />
+            <p className="mt-4 -mb-2 text-center text-sm text-kart-muted">{t("or")}</p>
+          </div>
+        )}
         <label className="mt-5 flex h-12 items-center rounded-xl border border-kart-line bg-kart-offwhite focus-within:border-kart-green focus-within:bg-white">
           <span className="border-r border-kart-line px-3 font-semibold">+91</span>
           <input
-            autoFocus
+            ref={phoneRef}
+            autoFocus={!!join}
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
@@ -201,6 +234,7 @@ function LoginFlow() {
         ref={otpRef}
         type="text"
         inputMode="numeric"
+        autoFocus
         autoComplete="one-time-code"
         value={otp}
         onChange={(e) => {

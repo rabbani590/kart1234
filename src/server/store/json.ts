@@ -13,6 +13,7 @@ import { partnersJson, type PartnersData } from "./partners-json";
 import { ridersJson, type RidersData } from "./riders-json";
 import { seedData } from "./seed";
 import { triesJson } from "./tries-json";
+import { deleteIdentitiesJson, identitiesJson, type IdentitiesData } from "./identities";
 import {
   isOpen,
   newId,
@@ -34,7 +35,7 @@ import {
   scrubOrder,
 } from "./types";
 
-type Data = AccountsData & RidersData & PartnersData & PaymentsData & ReviewsData & OpsData & ComplaintsData & {
+type Data = AccountsData & RidersData & PartnersData & PaymentsData & ReviewsData & OpsData & ComplaintsData & IdentitiesData & {
   version: 2;
   docs?: Record<string, unknown>;
   devices?: Device[];
@@ -121,6 +122,7 @@ export const jsonStore: Store = {
   ...complaintsJson(load, write),
   ...opsJson(load, write),
   ...triesJson(),
+  ...identitiesJson(write),
   async counts() {
     const d = load();
     return { users: d.users.length, orders: d.orders.length };
@@ -279,6 +281,7 @@ export const jsonStore: Store = {
       deleteAccounts(d, id);
       for (const x of Object.values(d.payments ?? {})) if (x.p.userId === id) delete x.p.order; // the address
       deleteReferrals(d, id);
+      deleteIdentitiesJson(d, id);
       d.users[d.users.indexOf(u)] = { id, phone: deletedPhone(id), createdAt: u.createdAt, addresses: [], wallet: 0 };
       d.orders = d.orders.map((o) => (o.userId === id ? scrubOrder(o) : o));
       // The stars stay; the name and the words go.
