@@ -488,6 +488,7 @@ const schemas: Record<string, Schema> = {
     rider: obj({ name: S, phone: S, rating: N, vehicle: S }),
     "cancelledAt?": MS,
     "cancel?": obj({ reason: S, by: oneOf("customer", "store"), refund: RS, "refundTo?": oneOf("wallet", "source", "none") }),
+    "bankRefunds?": d(list(obj({ id: S, amount: RS, at: MS, status: oneOf("waiting", "sent", "done", "wallet"), "tries?": N })), "Orders paid online: money going back to the account the customer paid from. wallet: the bank refused it, so it is in the Pakkinti wallet"),
     "forOther?": obj({ name: S, phone: S, hidePrices: B }),
     "slot?": d(obj({ date: S, window: S }), "Delivery time the customer picked; left out means as soon as possible"),
     "note?": d(S, "Delivery instructions from the customer"),

@@ -544,6 +544,12 @@ The customer pays first, and the order is placed only once the money has come (`
    `payUrl` in the phone's browser and ask `GET /api/payments/<id>` until it is `done`, `wallet` or `failed`.
 3. The server asks Cashfree itself whether the money came. Messages to `/api/payments/webhook` only make it ask.
 
+Refunds of orders paid online (cancelled, items missing at packing, requests the store approved) go back
+through Cashfree to the account the customer paid from (`src/server/bank-refunds.ts`). They are written on the
+order as `bankRefunds` in the same step, sent right after, and tried or checked again from the webhook and from
+`GET /api/health`, which the site watch opens every few minutes. If Cashfree refuses one, the customer gets it in
+the Pakkinti wallet.
+
 If a paid order can't be placed any more (sold out), or the money comes after the 20 minutes, it goes to the
 customer's Pakkinti wallet. Local shops' orders can't be paid online yet. Wallet money from before real
 payments (pretend top-ups) is left out of the balance (`wallet-real.ts`). Test with `npm run test:payments`.

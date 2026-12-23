@@ -64,11 +64,12 @@ const MESSAGES: Record<StoreStatus, (o: OrderRecord) => Text> = {
   }),
   cancelled: (o) => {
     const refund = o.cancel?.refund;
+    const bank = o.cancel?.refundTo === "source";
     return {
       title: "Order cancelled",
-      body: `Order #${o.id} was cancelled.${refund ? ` ₹${refund} is back in your Pakkinti wallet.` : ""}`,
+      body: `Order #${o.id} was cancelled.${!refund ? "" : bank ? ` ₹${refund} is going back to the account you paid from. Banks take up to 10 working days.` : ` ₹${refund} is back in your Pakkinti wallet.`}`,
       titleTe: "ఆర్డర్ రద్దు అయింది",
-      bodyTe: `ఆర్డర్ #${o.id} రద్దు అయింది.${refund ? ` ₹${refund} మీ పక్కింటి వాలెట్‌కు తిరిగి వచ్చింది.` : ""}`,
+      bodyTe: `ఆర్డర్ #${o.id} రద్దు అయింది.${!refund ? "" : bank ? ` ₹${refund} మీరు చెల్లించిన ఖాతాకు తిరిగి వస్తుంది. దీనికి 10 పని దినాల వరకు పట్టవచ్చు.` : ` ₹${refund} మీ పక్కింటి వాలెట్‌కు తిరిగి వచ్చింది.`}`,
     };
   },
 };
@@ -91,6 +92,23 @@ async function pushAll(devices: Device[], n: Text, data: Record<string, string>,
         }
       }),
     );
+  }
+}
+
+/** The bank refused a refund, so the money is in the wallet instead. Never throws. */
+export async function notifyRefundToWallet(o: OrderRecord, amount: number) {
+  try {
+    const n: AppNotification = {
+      id: newId("ntf"), userId: o.userId, at: Date.now(), kind: "order", orderId: o.id, read: false,
+      title: "Refund in your Pakkinti wallet",
+      body: `Your bank could not take the ₹${amount} refund for order #${o.id}, so it is in your Pakkinti wallet.`,
+      titleTe: "రీఫండ్ మీ పక్కింటి వాలెట్‌లో ఉంది",
+      bodyTe: `ఆర్డర్ #${o.id} రీఫండ్ ₹${amount} మీ బ్యాంకుకు చేరలేదు, కాబట్టి అది మీ పక్కింటి వాలెట్‌లో జమ అయింది.`,
+    };
+    await getStore().addNotification(n);
+    after(async () => pushAll(await getStore().devicesOf(o.userId), n, { kind: "order", orderId: o.id, notificationId: n.id }, "orders"));
+  } catch (e) {
+    console.warn("[pakkinti-basket] refund notification failed", e);
   }
 }
 

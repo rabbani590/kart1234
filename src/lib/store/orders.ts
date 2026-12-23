@@ -9,7 +9,7 @@ import { SAMPLE_DATA } from "@/lib/sample-data";
 import { refreshMoney } from "@/lib/account-sync";
 import { apiFetch } from "@/lib/backend";
 import { pushPacking, pushStatus, pushStoreCancel, stampedStatuses } from "@/lib/store-sync";
-import { canCancel, isSampleOrder, NO_RIDER, orderProgress, paysLater, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine, type PackLine } from "@/lib/orders";
+import { canCancel, isSampleOrder, NO_RIDER, orderProgress, paidOnline, paysLater, seedOrders, type Fee, type Fulfilment, type Order, type OrderLine, type PackLine } from "@/lib/orders";
 
 export type PlaceOrderInput = {
   id?: string; // order number from the server, when it was placed through the API
@@ -36,7 +36,7 @@ type OrdersState = {
   // Orders from the server (another device, or placed before this browser had them).
   mergeServerOrders: (orders: Order[]) => void;
   // Customers can cancel until packing starts; the store can cancel any open order.
-  // The server refunds online payments to the Pakkinti wallet.
+  // The server sends the money back the way it was paid.
   cancelOrder: (id: string, reason?: string, by?: "customer" | "store") => void;
   // Store side (packer screen): change how the order is being picked and packed.
   updateFulfilment: (id: string, change: (f: Fulfilment) => Fulfilment) => void;
@@ -163,6 +163,7 @@ export const useOrders = create<OrdersState>()(
             if (o.discount && !next.discount) next = { ...next, coupon: o.coupon, discount: o.discount };
             // Refund requests and the store's answers to them.
             if (o.issues && JSON.stringify(o.issues) !== JSON.stringify(next.issues)) next = { ...next, issues: o.issues };
+            if (o.bankRefunds && JSON.stringify(o.bankRefunds) !== JSON.stringify(next.bankRefunds)) next = { ...next, bankRefunds: o.bankRefunds };
             if (deliveryCode && deliveryCode !== next.deliveryCode) next = { ...next, deliveryCode };
             if (waits) {
               // Take the store's progress stamps; keep this device's picking details.
@@ -201,7 +202,7 @@ export const useOrders = create<OrdersState>()(
         set((s) => ({
           orders: s.orders.map((x) =>
             x.id === id
-              ? { ...x, cancelledAt: now, cancel: { reason, by, refund, refundTo: paid ? "wallet" : "none" } }
+              ? { ...x, cancelledAt: now, cancel: { reason, by, refund, refundTo: !paid ? "none" : paidOnline(o) ? "source" : "wallet" } }
               : x,
           ),
         }));

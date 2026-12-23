@@ -31,4 +31,10 @@ export const tePay: Record<string, string> = {
   "Online payment isn't working right now. Please try again, or choose cash on delivery.": "ఆన్‌లైన్ చెల్లింపు ప్రస్తుతం పనిచేయడం లేదు. మళ్లీ ప్రయత్నించండి లేదా క్యాష్ ఆన్ డెలివరీ ఎంచుకోండి.",
   "Orders from local shops are paid in cash on delivery for now.": "స్థానిక షాపుల ఆర్డర్లకు ప్రస్తుతం క్యాష్ ఆన్ డెలివరీ మాత్రమే.",
   "Could not check the OTP. Please try again.": "OTP సరిచూడలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.",
+  "{amount} goes back to the account you paid from. Banks take up to 10 working days.": "{amount} మీరు చెల్లించిన ఖాతాకు తిరిగి వస్తుంది. బ్యాంకులకు 10 పని దినాల వరకు పట్టవచ్చు.",
+  "{amount} is going back to the account you paid from. Banks take up to 10 working days.": "{amount} మీరు చెల్లించిన ఖాతాకు తిరిగి వెళుతోంది. బ్యాంకులకు 10 పని దినాల వరకు పట్టవచ్చు.",
+  "{amount} is refunded to the account you paid from.": "{amount} మీరు చెల్లించిన ఖాతాకు రీఫండ్ అవుతుంది.",
+  "{amount} was sent back to the account you paid from.": "{amount} మీరు చెల్లించిన ఖాతాకు తిరిగి పంపాం.",
+  "Your bank could not take back {amount}, so it is in your Pakkinti wallet.": "{amount} మీ బ్యాంకుకు చేరలేదు, కాబట్టి అది మీ పక్కింటి వాలెట్‌లో ఉంది.",
+  "Thanks. The store will check this within 24 hours. If approved, {amount} goes back to the account you paid from.": "ధన్యవాదాలు. స్టోర్ 24 గంటల్లో పరిశీలిస్తుంది. ఆమోదిస్తే, {amount} మీరు చెల్లించిన ఖాతాకు తిరిగి వస్తుంది.",
 };

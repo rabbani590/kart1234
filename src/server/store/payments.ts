@@ -1,6 +1,6 @@
 // Online payments and shared rate limits, for both data stores.
 import type postgres from "postgres";
-import type { WalletTxn } from "./types";
+import type { OrderRecord, WalletTxn } from "./types";
 
 type Sql = postgres.Sql;
 
@@ -36,6 +36,8 @@ export interface PaymentsStore {
   savePayment(p: PaymentRecord, until: number, release: boolean): Promise<void>;
   /** Every wallet movement, oldest first. */
   walletHistory(userId: string): Promise<WalletTxn[]>;
+  /** Orders with a bank refund to send or ask about, longest waiting first. */
+  refundsDue(now: number, limit: number): Promise<string[]>;
   /** Counts one more use of `key`; not ok after `max` uses within `ms`. */
   hit(key: string, ms: number, max: number): Promise<Hit>;
 }
@@ -58,6 +60,7 @@ create table if not exists kart_limits (
 
 -- One online payment can never become two orders.
 create unique index if not exists kart_orders_payment on kart_orders ((data->>'paymentId')) where data->>'paymentId' is not null;
+create index if not exists kart_orders_refund_due on kart_orders (((data->>'refundDue')::bigint)) where data->>'refundDue' is not null;
 
 alter table kart_payments enable row level security;
 alter table kart_limits   enable row level security;
@@ -94,6 +97,10 @@ export function paymentsPostgres(run: <T>(fn: (db: Sql) => Promise<T>) => Promis
       run(async (db) =>
         (await db`select id, at, amount, note from kart_wallet_txns where user_id = ${userId} order by at`).map((t): WalletTxn => ({ id: t.id, at: Number(t.at), amount: Number(t.amount), note: t.note })),
       ),
+    refundsDue: (now, limit) =>
+      run(async (db) =>
+        (await db`select id from kart_orders where data->>'refundDue' is not null and (data->>'refundDue')::bigint <= ${now} order by (data->>'refundDue')::bigint limit ${limit}`).map((r) => String(r.id)),
+      ),
     hit: (key, ms, max) =>
       run(async (db) => {
         const now = Date.now();
@@ -109,7 +116,7 @@ export function paymentsPostgres(run: <T>(fn: (db: Sql) => Promise<T>) => Promis
 }
 
 export type PaymentsData = { payments?: Record<string, { p: PaymentRecord; busyUntil: number }>; limits?: Record<string, { n: number; resetAt: number }> };
-type Data = PaymentsData & { txns: (WalletTxn & { userId: string })[] };
+type Data = PaymentsData & { orders: OrderRecord[]; txns: (WalletTxn & { userId: string })[] };
 
 export function paymentsJson(load: () => Data, write: <T>(fn: (d: Data) => T) => T): PaymentsStore {
   return {
@@ -147,6 +154,13 @@ export function paymentsJson(load: () => Data, write: <T>(fn: (d: Data) => T) =>
         .txns.filter((t) => t.userId === userId)
         .map(({ id, at, amount, note }) => ({ id, at, amount, note }))
         .sort((a, b) => a.at - b.at);
+    },
+    async refundsDue(now, limit) {
+      return load()
+        .orders.filter((o) => o.refundDue !== undefined && o.refundDue <= now)
+        .sort((a, b) => a.refundDue! - b.refundDue!)
+        .slice(0, limit)
+        .map((o) => o.id);
     },
     async hit(key, ms, max) {
       return write((d) => {

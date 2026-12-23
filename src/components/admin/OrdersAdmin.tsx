@@ -221,9 +221,14 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
             {o.cancel && (
               <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
                 Cancelled by {o.cancel.by}: {o.cancel.reason}
-                {o.cancel.refund ? ` · ${rupee(o.cancel.refund)} refunded to wallet` : ""}
+                {o.cancel.refund ? ` · ${rupee(o.cancel.refund)} refunded to ${o.cancel.refundTo === "source" ? "the customer's bank" : "wallet"}` : ""}
               </p>
             )}
+            {o.bankRefunds?.map((r) => (
+              <p key={r.id} className="text-xs font-semibold">
+                Bank refund {rupee(r.amount)}: {{ waiting: "not sent yet, we keep trying", sent: "sent to Cashfree", done: "paid back", wallet: "refused by the bank, given in the Pakkinti wallet" }[r.status]}
+              </p>
+            ))}
             {o.issues?.length ? (
               <div>
                 <h3 className="mb-1 text-xs font-bold text-kart-muted uppercase">Customer reported</h3>
