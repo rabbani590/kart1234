@@ -1,6 +1,7 @@
 // Repeating deliveries: the same things every morning (milk, eggs), or a restaurant's tiffin every
 // day. Rules shared by the website and the server. Dates are India's, like "2026-12-24".
 import { slotDate } from "@/lib/delivery-slot";
+import type { ShopItemView } from "@/lib/shops";
 import type { GeoPoint } from "@/lib/types";
 
 export type Meal = "lunch" | "dinner";
@@ -100,4 +101,46 @@ export type RepeatView = {
   days: DayView[]; // the coming two weeks
   past: DayView[]; // newest first
   month: { delivered: number; paid: number }; // this calendar month
+};
+
+/** GET /api/repeats/options */
+export type RepeatOptions = {
+  firstDay: string;
+  cutoffHour: number;
+  windows: string[];
+  meals: { meal: Meal; window: string }[];
+  daily: { id: number; name: string; unit: string; icon: string; price: number }[];
+  tiffins: { shop: { id: string; name: string; logo: string; icon: string; rating: number; ratingCount: number }; items: ShopItemView[] }[];
+};
+
+// ---------- Words both the website and the app show ----------
+
+export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+
+/** "Every day", "Every day except Sun" or "Mon, Wed, Fri". */
+export function weekdaysText(days: number[], t: (en: string, vars?: Record<string, string | number>) => string) {
+  if (days.length === 7) return t("Every day");
+  const off = EVERY_DAY.filter((d) => !days.includes(d));
+  if (off.length <= 2) return t("Every day except {days}", { days: off.map((d) => t(WEEKDAYS[d])).join(", ") });
+  return days.map((d) => t(WEEKDAYS[d])).join(", ");
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "Tomorrow" or "Fri, 25 Dec". */
+export function dayText(date: string, now: number, t: (en: string) => string) {
+  if (date === slotDate(now)) return t("Today");
+  if (date === slotDate(now, 1)) return t("Tomorrow");
+  return `${t(WEEKDAYS[weekday(date)])}, ${Number(date.slice(8))} ${t(MONTHS[Number(date.slice(5, 7)) - 1])}`;
+}
+
+export const DAY_STATES: Record<DayView["state"], { icon: string; label: string }> = {
+  planned: { icon: "✓", label: "Coming" },
+  ordered: { icon: "📦", label: "Order made" },
+  delivered: { icon: "✅", label: "Delivered" },
+  skipped: { icon: "–", label: "Skipped" },
+  missed: { icon: "✕", label: "No delivery" },
+  cancelled: { icon: "✕", label: "Cancelled" },
+  paused: { icon: "⏸", label: "Paused" },
+  off: { icon: "✕", label: "Store is off" },
 };

@@ -8,7 +8,8 @@ import { lineId, usualSize, type ItemOption, type ShopItemView } from "@/lib/sho
 import { useCart } from "@/lib/store/cart";
 
 // "Half or full? Raita?" Asked when ADD is pressed on a dish that has sizes or add-ons.
-export function OptionsSheet({ item: p, onClose }: { item: ShopItemView; onClose: () => void }) {
+// onPick: take the choice somewhere else than the cart.
+export function OptionsSheet({ item: p, onClose, onPick }: { item: ShopItemView; onClose: () => void; onPick?: (id: number, qty: number) => void }) {
   const t = useT();
   const unit = useUnit();
   const addMany = useCart((s) => s.addMany);
@@ -85,12 +86,13 @@ export function OptionsSheet({ item: p, onClose }: { item: ShopItemView; onClose
           <button
             type="button"
             onClick={() => {
-              addMany({ [id]: qty });
+              if (onPick) onPick(id, qty);
+              else addMany({ [id]: qty });
               onClose();
             }}
             className="flex h-12 flex-1 items-center justify-between rounded-xl bg-kart-green px-4 font-bold text-white hover:bg-kart-green-dark"
           >
-            <span>{t("Add to cart")}</span>
+            <span>{t(onPick ? "Add" : "Add to cart")}</span>
             <span>{rupee(one * qty)}</span>
           </button>
         </footer>

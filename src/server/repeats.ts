@@ -7,9 +7,9 @@ import { COD_LIMIT } from "@/lib/checkout/payments";
 import { areaForAddress, notServedText } from "@/lib/data/serviceability";
 import {
   addDays, CUTOFF_HOUR, DAILY_WINDOWS, firstOpenDay, isDate, istTime, MAX_REPEATS, MEAL_WINDOWS, MEALS, wants, windowOf,
-  type DayView, type RepeatPlan, type RepeatView,
+  type DayView, type RepeatOptions, type RepeatPlan, type RepeatView,
 } from "@/lib/repeats";
-import { baseId, forCustomers, shopIdOf } from "@/lib/shops";
+import { baseId, forCustomers, NOT_COUNTED, shopIdOf } from "@/lib/shops";
 import { withinHours } from "@/lib/store-rules";
 import { checkNotBlocked } from "./blocked";
 import { areaById, storeCatalog, shopFor } from "./catalog";
@@ -17,7 +17,7 @@ import { getStore, newId, type OrderRecord, type UserRecord } from "./db";
 import { ApiError, str } from "./http";
 import { cancelOrder, customerCanCancel, formatAddress, parseItems, quote } from "./orders";
 import { getSettings } from "./settings";
-import { productLookup, shopItems } from "./shop-items";
+import { itemView, productLookup, shopItems } from "./shop-items";
 import { shopList } from "./shops";
 import type { RepeatRecord } from "./store/repeats";
 import { MAIN_STORE, statusOf } from "./store/types";
@@ -55,7 +55,7 @@ const DAILY = /\b(eggs?|milk|bananas?|sprouts?|curd|bread|paneer|soya|chana)\b/i
 const FIRST = [/\beggs?\b/i, /\bmilk\b/i, /\bbananas?\b/i, /\bsprouts?\b/i];
 
 /** Everything the "start a daily delivery" screen needs. */
-export async function repeatOptions(areaId: string | null, now = Date.now()) {
+export async function repeatOptions(areaId: string | null, now = Date.now()): Promise<RepeatOptions> {
   const area = areaId ? areaById(areaId) : null;
   const [settings, catalog, near] = await Promise.all([getSettings(), shopFor(area?.id).then((id) => storeCatalog(id)), shopList({ areaId: area?.id, kind: "restaurant" })]);
   const always = settings.openHour === settings.closeHour;
@@ -66,7 +66,7 @@ export async function repeatOptions(areaId: string | null, now = Date.now()) {
   const tiffins = await Promise.all(
     near.shops.map(async (s) => ({
       shop: { id: s.id, name: s.name, logo: s.logo, icon: s.icon, rating: s.rating, ratingCount: s.ratingCount },
-      items: (await shopItems(s.id)).filter((p) => p.tiffin?.length && forCustomers(p)),
+      items: (await shopItems(s.id)).filter((p) => p.tiffin?.length && forCustomers(p)).map((p) => itemView(p, { [p.id]: NOT_COUNTED })), // cooked for the day: tonight's stock says nothing
     })),
   );
   return {
@@ -155,9 +155,10 @@ async function dayBill(p: Fields, now: number) {
 
 const billView = (b: Awaited<ReturnType<typeof quote>>) => ({ subtotal: b.subtotal, delivery: b.delivery, fees: b.fees.map(({ label, amount }) => ({ label, amount })), total: b.total });
 
-/** The bill for one day of a plan that is still being put together. */
+/** The bill for one day of a plan that is still being put together, or of the change to plan `id`. */
 export async function quoteRepeat(user: UserRecord, body: Record<string, unknown>, now = Date.now()) {
-  return billView(await dayBill(await parsePlan(user, body, null, now), now));
+  const old = body.id === undefined ? null : await mine(user, str(body.id, "id", { max: 40 }));
+  return billView(await dayBill(await parsePlan(user, body, old, now), now));
 }
 
 function agree(body: Record<string, unknown>, total: number) {

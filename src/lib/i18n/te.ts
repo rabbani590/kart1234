@@ -9,6 +9,7 @@ import { teShops } from "@/lib/i18n/te-shops";
 import { tePromotions } from "@/lib/i18n/te-promotions";
 import { teCustomer } from "@/lib/i18n/te-customer";
 import { teEasy } from "@/lib/i18n/te-easy";
+import { teRepeats } from "@/lib/i18n/te-repeats";
 
 // Telugu translations, keyed by the English text shown on the site.
 // A missing key falls back to English. Use {name} for values, e.g. "{n} items".
@@ -984,6 +985,7 @@ export const te: Record<string, string> = {
   ...teRecipes,
   ...teLocal,
   ...teEasy,
+  ...teRepeats,
   ...teShops,
   ...teDelete,
   ...tePay,
