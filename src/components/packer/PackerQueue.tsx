@@ -4,6 +4,7 @@ import { orderSlotLabel } from "@/lib/delivery-slot";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { useState } from "react";
 import { products } from "@/lib/data/products";
+import { packFrom, togetherNote, waitsForNeighbours } from "@/lib/together";
 import { itemCount, type Order } from "@/lib/orders";
 import { mmss, packStage, pickCounts, PACK_TARGET_SECONDS, type PackStage, type Staff, waitText } from "@/lib/packer";
 import { useNow, useOrders } from "@/lib/store/orders";
@@ -107,10 +108,12 @@ function OrderCard({ order, now, onOpen }: { order: Order; now: number; onOpen: 
   const stage = packStage(order);
   const f = order.fulfilment!;
   const { done, total } = pickCounts(order);
-  const waited = now ? (now - order.placedAt) / 1000 : 0;
+  const waited = now ? Math.max(0, (now - packFrom(order)) / 1000) : 0;
   const packing = f.startedAt && now ? (now - f.startedAt) / 1000 : 0;
   const late = stage === "new" ? waited > 60 : stage === "picking" && packing > PACK_TARGET_SECONDS;
-  const action = { new: "Start picking", picking: "Continue", packed: order.pickup ? "Hand to customer" : "Hand to rider", handed: "View" }[stage];
+  const waits = waitsForNeighbours(order, now);
+  const shared = togetherNote(order, now);
+  const action = waits ? "Not yet" : { new: "Start picking", picking: "Continue", packed: order.pickup ? "Hand to customer" : "Hand to rider", handed: "View" }[stage];
 
   return (
     <button
@@ -127,13 +130,15 @@ function OrderCard({ order, now, onOpen }: { order: Order; now: number; onOpen: 
             late ? "bg-amber-50 text-amber-700" : "bg-kart-mint text-kart-green-dark"
           }`}
         >
-          {stage === "new" && `Waiting ${waitText(waited)}`}
+          {stage === "new" && waits && "Neighbours joining"}
+          {stage === "new" && !waits && `Waiting ${waitText(waited)}`}
           {stage === "picking" && `Packing ${mmss(packing)}`}
           {stage === "packed" && `${f.bags ?? 1} bag${(f.bags ?? 1) > 1 ? "s" : ""} ready`}
           {stage === "handed" && `${order.pickup ? "Collected" : "Out"} ${new Date(f.handedAt!).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}`}
         </span>
       </div>
       {order.pickup && <p className="mt-1 text-sm font-bold text-kart-green-dark">🏪 Customer collects it</p>}
+      {shared && <p className="mt-1 text-sm font-bold text-violet-900">{shared}</p>}
       {order.slot && <p className="mt-1 text-sm font-bold text-sky-900">🗓 {order.pickup ? "Collects" : "Deliver"} {orderSlotLabel(order.slot, now)}</p>}
       <p className="mt-1 text-sm text-kart-muted">
         {itemCount(order)} {itemCount(order) === 1 ? "item" : "items"} · {order.lines.length} {order.lines.length === 1 ? "product" : "products"}{stage === "picking" ? ` · ${done}/${total} picked` : ""}
@@ -153,7 +158,7 @@ function OrderCard({ order, now, onOpen }: { order: Order; now: number; onOpen: 
       </div>
       <span
         className={`mt-3 block rounded-xl py-2.5 text-center font-bold ${
-          stage === "handed" ? "bg-kart-offwhite text-kart-muted" : "bg-kart-green text-white"
+          stage === "handed" || waits ? "bg-kart-offwhite text-kart-muted" : "bg-kart-green text-white"
         }`}
       >
         {action}

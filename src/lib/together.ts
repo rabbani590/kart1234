@@ -13,7 +13,7 @@ export const sharedDelivery = (homes: number) => Math.ceil(DELIVERY_FEE / Math.m
 /** Kept on each order. `homes` is filled in when the shared order closes; 1 means nobody shared it. */
 export type OrderTogether = {
   code: string;
-  closesAt: number;
+  closesAt: number; // once closed: when it did
   homes?: number;
   place?: number; // 1 is the first home that ordered
   back?: number; // rupees taken off the delivery charge when it closed
@@ -26,6 +26,15 @@ export const waitsForNeighbours = (o: { together?: OrderTogether; cancelledAt?: 
 
 /** After closing, one home leaving would leave the others' delivery unpaid. */
 export const sharesDelivery = (o: { together?: OrderTogether }) => (o.together?.homes ?? 1) > 1;
+
+/** From when the store can work on an order: waiting for neighbours is not the store being slow. */
+export const packFrom = (o: { placedAt: number; together?: OrderTogether }) => (o.together ? Math.max(o.placedAt, o.together.closesAt) : o.placedAt);
+
+/** For the store's screens (English there). Empty for an order that went alone. */
+export function togetherNote(o: { together?: OrderTogether; cancelledAt?: number }, now: number) {
+  if (waitsForNeighbours(o, now)) return `👥 Neighbours can join until ${clockIST(o.together!.closesAt)}. Pack it after that.`;
+  return sharesDelivery(o) ? `👥 ${o.together!.homes} homes, one rider trip · ${o.together!.code}` : "";
+}
 
 /** What anyone with the link may see. No names of the homes, and nobody's items or bills. */
 export type TogetherGroup = {

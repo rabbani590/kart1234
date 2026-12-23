@@ -21,6 +21,7 @@ export const faqSections: FaqSection[] = [
       { q: "How fast will my order arrive?", a: "Most orders in Vuyyuru reach you in 10 to 15 minutes. During rain or festivals it can take up to 30 minutes, and the app always shows a live estimate before you pay." },
       { q: "Where do you deliver?", a: "We currently deliver across Vuyyuru, Andhra Pradesh. Enter your address at checkout to confirm it's in range. More towns in Krishna district are coming soon." },
       { q: "Is there a delivery fee?", a: "Delivery is free on orders above ₹199. Below that we charge ₹25. Orders from local shops always have the ₹25 delivery charge. A platform fee of ₹4 applies to every order." },
+      { q: "How do I order with neighbours?", a: "Open Order with neighbours, start a shared order and send the link on WhatsApp. Each home adds its own items and pays its own bill. When it closes, one rider brings everything and the delivery charge is split, so 2 homes pay ₹13 each and 5 homes pay ₹5 each. What you paid extra comes back the way you paid." },
       { q: "Can I schedule an order for later?", a: "Not yet. Every order is dispatched right away. Scheduled slots are on our roadmap." },
     ],
   },
@@ -41,7 +42,7 @@ export const faqSections: FaqSection[] = [
     faqs: [
       { q: "An item was damaged or missing.", a: "Report it from the order page within 48 hours with a photo. We refund it to your wallet or original payment method, no questions asked." },
       { q: "How long do refunds take?", a: "Wallet refunds are instant. Refunds to UPI or cards can take up to 10 working days, depending on your bank." },
-      { q: "Can I cancel an order?", a: "You can cancel free of charge until the order is packed. After that it's already on its way to you." },
+      { q: "Can I cancel an order?", a: "You can cancel free of charge until the order is packed. After that it's already on its way to you. An order shared with neighbours can be cancelled until the shared order closes." },
     ],
   },
   {

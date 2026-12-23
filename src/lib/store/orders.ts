@@ -27,6 +27,7 @@ export type PlaceOrderInput = {
   slot?: Order["slot"];
   note?: string;
   pickup?: Order["pickup"];
+  together?: Order["together"]; // ordered with neighbours, as the server saved it
   shop?: Order["shop"]; // the local shop it is from, as the server saved it
 };
 
@@ -96,7 +97,7 @@ export const useOrders = create<OrdersState>()(
   persist(
     (set, get) => ({
       orders: seedOrders,
-      placeOrder: ({ id, waitForStore, items, address, payment, totals, areaId, tip, coupon, discount, orderedBy, forOther, slot, note, shop, pickup }) => {
+      placeOrder: ({ id, waitForStore, items, address, payment, totals, areaId, tip, coupon, discount, orderedBy, forOther, slot, note, shop, pickup, together }) => {
         ensureLoaded();
         const lines: OrderLine[] = [];
         for (const [id, qty] of Object.entries(items)) {
@@ -131,6 +132,7 @@ export const useOrders = create<OrdersState>()(
           ...(note ? { note } : {}),
           ...(shop ? { shop } : {}),
           ...(pickup ? { pickup } : {}),
+          ...(together ? { together } : {}),
           ...(fees ? { fees } : {}),
           ...(waitForStore || packerOnShift() ? { fulfilment: { lines: {} } } : {}),
         };
@@ -160,6 +162,8 @@ export const useOrders = create<OrdersState>()(
             if (riderAssigned !== undefined && (riderAssigned !== next.riderAssigned || o.rider.phone !== next.rider.phone || JSON.stringify(dispatch) !== JSON.stringify(next.dispatch))) {
               next = { ...next, riderAssigned, rider: o.rider, dispatch };
             }
+            // The shared order closed: this home's delivery charge got lower.
+            if (o.together && JSON.stringify(o.together) !== JSON.stringify(next.together)) next = { ...next, together: o.together, delivery: o.delivery, total: o.total };
             if (o.discount && !next.discount) next = { ...next, coupon: o.coupon, discount: o.discount };
             // Refund requests and the store's answers to them.
             if (o.issues && JSON.stringify(o.issues) !== JSON.stringify(next.issues)) next = { ...next, issues: o.issues };

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { rupee } from "@/lib/format";
 import { itemCount } from "@/lib/orders";
+import { waitsForNeighbours } from "@/lib/together";
 import { useAdminAuth } from "@/lib/store/admin-auth";
 import { useCatalogAdmin } from "@/lib/store/catalog-admin";
 import { useOrderStatus } from "@/lib/store/order-status";
@@ -42,8 +43,10 @@ export function LiveAlerts({ newCount }: { newCount: number }) {
   useEffect(() => {
     const known = new Set(useOrders.getState().orders.map((o) => o.id));
     return useOrders.subscribe((s) => {
-      const fresh = s.orders.filter((o) => !known.has(o.id) && !o.cancelledAt);
-      s.orders.forEach((o) => known.add(o.id));
+      // An order neighbours can still join rings when it can be packed, not before.
+      const ready = s.orders.filter((o) => !waitsForNeighbours(o, Date.now()));
+      const fresh = ready.filter((o) => !known.has(o.id) && !o.cancelledAt);
+      ready.forEach((o) => known.add(o.id));
       if (!fresh.length) return;
       if (soundRef.current) playChime();
       setToasts((t) => [...fresh, ...t].slice(0, 3));
