@@ -44,6 +44,7 @@ export const teTogether: Record<string, string> = {
   "Keep it open": "వద్దు, ఉంచండి",
   "Everyone is in? Close it now": "అందరూ చేరారా? ఇప్పుడే ముగించండి",
   "{n} home is in": "{n} ఇల్లు చేరింది",
+  "No home has ordered yet": "ఇంకా ఎవరూ ఆర్డర్ చేయలేదు",
   "{n} homes are in": "{n} ఇళ్లు చేరాయి",
   "This shared order has closed": "ఈ ఉమ్మడి ఆర్డర్ ముగిసింది",
   "{n} homes shared it. Delivery is {amount} for each home.": "{n} ఇళ్లు పంచుకున్నాయి. ప్రతి ఇంటికి డెలివరీ {amount}.",

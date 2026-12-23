@@ -1,6 +1,6 @@
 // Types of website.js, the code shared with the website (made by scripts/sync-from-website.mjs).
 import type { Lang } from "./i18n";
-import type { ItemOption, Nutrition, Product } from "./types";
+import type { ItemOption, Nutrition, OrderTogether, Product } from "./types";
 
 export function setProducts(list: Product[]): void;
 
@@ -43,6 +43,21 @@ export type OrderSlot = { date: string; window: string }; // "2026-12-23", "5 â€
 export function slotDate(now: number, daysLater?: number): string;
 export function openWindows(date: string, now: number): string[];
 export function orderSlotLabel(s: OrderSlot, now: number, t?: (en: string) => string): string;
+
+// Ordering with neighbours: one trip, one delivery charge, split between the homes
+export const DELIVERY_FEE: number;
+export const FREE_DELIVERY_ABOVE: number;
+export const MAX_HOMES: number;
+export const MIN_ITEMS: number;
+export const OPEN_MINUTES: number[];
+export function sharedDelivery(homes: number): number;
+/** "6:30 PM", India time. */
+export function clockIST(at: number): string;
+type InTogether = { together?: OrderTogether };
+/** Neighbours can still join, so the store doesn't pack it yet. */
+export function waitsForNeighbours(o: InTogether & { cancelledAt?: number }, now: number): boolean;
+/** It closed with more homes than this one. */
+export function sharesDelivery(o: InTogether): boolean;
 
 // Sizes and add-ons of local shops. A choice ("Full + Raita") has its own number, made from the item's.
 export function baseId(id: number): number;

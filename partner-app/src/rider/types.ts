@@ -13,6 +13,7 @@ export type Offer = {
   itemCount: number;
   collect: number;
   slot?: Slot | null; // the time the customer picked; none = as soon as possible
+  together?: { homes: number; place: number; tripPay: number }; // neighbours who share the delivery: one trip, payout is this home's part of tripPay
   from?: { name: string; area: string | null }; // where to collect the bag
 };
 export type Shop = { name: string; address: string; lat: number; lng: number; phone?: string };

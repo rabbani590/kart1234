@@ -1325,28 +1325,6 @@ function applyFilters(list, f, inStock) {
   return out;
 }
 
-// ../src/lib/delivery-slot.ts
-var WINDOWS = [
-  { label: "7 – 9 AM", from: 7 },
-  { label: "9 – 11 AM", from: 9 },
-  { label: "12 – 2 PM", from: 12 },
-  { label: "5 – 7 PM", from: 17 },
-  { label: "7 – 9 PM", from: 19 }
-];
-var DAY_MS = 864e5;
-var inIndia = (at) => new Date(at + 5.5 * 36e5);
-var slotDate = (now, daysLater = 0) => inIndia(now + daysLater * DAY_MS).toISOString().slice(0, 10);
-function openWindows(date, now) {
-  if (date === slotDate(now, 1)) return WINDOWS.map((w) => w.label);
-  if (date !== slotDate(now)) return [];
-  const hour = inIndia(now).getUTCHours();
-  return WINDOWS.filter((w) => w.from > hour).map((w) => w.label);
-}
-function orderSlotLabel(s, now, t = (x) => x) {
-  const day = s.date === slotDate(now) ? t("Today") : s.date === slotDate(now, 1) ? t("Tomorrow") : (/* @__PURE__ */ new Date(`${s.date}T00:00:00Z`)).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-  return `${day}, ${s.window}`;
-}
-
 // ../src/lib/healthy.ts
 var HEALTHY = [
   { id: "less-oil", name: "Less oil", icon: "💧" },
@@ -1447,22 +1425,63 @@ function pickedItem(p, id) {
     ...size?.off || extras.some((a) => a.off) ? { optionOff: true } : {}
   };
 }
+
+// ../src/lib/pricing.ts
+var DELIVERY_FEE = 25;
+var FREE_DELIVERY_ABOVE = 199;
+
+// ../src/lib/together.ts
+var MAX_HOMES = 5;
+var MIN_ITEMS = 50;
+var OPEN_MINUTES = [30, 60, 120];
+var sharedDelivery = (homes) => Math.ceil(DELIVERY_FEE / Math.max(1, homes));
+var waitsForNeighbours = (o, now) => !!o.together && !o.cancelledAt && o.together.homes === void 0 && now < o.together.closesAt;
+var sharesDelivery = (o) => (o.together?.homes ?? 1) > 1;
+var clockIST = (at) => new Date(at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).toUpperCase();
+
+// ../src/lib/delivery-slot.ts
+var WINDOWS = [
+  { label: "7 – 9 AM", from: 7 },
+  { label: "9 – 11 AM", from: 9 },
+  { label: "12 – 2 PM", from: 12 },
+  { label: "5 – 7 PM", from: 17 },
+  { label: "7 – 9 PM", from: 19 }
+];
+var DAY_MS = 864e5;
+var inIndia = (at) => new Date(at + 5.5 * 36e5);
+var slotDate = (now, daysLater = 0) => inIndia(now + daysLater * DAY_MS).toISOString().slice(0, 10);
+function openWindows(date, now) {
+  if (date === slotDate(now, 1)) return WINDOWS.map((w) => w.label);
+  if (date !== slotDate(now)) return [];
+  const hour = inIndia(now).getUTCHours();
+  return WINDOWS.filter((w) => w.from > hour).map((w) => w.label);
+}
+function orderSlotLabel(s, now, t = (x) => x) {
+  const day = s.date === slotDate(now) ? t("Today") : s.date === slotDate(now, 1) ? t("Tomorrow") : (/* @__PURE__ */ new Date(`${s.date}T00:00:00Z`)).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `${day}, ${s.window}`;
+}
 export {
   COMPLAINT_PHOTOS,
   COMPLAINT_STATUS_LABEL,
   COMPLAINT_TEXT_MAX,
   COMPLAINT_TOPICS,
+  DELIVERY_FEE,
   FARMS,
   FILTER_SORTS,
+  FREE_DELIVERY_ABOVE,
   HEALTHY,
   MANDI_GROUPS,
+  MAX_HOMES,
+  MIN_ITEMS,
   NOT_MEDICAL_DISH,
   NO_FILTERS,
+  OPEN_MINUTES,
   applyFilters,
   ask,
   baseId,
   boughtTogether,
   canWrite,
+  clockIST,
   farmByBrand,
   festivalCalendar,
   festivalDateLabel,
@@ -1482,11 +1501,14 @@ export {
   readListLine,
   readSpoken,
   setProducts,
+  sharedDelivery,
+  sharesDelivery,
   shopIdOf,
   slotDate,
   splitAddons,
   topicOf,
   upcomingFestivals,
   usualSize,
+  waitsForNeighbours,
   welcome
 };

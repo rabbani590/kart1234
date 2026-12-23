@@ -67,6 +67,7 @@ export default function Account() {
           )}
           <Card style={list}>
             {invite && <LinkRow icon="person-add-outline" title={t("Invite friends")} sub={invite.referrerReward ? t("Get {amount} for each friend", { amount: rupee(invite.referrerReward) }) : t("Share your code")} onPress={() => router.push("/invite")} />}
+            <LinkRow icon="people-circle-outline" title={t("Order with neighbours")} sub={t("Split the delivery charge")} onPress={() => router.push("/together")} />
             <LinkRow icon="gift-outline" title={t("Order for your parents")} onPress={() => router.push("/for-parents")} />
             <LinkRow icon="heart-outline" title={t("Wishlist")} onPress={() => router.push("/wishlist")} />
             <LinkRow icon="pricetags-outline" title={t("Offers & coupons")} onPress={() => router.push("/coupons")} />

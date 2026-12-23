@@ -174,7 +174,7 @@ function Open({ g, look }: { g: TogetherGroup; look: () => Promise<void> }) {
   const [ending, setEnding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const left = now ? Math.max(0, Math.ceil((g.closesAt - now) / 60_000)) : null;
+  const left = now ? Math.max(0, Math.round((g.closesAt - now) / 60_000)) : null;
   const full = g.homes >= g.maxHomes;
 
   const join = () => {
@@ -267,7 +267,7 @@ function Homes({ n, max }: { n: number; max: number }) {
           <span key={i} className={`grid h-9 w-9 place-items-center rounded-full text-lg ${i < n ? "bg-white" : "border-2 border-dashed border-white/50"}`}>{i < n ? "🏠" : ""}</span>
         ))}
       </span>
-      <span className="font-bold">{t(n === 1 ? "{n} home is in" : "{n} homes are in", { n })}</span>
+      <span className="font-bold">{n ? t(n === 1 ? "{n} home is in" : "{n} homes are in", { n }) : t("No home has ordered yet")}</span>
     </div>
   );
 }

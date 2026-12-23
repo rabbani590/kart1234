@@ -7,6 +7,7 @@ import { Bill } from "@/components/bill";
 import { PickupCard } from "@/components/pickup";
 import { SentPhotos } from "@/components/photos";
 import { RiderMap, type RiderNow } from "@/components/map";
+import { TogetherCard } from "@/components/together";
 import { ShareWithParents } from "@/components/others";
 import { RateSheet, ReceiptButton } from "@/components/reviews";
 import { ReportSheet, REPORT_KINDS } from "@/components/report";
@@ -20,7 +21,7 @@ import { useSession } from "@/lib/session";
 import { useShop } from "@/lib/shop";
 import { C } from "@/lib/theme";
 import type { Order } from "@/lib/types";
-import { orderSlotLabel } from "@/lib/website";
+import { clockIST, orderSlotLabel, sharesDelivery, waitsForNeighbours } from "@/lib/website";
 
 const STEPS = [
   { label: "Order placed", note: "We have received your order", at: ["new"] },
@@ -117,6 +118,12 @@ export default function OrderScreen() {
               <Txt size={22} heavy color={C.white}>{t(o.pickup ? "Collected" : "Delivered")} 🎉</Txt>
               <Txt size={13} color={C.white}>{t("Thanks for shopping with Pakkinti Basket.")}</Txt>
             </>
+          ) : waitsForNeighbours(o, Date.now()) ? (
+            <>
+              <Txt size={13} color={C.white}>{t("Waiting for your neighbours")}</Txt>
+              <Txt size={24} heavy color={C.white}>{t("Open until {time}", { time: clockIST(o.together!.closesAt) })}</Txt>
+              <Txt size={13} color={C.white}>{t("We pack and deliver after that.")}</Txt>
+            </>
           ) : o.pickup && !(o.slot && p.step < 2) ? (
             <>
               <Txt size={22} heavy color={C.white}>{t(steps[p.step].label)}</Txt>
@@ -137,6 +144,8 @@ export default function OrderScreen() {
         </View>
         <Emoji size={46}>{p.cancelled ? "🚫" : o.pickup ? (p.step >= 2 ? "🏪" : "🛍️") : p.delivered ? "🏠" : p.step >= 2 ? "🛵" : "🛍️"}</Emoji>
       </View>
+
+      {!p.cancelled && o.together && <TogetherCard order={o} />}
 
       {onMap && <RiderMap data={onMap} />}
 
@@ -263,6 +272,7 @@ export default function OrderScreen() {
       {o.review && <Btn kind="soft" icon="star-outline" title={t(o.review === "done" ? "Change your rating" : "Rate this order")} onPress={() => setSheet("rate")} />}
       {(p.delivered || (p.cancelled && !!o.cancel?.refund)) && <ReceiptButton orderId={o.id} />}
       {!live && <Btn icon="repeat" title={t("Order again")} onPress={() => void reorder(o)} />}
+      {live && p.step < 2 && sharesDelivery(o) && <Txt size={13} color={C.muted}>{t("Your neighbours share this delivery, so it can't be cancelled here any more. Please call the store if something is wrong.")}</Txt>}
       {o.canCancel && <Btn kind="danger" title={t("Cancel order")} onPress={() => setSheet("cancel")} />}
       <Btn kind="plain" icon="chatbubble-ellipses-outline" title={t("Write a complaint, with photos")} onPress={() => router.push(`/complaints/new?order=${o.id}`)} />
       <Btn kind="plain" icon="call-outline" title={t("Need help? Call the store")} onPress={() => router.push("/help")} />

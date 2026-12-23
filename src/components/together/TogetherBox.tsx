@@ -17,7 +17,7 @@ export function TogetherBox({ group: g, problem, charged }: { group: TogetherGro
         <div className="min-w-0 flex-1">
           <h2 className="font-extrabold">{t("Ordering with your neighbours")}</h2>
           <p className="text-sm">
-            {t("Open until {time}", { time: clockIST(g.closesAt) })} · {t(g.homes === 1 ? "{n} home is in" : "{n} homes are in", { n: g.homes })}
+            {t("Open until {time}", { time: clockIST(g.closesAt) })} · {g.homes ? t(g.homes === 1 ? "{n} home is in" : "{n} homes are in", { n: g.homes }) : t("No home has ordered yet")}
           </p>
           {problem ? (
             <p role="alert" className="mt-2 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-red-700">{problem}</p>
