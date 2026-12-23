@@ -1,3 +1,5 @@
+import type { FoodFacts, Nutrition } from "@/lib/nutrition";
+
 export type Category = {
   slug: string;
   name: string;
@@ -21,6 +23,9 @@ export type Product = {
   group: string; // products with the same group are pack sizes of one item
   rating: number; // sample rating, 3.9 to 4.8
   ratingCount: number;
+  // As printed on the packet, typed in by the store. Missing or null: not known, never guessed.
+  nutrition?: Nutrition | null;
+  food?: FoodFacts | null;
 };
 
 export type SortKey = "relevance" | "price-asc" | "price-desc" | "discount";

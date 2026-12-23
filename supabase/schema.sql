@@ -279,7 +279,7 @@ alter table kart_changes enable row level security;
 alter table kart_referral_codes enable row level security;
 alter table kart_referrals enable row level security;
 
--- Google and email logins (src/server/store/identities.ts)
+-- Google and email logins, passwords (src/server/store/identities.ts)
 create table if not exists kart_identities (
   provider text not null,
   id       text not null,
@@ -289,4 +289,12 @@ create table if not exists kart_identities (
   unique (user_id, provider)
 );
 
+create table if not exists kart_passwords (
+  user_id text primary key references kart_users(id) on delete cascade,
+  hash    text not null,
+  at      bigint not null
+);
+alter table kart_users add column if not exists logins_from bigint;
+
+alter table kart_passwords enable row level security;
 alter table kart_identities enable row level security;
