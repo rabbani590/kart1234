@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<"/recipes/[slug]">)
   const { slug } = await params;
   const k = kitBySlug(slug);
   if (!k) return { title: "Recipe", robots: { index: false } };
-  const pack = k.collection === "packs";
+  const pack = k.collection === "packs" || k.collection === "gym";
   return {
     title: pack ? (/\b(kit|pack)$/i.test(k.name) ? k.name : `${k.name} kit`) : `${k.name} recipe and ingredients`,
     description: pack ? `${k.desc} Every item in one tap from Pakkinti Basket.` : `${k.desc} Steps and full ingredient list for ${k.serves}, ready in ${k.minutes} minutes.`,

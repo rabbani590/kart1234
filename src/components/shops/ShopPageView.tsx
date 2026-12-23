@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
+import { FitBadge } from "@/components/diet/FitBadge";
 import { BackButton } from "@/components/layout/BackButton";
 import { ReviewList } from "@/components/reviews/ReviewList";
 import { RatingText } from "@/components/reviews/Stars";
@@ -17,6 +18,7 @@ import { rupee } from "@/lib/format";
 import { NOT_MEDICAL_DISH, nutritionLine, splitAddons } from "@/lib/healthy";
 import { baseId, hasOptions, LICENCE_NAME, type ShopItemView } from "@/lib/shops";
 import { useCart } from "@/lib/store/cart";
+import { useNeeds } from "@/lib/store/diet";
 import { useLocation } from "@/lib/store/location";
 import { loadShop, useShopRefresh, useShops } from "@/lib/store/shops";
 import { useT, useUnit } from "@/lib/i18n";
@@ -28,6 +30,7 @@ export function ShopPageView({ id }: { id: string }) {
   const page = useShops((s) => s.pages[id]);
   const [failed, setFailed] = useState(false);
   const [q, setQ] = useState("");
+  const needs = useNeeds();
   useShopRefresh(id, area.id);
   useEffect(() => {
     let stale = false;
@@ -112,7 +115,7 @@ export function ShopPageView({ id }: { id: string }) {
         <section key={s.name} id={`section-${i}`} className="mt-5 scroll-mt-36 lg:scroll-mt-24">
           <h2 className="mb-1 text-lg font-bold">{t(s.name)} <span className="text-sm font-medium text-kart-muted">{s.items.length}</span></h2>
           <ul className="grid gap-x-6 md:grid-cols-2">
-            {s.items.map((p) => <ItemRow key={p.id} p={p} />)}
+            {s.items.map((p) => <ItemRow key={p.id} p={p} food={shop.kind !== "medical" && shop.kind !== "other"} />)}
           </ul>
         </section>
       ))}
@@ -126,6 +129,10 @@ export function ShopPageView({ id }: { id: string }) {
         <p className="mt-6 rounded-2xl bg-kart-offwhite p-3.5 text-[13px] text-kart-muted">
           {t("Calories and protein are typed in by the shop, for the dish as it is usually made. Dishes without them have not been filled in.")} {t(NOT_MEDICAL_DISH)}
         </p>
+      )}
+
+      {needs.length > 0 && shop.kind !== "medical" && !page.items.some((p) => p.nutrition || p.sizes?.some((s) => s.nutrition)) && (
+        <p className="mt-6 rounded-2xl bg-kart-offwhite p-3.5 text-[13px] text-kart-muted">{t(NOT_MEDICAL_DISH)}</p>
       )}
 
       <ReviewList kind="shop" id={shop.id} />
@@ -155,7 +162,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-function ItemRow({ p }: { p: ShopItemView }) {
+function ItemRow({ p, food }: { p: ShopItemView; food: boolean }) {
   const t = useT();
   const unit = useUnit();
   // Half and Full differ, so each size says its own in the size list.
@@ -174,6 +181,7 @@ function ItemRow({ p }: { p: ShopItemView }) {
         {!((p.sizes?.length ?? 0) > 1) && <PriceBlock price={p.price} mrp={p.mrp} />}
         <RatingText rating={p.rating} count={p.ratingCount} className="text-xs text-kart-muted" />
         {facts.map((line) => <p key={line} className="text-[13px] font-semibold">🔥 {line}</p>)}
+        {food && <FitBadge item={{ ...p, nutrition: p.sizes?.length ? null : p.nutrition }} className="mt-1" />}
         {healthy.length > 0 && <p className="mt-1 text-xs font-semibold text-kart-green-dark">🌿 {healthy.map((a) => unit(a.name)).join(" · ")}</p>}
         {p.recipe && (
           <Link href={`/recipes/${p.recipe}`} className="mt-1 inline-flex min-h-8 items-center text-[13px] font-bold text-kart-green hover:underline">

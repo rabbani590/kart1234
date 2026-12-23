@@ -8,6 +8,7 @@ import { applyFilters, FILTER_SORTS, filterChoices, filtersOn, NO_FILTERS, type 
 import { useT } from "@/lib/i18n";
 import { availableStock, useCatalogAdmin, useCatalogVersion } from "@/lib/store/catalog-admin";
 import { useOrders } from "@/lib/store/orders";
+import { useNeeds } from "@/lib/store/diet";
 import { useRatings } from "@/lib/store/ratings";
 import type { Product } from "@/lib/types";
 
@@ -31,27 +32,29 @@ export function useFilters(list: Product[]) {
   const products = useMemo(() => list.map((p) => (rated[p.id] ? { ...p, rating: rated[p.id][0], ratingCount: rated[p.id][1] } : p)), [list, rated]);
   const [picked, setFilters] = useState<Filters>(NO_FILTERS);
   const inStock = useInStock();
+  const needs = useNeeds();
   const choices = useMemo(() => filterChoices(products, inStock), [products, inStock]);
   const filters = useMemo(() => {
     const brands = picked.brands.filter((b) => choices.brands.some((x) => x.name === b));
-    return brands.length === picked.brands.length ? picked : { ...picked, brands };
-  }, [picked, choices]);
+    // The needs as they are now, also after the shopper changes them.
+    return { ...picked, brands, needs: picked.needs.length ? needs : [] };
+  }, [picked, choices, needs]);
   const shown = useMemo(() => applyFilters(products, filters, inStock), [products, filters, inStock]);
-  return { filters, setFilters, choices, shown };
+  return { filters, setFilters, choices, shown, needs };
 }
 type FilterState = ReturnType<typeof useFilters>;
 
 const chip = (on: boolean) =>
   `shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${on ? "border-kart-green bg-kart-mint text-kart-green-dark" : "border-kart-line bg-white hover:border-kart-green"}`;
 
-const nothingToPick = (c: FilterChoices) => !c.brands.length && !c.prices.length && !c.offs.length && !c.ratings.length && !c.stock;
+const nothingToPick = (c: FilterChoices) => !c.brands.length && !c.prices.length && !c.offs.length && !c.ratings.length && !c.stock && !c.protein;
 
 export function FilterBar({ state, className = "" }: { state: FilterState; className?: string }) {
   const { filters: f, setFilters: set, choices: c } = state;
   const [open, setOpen] = useState(false);
   const t = useT();
   const on = filtersOn(f);
-  if (nothingToPick(c) && !on) return null;
+  if (nothingToPick(c) && !on && !state.needs.length) return null;
   const off = c.offs[0]?.off;
   return (
     <div className={`no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 ${className}`}>
@@ -60,12 +63,22 @@ export function FilterBar({ state, className = "" }: { state: FilterState; class
         {on > 0 && <span className="ml-1.5 rounded-full bg-kart-green px-1.5 text-xs text-white">{on}</span>}
       </button>
       <select aria-label={t("Sort by")} value={f.sort} onChange={(e) => set({ ...f, sort: e.target.value as FilterSort })} className={`${chip(f.sort !== "relevance")} w-32 truncate outline-none`}>
-        {FILTER_SORTS.map((s) => (
+        {FILTER_SORTS.filter((s) => s.id !== "protein" || c.protein || f.sort === "protein").map((s) => (
           <option key={s.id} value={s.id}>
             {s.id === "relevance" ? t("Sort by") : t(s.label)}
           </option>
         ))}
       </select>
+      {state.needs.length > 0 && (
+        <button type="button" aria-pressed={f.needs.length > 0} onClick={() => set({ ...f, needs: f.needs.length ? [] : state.needs })} className={chip(f.needs.length > 0)}>
+          ✓ {t("Fits my food needs")}
+        </button>
+      )}
+      {c.protein && (
+        <button type="button" aria-pressed={f.sort === "protein"} onClick={() => set({ ...f, sort: f.sort === "protein" ? "relevance" : "protein" })} className={chip(f.sort === "protein")}>
+          💪 {t("Protein per ₹10")}
+        </button>
+      )}
       {(c.stock || f.inStock) && (
         <button type="button" aria-pressed={f.inStock} onClick={() => set({ ...f, inStock: !f.inStock })} className={chip(f.inStock)}>
           {t("In stock")}
@@ -180,7 +193,13 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 /** The products, or a way back when the filters leave nothing. */
 export function FilteredGrid({ state, cols }: { state: FilterState; cols?: 4 | 5 | 6 }) {
   const t = useT();
-  if (state.shown.length) return <ProductGrid products={state.shown} cols={cols} />;
+  if (state.shown.length)
+    return (
+      <>
+        {state.filters.needs.length > 0 && <p className="mb-3 text-sm text-kart-muted">{t("Only items whose packet facts are known and fit are shown.")}</p>}
+        <ProductGrid products={state.shown} cols={cols} protein={state.filters.sort === "protein"} />
+      </>
+    );
   return (
     <div className="py-12 text-center">
       <div className="text-5xl">🧺</div>

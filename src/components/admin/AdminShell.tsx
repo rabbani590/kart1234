@@ -30,6 +30,7 @@ const NAV = [
   { href: "/admin/money", label: "Money to pay", icon: "💰" },
   { href: "/admin/customers", label: "Customers", icon: "👥" },
   { href: "/admin/coupons", label: "Coupons", icon: "🏷️" },
+  { href: "/admin/gyms", label: "Gym partners", icon: "🏋️" },
   { href: "/admin/reviews", label: "Ratings", icon: "⭐" },
   { href: "/admin/complaints", label: "Complaints", icon: "💬" },
   { href: "/admin/khata", label: "Khata", icon: "📒" },

@@ -4,7 +4,7 @@ import { SITE_URL } from "@/lib/site";
 import { KITS } from "@/lib/data/recipes";
 import { seoPages, seoShops } from "@/server/seo";
 
-const PAGES = ["", "/categories", "/recipes", "/festivals", "/pooja", "/meal-planner", "/assistant", "/scan-list", "/voice", "/easy", "/for-parents", "/help", "/about", "/terms", "/privacy", "/refunds", "/delivery-policy", "/delete-account"];
+const PAGES = ["", "/categories", "/recipes", "/festivals", "/pooja", "/meal-planner", "/gym", "/diet", "/diet/week", "/diet/plates", "/monthly-ration", "/assistant", "/scan-list", "/voice", "/easy", "/for-parents", "/help", "/about", "/terms", "/privacy", "/refunds", "/delivery-policy", "/delete-account"];
 // Empty until the store sells something, so they are listed only then.
 const WITH_PRODUCTS = ["/offers", "/farm-fresh", "/mandi", "/pictures", "/kids"];
 

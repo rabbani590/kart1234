@@ -298,3 +298,14 @@ alter table kart_users add column if not exists logins_from bigint;
 
 alter table kart_passwords enable row level security;
 alter table kart_identities enable row level security;
+
+-- "Running low?" reminders (src/server/store/running-low.ts)
+create table if not exists kart_running_low (
+  user_id text primary key references kart_users(id) on delete cascade,
+  alerts  boolean not null default false,
+  sent_at bigint not null default 0,
+  data    jsonb not null default '{}'::jsonb
+);
+create index if not exists kart_running_low_alerts on kart_running_low (sent_at) where alerts;
+
+alter table kart_running_low enable row level security;

@@ -19,7 +19,7 @@ export function StoreBanner() {
   let text: string | null = null;
   let tone = "bg-amber-50 text-amber-800";
   // Local shops keep their own hours, so ours say nothing on their pages.
-  if (!state.open && !fromShop && !path.startsWith("/shops")) {
+  if (!state.open && !fromShop && !/^\/(shops|lunch)/.test(path)) {
     tone = "bg-red-50 text-red-700";
     text =
       state.why === "admin"

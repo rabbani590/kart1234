@@ -95,7 +95,7 @@ export function RecipeKitView({ slug }: { slug: string }) {
         <div>
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-kart-line bg-white p-3.5">
             <div>
-              <p className="font-bold">{t(kit.collection === "packs" || kit.collection === "drinks" ? "How many people?" : "Cooking for")}</p>
+              <p className="font-bold">{t(["packs", "drinks", "gym"].includes(kit.collection) ? "How many people?" : "Cooking for")}</p>
               <p className="text-xs text-kart-muted">{t("Quantities change with the number of people")}</p>
             </div>
             <div className="flex h-10 items-center overflow-hidden rounded-lg bg-kart-green font-extrabold text-white">

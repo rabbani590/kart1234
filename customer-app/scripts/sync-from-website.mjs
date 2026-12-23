@@ -1,7 +1,7 @@
 // Copies what the app shares with the website, so both always agree:
 //   src/data/telugu.json, recipes.json   the Telugu dictionary and the recipe kits
 //   src/lib/website.js                   Kart AI, spoken and written lists, festivals, mandi rates, farmers,
-//                                        delivery times, sizes and add-ons of local shops, filters, complaints
+//                                        delivery times, sizes and add-ons of local shops, filters, complaints, monthly ration
 //   src/lib/list-reader.js               the page that reads a photo of a list (runs in a hidden web view)
 // Run `npm run sync` after changing those on the website.
 import { build } from "esbuild";
@@ -49,6 +49,11 @@ await build({
       export { openWindows, orderSlotLabel, slotDate } from "@/lib/delivery-slot";
       export { HEALTHY, healthyOf, NOT_MEDICAL_DISH, nutritionLine, splitAddons } from "@/lib/healthy";
       export { baseId, hasOptions, lineId, pickedItem, shopIdOf, usualSize } from "@/lib/shops";
+      export { fits, fitsAll, hasFacts, inPack, LOW_SODIUM_MG, LOW_SUGAR_G, NEEDS, NOT_MEDICAL, NUTRIENTS, PER_LABEL, per100, proteinPer10 } from "@/lib/nutrition";
+      export { GOALS, groceryList, kitFit, makeWeek, MAX_DISHES, MAX_PLATES, newPlate, PLAN_MEALS, PLATE_KINDS, plateChoices, plateKind, platesList, suggestDishes } from "@/lib/diet-plan";
+      export { swapsFor } from "@/lib/swaps";
+      export { isFood } from "@/lib/is-food";
+      export { makeRation, RATION_PEOPLE } from "@/lib/ration";
       export { setProducts } from "@/lib/data/products";`,
     resolveDir: site,
     loader: "ts",

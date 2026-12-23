@@ -1,6 +1,8 @@
 // Types of website.js, the code shared with the website (made by scripts/sync-from-website.mjs).
 import type { Lang } from "./i18n";
-import type { ItemOption, Nutrition, Product } from "./types";
+import type { FoodFacts, ItemOption, Kit, Nutrition, Product } from "./types";
+
+export type { FoodFacts, Nutrition };
 
 export function setProducts(list: Product[]): void;
 
@@ -54,6 +56,52 @@ export function usualSize(p: Product): ItemOption | undefined;
 export function pickedItem(p: Product, id: number): (Product & { optionOff?: boolean }) | undefined;
 export function shopIdOf(id: number): string | null;
 
+// Facts from the packet and food needs. A missing fact is "unknown", never safe.
+export type NutrientKey = "kcal" | "protein" | "carbs" | "sugar" | "addedSugar" | "fibre" | "fat" | "sodium";
+export type Per = Nutrition["per"];
+export type FoodItem = { unit: string; nutrition?: Nutrition | null; food?: FoodFacts | null; veg?: boolean };
+export type Need = "low-sugar" | "low-salt" | "veg" | "jain" | "no-peanuts";
+export type Fit = "yes" | "no" | "unknown";
+export const NEEDS: { id: Need; label: string; icon: string }[];
+export const NUTRIENTS: { key: NutrientKey; label: string; unit: string; max: number }[];
+export const PER_LABEL: Record<Per, string>;
+export const LOW_SUGAR_G: Record<"100g" | "100ml", number>;
+export const LOW_SODIUM_MG: number;
+export const NOT_MEDICAL: string;
+export function per100(item: FoodItem, key: NutrientKey): { value: number; of: "100g" | "100ml" } | null;
+export function inPack(item: FoodItem, key: NutrientKey): number | null;
+export function proteinPer10(item: FoodItem & { price: number }): number | null;
+export function fits(need: Need, item: FoodItem): Fit;
+export function fitsAll(needs: readonly Need[], item: FoodItem): { fit: Fit; no: Need[]; unknown: Need[] };
+export function hasFacts(item: FoodItem): boolean;
+export function isFood(p: Pick<Product, "category" | "subcategory">): boolean;
+
+// Healthier swaps
+export type Swap = { from: Product; to: Product; note: string; facts: { key: NutrientKey; from: number; to: number; of: "100g" | "100ml" }[] };
+export function swapsFor(p: Product, needs?: readonly Need[], list?: Product[]): Swap[];
+
+// Weekly diet basket and family plates
+export type GroceryItem = { product: Product; qty: number; optional: boolean; meals: number };
+export type Goal = "everyday" | "protein" | "light";
+export type Grain = "rice" | "millet"; // the website calls it Staple
+export type PlanMeal = "Breakfast" | "Lunch" | "Dinner";
+export type WeekInput = { goal: Goal; budget: number; people: number; needs: readonly Need[]; staple: Grain; turn?: number };
+export type Week = { days: Record<PlanMeal, Kit>[]; items: GroceryItem[]; total: number; within: boolean };
+export type PlateKind = "parent" | "child" | "gym" | "adult";
+export type Plate = { id: string; kind: PlateKind; name: string; needs: Need[]; dishes: string[] };
+export const GOALS: { id: Goal; label: string; icon: string; hint: string }[];
+export const PLAN_MEALS: PlanMeal[];
+export const PLATE_KINDS: { id: PlateKind; label: string; icon: string; goal: Goal; needs: Need[] }[];
+export const MAX_PLATES: number;
+export const MAX_DISHES: number;
+export function plateKind(id: PlateKind): (typeof PLATE_KINDS)[number];
+export function newPlate(kind: PlateKind, id: string): Plate;
+export function groceryList(dishes: { kit: Kit; people: number }[], list?: Product[]): GroceryItem[];
+export function kitFit(kit: Kit, needs: readonly Need[], list?: Product[]): { fit: Fit; no: Product[]; unknown: Product[] };
+export function makeWeek(input: WeekInput, list?: Product[]): Week | null;
+export function plateChoices(plate: Plate, list?: Product[]): Kit[];
+export function suggestDishes(plate: Plate, turn?: number, list?: Product[]): string[];
+export function platesList(plates: Plate[], list?: Product[]): GroceryItem[];
 // "Make it healthy" (add-ons with fixed names), calories and protein of a dish
 export type HealthyChoice = { id: string; name: string; icon: string; food?: boolean };
 export const HEALTHY: HealthyChoice[];
@@ -64,14 +112,15 @@ export function nutritionLine(n: Nutrition | null | undefined, t?: (en: string, 
 export const NOT_MEDICAL_DISH: string;
 
 // Filters over a list of products
-export type FilterSort = "relevance" | "price-asc" | "price-desc" | "discount";
-export type Filters = { sort: FilterSort; brands: string[]; price: string; off: number; rating: number; inStock: boolean };
+export type FilterSort = "protein" | "relevance" | "price-asc" | "price-desc" | "discount";
+export type Filters = { sort: FilterSort; brands: string[]; price: string; off: number; rating: number; inStock: boolean; needs: Need[] };
 export type FilterChoices = {
   brands: { name: string; n: number }[];
   prices: { id: string; label: string; n: number }[];
   offs: { off: number; n: number }[];
   ratings: { stars: number; n: number }[];
   stock: boolean;
+  protein: boolean; // some item's protein is known, so sorting by it says something
 };
 export const NO_FILTERS: Filters;
 export const FILTER_SORTS: { id: FilterSort; label: string }[];
@@ -90,3 +139,10 @@ export const COMPLAINT_TEXT_MAX: number;
 export const COMPLAINT_PHOTOS: number;
 export function topicOf(id: string): { id: string; label: string; icon: string };
 export function canWrite(c: Pick<Complaint, "status" | "updatedAt">, now: number): boolean;
+
+// The monthly ration: a month's groceries within a budget, from the products in stock
+export type Staple = { key: string; name: string; icon: string };
+export type RationWish = { people: number; budget: number | null; home?: string[]; must?: string[]; choose?: Record<string, number>; qty?: Record<string, number> };
+export type RationLine = { staple: Staple; product: Product; qty: number; stock: number; less: boolean; choices: Product[] };
+export const RATION_PEOPLE: number[];
+export function makeRation(products: Product[], stockOf: (p: Product) => number, wish: RationWish): { lines: RationLine[]; athome: RationLine[]; left: RationLine[]; missing: Staple[]; total: number };

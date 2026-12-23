@@ -5,7 +5,7 @@
 // Telugu for names, descriptions and steps lives in src/lib/i18n/te.ts.
 
 export type KitLine = { group: string; qty: number; fixed?: boolean; optional?: boolean };
-export type KitCollection = "curries" | "biryani" | "dal" | "tiffin" | "snacks" | "drinks" | "packs";
+export type KitCollection = "curries" | "biryani" | "dal" | "tiffin" | "snacks" | "drinks" | "gym" | "packs";
 export type Kit = {
   slug: string;
   name: string;
@@ -29,6 +29,7 @@ export const COLLECTIONS: { id: KitCollection; name: string; icon: string }[] = 
   { id: "tiffin", name: "Breakfast & tiffin", icon: "🥞" },
   { id: "snacks", name: "Snacks & sweets", icon: "🧆" },
   { id: "drinks", name: "Cool drinks & coolers", icon: "🥤" },
+  { id: "gym", name: "Gym packs", icon: "💪" },
   { id: "packs", name: "Party & festival packs", icon: "🎉" },
 ];
 
@@ -523,6 +524,37 @@ export const KITS: Kit[] = [
     desc: "Fresh lemon soda sharbat with a pinch of salt.",
     lines: [I("lemon"), S("sugar"), S("soda-water", 2), S("ice-cubes"), O("mint-leaves"), S("iodised-salt")],
     steps: ["Squeeze lemons into a jug with sugar and a pinch of salt.", "Add crushed mint and ice.", "Top up with chilled soda just before serving."],
+  }),
+
+  // ---------------------------------------------------------------- gym
+  // Ready baskets for one person for about a week. No promises about results: they are only food.
+  kit({
+    slug: "gym-muscle-gain", name: "Muscle gain pack", icon: "💪", collection: "gym", veg: false, minutes: 0, serves: 1,
+    keys: ["muscle gain", "gym pack", "bulking", "protein pack"],
+    desc: "Eggs, chicken, paneer, soya, oats, bananas and milk for one person for a week.",
+    lines: [I("farm-eggs", 2), I("chicken-curry-cut", 2), I("fresh-paneer", 2), I("soya-chunks"), I("rolled-oats"), I("banana-robusta", 2), I("full-cream-milk", 3), O("groundnuts")],
+    steps: ["Eat oats with milk and banana in the morning.", "Have eggs, soya or paneer with lunch.", "Cook chicken for dinner on training days."],
+  }),
+  kit({
+    slug: "gym-muscle-gain-veg", name: "Veg muscle gain pack", icon: "🥛", collection: "gym", veg: true, minutes: 0, serves: 1,
+    keys: ["veg muscle gain", "veg protein", "veg gym pack"],
+    desc: "Paneer, soya, chana, sprouts, oats, bananas and milk, without eggs or meat.",
+    lines: [I("fresh-paneer", 3), I("soya-chunks", 2), I("kala-chana"), I("moong-sprouts", 2), I("rolled-oats"), I("banana-robusta", 2), I("full-cream-milk", 3), O("groundnuts")],
+    steps: ["Eat oats with milk and banana in the morning.", "Have boiled chana or sprouts as a snack.", "Cook soya or paneer curry for lunch and dinner."],
+  }),
+  kit({
+    slug: "gym-weight-loss", name: "Weight loss pack", icon: "🥗", collection: "gym", veg: true, minutes: 0, serves: 1,
+    keys: ["weight loss", "diet pack", "slim"],
+    desc: "Vegetables, greens, sprouts, dal, curd and millets for one person for a week.",
+    lines: [I("moong-sprouts", 2), I("cucumber"), I("hybrid-tomato"), I("carrot-ooty"), I("spinach-palak", 2), I("lemon"), I("moong-dal"), I("foxtail-millet-korralu"), I("thick-curd", 2), O("ragi-flour")],
+    steps: ["Start lunch with a cucumber, carrot and sprouts salad.", "Cook korralu in place of rice.", "Have palakura pappu or moong dal for dinner."],
+  }),
+  kit({
+    slug: "gym-student-budget", name: "Student budget pack", icon: "🎒", collection: "gym", veg: false, minutes: 0, serves: 1,
+    keys: ["student budget", "hostel pack", "cheap protein"],
+    desc: "Low-cost protein for a hostel room: eggs, soya, chana and bananas.",
+    lines: [I("farm-eggs"), I("soya-chunks"), I("kala-chana"), I("banana-robusta"), O("roasted-chana-putnalu")],
+    steps: ["Boil two eggs for breakfast with a banana.", "Soak chana overnight and boil it in the morning.", "Add soya chunks to any curry or rice."],
   }),
 
   // ---------------------------------------------------------------- packs

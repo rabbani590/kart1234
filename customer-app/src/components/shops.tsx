@@ -11,6 +11,7 @@ import { shopOf, useShops, type LocalShop } from "@/lib/shops";
 import { C } from "@/lib/theme";
 import type { Product } from "@/lib/types";
 import { hasOptions, nutritionLine, splitAddons } from "@/lib/website";
+import { FitBadge } from "./fit";
 import { ChooseButton } from "./options";
 import { AddButton, SectionTitle } from "./product";
 import { Btn, Emoji, Notice, Sheet, Txt } from "./ui";
@@ -92,7 +93,7 @@ export function ShopCard({ shop: s }: { shop: LocalShop }) {
   );
 }
 
-export function ShopItemRow({ item: p, closed }: { item: Product; closed?: boolean }) {
+export function ShopItemRow({ item: p, closed, food }: { item: Product; closed?: boolean; food?: boolean }) {
   const t = useT();
   const unit = useUnit();
   // Half and Full differ, so each size says its own.
@@ -119,6 +120,7 @@ export function ShopItemRow({ item: p, closed }: { item: Product; closed?: boole
         <RatingText of={p} />
         {p.description ? <Txt size={12} color={C.muted} numberOfLines={3}>{t(p.description)}</Txt> : null}
         {facts.map((line) => <Txt key={line} size={12} bold>🔥 {line}</Txt>)}
+        {food && <FitBadge item={{ ...p, nutrition: p.sizes?.length ? null : p.nutrition }} />}
         {healthy.length > 0 && <Txt size={12} bold color={C.greenDark}>🌿 {healthy.map((a) => unit(a.name)).join(" · ")}</Txt>}
         {p.recipe ? (
           <Pressable onPress={() => router.push(`/recipe/${p.recipe}`)} accessibilityRole="link" hitSlop={8} style={{ paddingVertical: 4 }}>

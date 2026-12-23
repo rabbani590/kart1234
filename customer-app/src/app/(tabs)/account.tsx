@@ -59,6 +59,7 @@ export default function Account() {
           )}
           {loggedIn && (
             <Card style={list}>
+              <LinkRow icon="basket-outline" title={t("Running low?")} sub={t("Reminders before things finish")} onPress={() => router.push("/running-low")} />
               <LinkRow icon="list-outline" title={t("My regular list")} sub={t("Things you buy every month")} onPress={() => router.push("/regular")} />
               <LinkRow icon="people-outline" title={t("Family account")} sub={t("One shared wallet, with limits for each person")} onPress={() => router.push("/family")} />
               <LinkRow icon="location-outline" title={t("Saved addresses")} onPress={() => router.push("/addresses")} />
@@ -69,6 +70,7 @@ export default function Account() {
             {invite && <LinkRow icon="person-add-outline" title={t("Invite friends")} sub={invite.referrerReward ? t("Get {amount} for each friend", { amount: rupee(invite.referrerReward) }) : t("Share your code")} onPress={() => router.push("/invite")} />}
             <LinkRow icon="gift-outline" title={t("Order for your parents")} onPress={() => router.push("/for-parents")} />
             <LinkRow icon="heart-outline" title={t("Wishlist")} onPress={() => router.push("/wishlist")} />
+            <LinkRow icon="nutrition-outline" title={t("My food needs")} onPress={() => router.push("/diet")} />
             <LinkRow icon="pricetags-outline" title={t("Offers & coupons")} onPress={() => router.push("/coupons")} />
             <LinkRow icon="sunny-outline" title={t("Easy shopping help")} onPress={() => router.push("/easy")} />
           </Card>

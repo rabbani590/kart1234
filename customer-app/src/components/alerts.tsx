@@ -17,7 +17,7 @@ export function AlertsRunner() {
     if (loggedIn) void signUpForAlerts();
   }, [loggedIn, lang]);
   useAlerts(
-    (d) => router.push(d.complaintId ? `/complaints/${d.complaintId}` : d.orderId ? `/order/${d.orderId}` : "/notifications"),
+    (d) => router.push(d.complaintId ? `/complaints/${d.complaintId}` : d.orderId ? `/order/${d.orderId}` : d.kind === "reminder" ? "/running-low" : "/notifications"),
     () => void useSession.getState().refreshUnread(),
   );
   return null;

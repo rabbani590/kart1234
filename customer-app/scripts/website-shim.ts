@@ -21,8 +21,8 @@ export const readyList = (): (Product & { name: string })[] => [];
 
 export const discountOf = (p: Product) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
 /** Pack sizes, cheapest first; only those in stock when there are any. */
-export function variantsOf(p: Product) {
-  const all = products.filter((x) => x.group === p.group).sort((a, b) => a.price - b.price);
+export function variantsOf(p: Product, list: Product[] = products) {
+  const all = list.filter((x) => x.group === p.group).sort((a, b) => a.price - b.price);
   const left = all.filter((x) => x.inStock);
   return left.length ? left : all;
 }

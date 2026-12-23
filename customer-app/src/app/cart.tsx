@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Bill } from "@/components/bill";
 import { SendToLunch } from "@/components/lunch";
+import { SwapIdeas } from "@/components/diet";
 import { AddButton, ProductRow } from "@/components/product";
 import { ClosedNotice } from "@/components/shops";
 import { Btn, Card, Chip, Emoji, Empty, Icon, Notice, Page, Txt } from "@/components/ui";
@@ -110,6 +111,7 @@ export default function CartScreen() {
         ))}
       </Card>
 
+      {!shop && <SwapIdeas products={lines.map((l) => l.product)} card />}
       <View style={{ marginHorizontal: -16, marginTop: -14 }}><ProductRow title={t("Did you forget something?")} products={extras} /></View>
 
       {!shop && <Card onPress={() => router.push("/coupons")} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

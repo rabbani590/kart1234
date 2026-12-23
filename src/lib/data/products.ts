@@ -1,4 +1,5 @@
 import { SAMPLE_DATA } from "@/lib/sample-data";
+import type { FoodFacts, Nutrition } from "@/lib/nutrition";
 import type { Product } from "@/lib/types";
 
 // Sample catalogue. Replace with GET /products when the backend exists.
@@ -198,7 +199,54 @@ const rows: Row[] = [
   ["Glue Stick", "Vidya", "stationery", "Art & Craft", "8 g", 25, 30, "🧴", "Clean glue for paper and craft work."],
   ["Lunch Box", "Vidya", "stationery", "School Needs", "1 pc", 149, 199, "🍱", "Lunch box with a tight lid."],
   ["Water Bottle", "Vidya", "stationery", "School Needs", "750 ml", 129, 159, "🚰", "Reusable bottle for the school bag."],
+  // Gym and diet foods (appended so ids never change)
+  ["Soya Chunks", "Golden Grain", "staples", "Dals & Pulses", "200 g", 45, 55, "🟤", "Dry soya chunks (meal maker) for curry and pulao."],
+  ["Kala Chana", "Golden Grain", "staples", "Dals & Pulses", "500 g", 60, 72, "🫘", "Brown chickpeas (senagalu) to soak, boil or sprout."],
+  ["Whole Green Gram (Pesalu)", "Golden Grain", "staples", "Dals & Pulses", "500 g", 75, 88, "🟢", "Whole moong for pesarattu and sprouts."],
+  ["Moong Sprouts", "Pakkinti Fresh", "fruits-vegetables", "Herbs & Leafy", "200 g", 30, 36, "🌱", "Fresh moong sprouts (molakalu) for salad and breakfast."],
+  ["Roasted Chana (Putnalu)", "Golden Grain", "staples", "Dals & Pulses", "500 g", 70, 82, "🫘", "Roasted gram for snacks and chutney."],
+  ["Rolled Oats", "Golden Grain", "dairy-breakfast", "Batter & Ready Mix", "500 g", 95, 115, "🥣", "Plain rolled oats for breakfast."],
+  ["Foxtail Millet (Korralu)", "Golden Grain", "staples", "Rice", "500 g", 60, 72, "🌾", "Korralu, cooked like rice."],
+  ["Little Millet (Samalu)", "Golden Grain", "staples", "Rice", "500 g", 65, 78, "🌾", "Samalu, cooked like rice."],
+  ["Brown Rice", "Golden Grain", "staples", "Rice", "1 kg", 85, 99, "🍚", "Unpolished rice."],
+  ["Ragi Flour", "Golden Grain", "staples", "Atta & Flours", "500 g", 40, 48, "🌾", "Finger millet flour for ragi java and sangati."],
 ];
+
+// Made-up packet facts, only on test copies, so the gym and diet screens have something to show.
+// On the live site every fact is typed in by the store. A few items are left "not known" on purpose.
+const G = (kcal: number, protein: number, carbs: number, sugar: number, fibre: number, fat: number, sodium: number): Nutrition => ({ per: "100g", kcal, protein, carbs, sugar, fibre, fat, sodium });
+const ML = (kcal: number, protein: number, carbs: number, sugar: number, fat: number, sodium: number): Nutrition => ({ per: "100ml", kcal, protein, carbs, sugar, fat, sodium });
+const PLANT: FoodFacts = { diet: "veg", jain: true, peanuts: "none" };
+const ROOT: FoodFacts = { diet: "veg", jain: false, peanuts: "none" };
+const SAMPLE_FACTS: Record<string, { nutrition?: Nutrition; food?: FoodFacts }> = !SAMPLE_DATA ? {} : {
+  "soya-chunks": { nutrition: G(345, 52, 33, 7.5, 13, 0.5, 20), food: PLANT },
+  "kala-chana": { nutrition: G(360, 19, 60, 4, 15, 5, 25), food: PLANT },
+  "whole-green-gram-pesalu": { nutrition: G(340, 23, 59, 3, 16, 1.2, 15), food: PLANT },
+  "roasted-chana-putnalu": { nutrition: G(370, 21, 58, 3, 14, 6, 30), food: PLANT },
+  "foxtail-millet-korralu": { nutrition: G(340, 11, 64, 1, 7, 4, 5), food: PLANT },
+  "little-millet-samalu": { nutrition: G(345, 9, 67, 1, 7, 4, 6), food: { ...PLANT, peanuts: "may" } },
+  "brown-rice": { nutrition: G(360, 7.5, 76, 0.8, 3.5, 2.7, 5), food: PLANT },
+  "rolled-oats": { nutrition: G(380, 13, 65, 1, 10, 7, 5), food: PLANT },
+  "ragi-flour": { nutrition: G(330, 7, 72, 1, 11, 1.5, 8), food: PLANT },
+  "sona-masoori-rice": { nutrition: G(350, 7, 79, 0.2, 0.5, 0.5, 3), food: PLANT },
+  "basmati-rice": { nutrition: G(352, 8, 78, 0.3, 1, 0.6, 3), food: PLANT },
+  "toor-dal": { nutrition: G(340, 22, 60, 2, 9, 1.6, 15), food: PLANT },
+  "moong-dal": { nutrition: G(345, 24, 59, 2, 8, 1.2, 15), food: PLANT },
+  "groundnuts": { nutrition: G(567, 25, 16, 4.5, 8, 49, 18), food: { diet: "veg", jain: true, peanuts: "contains" } },
+  "fresh-paneer": { nutrition: G(290, 18, 4, 3, 0, 23, 30), food: PLANT },
+  "farm-eggs": { nutrition: { per: "piece", kcal: 72, protein: 6.3, carbs: 0.4, sugar: 0.2, fat: 5, sodium: 70 }, food: { diet: "egg", jain: false, peanuts: "none" } },
+  "chicken-curry-cut": { nutrition: G(165, 20, 0, 0, 0, 9, 75), food: { diet: "nonveg", jain: false } },
+  "toned-fresh-milk": { nutrition: ML(58, 3.1, 4.7, 4.7, 3, 50), food: PLANT },
+  "full-cream-milk": { nutrition: ML(87, 3.3, 5, 5, 6, 50), food: PLANT },
+  "masala-buttermilk": { nutrition: ML(25, 1.2, 2, 1.8, 1, 190), food: PLANT },
+  "cola": { nutrition: ML(43, 0, 10.7, 10.7, 0, 4), food: PLANT },
+  "sugar": { nutrition: G(398, 0, 99.5, 99.5, 0, 0, 1), food: PLANT },
+  "jaggery": { nutrition: G(383, 0.4, 95, 85, 0, 0.1, 30), food: PLANT },
+  "iodised-salt": { nutrition: G(0, 0, 0, 0, 0, 0, 38700), food: PLANT },
+  "classic-salted-chips": { nutrition: G(545, 7, 52, 1, 4, 34, 650), food: ROOT },
+  "onion": { food: ROOT }, "potato": { food: ROOT }, "garlic": { food: ROOT }, "ginger": { food: ROOT }, "ginger-garlic-paste": { food: ROOT },
+  "hybrid-tomato": { food: PLANT }, "banana-robusta": { food: PLANT },
+};
 
 const slugify = (s: string) =>
   s
@@ -228,6 +276,7 @@ export const products: Product[] = rows.map(
     description,
     tags,
     group: slugify(name),
+    ...SAMPLE_FACTS[slugify(name)],
     // Invented, but the same in every build. The live site has no ratings yet: 0 means "show none".
     rating: SAMPLE_DATA ? 3.9 + (hash(name) % 10) / 10 : 0,
     ratingCount: SAMPLE_DATA ? 120 + (hash(name + unit) % 4800) : 0,

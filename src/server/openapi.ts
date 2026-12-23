@@ -175,6 +175,13 @@ const together = obj({
 });
 const adminPromotions = { featured: obj({ title: S, titleTe: S, ids: list(I) }), referral: obj({ on: B, referrerReward: RS, friendReward: RS, minOrder: RS }), codesShown: B };
 
+const gymPrice = obj({ on: B, gym: orNull(obj({ name: S, active: B })), price: d(orNull(obj({ code: S, title: S, description: S, kind: oneOf("percent"), value: I, maxDiscount: RS, minOrder: RS })), "Taken off by the server on every order without a coupon; null: no group price now") });
+const adminGyms = obj({ price: obj({ on: B, percent: I, maxDiscount: RS, minOrder: RS }), gyms: list(obj({ id: S, name: S, code: S, active: B, createdAt: MS, members: I, orders: I, given: RS })) });
+const packetFacts = {
+  "nutrition?": d(orNull(obj({ per: oneOf(...PER), ...Object.fromEntries(NUTRIENTS.map((n) => [`${n.key}?`, d(N, `${n.label}, ${n.unit}`)])) })), "From the packet. A missing number is not known: show that, never a guess."),
+  "food?": d(orNull(obj({ "diet?": oneOf(...DIETS), "jain?": B, "peanuts?": oneOf(...PEANUTS) })), "A missing fact is not known, never safe"),
+};
+
 const town = { id: S, name: S, city: d(S, "Mandal"), "cityTe?": S, pincode: S, etaMinutes: I, lat: N, lng: N, "radiusKm?": N, villages: d(list(list(S)), "[English, Telugu]"), "villagesOnly?": B };
 
 const shopKind = oneOf(...SHOP_KINDS.map((k) => k.id));
@@ -198,6 +205,7 @@ const product = {
   stock: I,
   inStock: B,
   discount: d(I, "Percent off the MRP"),
+  ...packetFacts,
 };
 const bulkAbout =
   "Send one of file (base64 of an .xlsx or .csv whose first row names the columns), text (cells pasted from a sheet, or a typed list such as: Chicken biryani half 120 full 220) or items. A row that matches a product by id, or by name and size, changes it; other rows add one. Rows with a mistake are left out and say why. With dryRun nothing is saved. Up to 500 rows.";
@@ -528,6 +536,7 @@ const schemas: Record<string, Schema> = {
     fees,
     pickup: orNull(d(obj({ name: S, address: S, phone: S, "lat?": N, "lng?": N }), "Where the customer can collect it themselves; null when they can't")),
     coupon: orNull(S),
+    groupPrice: d(B, "The discount is a gym's group price; coupon then holds the gym's code"),
     discount: RS,
     "freeDelivery?": d(B, "The coupon pays the delivery charge"),
     tip: RS,
@@ -656,9 +665,19 @@ const schemas: Record<string, Schema> = {
     updatedAt: MS,
     lastAddedAt: d(MS, "When the list was last added to the cart; 0 if never"),
   }),
+  RunningLowItem: obj({ key: S, name: d(S, "What they bought last"), icon: orNull(S), product: { type: "object", nullable: true, allOf: [ref("Product")] }, qty: I, everyDays: d(I, "How long the last purchase lasts"), lastAt: MS, dueAt: d(MS, "When it probably runs out") }),
+  RunningLow: obj({
+    on: B,
+    alerts: d(B, "Messages to the inbox and phone; off until the customer asks for them"),
+    items: d(list(ref("RunningLowItem")), "Running low now"),
+    next: d(list(ref("RunningLowItem")), "Known, but not running low yet"),
+    never: list(obj({ key: S, name: S })),
+    learning: d(B, "Not enough orders yet to know anything"),
+    started: d(B, "Has bought something in the last year or so"),
+  }),
   Notification: obj({
     id: S,
-    kind: d(oneOf("order", "offer", "help", "wallet"), "help: an answer to a complaint; wallet: a referral reward"),
+    kind: d(oneOf("order", "offer", "help", "wallet", "reminder"), "help: an answer to a complaint; wallet: a referral reward; reminder: something they buy is running low"),
     at: MS,
     title: S,
     body: S,
@@ -702,6 +721,7 @@ const schemas: Record<string, Schema> = {
     "tags?": list(S),
     "group?": S,
     "stock?": I,
+    ...packetFacts,
   }),
   CatalogChanges: obj({ edits: map({ type: "object" }), added: list({ type: "object" }), deleted: list(I), extraCategories: list(ref("Category")), extraSubcategories: map(list(S)) }),
   StoreSettings: obj({
@@ -1764,6 +1784,11 @@ const endpoints: Record<string, Record<string, Op>> = {
       errors: { 404: "bad_code", 409: "referrals_off, own_code, already_used, not_new, code_full" },
     },
   },
+  "/api/me/gym": {
+    get: { sum: "The customer's gym and its group price", tag: "Account", auth: "customer", res: gymPrice },
+    post: { sum: "Join a gym with its code", tag: "Account", auth: "customer", body: obj({ code: S }), status: 201, res: gymPrice, errors: { 404: "bad_code", 409: "gym_off", 429: "login_locked" } },
+    delete: { sum: "Leave the gym", tag: "Account", auth: "customer", res: gymPrice },
+  },
   "/api/me/wallet": { get: { sum: "Pakkinti wallet balance and history", tag: "Wallet and khata", auth: "customer", res: ref("Wallet") } },
   "/api/me/wallet/topup": {
     post: { sum: "Add money to the Pakkinti wallet", tag: "Wallet and khata", auth: "customer", body: obj({ amount: { ...RS, minimum: 10, maximum: 10000 }, "method?": oneOf("UPI", "Card", "Netbanking") }), res: ref("Wallet"), errors: { 400: "bad_field, wallet_full" } },
@@ -1844,6 +1869,24 @@ const endpoints: Record<string, Record<string, Op>> = {
       body: obj({ "items?": d(map(I), "Replaces the whole list"), "addedToCart?": d(B, "true when the list was just added to the cart") }),
       res: obj({ list: ref("RegularList") }),
       errors: { 400: "bad_field, too_many_items" },
+    },
+  },
+  "/api/me/running-low": {
+    get: {
+      sum: "Things this customer buys regularly that are about to run out",
+      tag: "Account",
+      auth: "customer",
+      about: "Worked out from their own past orders, once an item was bought on three different days. product is null when the shop has none now.",
+      query: { areaId: S },
+      res: ref("RunningLow"),
+    },
+    patch: {
+      sum: "Switch the reminders on or off, or answer one of them",
+      tag: "Account",
+      auth: "customer",
+      body: obj({ "on?": B, "alerts?": d(B, "true: also send messages to the inbox and phone"), "later?": d(S, "key of an item to ask about again in a week"), "never?": d(S, "key of an item never to ask about"), "again?": d(S, "key of a never item to ask about again") }),
+      res: ref("RunningLow"),
+      errors: { 400: "bad_field", 404: "not_found" },
     },
   },
   "/api/family": {
@@ -2051,6 +2094,15 @@ const endpoints: Record<string, Record<string, Op>> = {
       res: obj(adminPromotions),
       errors: { 400: "bad_field, too_many, unknown_product, no_reward" },
     },
+  },
+  "/api/admin/gyms": {
+    get: { sum: "Gym partners and the group price", tag: "Store team", auth: "admin", res: adminGyms },
+    post: { sum: "Add a gym", tag: "Store team", auth: "admin", body: obj({ name: S, code: d(S, "4 to 15 letters and numbers; can't be changed later") }), status: 201, res: adminGyms, errors: { 400: "bad_field, missing_field", 409: "exists, too_many" } },
+    patch: { sum: "Change the group price, or switch it on or off", tag: "Store team", auth: "admin", body: obj({ "on?": B, "percent?": I, "maxDiscount?": RS, "minOrder?": RS }), res: adminGyms, errors: { 400: "bad_field, no_amount" } },
+  },
+  "/api/admin/gyms/{id}": {
+    patch: { sum: "Rename a gym, or stop its group price", tag: "Store team", auth: "admin", body: obj({ "name?": S, "active?": B }), res: adminGyms, errors: { 400: "bad_field", 404: "not_found" } },
+    delete: { sum: "Remove a gym and its members", tag: "Store team", auth: "admin", res: adminGyms, errors: { 404: "not_found" } },
   },
   "/api/admin/boxes": {
     get: { sum: "All ready boxes and Kids corner's picture lists", tag: "Store team", auth: "admin", res: obj(adminBoxes) },

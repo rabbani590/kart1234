@@ -21,6 +21,7 @@ import { RecipeRow } from "@/components/recipes/RecipeCard";
 import { KITS } from "@/lib/data/recipes";
 import { farmByBrand } from "@/lib/data/farms";
 import { FarmerCard } from "@/components/farm/FarmerCard";
+import { PacketFacts } from "@/components/diet/PacketFacts";
 import { MandiNote } from "@/components/mandi/MandiNote";
 
 export async function generateStaticParams() {
@@ -218,6 +219,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
               </dd>
             </dl>
           </section>
+          <PacketFacts product={p} />
         </div>
       </div>
 
