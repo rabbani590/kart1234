@@ -256,6 +256,24 @@ const okBody = obj({ ok: B });
 const lang = oneOf("en", "te");
 const page = { page: I, limit: I };
 const storeStatus = oneOf(...STORE_STATUSES);
+const lunch = obj({
+  code: S,
+  link: S,
+  shop: obj({ id: S, name: S, icon: S }),
+  areaId: S,
+  startedBy: d(orNull(S), "First name"),
+  mine: d(B, "Started by me"),
+  closesAt: MS,
+  status: d(oneOf("open", "closed", "ordered", "cancelled"), "closed: the time to choose is over, the starter can still order"),
+  people: d(I, "How many have picked"),
+  maxPeople: I,
+  picks: d(list(obj({ id: S, name: S, me: B, lines: list(obj({ productId: I, name: S, unit: S, icon: S, price: RS, qty: I, "gone?": d(B, "Sold out") })), subtotal: RS })), "Everyone's for the starter, only their own for others"),
+  myName: d(orNull(S), "null: send name with the first pick"),
+  bill: d(orNull(obj({ subtotal: RS, delivery: RS, fees: list(obj({ key: S, label: S, amount: RS })), total: RS })), "For the starter"),
+  problem: d(orNull(S), "For the starter: why it can't be ordered as it is"),
+  order: orNull(obj({ id: d(orNull(S), "For the starter"), status: storeStatus, pay: d(orNull(RS), "My part"), total: d(orNull(RS), "For the starter") })),
+});
+const lunchRes = obj({ lunch });
 
 const complaint = {
   id: S,
@@ -582,6 +600,7 @@ const schemas: Record<string, Schema> = {
     "slot?": d(obj({ date: S, window: S }), "Delivery time the customer picked; left out means as soon as possible"),
     "note?": d(S, "Delivery instructions from the customer"),
     "together?": d(obj({ code: S, closesAt: MS, "homes?": d(I, "Homes sharing the delivery charge; left out while neighbours can still join, 1 when nobody did"), "place?": I, "back?": d(RS, "Taken off the delivery charge when it closed"), "free?": B }), "Ordered with neighbours"),
+    "lunch?": d(obj({ code: S, people: list(obj({ name: S, items: list(obj({ productId: I, name: S, unit: S, qty: I })), pay: d(RS, "Their dishes plus an equal part of delivery and fees") })) }), "Office group lunch: whose dish is whose. Write the name on each box"),
     "orderedBy?": obj({ id: S, name: S }),
     "issues?": list(ref("Issue")),
     "fulfilment?": d({ type: "object" }, "Packing details used by the store screens"),
@@ -1602,6 +1621,29 @@ const endpoints: Record<string, Record<string, Op>> = {
   },
   "/api/together/{code}": { get: { sum: "A shared order, for anyone with the link", tag: "Orders", res: obj({ group: together }), errors: { 404: "together_not_found" } } },
   "/api/together/{code}/close": { post: { sum: "The starter closes it before the time is over", tag: "Orders", auth: "customer", res: obj({ group: together }), errors: { 403: "forbidden", 404: "together_not_found" } } },
+  "/api/lunch": {
+    get: { sum: "Office group lunches I started or picked in, newest first", tag: "Orders", auth: "customer", res: obj({ lunches: list(lunch) }) },
+    post: {
+      sum: "Start an office group lunch at a restaurant",
+      tag: "Orders",
+      auth: "customer",
+      about: "Share the link. Everyone picks their own dish, then the starter places one order for all of them and pays at the door. While one of theirs is on, this answers with that one.",
+      body: obj({ shopId: S, areaId: S, "minutes?": { type: "integer", enum: [15, 30, 60, 120], default: 30 } }),
+      status: 201,
+      res: lunchRes,
+      errors: { 400: "restaurants_only", 409: "shop_unavailable, shop_not_here, store_closed or lunch_too_late" },
+    },
+  },
+  "/api/lunch/{code}": { get: { sum: "A group lunch, for anyone with the link", tag: "Orders", query: { addressId: d(S, "The starter's saved address, for the right delivery charge") }, res: lunchRes, errors: { 404: "lunch_not_found" } } },
+  "/api/lunch/{code}/picks": {
+    put: { sum: "My dishes, in place of what I picked before", tag: "Orders", auth: "customer", body: obj({ items: d({ type: "object" }, "Like the cart: {\"1000001\": 1}"), "name?": d(S, "Needed when the profile has no name") }), res: lunchRes, errors: { 400: "name_needed, other_shop or too_many_items", 409: "lunch_closed, lunch_ordered, lunch_cancelled, lunch_full, lunch_too_big or out_of_stock" } },
+    delete: { sum: "Take my dishes off, or for the starter anyone's", tag: "Orders", auth: "customer", query: { person: d(S, "picks[].id, starter only") }, res: lunchRes, errors: { 403: "forbidden", 409: "lunch_closed, lunch_ordered or lunch_cancelled" } },
+  },
+  "/api/lunch/{code}/more-time": { post: { sum: "The starter gives 15 more minutes", tag: "Orders", auth: "customer", res: lunchRes, errors: { 403: "forbidden", 409: "lunch_too_late, lunch_ordered or lunch_cancelled" } } },
+  "/api/lunch/{code}/cancel": { post: { sum: "The starter calls it off", tag: "Orders", auth: "customer", res: lunchRes, errors: { 403: "forbidden", 409: "lunch_ordered or lunch_cancelled" } } },
+  "/api/lunch/{code}/order": {
+    post: { sum: "The starter orders everybody's dishes, cash on delivery", tag: "Orders", auth: "customer", body: obj({ addressId: S, "expectedTotal?": RS, "note?": S }), status: 201, res: lunchRes, errors: { 400: "bad_address, not_serviceable, empty_cart or cod_limit", 403: "forbidden", 409: "lunch_ordered, lunch_cancelled, price_changed, out_of_stock, store_closed or zone_paused" } },
+  },
   "/api/orders/{id}": { get: { sum: "One order with live status", tag: "Orders", auth: "customer", res: orderRes, errors: { 404: "not_found" } } },
   "/api/orders/{id}/cancel": {
     post: {

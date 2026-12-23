@@ -38,8 +38,8 @@ type OpenList = Record<string, { closesAt: number; by: string }>;
 const OPEN = "together-open";
 const KEY = (code: string) => `together:${code}`;
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I/L
-const freshCode = () => Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
-const cleanCode = (v: unknown) => str(v, "code", { max: 20 }).toUpperCase().replace(/[^A-Z0-9]/g, "");
+export const freshCode = () => Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
+export const cleanCode = (v: unknown) => str(v, "code", { max: 20 }).toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 const load = (code: string) => getStore().getDoc<Together>(KEY(code));
 const change = (code: string, fn: (g: Together) => Together) =>

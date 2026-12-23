@@ -165,6 +165,15 @@ export async function notifyRepeat(userId: string, text: Text, orderId?: string)
   }
 }
 
+/** Office group lunch: their dish was ordered by someone else, and what they pay that person. */
+export const notifyLunch = (userId: string, o: OrderRecord, by: string, pay: number) =>
+  notifyRepeat(userId, {
+    title: "Your lunch is ordered",
+    body: `${by || "Your colleague"} ordered from ${o.shop?.name ?? "the restaurant"}. Your part is ₹${pay}. Give it to ${by || "them"}.`,
+    titleTe: "మీ లంచ్ ఆర్డర్ అయింది",
+    bodyTe: `${by || "మీ సహోద్యోగి"} ${o.shop?.name ?? "రెస్టారెంట్"} నుండి ఆర్డర్ చేశారు. మీ వాటా ₹${pay}. ఆ డబ్బు ${by ? `${by} గారికి` : "వారికి"} ఇవ్వండి.`,
+  });
+
 /** Tells the customer their complaint was answered. Never throws. */
 export async function notifyComplaint(userId: string, complaintId: string, answer: string) {
   try {

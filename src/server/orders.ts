@@ -5,6 +5,7 @@ import { couponDiscount } from "@/lib/checkout/coupons";
 import { COD_LIMIT } from "@/lib/checkout/payments";
 import { canCancel, NO_RIDER, ORDER_STEPS, orderProgress, PAY_AT_STORE, stepsOf, shopSecondsLeft, type Order, type OrderLine } from "@/lib/orders";
 import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
+import type { OrderLunch } from "@/lib/lunch";
 import { sharesDelivery, waitsForNeighbours } from "@/lib/together";
 import { computeTotals, pickupTotals, platformFeeFor } from "@/lib/pricing";
 import { openWindows, type OrderSlot } from "@/lib/delivery-slot";
@@ -258,8 +259,8 @@ export async function placePlanned(user: UserRecord, body: Record<string, unknow
   return (await makeOrder(user, { ...body, payment: { kind: "cod" } }, { plan })) as ReturnType<typeof toApiOrder>;
 }
 
-export async function placeOrder(user: UserRecord, body: Record<string, unknown>, via?: OrderRecord["via"], prepaid?: Prepaid) {
-  return (await makeOrder(user, body, { via, prepaid })) as ReturnType<typeof toApiOrder>;
+export async function placeOrder(user: UserRecord, body: Record<string, unknown>, via?: OrderRecord["via"], prepaid?: Prepaid, lunch?: (bill: Quote) => OrderLunch) {
+  return (await makeOrder(user, body, { via, prepaid, lunch })) as ReturnType<typeof toApiOrder>;
 }
 
 /** Every check placeOrder makes, without placing it: what will the customer have to pay online? */
@@ -267,7 +268,7 @@ export async function billToPay(user: UserRecord, body: Record<string, unknown>)
   return (await makeOrder(user, body, { online: true })) as Quote;
 }
 
-async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via, prepaid, online, plan }: { via?: OrderRecord["via"]; prepaid?: Prepaid; online?: true; plan?: Planned }) {
+async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via, prepaid, online, plan, lunch }: { via?: OrderRecord["via"]; prepaid?: Prepaid; online?: true; plan?: Planned; lunch?: (bill: Quote) => OrderLunch }) {
   const now = Date.now();
   await checkNotBlocked(user.id);
   const items = await parseItems(body.items, !!plan);
@@ -382,6 +383,7 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
       ...(plan ? { repeat: { id: plan.id, date: plan.slot.date } } : {}),
       ...(note ? { note } : {}),
       ...(together ? { together } : {}),
+      ...(lunch ? { lunch: lunch(bill) } : {}),
       ...(bill.tip ? { tip: bill.tip } : {}),
       ...(platformFee ? { platformFee } : {}),
       ...(bill.fees.length ? { fees: bill.fees } : {}),
