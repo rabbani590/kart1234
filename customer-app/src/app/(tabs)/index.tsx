@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FestivalBanner, KitRow, kitsOf, MandiTeaser, Tiles, type Tile } from "@/components/local";
 import { CartBar, ProductRow, SectionTitle } from "@/components/product";
 import { AskKartAI, QuickCards } from "@/components/quick";
+import { RationCard } from "@/components/ration-card";
+import { RunningLowCard } from "@/components/running-low";
 import { RecentlyViewed } from "@/components/recently-viewed";
 import { ShopsNear } from "@/components/shops";
 import { Btn, Emoji, Empty, Icon, Loading, Notice, Txt } from "@/components/ui";
@@ -142,6 +144,7 @@ export default function Home() {
               {picked && area?.paused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area.name) })}</Notice>}
             </View>
 
+            <RunningLowCard />
             <QuickCards />
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={width - 44}
@@ -163,6 +166,7 @@ export default function Home() {
             <ShopsNear />
             {featured && <ProductRow title={(lang === "te" && featured.titleTe) || t(featured.title)} products={featured.productIds.flatMap((id) => byId.get(id) ?? [])} />}
             <Tiles title={t("Shopping made easy")} tiles={EASY} />
+            <RationCard />
             <FestivalBanner />
             <Tiles title={t("Only at your local Pakkinti Basket")} tiles={LOCAL} />
             <AskKartAI />

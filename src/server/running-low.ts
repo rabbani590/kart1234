@@ -48,7 +48,7 @@ async function look(userId: string, areaId?: string | null) {
   /** The same product again, or the nearest pack of the same thing that is in stock; null when there is none. */
   const buy = (h: Habit): ApiProduct | null => {
     const same = byId.get(h.productId);
-    if (same && (stock[same.id] ?? 0) > 0) return withStock(same, stock);
+    if (same && needKey(same.name, same.group) === h.key && (stock[same.id] ?? 0) > 0) return withStock(same, stock);
     const size = packAmount(same?.unit ?? "")?.n ?? 0;
     const far = (u: string) => Math.abs((packAmount(u)?.n ?? 0) - size);
     const [other] = products.filter((p) => (stock[p.id] ?? 0) > 0 && needKey(p.name, p.group) === h.key).sort((a, b) => far(a.unit) - far(b.unit));

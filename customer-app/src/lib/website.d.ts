@@ -81,3 +81,10 @@ export const COMPLAINT_TEXT_MAX: number;
 export const COMPLAINT_PHOTOS: number;
 export function topicOf(id: string): { id: string; label: string; icon: string };
 export function canWrite(c: Pick<Complaint, "status" | "updatedAt">, now: number): boolean;
+
+// The monthly ration: a month's groceries within a budget, from the products in stock
+export type Staple = { key: string; name: string; icon: string };
+export type RationWish = { people: number; budget: number | null; home?: string[]; must?: string[]; choose?: Record<string, number>; qty?: Record<string, number> };
+export type RationLine = { staple: Staple; product: Product; qty: number; stock: number; less: boolean; choices: Product[] };
+export const RATION_PEOPLE: number[];
+export function makeRation(products: Product[], stockOf: (p: Product) => number, wish: RationWish): { lines: RationLine[]; athome: RationLine[]; left: RationLine[]; missing: Staple[]; total: number };

@@ -160,7 +160,7 @@ export type Khata = {
   trustedAt: number;
 };
 
-export type Notification = { id: string; kind: "order" | "offer" | "help" | "wallet"; at: number; title: string; body: string; orderId: string | null; complaintId?: string | null; read: boolean };
+export type Notification = { id: string; kind: "order" | "offer" | "help" | "wallet" | "reminder"; at: number; title: string; body: string; orderId: string | null; complaintId?: string | null; read: boolean };
 
 export type Kit = {
   slug: string;
