@@ -5,6 +5,7 @@ import { ApiError, str } from "./http";
 import { getStore, newId, type OrderRecord, type UserRecord } from "./db";
 import { rewardFor } from "./referrals";
 import { pushMode, sendPush } from "./push";
+import { clockIST, waitsForNeighbours } from "@/lib/together";
 import type { AppNotification, Device, Lang, StoreStatus } from "./store/types";
 
 type Text = Pick<AppNotification, "title" | "body" | "titleTe" | "bodyTe">;
@@ -26,7 +27,12 @@ const PICKUP: Partial<typeof MESSAGES> = {
 };
 
 const MESSAGES: Record<StoreStatus, (o: OrderRecord) => Text> = {
-  new: (o) => ({
+  new: (o) => waitsForNeighbours(o, Date.now()) ? {
+    title: "Order placed with neighbours",
+    body: `We've got your order #${o.id}. We pack it at ${clockIST(o.together!.closesAt)}, when neighbours can't join any more.`,
+    titleTe: "పొరుగువారితో కలిసి ఆర్డర్ చేశారు",
+    bodyTe: `మీ ఆర్డర్ #${o.id} మాకు అందింది. పొరుగువారు చేరే సమయం ${clockIST(o.together!.closesAt)} కి ముగుస్తుంది, అప్పుడు ప్యాక్ చేస్తాము.`,
+  } : ({
     title: "Order placed",
     body: `We've got your order #${o.id}. The store will start packing it soon.`,
     titleTe: "ఆర్డర్ చేశారు",
@@ -109,6 +115,25 @@ export async function notifyRefundToWallet(o: OrderRecord, amount: number) {
     after(async () => pushAll(await getStore().devicesOf(o.userId), n, { kind: "order", orderId: o.id, notificationId: n.id }, "orders"));
   } catch (e) {
     console.warn("[pakkinti-basket] refund notification failed", e);
+  }
+}
+
+/** The shared order closed: how many homes, and what each saved. Never throws. */
+export async function notifyTogether(o: OrderRecord) {
+  try {
+    const { homes = 1, back = 0 } = o.together ?? {};
+    const bank = !!o.paymentId;
+    const n: AppNotification = {
+      id: newId("ntf"), userId: o.userId, at: Date.now(), kind: "order", orderId: o.id, read: false,
+      title: `${homes} homes are sharing the delivery`,
+      body: `The store packs order #${o.id} now.${!back ? "" : !o.paid ? ` Your bill is ₹${back} less: ₹${o.total}.` : bank ? ` ₹${back} is going back to the account you paid from. Banks take up to 10 working days.` : ` ₹${back} is back in your Pakkinti wallet.`}`,
+      titleTe: `${homes} ఇళ్లు డెలివరీని పంచుకుంటున్నాయి`,
+      bodyTe: `స్టోర్ ఇప్పుడు ఆర్డర్ #${o.id} ప్యాక్ చేస్తుంది.${!back ? "" : !o.paid ? ` మీ బిల్లు ₹${back} తగ్గింది: ₹${o.total}.` : bank ? ` ₹${back} మీరు చెల్లించిన ఖాతాకు తిరిగి వస్తుంది. దీనికి 10 పని దినాల వరకు పట్టవచ్చు.` : ` ₹${back} మీ పక్కింటి వాలెట్‌కు తిరిగి వచ్చింది.`}`,
+    };
+    await getStore().addNotification(n);
+    after(async () => pushAll(await getStore().devicesOf(o.userId), n, { kind: "order", orderId: o.id, notificationId: n.id }, "orders"));
+  } catch (e) {
+    console.warn("[pakkinti-basket] notification failed", e);
   }
 }
 

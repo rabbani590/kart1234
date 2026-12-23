@@ -150,6 +150,23 @@ const referral = obj({
   joined: d(orNull(obj({ rewardedAt: orNull(MS), reward: RS, minOrder: RS })), "Set when this customer used a friend's code"),
   canJoin: d(B, "May still enter a friend's code"),
 });
+const together = obj({
+  code: S,
+  link: S,
+  areaId: S,
+  areaName: S,
+  startedBy: d(orNull(S), "First name"),
+  mine: B,
+  myOrderId: orNull(S),
+  closesAt: MS,
+  open: B,
+  homes: d(I, "Homes that have ordered"),
+  maxHomes: I,
+  minItems: d(RS, "Least amount of items for each home"),
+  deliveryFee: RS,
+  deliveryNow: d(RS, "Each home's delivery charge if it closed now"),
+  deliveryNext: d(RS, "With one more home"),
+});
 const adminPromotions = { featured: obj({ title: S, titleTe: S, ids: list(I) }), referral: obj({ on: B, referrerReward: RS, friendReward: RS, minOrder: RS }), codesShown: B };
 
 const town = { id: S, name: S, city: d(S, "Mandal"), "cityTe?": S, pincode: S, etaMinutes: I, lat: N, lng: N, "radiusKm?": N, villages: d(list(list(S)), "[English, Telugu]"), "villagesOnly?": B };
@@ -273,6 +290,7 @@ const riderSummary = {
   itemCount: I,
   collect: d(RS, "Money to take at the door. 0 when already paid."),
   slot: orNull(d(obj({ date: S, window: S }), "Delivery time the customer picked. null means as soon as possible.")),
+  "together?": d(obj({ homes: I, place: I, tripPay: RS }), "Neighbours' orders: one trip for all homes. Accepting or passing one does it for all. payout is this order's part of tripPay."),
 };
 const riderDay = { deliveries: I, pay: d(RS, "Trip pay"), tips: RS, bonus: d(RS, "Incentives earned"), km: N, total: d(RS, "pay + tips + bonus") };
 const payPeriod = oneOf("day", "week", "month");
@@ -480,6 +498,7 @@ const schemas: Record<string, Schema> = {
     pickup: orNull(d(obj({ name: S, address: S, phone: S, "lat?": N, "lng?": N }), "Where the customer can collect it themselves; null when they can't")),
     coupon: orNull(S),
     discount: RS,
+    "freeDelivery?": d(B, "The coupon pays the delivery charge"),
     tip: RS,
     total: d(RS, "What the customer pays. Send it as expectedTotal when placing the order."),
     toFreeDelivery: RS,
@@ -502,6 +521,7 @@ const schemas: Record<string, Schema> = {
     "slot?": d(obj({ date: S, window: S }), "Delivery time picked by the customer: today or tomorrow in India (2026-12-23) and one of 7 – 9 AM, 9 – 11 AM, 12 – 2 PM, 5 – 7 PM, 7 – 9 PM. Left out: as soon as possible. Not for local shops."),
     "pickup?": d(B, "true: the customer collects it at the store (see pickup in the quote). No address or tip; areaId picks the store; cod is then paid at the store."),
     "note?": d(S, "Delivery instructions, up to 120 characters"),
+    "together?": d(S, "Code of a shared order (POST /api/together) to put this order in. Not with slot, pickup or a local shop's items."),
     "orderedBy?": d(obj({ id: S }), "Family owner only: the family member this order is for"),
   }),
   Order: obj({
@@ -548,6 +568,7 @@ const schemas: Record<string, Schema> = {
     "forOther?": obj({ name: S, phone: S, hidePrices: B }),
     "slot?": d(obj({ date: S, window: S }), "Delivery time the customer picked; left out means as soon as possible"),
     "note?": d(S, "Delivery instructions from the customer"),
+    "together?": d(obj({ code: S, closesAt: MS, "homes?": d(I, "Homes sharing the delivery charge; left out while neighbours can still join, 1 when nobody did"), "place?": I, "back?": d(RS, "Taken off the delivery charge when it closed"), "free?": B }), "Ordered with neighbours"),
     "orderedBy?": obj({ id: S, name: S }),
     "issues?": list(ref("Issue")),
     "fulfilment?": d({ type: "object" }, "Packing details used by the store screens"),
@@ -1533,9 +1554,24 @@ const endpoints: Record<string, Record<string, Op>> = {
       body: ref("OrderInput"),
       status: 201,
       res: orderRes,
-      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid, khata_not_here", 403: "account_blocked (the store stopped this customer from ordering)", 409: "pickup_off, one_shop, needs_prescription, shop_not_here, shop_unavailable, store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit, coupon_used", 501: "payments_not_ready" },
+      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid, khata_not_here", 403: "account_blocked (the store stopped this customer from ordering)", 409: "pickup_off, one_shop, needs_prescription, shop_not_here, shop_unavailable, store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit, coupon_used, together_closed, together_full, together_area, together_min, together_twice, together_slot, together_delivery, together_own", 501: "payments_not_ready" },
     },
   },
+  "/api/together": {
+    get: { sum: "The shared order I started that is still open, or null", tag: "Orders", auth: "customer", res: obj({ group: orNull(together) }) },
+    post: {
+      sum: "Start a shared order, to order with neighbours",
+      tag: "Orders",
+      auth: "customer",
+      about: "Share the link. Each neighbour in the same area places an order of their own with together: code, at the normal delivery charge. When it closes, one delivery charge is split over all homes and each gets the difference back the way they paid. While one is open, this answers with the same one.",
+      body: obj({ areaId: S, "minutes?": { type: "integer", enum: [30, 60, 120], default: 60 } }),
+      status: 201,
+      res: obj({ group: together }),
+      errors: { 400: "bad_field", 403: "account_blocked", 409: "store_closed, together_too_late, zone_paused", 429: "too_many" },
+    },
+  },
+  "/api/together/{code}": { get: { sum: "A shared order, for anyone with the link", tag: "Orders", res: obj({ group: together }), errors: { 404: "together_not_found" } } },
+  "/api/together/{code}/close": { post: { sum: "The starter closes it before the time is over", tag: "Orders", auth: "customer", res: obj({ group: together }), errors: { 403: "forbidden", 404: "together_not_found" } } },
   "/api/orders/{id}": { get: { sum: "One order with live status", tag: "Orders", auth: "customer", res: orderRes, errors: { 404: "not_found" } } },
   "/api/orders/{id}/cancel": {
     post: {

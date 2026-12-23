@@ -6,6 +6,7 @@ import { getStore, type OrderRecord } from "./db";
 import { ApiError, str } from "./http";
 import { liveVersion, type OwnerSession } from "./owner";
 import { sendPush } from "./push";
+import { clockIST, waitsForNeighbours } from "@/lib/together";
 import { MAIN_STORE, storeIdOf, type Device } from "./store/types";
 
 const KEY = "owner_devices";
@@ -36,6 +37,12 @@ export async function removeOwnerDevice(token: string) {
 
 function message(o: OrderRecord, event: "new" | "cancelled", te: boolean) {
   const items = o.lines.reduce((n, l) => n + l.qty, 0);
+  if (event === "new" && waitsForNeighbours(o, Date.now())) {
+    const at = clockIST(o.together!.closesAt);
+    return te
+      ? { title: `పొరుగువారితో ఆర్డర్ · ₹${o.total}`, body: `#${o.id}: ${at} తర్వాత ప్యాక్ చేయండి. పొరుగువారు ఇంకా చేరవచ్చు.` }
+      : { title: `Order with neighbours · ₹${o.total}`, body: `#${o.id}: pack it after ${at}. Neighbours can still join.` };
+  }
   if (event === "new") {
     return te
       ? { title: `కొత్త ఆర్డర్ · ₹${o.total}`, body: `#${o.id}: ${items} వస్తువులు, ${o.payment}` }
@@ -48,7 +55,7 @@ function message(o: OrderRecord, event: "new" | "cancelled", te: boolean) {
 
 /** Sent after the response, and never throws: an order must not fail because of it. */
 export function alertOwner(o: OrderRecord, event: "new" | "cancelled") {
-  alertStore(storeIdOf(o), (te) => message(o, event, te), { orderId: o.id, event }, event === "new" ? "new_orders" : "orders");
+  alertStore(storeIdOf(o), (te) => message(o, event, te), { orderId: o.id, event }, event === "new" && !waitsForNeighbours(o, Date.now()) ? "new_orders" : "orders");
 }
 
 /** The orders of tomorrow's repeating deliveries, in one message. */

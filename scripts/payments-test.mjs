@@ -211,6 +211,33 @@ try {
   orders.get(never.id).order_status = "PAID";
   check("paid but never came back: found when the orders are opened", (await mine()).length === 3 && (await look(never.id)).status === "done");
 
+  // ---------- Ordered with neighbours ----------
+  const ph = newPhone();
+  const tk = (await anon("POST", "/api/auth/send-otp", { phone: ph })).data.otpToken;
+  const next = client();
+  next.use((await anon("POST", "/api/auth/verify-otp", { phone: ph, otp: "482913", otpToken: tk })).data.token);
+  const group = async () => (await next("POST", "/api/together", { areaId: "vuyyuru-town" })).data.group.code;
+  const g1 = await group();
+  const shared = { ...order, items: { 11: 2 }, areaId: "vuyyuru-town", together: g1 };
+  await next("POST", "/api/orders", { ...shared, payment: { kind: "cod" } });
+  const n1 = (await start(shared)).data.payment;
+  orders.get(n1.id).order_status = "PAID";
+  const near = (await look(n1.id)).orderId;
+  const kept = await wallet();
+  await next("POST", `/api/together/${g1}/close`);
+  o = await until(near, "sent");
+  check("neighbours: 12 of the 25 goes back to the bank, once", o.together.homes === 2 && o.delivery === 13 && o.total === n1.amount - 12 && o.bankRefunds.length === 1 && [...refunds.values()].filter((x) => x.order_id === n1.id).map((x) => x.refund_amount).join() === "12" && (await wallet()) === kept, o);
+  r = await admin("POST", `/api/admin/orders/${near}/cancel`, { reason: "x" });
+  await until(near, "sent");
+  check("the store cancels: the rest goes back, not more", [...refunds.values()].filter((x) => x.order_id === n1.id).reduce((n, x) => n + x.refund_amount, 0) === n1.amount, r.data);
+  const g2 = await group();
+  const n2 = (await start({ ...shared, together: g2 })).data.payment;
+  await next("POST", `/api/together/${g2}/close`);
+  orders.get(n2.id).order_status = "PAID";
+  o = await of((await look(n2.id)).orderId);
+  check("paid after it closed: an order of its own at the price paid", o?.together.homes === 1 && o.total === n2.amount && !o.bankRefunds, o);
+  check("a closed one is refused before paying", code(await start({ ...shared, together: g2 })) === "together_closed");
+
   // ---------- Wallet and khata ----------
   const before = await wallet();
   const w = (await c("POST", "/api/payments", { purpose: "wallet", amount: 250 })).data.payment;

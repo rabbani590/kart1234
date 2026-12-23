@@ -2,6 +2,7 @@
 // Kept free of "use client" so server pages (generateStaticParams) can import it.
 import type { OrderSlot } from "@/lib/delivery-slot";
 import { productById } from "@/lib/api";
+import type { OrderTogether } from "@/lib/together";
 import type { GeoPoint } from "@/lib/types";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import type { Dispatch } from "@/server/store/rider-types";
@@ -64,6 +65,7 @@ export type Order = {
   slot?: OrderSlot; // the delivery time the customer picked; left out = as soon as possible
   repeat?: { id: string; date: string }; // made by a repeating delivery (src/server/repeats.ts) for that day
   note?: string; // delivery instructions from the customer
+  together?: OrderTogether; // ordered with neighbours: one delivery charge and one rider trip for all of them
   forOther?: { name: string; phone: string; hidePrices: boolean }; // sent to parents / family at another address
 };
 
