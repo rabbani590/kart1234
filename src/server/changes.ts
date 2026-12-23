@@ -42,7 +42,7 @@ export function diff<T extends object>(before: T | null, after: T | null, fields
   });
 }
 
-const PRODUCT_FIELDS = ["price", "mrp", "sizes", "addons", "name", "brand", "unit", "category", "subcategory", "description", "icon", "photo", "tags"] as const;
+const PRODUCT_FIELDS = ["price", "mrp", "sizes", "addons", "name", "brand", "unit", "category", "subcategory", "description", "icon", "photo", "tags", "nutrition", "food"] as const;
 type ProductLike = Partial<Record<(typeof PRODUCT_FIELDS)[number], unknown>> & { id: number; name: string; unit?: string };
 
 /** The log entry for a product before and after; a new or changed price counts as a price change. */

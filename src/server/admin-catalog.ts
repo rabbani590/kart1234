@@ -5,6 +5,7 @@ import type { Category, Product } from "@/lib/types";
 import { catalog, changeCatalog, saveCatalog, storeCatalog, withStock, type CatalogDoc, type ProductEdit } from "./catalog";
 import { logChange, productChange } from "./changes";
 import { getStore } from "./db";
+import { parseFood, parseNutrition } from "./food-facts";
 import { ApiError, int, str } from "./http";
 
 export const slugify = (s: string) =>
@@ -34,6 +35,8 @@ export async function parseFields(body: Record<string, unknown>, full: boolean):
     if (!Array.isArray(body.tags) || body.tags.some((t) => typeof t !== "string")) throw new ApiError(400, "bad_field", "tags must be a list of words.");
     f.tags = (body.tags as string[]).slice(0, 10);
   }
+  if (body.nutrition !== undefined) f.nutrition = parseNutrition(body.nutrition);
+  if (body.food !== undefined) f.food = parseFood(body.food);
   if (f.category !== undefined) {
     const c = categories.find((x) => x.slug === f.category);
     if (!c) throw new ApiError(400, "bad_field", "category must be an existing category slug (see GET /api/categories).");
@@ -76,7 +79,7 @@ export async function addProduct(body: Record<string, unknown>) {
   return withStock(product, { [product.id]: qty });
 }
 
-export type FullFields = Required<Omit<ProductEdit, "tags">> & { tags?: string[] };
+export type FullFields = Required<Omit<ProductEdit, "tags" | "nutrition" | "food">> & Pick<ProductEdit, "tags" | "nutrition" | "food">;
 export function newProduct(doc: CatalogDoc, fields: FullFields, body: Record<string, unknown>): Product {
   const taken = new Set([...baseProducts.map((p) => p.id), ...doc.added.map((p) => p.id), ...doc.deleted]);
   // The web admin panel picks the id itself (it shows the product before the server answers); keep it if free.
