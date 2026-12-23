@@ -7,7 +7,7 @@ import { C } from "@/lib/theme";
 
 const FAQS = [
   ["Where do you deliver?", "Every village of Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals."],
-  ["How much is delivery?", "Free on orders above ₹{free}. Below that it is ₹{fee}. Some villages have a small distance fee, shown before you pay."],
+  ["How much is delivery?", "Free on orders above ₹{free}. Below that it is ₹{fee}. Local shop orders always pay ₹{fee}. Some villages have a small distance fee, shown before you pay."],
   ["Is there any other charge?", "A platform fee of ₹{platform} applies to every order. It is shown in the bill before you pay."],
   ["Something is missing or damaged", "Open the order and press “Report a problem” within 48 hours. The store checks it and then refunds you."],
   ["Can I cancel?", "Yes, free of charge until we start packing. Money you paid goes to your Pakkinti wallet."],

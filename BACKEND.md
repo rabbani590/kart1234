@@ -196,6 +196,8 @@ and `GET /api/shops/:id`. Tests: `npm run test:shops`.
 
 - An item's id says whose it is: shop `ST03` has items 3000001, 3000002... Ids below 1000000 are our own products.
   Items live in the `shop_items:<store id>` document, their stock with the other stores' stock.
+- The delivery charge (₹25) is on every local shop order; free delivery above ₹199 is for our own products only
+  (`computeTotals` in `src/lib/pricing.ts`).
 - One order holds one shop's items (`one_shop` otherwise). No coupons or khata on shop orders.
 - A shop stays hidden until nothing in `problems` is left: areas, address, phone, at least one item, and a food or
   drug licence number that the admin has checked (`checked: true`). A changed licence has to be checked again.

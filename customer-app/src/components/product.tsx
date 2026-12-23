@@ -113,10 +113,10 @@ export function CartBar({ aboveTabs }: { aboveTabs?: boolean }) {
   const t = useT();
   const bottom = useSafeAreaInsets().bottom;
   const { count, subtotal, saved, lines } = useCartLines();
-  const freeAbove = useShop((s) => s.config?.delivery.freeAbove);
+  const delivery = useShop((s) => s.config?.delivery);
   const shop = useCartShop();
   if (!count) return null;
-  const toFree = freeAbove ? freeAbove - subtotal : 0;
+  const toFree = delivery && !shop ? delivery.freeAbove - subtotal : 0; // shops' orders always pay delivery
   return (
     <View style={[a.barWrap, { paddingBottom: aboveTabs ? 8 : bottom + 8 }]}>
       <Pressable onPress={() => router.push("/cart")} accessibilityRole="button" style={({ pressed }) => [a.bar, pressed && { opacity: 0.9 }]}>
@@ -128,7 +128,7 @@ export function CartBar({ aboveTabs }: { aboveTabs?: boolean }) {
         <View style={{ flex: 1 }}>
           <Txt bold color={C.white}>{t(count === 1 ? "1 item" : "{n} items", { n: count })} · {rupee(subtotal)}</Txt>
           <Txt size={11} color={C.mint2} numberOfLines={1}>
-            {shop ? `${shop.name} · ` : ""}{toFree > 0 ? t("Add {amount} more for free delivery", { amount: rupee(toFree) }) : saved > 0 ? t("You save {amount}", { amount: rupee(saved) }) : t("Free delivery")}
+            {shop ? `${shop.name} · ` : ""}{toFree > 0 ? t("Add {amount} more for free delivery", { amount: rupee(toFree) }) : saved > 0 ? t("You save {amount}", { amount: rupee(saved) }) : shop ? `${t("Delivery fee")} ${rupee(delivery?.fee ?? 25)}` : t("Free delivery")}
           </Txt>
         </View>
         <Txt size={15} heavy color={C.white}>{t("View cart")}</Txt>

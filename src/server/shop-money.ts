@@ -7,14 +7,14 @@
 // - The shop: its items, less anything missing at packing and refunds approved later.
 // - Pakkinti Basket: the platform fee, and the delivery charges, out of which it pays the rider.
 // - An order the customer collects, or that the shop brought itself: the shop gets everything but the platform fee.
-import { BASE_PAY, BASE_KM, PER_KM_PAY } from "./rider-orders";
-import { FREE_DELIVERY_ABOVE, PLATFORM_FEE, platformFeeOf } from "@/lib/pricing";
+import { platformFeeOf } from "@/lib/pricing";
 import { logChange } from "./changes";
 import { getStore, newId, type OrderRecord } from "./db";
 import { ApiError, int, str } from "./http";
 import { isCod } from "./orders";
 import { checkPayout, payoutFields, payoutOf } from "./partners";
 import { incentivesIn, paySummaries } from "./rider-pay";
+import { BASE_KM, BASE_PAY, PER_KM_PAY } from "./rider-orders";
 import { listRiders } from "./riders";
 import type { PayoutDetails } from "./store/partners-types";
 import { statusOf } from "./store/types";
@@ -197,6 +197,6 @@ export async function moneyOverview(monthSent: string | null) {
     shops: books.map(({ s, b }) => ({ id: s.id, name: s.name, orders: b.orders, earned: b.share, held: b.held, paid: b.paid, due: b.due })).sort((a, b) => b.due - a.due),
     riders: shown.map((r) => ({ id: r.id, name: r.name, due: pay.get(r.id)?.due ?? 0, cashInHand: r.cashInHand })).sort((a, b) => b.due - a.due),
     month: { month, local: split(orders.filter((o) => o.shop)), own: split(orders.filter((o) => !o.shop)), incentives },
-    rates: { platformFee: PLATFORM_FEE, freeDeliveryAbove: FREE_DELIVERY_ABOVE, riderBase: BASE_PAY, riderBaseKm: BASE_KM, riderPerKm: PER_KM_PAY },
+    rates: { riderBase: BASE_PAY, riderBaseKm: BASE_KM, riderPerKm: PER_KM_PAY },
   };
 }

@@ -171,6 +171,8 @@ shopper.use((await shopper("POST", "/api/auth/verify-otp", { phone, otp: otp.dem
 const order = (items, over = {}) => shopper("POST", "/api/orders", { items, address: "Home · 1-2, Main Road, Vuyyuru", pincode: "521165", areaId: "vuyyuru-town", payment: { kind: "cod" }, ...over });
 r = await anon("POST", "/api/cart/quote", { items: { [dish.id]: 2 }, areaId: "vuyyuru-town" });
 check("bill uses the shop's prices", r.data.subtotal === 400 && r.data.store.id === food.store.id && r.data.store.local && r.data.store.open && r.data.store.delivers, r);
+check("a shop's order always pays delivery", r.data.delivery === 25 && r.data.toFreeDelivery === 0 && r.data.total === r.data.subtotal + 25 + r.data.fees.reduce((n, f) => n + f.amount, 0), r);
+check("our own is still free above ₹199", (await anon("POST", "/api/cart/quote", { items: { 1: 10 } })).data.delivery === 0);
 check("no coupons or khata for a shop", r.data.accepts.coupons === false && r.data.accepts.khata === false, r);
 check("Pakkinti Basket still takes both", (await anon("POST", "/api/cart/quote", { items: { 1: 1 } })).data.accepts.coupons === true);
 r = await anon("POST", "/api/cart/quote", { items: { [dish.id]: 5 }, coupon: "WELCOME100" });

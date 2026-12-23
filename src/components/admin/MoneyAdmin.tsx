@@ -12,7 +12,7 @@ type Overview = {
   shops: { id: string; name: string; orders: number; due: number }[];
   riders: { id: string; name: string; due: number; cashInHand: number }[];
   month: { month: string; local: Split; own: Split; incentives: number };
-  rates: { platformFee: number; freeDeliveryAbove: number; riderBase: number; riderBaseKm: number; riderPerKm: number };
+  rates: { riderBase: number; riderBaseKm: number; riderPerKm: number };
 };
 
 const LINK = `${btnGhost} inline-flex shrink-0 items-center`;
@@ -129,7 +129,7 @@ export function MoneyAdmin() {
         <p className="mt-2 text-xs text-kart-muted">For your own store, the cost of buying the goods still has to come off.</p>
         {m.local.you < 0 && (
           <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
-            <b>You lost money on local shops&apos; orders this month.</b> You earn {rupee(rates.platformFee)} an order and delivery is free from {rupee(rates.freeDeliveryAbove)}, but a rider costs {rupee(rates.riderBase)} or more for each trip.
+            <b>You lost money on local shops&apos; orders this month.</b> Riders cost more than the delivery and platform fees customers paid. Long trips do this: a rider gets {rupee(rates.riderBase)} for the first {rates.riderBaseKm} km and {rupee(rates.riderPerKm)} for each km after that.
           </p>
         )}
       </Card>

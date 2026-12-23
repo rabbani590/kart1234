@@ -67,7 +67,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
 
-      <div className="rounded-2xl bg-white p-3.5">
+      {!local && <div className="rounded-2xl bg-white p-3.5">
         {t.toFreeDelivery > 0 ? (
           <p className="text-sm">
             {tr("Add {amount} more for free delivery", { amount: rupee(t.toFreeDelivery) })}
@@ -78,7 +78,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-kart-mint">
           <div className="h-full rounded-full bg-kart-green transition-all" style={{ width: `${progress}%` }} />
         </div>
-      </div>
+      </div>}
 
       <div className="rounded-2xl bg-white px-3.5">
         {Object.entries(items).map(([id, q]) => {

@@ -49,7 +49,7 @@
  "Open from {from} to {to}": "{from} నుండి {to} వరకు తెరిచి ఉంటుంది",
  "Every village of Vuyyuru, Kankipadu, Pamarru and Pamidimukkala mandals.": "ఉయ్యూరు, కంకిపాడు, పామర్రు, పమిడిముక్కల మండలాల్లోని ప్రతి ఊరికి.",
  "How much is delivery?": "డెలివరీ ఛార్జీ ఎంత?",
- "Free on orders above ₹{free}. Below that it is ₹{fee}. Some villages have a small distance fee, shown before you pay.": "₹{free} పైన ఆర్డర్లకు ఉచితం. అంతకంటే తక్కువైతే ₹{fee}. కొన్ని ఊళ్లకు చిన్న దూరపు ఛార్జీ ఉంటుంది, చెల్లించే ముందే చూపిస్తాం.",
+ "Free on orders above ₹{free}. Below that it is ₹{fee}. Local shop orders always pay ₹{fee}. Some villages have a small distance fee, shown before you pay.": "₹{free} పైన ఆర్డర్లకు ఉచితం. అంతకంటే తక్కువైతే ₹{fee}. లోకల్ షాపుల ఆర్డర్లకు ఎప్పుడూ ₹{fee}. కొన్ని ఊళ్లకు చిన్న దూరపు ఛార్జీ ఉంటుంది, చెల్లించే ముందే చూపిస్తాం.",
  "Something is missing or damaged": "ఏదైనా రాలేదు లేదా పాడైంది",
  "Can I cancel?": "రద్దు చేయవచ్చా?",
  "Yes, free of charge until we start packing. Money you paid goes to your Pakkinti wallet.": "అవును, ప్యాకింగ్ మొదలయ్యే వరకు ఉచితంగా. మీరు చెల్లించిన డబ్బు పక్కింటి వాలెట్‌కు వస్తుంది.",
