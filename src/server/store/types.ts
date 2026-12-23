@@ -12,6 +12,7 @@ import type { RidersStore } from "./rider-types";
 import type { TriesStore } from "./tries-types";
 import type { IdentitiesStore } from "./identities";
 import type { RunningLowStore } from "./running-low";
+import type { RepeatsStore } from "./repeats";
 
 export type WalletTxn = { id: string; at: number; amount: number; note: string };
 
@@ -123,7 +124,7 @@ export type CounterBill = {
   cashier: string;
 };
 
-export interface Store extends AccountsStore, RidersStore, PaymentsStore, PartnersStore, ReviewsStore, OpsStore, ComplaintsStore, TriesStore, IdentitiesStore, RunningLowStore {
+export interface Store extends AccountsStore, RidersStore, PaymentsStore, PartnersStore, ReviewsStore, OpsStore, ComplaintsStore, TriesStore, IdentitiesStore, RepeatsStore, RunningLowStore {
   readonly kind: "json" | "postgres";
   counts(): Promise<{ users: number; orders: number }>;
 
@@ -139,7 +140,7 @@ export interface Store extends AccountsStore, RidersStore, PaymentsStore, Partne
   stock(ids?: number[], storeId?: string): Promise<Record<number, number>>;
 
   ordersSince(ms: number): Promise<OrderRecord[]>;
-  /** When the newest orders came in that were not cancelled; much lighter than the orders themselves. */
+  /** When the newest orders came in that were not cancelled; much lighter than the orders themselves. Repeating deliveries are left out: they are made many at a time and say nothing about how busy it is. */
   recentOrderTimes(since: number, limit: number): Promise<number[]>;
   listOrders(userId: string, limit: number): Promise<OrderRecord[]>;
   getOrder(userId: string, id: string): Promise<OrderRecord | null>;

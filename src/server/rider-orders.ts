@@ -3,6 +3,7 @@
 import { distanceKm } from "@/lib/api";
 import type { ServiceArea } from "@/lib/types";
 import { minutesAway } from "@/lib/live-map";
+import { sharesDelivery } from "@/lib/together";
 import { serviceAreas } from "@/lib/data/serviceability";
 import { areaById } from "./catalog";
 import { sameText } from "./crypto";
@@ -12,6 +13,7 @@ import { notifyOrder } from "./notify";
 import { advanced, isCod, toApiOrder } from "./orders";
 import { notifyRider } from "./rider-notify";
 import { riderCard } from "./riders";
+import { closeDue, payShare, release, settleTrip, tripMates } from "./together";
 import type { Dispatch, RiderRecord } from "./store/rider-types";
 import { isOpen, MAIN_STORE, statusOf, storeIdOf } from "./store/types";
 
@@ -38,6 +40,12 @@ function trip(area: ServiceArea | null, from: { lat: number; lng: number }) {
   return { km, payout: tripPay(km) };
 }
 const tripOf = (o: OrderRecord) => trip(areaById(o.areaId ?? ""), pickupOf(o));
+/** On offer: neighbours' orders are one trip with one trip's pay, shown in parts on its orders. */
+function offerOf(o: OrderRecord) {
+  const t = tripOf(o);
+  const { homes = 1, place = 1 } = o.together ?? {};
+  return homes > 1 ? { km: t.km, payout: payShare(t.payout, homes, place - 1) } : t;
+}
 
 export type RiderStage = "offer" | "accepted" | "at_store" | "picked" | "arrived" | "delivered" | "failed" | "cancelled";
 
@@ -81,11 +89,13 @@ function summary(o: OrderRecord) {
     storeStatus: statusOf(o),
     placedAt: o.placedAt,
     area: area ? { id: area.id, name: area.name, lat: area.lat, lng: area.lng } : null,
-    ...(o.dispatch ? { km: o.dispatch.km, payout: o.dispatch.payout } : tripOf(o)),
+    ...(o.dispatch ? { km: o.dispatch.km, payout: o.dispatch.payout } : offerOf(o)),
+    ...(sharesDelivery(o) ? { together: { homes: o.together!.homes!, place: o.together!.place ?? 1, tripPay: o.dispatch?.tripPay ?? tripOf(o).payout } } : {}),
     tip: o.tip ?? 0,
     from: { ...pickupOf(o), area: o.shop ? nearestArea(o.shop).name : "Vuyyuru" },
     itemCount: o.lines.reduce((n, l) => n + l.qty, 0),
     collect: toCollect(o),
+    daily: !!o.repeat, // a repeating delivery: milk every morning, a daily tiffin
     slot: o.slot ?? null, // a rider must not take a tomorrow order for one to deliver now
   };
 }
@@ -125,6 +135,7 @@ const activeOrders = async (riderId: string) => (await getStore().riderOrders(ri
 
 /** The rider's home screen: orders in hand, and orders waiting for a rider (while online). */
 export async function riderHome(r: RiderRecord) {
+  await closeDue();
   const active = await activeOrders(r.id);
   const waiting = r.online ? (await getStore().allOrders({ limit: 500, offset: 0, status: "open" })).orders.filter((o) => deliversFor(r, o)) : [];
   return {
@@ -143,25 +154,58 @@ export async function riderOrder(r: RiderRecord, id: string) {
   return full(o);
 }
 
-const newDispatch = (o: OrderRecord, riderId: string, by: Dispatch["by"]): Dispatch => ({ riderId, by, acceptedAt: Date.now(), ...tripOf(o) });
+/** `part`: this order is the i-th of n that the rider takes in one trip. */
+function newDispatch(o: OrderRecord, riderId: string, by: Dispatch["by"], part = { n: 1, i: 0 }): Dispatch {
+  const { km, payout } = tripOf(o);
+  return { riderId, by, acceptedAt: Date.now(), km, payout: payShare(payout, part.n, part.i), ...(sharesDelivery(o) ? { tripPay: payout } : {}) };
+}
 
 export async function acceptOrder(r: RiderRecord, id: string) {
   if (!r.online) throw new ApiError(409, "offline", "Go online to accept orders.");
-  if ((await activeOrders(r.id)).length >= MAX_AT_ONCE) throw new ApiError(409, "too_many", `You can carry ${MAX_AT_ONCE} orders at a time. Deliver one first.`);
+  const wanted = await getStore().findOrder(id);
+  // Neighbours' orders go together: all that no rider has yet, always in the same order, so of two riders the second stops at the first one.
+  const mates = wanted && !wanted.dispatch ? (await tripMates(wanted)).filter((x) => !x.dispatch) : [];
+  const inHand = (await activeOrders(r.id)).filter((o) => !o.repeat).length; // repeating deliveries come many on one round
+  if (inHand && inHand + Math.max(1, mates.length) > MAX_AT_ONCE) {
+    throw new ApiError(409, "too_many", mates.length > 1 ? `This trip has ${mates.length} orders. Deliver the ones you have first.` : `You can carry ${MAX_AT_ONCE} orders at a time. Deliver one first.`);
+  }
+  if (mates.length < 2 || !WAITING.includes(statusOf(wanted!))) return full(await take(r, id));
+  let mine: OrderRecord | undefined;
+  for (const [i, m] of mates.entries()) {
+    try {
+      const o = await take(r, m.id, { n: mates.length, i });
+      if (m.id === id) mine = o;
+    } catch (e) {
+      if (i === 0 || m.id === id || !(e instanceof ApiError)) throw e; // else: cancelled in this moment
+    }
+  }
+  return full(mine!);
+}
+
+async function take(r: RiderRecord, id: string, part?: { n: number; i: number }) {
   // Checked and taken in one step, so two riders can't both get it.
   const o = await getStore().changeOrder(id, null, (o) => {
     if (o.dispatch?.riderId === r.id && !o.dispatch.failed) return { order: o };
     if (!deliversFor(r, o)) throw new ApiError(404, "not_found", "Order not found.");
     if (o.dispatch) throw new ApiError(409, "taken", "Another rider already took this order.");
-    if (!WAITING.includes(statusOf(o))) throw new ApiError(409, "not_available", "This order is no longer waiting for a rider.");
-    return { order: { ...o, rider: riderCard(r), dispatch: newDispatch(o, r.id, "rider") } };
+    if (!WAITING.includes(statusOf(o)) && !(part && statusOf(o) === "new")) throw new ApiError(409, "not_available", "This order is no longer waiting for a rider.");
+    return { order: { ...o, rider: riderCard(r), dispatch: newDispatch(o, r.id, "rider", part) } };
   });
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
-  return full(o);
+  return o;
 }
 
 /** Says no to an offer, or gives back an accepted order before picking it up. */
 export async function passOrder(r: RiderRecord, id: string) {
+  const o = await getStore().findOrder(id);
+  if (!o) throw new ApiError(404, "not_found", "Order not found.");
+  const who = o.dispatch?.riderId;
+  const mates = (await tripMates(o)).filter((x) => x.id !== id && x.dispatch?.riderId === who && !x.dispatch?.pickedAt);
+  await passOne(r, id);
+  for (const m of mates) await passOne(r, m.id); // one trip: all or nothing
+}
+
+async function passOne(r: RiderRecord, id: string) {
   const o = await getStore().changeOrder(id, null, (o) => {
     const mine = o.dispatch?.riderId === r.id;
     if (mine && (o.dispatch!.pickedAt || !isOpen(statusOf(o)))) throw new ApiError(409, "already_picked", "You already have the bag, so you can't pass this order.");
@@ -246,18 +290,19 @@ export async function deliver(r: RiderRecord, id: string, body: Record<string, u
   });
   if (wrong) throw wrong;
   await notifyOrder(o, "delivered");
+  await settleTrip(o);
   return full(o);
 }
 
 /** Nobody home, wrong address...: the bag goes back and the admin reassigns or cancels. */
 export async function failDelivery(r: RiderRecord, id: string, reason: unknown) {
   const why = str(reason, "reason", { max: 200 });
-  return full(
-    await step(r, id, (o, d, now) => {
-      needBag(d);
-      return { ...o, dispatch: { ...d, failed: { at: now, reason: why } } };
-    }),
-  );
+  const o = await step(r, id, (o, d, now) => {
+    needBag(d);
+    return { ...o, dispatch: { ...d, failed: { at: now, reason: why } } };
+  });
+  await settleTrip(o);
+  return full(o);
 }
 
 export async function history(r: RiderRecord, q: { limit: number; offset: number }) {
@@ -272,6 +317,19 @@ export async function history(r: RiderRecord, q: { limit: number; offset: number
 export async function assignRider(id: string, riderId: unknown, storeId?: string) {
   const rider = riderId === null ? null : await getStore().rider(str(riderId, "riderId", { max: 10 }).toUpperCase());
   if (riderId !== null && !rider?.active) throw new ApiError(400, "bad_rider", "That rider was not found or is turned off.");
+  await release(id, { storeId });
+  const asked = await getStore().findOrder(id);
+  const was = asked?.dispatch?.riderId;
+  // Neighbours' orders change riders together, except one that came back to the store.
+  const mates = asked && !asked.dispatch?.failed ? (await tripMates(asked)).filter((x) => x.dispatch?.riderId === was && !x.dispatch?.pickedAt && !x.dispatch?.failed && (rider || statusOf(x) !== "out")) : [];
+  const others = mates.some((x) => x.id === id) ? mates : [];
+  const one = (x: string) => assignOne(x, rider, storeId, others.length > 1 ? { n: others.length, i: others.findIndex((m) => m.id === x) } : undefined);
+  const o = await one(id);
+  for (const m of others) if (m.id !== id) await one(m.id);
+  return toApiOrder(o, Date.now(), true);
+}
+
+async function assignOne(id: string, rider: RiderRecord | null, storeId?: string, part?: { n: number; i: number }) {
   let before: string | undefined;
   const o = await getStore().changeOrder(id, null, (o) => {
     if (storeId && storeIdOf(o) !== storeId) throw new ApiError(404, "not_found", "Order not found.");
@@ -284,11 +342,11 @@ export async function assignRider(id: string, riderId: unknown, storeId?: string
     before = o.dispatch && !o.dispatch.failed ? o.dispatch.riderId : undefined;
     const order: OrderRecord = { ...o };
     delete order.dispatch;
-    return { order: rider ? { ...order, rider: riderCard(rider), dispatch: newDispatch(o, rider.id, "admin") } : order };
+    return { order: rider ? { ...order, rider: riderCard(rider), dispatch: newDispatch(o, rider.id, "admin", part) } : order };
   });
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
   if (rider && rider.id !== before) notifyRider(rider.id, "assigned", o.id);
-  return toApiOrder(o, Date.now(), true);
+  return o;
 }
 
 /** Live rider for the customer's tracking map. The location shows only while the bag is on its way. */

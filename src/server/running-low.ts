@@ -8,18 +8,19 @@ import { shopFor, storeCatalog, withStock, type ApiProduct } from "./catalog";
 import { getStore, type OrderRecord, type UserRecord } from "./db";
 import { ApiError, str } from "./http";
 import { notifyRunningLow } from "./notify";
+import { repeatedProducts } from "./repeats";
 import type { LowState } from "./store/running-low";
 
-const ORDERS = 100;
+const ORDERS = 400; // a daily delivery alone makes 30 a month
 const HISTORY_MS = 400 * DAY;
 const LATER_MS = 7 * DAY;
 const QUIET_MS = 3 * DAY; // at most one message in this time
 const ROUND = 300; // customers looked at in one round of messages
 const AT_ONCE = 5;
 
-/** What an order really brought home: not cancelled, not for someone else, without what was missing. */
+/** What an order really brought home: not cancelled, not for someone else, not a daily delivery, without what was missing. */
 function boughtIn(o: OrderRecord, groupOf: (id: number) => string | undefined): Bought[] {
-  if (o.cancelledAt || o.shop || o.forOther) return [];
+  if (o.cancelledAt || o.shop || o.forOther || o.repeat) return [];
   return o.lines.flatMap((l) => {
     const qty = l.qty - (o.fulfilment?.lines[l.productId]?.missing ?? 0);
     return qty > 0 && !isShopItem(l.productId) ? [{ at: o.placedAt, productId: l.productId, group: groupOf(l.productId) ?? l.slug, name: l.name, unit: l.unit, qty }] : [];
@@ -28,7 +29,7 @@ function boughtIn(o: OrderRecord, groupOf: (id: number) => string | undefined): 
 
 async function look(userId: string, areaId?: string | null) {
   const store = getStore();
-  const [state, orders, family] = await Promise.all([store.lowState(userId), store.listOrders(userId, ORDERS), store.familyOf(userId)]);
+  const [state, orders, family, repeated] = await Promise.all([store.lowState(userId), store.listOrders(userId, ORDERS), store.familyOf(userId), repeatedProducts(userId)]);
   const area = areaId || orders.find((o) => !o.shop && !o.forOther)?.areaId;
   const shop = await shopFor(area);
   const { products, byId } = await storeCatalog(shop);
@@ -55,7 +56,8 @@ async function look(userId: string, areaId?: string | null) {
     return other ? withStock(other, stock) : null;
   };
   const now = Date.now();
-  const active = habits.filter((h) => !state.never?.[h.key] && now < h.lateAt);
+  const comesAnyway = new Set([...repeated].flatMap((id) => (byId.has(id) ? [needKey(byId.get(id)!.name, byId.get(id)!.group)] : [])));
+  const active = habits.filter((h) => !comesAnyway.has(h.key) && !state.never?.[h.key] && now < h.lateAt);
   const isLow = (h: Habit) => now >= h.soonAt && !((state.later?.[h.key] ?? 0) > now);
   return { state, habits, low: active.filter(isLow), next: active.filter((h) => !isLow(h)), buy, started: own.length > 0 };
 }

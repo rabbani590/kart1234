@@ -275,6 +275,15 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | GET / POST | `/api/me/khata` | ✓ | credit book: status, limit, dues, purchases, payments / ask for one |
 | POST | `/api/me/khata/pay` | ✓ | `{amount}` pay by UPI (demo). Cash is recorded by the store |
 | GET / PUT | `/api/me/regular-list` | ✓ | monthly list / save it: `{items?: {"12": 2}, addedToCart?: true}` |
+| GET | `/api/repeats/options?areaId=` | | what can come every day: products, restaurants' tiffins, times, first possible day |
+| GET / POST | `/api/me/repeats` | ✓ | my daily deliveries and tiffins / `{items, window, weekdays?, from?, until?, addressId or address, note?, expectedTotal?}` starts one |
+| POST | `/api/me/repeats/quote` | ✓ | what one day costs, same body |
+| PATCH / DELETE | `/api/me/repeats/:id` | ✓ | change it, `{pause: {from?, until?}}`, `{pause: null}` / stop it |
+| PUT | `/api/me/repeats/:id/days/:date` | ✓ | `{skip: true or false}` |
+| GET / PUT | `/api/owner/coming`, `/api/owner/coming/:date` | owner | the coming week / `{off}` no deliveries on that day |
+| GET / PUT | `/api/admin/coming?storeId=`, `/api/admin/coming/:date` | admin | the same for any store, `{off, storeId?}` |
+| GET | `/api/rider/coming` | rider | how many come, by time and village |
+| GET | `/api/cron/repeats` | | makes the orders that are due (Vercel's timer calls it) |
 | GET / POST / PATCH | `/api/family` | ✓ | your family / create `{name, myName?, members?}` / owner edits `{name?, homeAddress?, newCode?}` |
 | POST | `/api/family/join` | ✓ | `{code}`; the owner must have added your phone number first |
 | POST | `/api/family/leave` | ✓ | leave; when the owner leaves, the family is deleted |
@@ -336,6 +345,21 @@ store" and count as paid when handed over. Riders never see these orders. When t
 step is `ready` and they get their code (`deliveryCode`); the store then posts `{status: "delivered", code?}` (packers may
 too; `out` means the same here). The admin switches pickup on or off and sets the main store's address (blank on a live site, and then not offered) under Hours, zones &
 fees; branches and local shops use their own address. Test: `npm run test:pickup`.
+
+### Order with neighbours
+
+People on the same street share one trip, so the ₹25 delivery charge is split. Code: `src/server/together.ts`, shared rules in `src/lib/together.ts`, tests in `npm run test:together`.
+
+1. `POST /api/together` `{areaId, minutes}` starts one (30, 60 or 120 minutes). The answer has a `code` and the `link` to send on WhatsApp.
+2. `GET /api/together/CODE` shows how many homes are in it. Names, addresses and items of the others are never shown.
+3. Each home places its own order with `together: CODE` and pays the normal delivery charge. The store does not pack it yet.
+4. It closes when the time is over, when 5 homes are in, or when the starter calls `POST /api/together/CODE/close`. Then every home pays `ceil(25 / homes)`. What was paid online goes back to the bank, wallet money to the wallet, and a cash or khata bill gets lower. Nobody ever pays more later.
+
+- Same area as the starter, one order per home, items for ₹50 or more, our own products only, delivery now (no slot, no pickup).
+- Orders of ₹199 or more have free delivery as always, and still count as a home. The platform fee and the far, late and busy charges stay on every order.
+- While it is open a customer can cancel. After it closes with 2 homes or more only the store can, and the others keep their lower charge.
+- One rider takes all homes and gets the pay of one trip, shared over the orders.
+- Closing on time is done by whoever asks for orders next (customer, store, rider) and by `/api/health`, so it can be a few minutes late when nobody is looking.
 
 ### Complaints
 
@@ -663,3 +687,24 @@ so never put them on GitHub or in a chat. Test: `npm run test:backup` (two local
 3. Real payments: built; needs the `CASHFREE_*` keys, and the website address approved at Cashfree.
 4. Store admin, packers, catalogue, stock and store settings: done (on the server).
    Replacement items, counter billing and the sales report are on the server too.
+
+## Daily deliveries and tiffins
+
+One system for both: `src/lib/repeats.ts` (rules), `src/server/repeats.ts` (plans, screens),
+`src/server/repeat-run.ts` (the evening job), `src/server/store/repeats.ts` (table `kart_repeats`).
+
+- A plan is not a payment. After 8 PM the job makes an ordinary order for the next day, cash or UPI
+  at the door. Skipped, paused and impossible days never get an order.
+- Until 8 PM the evening before, a day can be changed or skipped. After that skipping cancels the
+  order, while the store hasn't started on it.
+- Something not on the shelf: the job waits for the store until 10 PM, then sends what there is.
+  The customer pays only for that. Nothing left: no order, and the customer is told.
+- The Close switch of tonight doesn't stop tomorrow's deliveries. A store marks a day as "no
+  deliveries" instead (`/api/owner/coming/:date`).
+- The plan pauses by itself, with a message, when the rider couldn't hand over the last order, the
+  shop or dish is gone, or the account is blocked.
+- `vercel.json` starts the job three times a night. The Hobby plan allows that, but only somewhere
+  within the hour, and it may miss one, so the site watch (`/api/health`) starts it too. A unique
+  index keeps it at one order for each plan and day.
+- A dish can be ordered every day once the restaurant ticks lunch or dinner on it (`tiffin`).
+- Test: `npm run test:repeats` with `KART_RESET_KEY=test` set for the app.

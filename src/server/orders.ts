@@ -5,8 +5,10 @@ import { couponDiscount } from "@/lib/checkout/coupons";
 import { COD_LIMIT } from "@/lib/checkout/payments";
 import { canCancel, NO_RIDER, ORDER_STEPS, orderProgress, PAY_AT_STORE, stepsOf, shopSecondsLeft, type Order, type OrderLine } from "@/lib/orders";
 import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
+import { sharesDelivery, waitsForNeighbours } from "@/lib/together";
 import { computeTotals, pickupTotals, platformFeeFor } from "@/lib/pricing";
 import { openWindows, type OrderSlot } from "@/lib/delivery-slot";
+import { istTime, windowOf } from "@/lib/repeats";
 import { feesFor, storeState } from "@/lib/store-rules";
 import type { Address, GeoPoint } from "@/lib/types";
 import { nearArea } from "@/lib/live-map";
@@ -28,6 +30,7 @@ import { summaryOf } from "./khata";
 import { giveBack, sendRefundsSoon } from "./bank-refunds";
 import { pickupPlace } from "./pickup";
 import { payMode, requireDemoPayments } from "./payments-mode";
+import { checkJoin, closeDue, joinTogether, release, settleTrip } from "./together";
 import { getSettings, isBusy } from "./settings";
 import { pretendMoney } from "./wallet-real";
 import { isOpen, MAIN_STORE, STORE_STATUSES, statusOf, storeIdOf, type StoreStatus } from "./store/types";
@@ -58,7 +61,8 @@ const moneyCame = (o: OrderRecord) => !!o.paid && (payMode() === "demo" || !!o.p
 // ---------- Input parsing ----------
 
 /** Accepts the app's cart shape {"12": 2} or a list [{productId: 12, qty: 2}]. */
-export async function parseItems(raw: unknown): Promise<Record<number, number>> {
+/** `planned`: for a repeating delivery, so what is sold out right now doesn't matter. */
+export async function parseItems(raw: unknown, planned = false): Promise<Record<number, number>> {
   const pairs: [unknown, unknown][] = Array.isArray(raw)
     ? raw.map((x) => [x?.productId ?? x?.id, x?.qty ?? x?.quantity])
     : raw && typeof raw === "object"
@@ -87,7 +91,7 @@ export async function parseItems(raw: unknown): Promise<Record<number, number>> 
   if (waiting.length) throw new ApiError(400, "unknown_product", "Some items are no longer sold. Remove them and try again.", { productIds: waiting.map((p) => p.id) });
   if (rx.length) throw new ApiError(409, "needs_prescription", `${rx[0].name} needs a doctor's prescription, so it can't be ordered here. Please buy it at the shop.`, { productIds: rx.map((p) => p.id) });
   const off = ids.map((id) => find(id)!).filter((p) => p.optionOff);
-  if (off.length) throw soldOut(off.map((p) => ({ productId: p.id, wanted: items[p.id], available: 0, name: p.name })));
+  if (off.length && !planned) throw soldOut(off.map((p) => ({ productId: p.id, wanted: items[p.id], available: 0, name: p.name })));
   return items;
 }
 
@@ -121,10 +125,12 @@ async function sellerOf(items: Record<number, number>, areaId: string): Promise<
 
 export type Quote = Awaited<ReturnType<typeof quote>>;
 
-export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string; userId?: string; pickup?: boolean }, now = Date.now()) {
+export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string; userId?: string; pickup?: boolean; planned?: boolean }, now = Date.now()) {
   const areaId = input.areaId && areaById(input.areaId) ? input.areaId : serviceAreas[0].id;
   const ids = Object.keys(input.items).map(Number);
-  const [busyNow, shop, settings] = await Promise.all([isBusy(now), sellerOf(input.items, areaId), getSettings()]);
+  const [busyNow, shop, saved] = await Promise.all([input.planned ? false : isBusy(now), sellerOf(input.items, areaId), getSettings()]);
+  // A repeating delivery comes on another day (`now` is its time): rain and "closed" of this moment say nothing about it.
+  const settings = input.planned ? { ...saved, forceClosed: false, surgeOn: false } : saved;
   const find = await productLookup(ids, shop.id); // a branch has its own prices and products
   const elsewhere = ids.filter((id) => !find(id));
   if (elsewhere.length) throw new ApiError(400, "unknown_product", "Some items are not sold in your area. Remove them and try again.", { productIds: elsewhere });
@@ -136,14 +142,16 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
   const t = input.pickup ? pickupTotals(full) : full;
   let couponCode: string | undefined;
   let discount = 0;
+  let freeDelivery = false;
   if (input.coupon) {
     if (shop.local) throw new ApiError(400, "coupon_not_valid", "Coupons work on Pakkinti Basket's own products, not on orders from local shops.");
     const c = await couponFor(input.coupon, t, input.userId);
     couponCode = c.code;
     discount = couponDiscount(c, t);
+    freeDelivery = c.kind === "free-delivery" && discount > 0;
   }
   const tip = input.pickup ? 0 : (input.tip ?? 0);
-  const store = shop.local ? shopHours(shop.local, now) : storeState(settings, now);
+  const store = shop.local ? shopHours(input.planned ? { ...shop.local, closed: false } : shop.local, now) : storeState(settings, now);
   return {
     items: Object.entries(input.items).map(([id, qty]) => {
       const p = find(Number(id))!;
@@ -158,6 +166,7 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
     fees: t.fees,
     coupon: couponCode ?? null,
     discount,
+    ...(freeDelivery ? { freeDelivery } : {}), // the discount is the delivery charge
     tip,
     total: Math.max(0, t.grand - discount + tip),
     toFreeDelivery: t.toFreeDelivery,
@@ -167,7 +176,7 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
     store: {
       id: shop.id,
       name: shop.name,
-      open: store.open && !shop.closed,
+      open: store.open && (!shop.closed || !!input.planned),
       opensAt: store.opensAt,
       closesAt: store.closesAt,
       zonePaused: !!settings.zones[areaId]?.paused,
@@ -184,6 +193,7 @@ const ETA_MIN = [10, 7, 4, 0]; // rough minutes left at each step
 
 /** Customers may cancel until the store starts picking. */
 export const customerCanCancel = (o: OrderRecord) => {
+  if (sharesDelivery(o)) return false; // the neighbours' share was worked out with this home in it
   if (!o.storeStatus) return canCancel(orderProgress(o, Date.now()));
   const s = statusOf(o);
   return s === "new" || s === "accepted";
@@ -241,6 +251,13 @@ export const formatAddress = (a: Address) =>
 /** An order the customer has paid online (payments.ts): it is placed with the bill they paid. */
 export type Prepaid = { paymentId: string; bill: Quote; at: number };
 
+/** One day of a repeating delivery (repeats.ts): paid at the door, at the time of its slot. `unstocked`: dishes cooked for it, not taken off the shelf. */
+export type Planned = { id: string; slot: OrderSlot; unstocked: number[]; contact: { name: string; phone: string } };
+
+export async function placePlanned(user: UserRecord, body: Record<string, unknown>, plan: Planned) {
+  return (await makeOrder(user, { ...body, payment: { kind: "cod" } }, { plan })) as ReturnType<typeof toApiOrder>;
+}
+
 export async function placeOrder(user: UserRecord, body: Record<string, unknown>, via?: OrderRecord["via"], prepaid?: Prepaid) {
   return (await makeOrder(user, body, { via, prepaid })) as ReturnType<typeof toApiOrder>;
 }
@@ -250,10 +267,10 @@ export async function billToPay(user: UserRecord, body: Record<string, unknown>)
   return (await makeOrder(user, body, { online: true })) as Quote;
 }
 
-async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via, prepaid, online }: { via?: OrderRecord["via"]; prepaid?: Prepaid; online?: true }) {
+async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via, prepaid, online, plan }: { via?: OrderRecord["via"]; prepaid?: Prepaid; online?: true; plan?: Planned }) {
   const now = Date.now();
   await checkNotBlocked(user.id);
-  const items = await parseItems(body.items);
+  const items = await parseItems(body.items, !!plan);
   const pickup = body.pickup === true;
   const address: ReturnType<typeof resolveAddress> = pickup ? { text: "", pincode: "" } : resolveAddress(user, body);
 
@@ -276,14 +293,14 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
   const labelOk = kind === "cod" ? COD_LABELS.includes(label) : !["khata", "kart_wallet", "online"].includes(kind) && !/on delivery|at the store|cash|khata/i.test(label);
   const payLabel = pickup && kind === "cod" ? PAY_AT_STORE : (labelOk && label !== PAY_AT_STORE && label) || PAYMENT_LABELS[kind];
 
-  const bill = prepaid?.bill ?? await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, userId: user.id, pickup }, now);
+  const bill = prepaid?.bill ?? await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, userId: user.id, pickup, planned: !!plan }, plan ? istTime(plan.slot.date, windowOf(plan.slot.window)!.from) : now);
   const shop = await sellerOf(items, area.id);
   const platformFee = platformFeeFor(!!shop.local);
   if (!pickup && shop.local && !shop.local.areaIds.includes(area.id)) throw new ApiError(409, "shop_not_here", `${shop.name} doesn't deliver to ${area.name}. Pick another address or another shop.`);
   if (shop.local && kind === "khata") throw new ApiError(400, "khata_not_here", "Khata works on Pakkinti Basket's own products, not on orders from local shops.");
   // How local shops get their share of online payments is not decided yet.
   if (shop.local && kind === "online") throw new ApiError(400, "online_not_here", "Orders from local shops are paid in cash on delivery for now.");
-  if (shop.closed && !prepaid) throw new ApiError(409, "store_closed", `${shop.name} is closed right now. Please try again later.`);
+  if (shop.closed && !prepaid && !plan) throw new ApiError(409, "store_closed", `${shop.name} is closed right now. Please try again later.`);
   if (!pickup && bill.store.zonePaused) throw new ApiError(409, "zone_paused", `Deliveries to ${area.name} are paused right now. Please try again later.`);
   if (!bill.store.open) throw new ApiError(409, "store_closed", shop.local ? `${shop.name} is closed now. It opens at ${bill.store.opensAt}.` : `The store is closed now. We open at ${bill.store.opensAt}.`);
   if (kind === "cod" && bill.total > COD_LIMIT) throw new ApiError(400, "cod_limit", `Cash on delivery is available up to ₹${COD_LIMIT}. Choose another payment method.`);
@@ -291,9 +308,21 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
     throw new ApiError(409, "price_changed", `Prices changed: your total is now ₹${bill.total}. Please check and try again.`, { quote: bill });
   }
 
-  const slot = parseSlot(body.slot, prepaid?.at ?? now);
-  if (slot && shop.local) throw new ApiError(400, "bad_slot", "Local shops deliver right away. A later time can't be picked.");
+  const slot = plan?.slot ?? parseSlot(body.slot, prepaid?.at ?? now);
+  if (slot && shop.local && !plan) throw new ApiError(400, "bad_slot", "Local shops deliver right away. A later time can't be picked.");
   const note = str(body.note, "note", { max: 120, required: false });
+
+  let together: Order["together"];
+  if (body.together !== undefined && body.together !== null) {
+    try {
+      const g = await checkJoin(body.together, user, { areaId: area.id, pickup, local: !!shop.local, slot: !!slot, subtotal: bill.subtotal });
+      together = { code: g.code, closesAt: g.closesAt, ...(bill.freeDelivery ? { free: true as const } : {}) };
+    } catch (e) {
+      if (!prepaid || !(e instanceof ApiError)) throw e;
+      // Paid for, but the shared order closed meanwhile: it goes on its own, at the charge they paid.
+      together = { code: String(body.together).slice(0, 20), closesAt: now, homes: 1 };
+    }
+  }
   const forOther = pickup ? undefined : (body.forOther as Order["forOther"] | undefined);
 
   // Family account: the owner can order for anyone in it, everyone else only as themselves.
@@ -304,7 +333,7 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
 
   // Half and full, with or without raita, come off the same shelf.
   const units: Record<number, number> = {};
-  for (const [id, qty] of Object.entries(items)) units[baseId(Number(id))] = (units[baseId(Number(id))] ?? 0) + qty;
+  for (const [id, qty] of Object.entries(items)) if (!plan?.unstocked.includes(baseId(Number(id)))) units[baseId(Number(id))] = (units[baseId(Number(id))] ?? 0) + qty;
 
   if (online) {
     // Looked at again when the order is placed; this is so that nobody pays for something they can't get.
@@ -328,7 +357,7 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
       lines: Object.entries(items).map(([pid, qty]): OrderLine => {
         const p = find(Number(pid))!;
         const { price, mrp } = bill.items.find((x) => x.productId === p.id) ?? p; // as on the bill
-        return { productId: p.id, slug: p.slug, name: p.name, icon: p.icon, unit: p.unit, ...(p.size ? { size: p.size } : {}), ...(p.extras ? { extras: p.extras } : {}), price, mrp, qty };
+        return { productId: p.id, slug: p.slug, name: p.name, icon: p.icon, unit: p.unit, ...(p.size ? { size: p.size } : {}), ...(p.extras ? { extras: p.extras } : {}), price, mrp, qty, ...(plan?.unstocked.includes(baseId(p.id)) ? { unstocked: true as const } : {}) };
       }),
       subtotal: bill.subtotal,
       saved: bill.saved,
@@ -346,11 +375,13 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
       areaId: area.id,
       ...(shop.id !== MAIN_STORE ? { storeId: shop.id } : {}),
       ...(shop.local ? { shop: shopOnOrder(shop.local, area), fleet: shop.fleet } : {}),
-      contact: address.contact ?? { name: user.name ?? "", phone: user.phone },
+      contact: plan?.contact ?? address.contact ?? { name: user.name ?? "", phone: user.phone },
       deliveryCode: String(randomInt(1000, 10000)),
       ...(via ? { via } : {}),
       ...(slot ? { slot } : {}),
+      ...(plan ? { repeat: { id: plan.id, date: plan.slot.date } } : {}),
       ...(note ? { note } : {}),
+      ...(together ? { together } : {}),
       ...(bill.tip ? { tip: bill.tip } : {}),
       ...(platformFee ? { platformFee } : {}),
       ...(bill.fees.length ? { fees: bill.fees } : {}),
@@ -381,9 +412,14 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
         }
       },
     }, shop.id);
-    await notifyOrder(order, "new");
-    alertOwner(order, "new");
-    return toApiOrder(order, now);
+    // Joined before anyone is told, because it may close the shared order (the last home) or come too late for it.
+    const joins = !!order.together && order.together.homes === undefined;
+    const placed = joins ? await joinTogether(order) : order;
+    if (!joins || placed.together?.homes === undefined) {
+      await notifyOrder(placed, "new");
+      if (!plan) alertOwner(placed, "new"); // the store hears once about all of a day's repeating deliveries
+    }
+    return toApiOrder(placed, now);
   } catch (e) {
     throw e instanceof OutOfStock ? await soldOutLines(e.items, items, shop.id) : e;
   }
@@ -403,21 +439,28 @@ function checkLimit(name: string, limit: number, spent: number, total: number) {
 }
 
 export async function listOrders(user: UserRecord, limit = 50) {
+  await closeDue();
   const now = Date.now();
   const [orders, reviewState] = await Promise.all([getStore().listOrders(user.id, limit), reviewStates(user.id)]);
   return orders.map((o) => ({ ...toApiOrder(o, now), ...reviewState(o) }));
 }
 
 export async function getOrder(user: UserRecord, id: string) {
-  const o = await getStore().getOrder(user.id, id);
+  let o = await getStore().getOrder(user.id, id);
+  if (o?.together && o.together.homes === undefined && !waitsForNeighbours(o, Date.now())) {
+    await release(id, { mayWait: true });
+    o = await getStore().getOrder(user.id, id);
+  }
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
   return { ...toApiOrder(o), ...(await reviewStates(user.id))(o) };
 }
 
 export async function cancelOrder(user: UserRecord, id: string, reason: string) {
+  await release(id, { mayWait: true });
   const now = Date.now();
   const o = await getStore().changeOrder(id, user.id, (o) => {
     if (o.cancelledAt) throw new ApiError(409, "already_cancelled", "This order is already cancelled.");
+    if (sharesDelivery(o) && isOpen(statusOf(o))) throw new ApiError(409, "cannot_cancel", "Your neighbours are sharing this delivery, so it can't be cancelled now. Please call the store if there is a problem.");
     if (!customerCanCancel(o)) throw new ApiError(409, "cannot_cancel", "This order is already being packed, so it can't be cancelled.");
     return cancelled(o, reason, "customer", now);
   });
@@ -482,6 +525,7 @@ export async function setOrderStatus(id: string, to: unknown, staff: { id: strin
   }
   let next = to as StoreStatus;
   const given = str(code, "code", { max: 10, required: false });
+  await release(id, { storeId });
   const now = Date.now();
   const o = await getStore().changeOrder(id, null, (o) => {
     if (!inShop(o, storeId)) throw new ApiError(404, "not_found", "Order not found.");
@@ -501,6 +545,7 @@ export async function setOrderStatus(id: string, to: unknown, staff: { id: strin
   sendRefundsSoon(o);
   await notifyOrder(o, next);
   await notifyRiders(o, next);
+  if (next === "delivered") await settleTrip(o);
   return toApiOrder(o, now, true);
 }
 
@@ -523,6 +568,7 @@ export function settlePacking(o: OrderRecord) {
 
 /** Store cancels: allowed until the rider has the bag, or when the rider brings it back. Paid orders are refunded the way they were paid. */
 export async function storeCancelOrder(id: string, reason: string, storeId?: string) {
+  await release(id, { storeId, mayWait: true });
   const now = Date.now();
   const o = await getStore().changeOrder(id, null, (o) => {
     if (!inShop(o, storeId)) throw new ApiError(404, "not_found", "Order not found.");
@@ -534,12 +580,14 @@ export async function storeCancelOrder(id: string, reason: string, storeId?: str
   sendRefundsSoon(o);
   await notifyOrder(o, "cancelled");
   await notifyRiders(o, "cancelled");
+  await settleTrip(o);
   return toApiOrder(o, now, true);
 }
 
 export async function storeOrders(q: { limit: number; offset: number; status?: string | null; since?: number; storeId?: string }) {
   const status = q.status === "open" || STORE_STATUSES.includes(q.status as StoreStatus) ? (q.status as StoreStatus | "open") : undefined;
   if (q.status && !status) throw new ApiError(400, "bad_status", `status must be open or one of: ${STORE_STATUSES.join(", ")}.`);
+  await closeDue();
   const now = Date.now();
   const { orders, total } = await getStore().allOrders({ limit: q.limit, offset: q.offset, status, since: q.since, storeId: q.storeId });
   return { orders: orders.map((o) => toApiOrder(o, now, true)), total };
