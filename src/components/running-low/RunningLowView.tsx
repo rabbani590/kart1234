@@ -65,7 +65,7 @@ export function RunningLowView() {
                   <span className="text-2xl" aria-hidden>{i.icon ?? "🛒"}</span>
                   <span className="min-w-0 flex-1">
                     <b className="block leading-snug">{t(i.name)}</b>
-                    <span className="text-sm text-kart-muted">{days > 0 ? t("May finish in about {n} days", { n: days }) : t("May be finished by now")}</span>
+                    <span className="text-sm text-kart-muted">{days === 1 ? t("May finish by tomorrow") : days > 0 ? t("May finish in about {n} days", { n: days }) : t("May be finished by now")}</span>
                   </span>
                   <button type="button" onClick={() => void save({ never: i.key })} className="shrink-0 rounded-xl border border-kart-line px-3 py-2.5 text-sm font-semibold">{t("Don't ask about this")}</button>
                 </li>

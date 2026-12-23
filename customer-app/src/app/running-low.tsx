@@ -54,7 +54,7 @@ export default function RunningLow() {
                 <Emoji size={26}>{i.icon ?? "🛒"}</Emoji>
                 <View style={{ flex: 1 }}>
                   <Txt bold>{t(i.name)}</Txt>
-                  <Txt size={12} color={C.muted}>{days > 0 ? t("May finish in about {n} days", { n: days }) : t("May be finished by now")}</Txt>
+                  <Txt size={12} color={C.muted}>{days === 1 ? t("May finish by tomorrow") : days > 0 ? t("May finish in about {n} days", { n: days }) : t("May be finished by now")}</Txt>
                 </View>
                 <Btn small kind="plain" title={t("Don't ask about this")} onPress={() => void load({ never: i.key })} />
               </View>

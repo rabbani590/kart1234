@@ -88,9 +88,11 @@ export default function Ration() {
         <Txt bold size={15}>{t("How many people?")}</Txt>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           {RATION_PEOPLE.map((n) => <Chip key={n} title={t("{n} people", { n })} on={people === n} onPress={() => wish.setPeople(n)} />)}
-          <Pressable onPress={() => wish.setPeople(people - 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("Fewer people")}><Icon name="remove-circle-outline" size={30} color={C.green} /></Pressable>
-          <Txt size={18} heavy center style={{ minWidth: 26 }}>{people}</Txt>
-          <Pressable onPress={() => wish.setPeople(people + 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("More people")}><Icon name="add-circle-outline" size={30} color={C.green} /></Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Pressable onPress={() => wish.setPeople(people - 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("Fewer people")}><Icon name="remove-circle-outline" size={30} color={C.green} /></Pressable>
+            <Txt size={18} heavy center style={{ minWidth: 26 }}>{people}</Txt>
+            <Pressable onPress={() => wish.setPeople(people + 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("More people")}><Icon name="add-circle-outline" size={30} color={C.green} /></Pressable>
+          </View>
         </View>
         <Txt bold size={15}>{t("Budget for the month")}</Txt>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
@@ -130,7 +132,7 @@ export default function Ration() {
           </View>
         </Card>
       )}
-      {some && r.missing.length > 0 && (
+      {list.length > 0 && r.missing.length > 0 && (
         <Card style={{ gap: 4 }}>
           <Txt bold>{t("Not in our shop right now")}</Txt>
           <Txt size={13} color={C.muted}>{r.missing.map((s) => t(s.name)).join(", ")}</Txt>

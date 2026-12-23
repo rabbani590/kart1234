@@ -47,6 +47,7 @@ export function MonthlyRation() {
   const { people, budget, change } = wish;
   const r = makeRation(products, (p) => availableStock(p.id, stock, orders), wish);
   const over = budget !== null && r.total > budget ? r.total - budget : 0;
+  const some = r.lines.length + r.athome.length + r.left.length > 0;
   const items = Object.fromEntries(r.lines.map((l) => [l.product.id, l.qty]));
   const edit: typeof change = (f) => { change(f); setAdded(null); };
 
@@ -126,7 +127,7 @@ export function MonthlyRation() {
         </div>
       </section>
 
-      {r.lines.length + r.athome.length + r.left.length === 0 ? (
+      {!some ? (
         <SoonNote always />
       ) : (
         <section className="mt-4 rounded-3xl border border-kart-line bg-white p-4 sm:p-5">
@@ -161,33 +162,40 @@ export function MonthlyRation() {
               <p className="mt-1 text-sm text-kart-muted">{r.missing.map((s) => t(s.name)).join(", ")}</p>
             </div>
           )}
-
-          <div className="sticky bottom-20 z-10 mt-4 flex items-center gap-3 rounded-2xl bg-kart-ink p-3 text-white md:bottom-4">
-            <span className="min-w-0 flex-1 text-sm">
-              <b className="block text-base">{rupee(r.total)}</b>
-              {over ? <span className="text-amber-300">{t("{amount} over your budget", { amount: rupee(over) })}</span> : t("{n} items. Delivery is added at checkout.", { n: r.lines.length })}
-            </span>
-            <button
-              type="button"
-              disabled={!r.lines.length}
-              onClick={() => {
-                const { added: n, out } = addKit(r.lines.map((l) => ({ id: l.product.id, qty: l.qty })));
-                setAdded(out.length ? t("{n} items added. {m} are out of stock.", { n, m: out.length }) : t("{n} items added to your cart.", { n }));
-              }}
-              className="shrink-0 rounded-xl bg-kart-lime px-4 py-3 font-bold text-kart-green-deep disabled:opacity-50"
-            >
-              {t("Add all to cart")}
-            </button>
-          </div>
+        </section>
+      )}
+      {some && (
+        <>
           {added && (
             <div className="mt-3 grid gap-3">
               <p className="rounded-2xl bg-kart-mint p-3 text-center font-semibold text-kart-green-deep" role="status">
-                ✅ {added} <Link href="/cart" className="underline">{t("View cart")}</Link>
+                ✅ {added}
               </p>
               <SaveAsRegular items={items} />
             </div>
           )}
-        </section>
+          <div className="sticky bottom-20 z-10 mt-3 flex items-center gap-3 rounded-2xl bg-kart-ink p-3 text-white md:bottom-4">
+            <span className="min-w-0 flex-1 text-sm">
+              <b className="block text-base">{rupee(r.total)}</b>
+              {over ? <span className="text-amber-300">{t("{amount} over your budget", { amount: rupee(over) })}</span> : t("{n} items. Delivery is added at checkout.", { n: r.lines.length })}
+            </span>
+            {added ? (
+              <Link href="/cart" className="shrink-0 rounded-xl bg-kart-lime px-4 py-3 font-bold text-kart-green-deep">{t("View cart")} ›</Link>
+            ) : (
+              <button
+                type="button"
+                disabled={!r.lines.length}
+                onClick={() => {
+                  const { added: n, out } = addKit(r.lines.map((l) => ({ id: l.product.id, qty: l.qty })));
+                  setAdded(out.length ? t("{n} items added. {m} are out of stock.", { n, m: out.length }) : t("{n} items added to your cart.", { n }));
+                }}
+                className="shrink-0 rounded-xl bg-kart-lime px-4 py-3 font-bold text-kart-green-deep disabled:opacity-50"
+              >
+                {t("Add all to cart")}
+              </button>
+            )}
+          </div>
+        </>
       )}
 
       {boxes.length > 0 && (
