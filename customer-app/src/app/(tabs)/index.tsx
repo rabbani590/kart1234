@@ -168,6 +168,16 @@ export default function Home() {
             </ScrollView>
 
             <ShopsNear />
+            <Pressable onPress={() => router.push("/daily")} accessibilityRole="button" style={{ marginHorizontal: 16, marginTop: 20 }}>
+              <LinearGradient colors={["#E0F2FE", C.mint]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 20, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <Emoji size={36}>🥛</Emoji>
+                <View style={{ flex: 1 }}>
+                  <Txt size={16} heavy>{t("Milk and eggs every morning, tiffin every day")}</Txt>
+                  <Txt size={13}>{t("Choose once. Skip any day. Pay at the door.")}</Txt>
+                </View>
+                <Icon name="chevron-forward" size={20} />
+              </LinearGradient>
+            </Pressable>
             {featured && <ProductRow title={(lang === "te" && featured.titleTe) || t(featured.title)} products={featured.productIds.flatMap((id) => byId.get(id) ?? [])} />}
             <Tiles title={t("Shopping made easy")} tiles={EASY} />
             <RationCard />

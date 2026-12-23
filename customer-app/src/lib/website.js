@@ -1561,6 +1561,36 @@ function orderSlotLabel(s, now, t = (x) => x) {
   return `${day}, ${s.window}`;
 }
 
+// ../src/lib/repeats.ts
+var HOUR = 36e5;
+var IST = 5.5 * HOUR;
+var addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 24 * HOUR).toISOString().slice(0, 10);
+var weekday = (date) => (/* @__PURE__ */ new Date(`${date}T00:00:00Z`)).getUTCDay();
+var WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+var EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+function weekdaysText(days, t) {
+  if (days.length === 7) return t("Every day");
+  const off = EVERY_DAY.filter((d) => !days.includes(d));
+  if (off.length <= 2) return t("Every day except {days}", { days: off.map((d) => t(WEEKDAYS[d])).join(", ") });
+  return days.map((d) => t(WEEKDAYS[d])).join(", ");
+}
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function dayText(date, now, t) {
+  if (date === slotDate(now)) return t("Today");
+  if (date === slotDate(now, 1)) return t("Tomorrow");
+  return `${t(WEEKDAYS[weekday(date)])}, ${Number(date.slice(8))} ${t(MONTHS[Number(date.slice(5, 7)) - 1])}`;
+}
+var DAY_STATES = {
+  planned: { icon: "✓", label: "Coming" },
+  ordered: { icon: "📦", label: "Order made" },
+  delivered: { icon: "✅", label: "Delivered" },
+  skipped: { icon: "–", label: "Skipped" },
+  missed: { icon: "✕", label: "No delivery" },
+  cancelled: { icon: "✕", label: "Cancelled" },
+  paused: { icon: "⏸", label: "Paused" },
+  off: { icon: "✕", label: "Store is off" }
+};
+
 // ../src/lib/recipes.ts
 var productForGroup = (group, list = allProducts()) => {
   const p = list.find((x) => x.group === group);
@@ -1915,7 +1945,9 @@ export {
   COMPLAINT_STATUS_LABEL,
   COMPLAINT_TEXT_MAX,
   COMPLAINT_TOPICS,
+  DAY_STATES,
   DELIVERY_FEE,
+  EVERY_DAY,
   FARMS,
   FILTER_SORTS,
   FREE_DELIVERY_ABOVE,
@@ -1938,12 +1970,15 @@ export {
   PLAN_MEALS,
   PLATE_KINDS,
   RATION_PEOPLE,
+  WEEKDAYS,
+  addDays,
   applyFilters,
   ask,
   baseId,
   boughtTogether,
   canWrite,
   clockIST,
+  dayText,
   farmByBrand,
   festivalCalendar,
   festivalDateLabel,
@@ -1989,5 +2024,7 @@ export {
   upcomingFestivals,
   usualSize,
   waitsForNeighbours,
+  weekday,
+  weekdaysText,
   welcome
 };

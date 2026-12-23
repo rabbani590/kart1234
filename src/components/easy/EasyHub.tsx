@@ -7,6 +7,7 @@ import { useT } from "@/lib/i18n";
 
 const FEATURES: [href: string, icon: string, title: string, text: string][] = [
   ["/regular-list", "🗒️", "My regular list", "Save your monthly groceries once. Next month, add them all in one tap."],
+  ["/daily", "🥛", "Daily deliveries", "Milk and eggs every morning, or a tiffin every day. Pay each day at the door."],
   ["/monthly-ration", "🧺", "Monthly ration", "A month's groceries for 2, 4 or 6 people, within your budget."],
   ["/running-low", "⏰", "Running low?", "We tell you before the things you buy regularly finish at home."],
   ["/", "🔁", "Same as last week?", "On the home screen: your last order again, in one tap."],

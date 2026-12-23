@@ -79,6 +79,17 @@ export function ShopPageView({ id }: { id: string }) {
         </div>
       </header>
 
+      {page.items.some((p) => p.tiffin?.length) && (
+        <Link href={`/daily?shop=${id}`} className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-kart-green/30 bg-white p-3.5 hover:border-kart-green">
+          <span className="text-3xl" aria-hidden>🍱</span>
+          <span className="flex-1">
+            <b className="block">{t("Get this as a daily tiffin")}</b>
+            <span className="text-sm text-kart-muted">{t("Lunch or dinner every day. Skip or pause any day.")}</span>
+          </span>
+          <span aria-hidden>›</span>
+        </Link>
+      )}
+
       {problem && (
         <p role="status" className="mt-3 rounded-2xl bg-red-50 p-3.5 text-sm font-semibold text-red-700">
           {problem}{" "}

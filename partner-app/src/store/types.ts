@@ -91,7 +91,7 @@ export type Sales = {
 };
 // A local shop's own item. subcategory is the section it is listed under ("Biryani").
 // counted false = the owner only switches it between available and sold out.
-export type ShopItem = Product & { subcategory: string; counted: boolean; available: boolean; description?: string; photo?: string; veg?: boolean; rx?: boolean; pending?: boolean; sizes?: ItemOption[]; addons?: ItemOption[]; nutrition?: Nutrition | null; food?: FoodFacts | null };
+export type ShopItem = Product & { subcategory: string; counted: boolean; available: boolean; description?: string; photo?: string; veg?: boolean; rx?: boolean; pending?: boolean; sizes?: ItemOption[]; addons?: ItemOption[]; nutrition?: Nutrition | null; food?: FoodFacts | null; tiffin?: ("lunch" | "dinner")[] };
 export type ShopItems = { items: ShopItem[]; total: number; sections: string[]; kind: { id: string; name: string; icon: string; sections: string[] } };
 export type ReadyItem = { name: string; unit: string; icon: string };
 export type ShopDetails = {
@@ -128,4 +128,18 @@ export type ShopMoney = {
   due: number;
   recent: { id: string; at: number; bill: number; refunds: number; payment: string; share: number; held: number }[];
   payments: { id: string; at: number; amount: number; direction: "to_shop" | "from_shop"; method: "cash" | "upi" | "bank"; note: string }[];
+};
+
+/** One of the coming days, as a store sees it (GET /api/owner/coming). Riders get no customers. */
+export type ComingDay = {
+  date: string;
+  off: boolean; // the store doesn't deliver on this day
+  made: boolean; // the evening before has passed: the orders are being made or are there
+  windows: {
+    window: string;
+    deliveries: number;
+    items: { productId: number; name: string; unit: string; icon: string; qty: number; stock: number | null }[]; // stock null: not counted
+    areas: { name: string; deliveries: number }[];
+    customers?: { name: string; phone: string; area: string; items: string; orderId: string | null }[];
+  }[];
 };

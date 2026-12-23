@@ -7,9 +7,9 @@ import { COD_LIMIT } from "@/lib/checkout/payments";
 import { areaForAddress, notServedText } from "@/lib/data/serviceability";
 import {
   addDays, CUTOFF_HOUR, DAILY_WINDOWS, firstOpenDay, isDate, istTime, MAX_REPEATS, MEAL_WINDOWS, MEALS, wants, windowOf,
-  type DayView, type RepeatPlan, type RepeatView,
+  type ComingDay, type DayView, type RepeatOptions, type RepeatPlan, type RepeatView,
 } from "@/lib/repeats";
-import { baseId, forCustomers, shopIdOf } from "@/lib/shops";
+import { baseId, forCustomers, NOT_COUNTED, shopIdOf } from "@/lib/shops";
 import { withinHours } from "@/lib/store-rules";
 import { checkNotBlocked } from "./blocked";
 import { areaById, storeCatalog, shopFor } from "./catalog";
@@ -17,7 +17,7 @@ import { getStore, newId, type OrderRecord, type UserRecord } from "./db";
 import { ApiError, str } from "./http";
 import { cancelOrder, customerCanCancel, formatAddress, parseItems, quote } from "./orders";
 import { getSettings } from "./settings";
-import { productLookup, shopItems } from "./shop-items";
+import { itemView, productLookup, shopItems } from "./shop-items";
 import { shopList } from "./shops";
 import type { RepeatRecord } from "./store/repeats";
 import { MAIN_STORE, statusOf } from "./store/types";
@@ -55,7 +55,7 @@ const DAILY = /\b(eggs?|milk|bananas?|sprouts?|curd|bread|paneer|soya|chana)\b/i
 const FIRST = [/\beggs?\b/i, /\bmilk\b/i, /\bbananas?\b/i, /\bsprouts?\b/i];
 
 /** Everything the "start a daily delivery" screen needs. */
-export async function repeatOptions(areaId: string | null, now = Date.now()) {
+export async function repeatOptions(areaId: string | null, now = Date.now()): Promise<RepeatOptions> {
   const area = areaId ? areaById(areaId) : null;
   const [settings, catalog, near] = await Promise.all([getSettings(), shopFor(area?.id).then((id) => storeCatalog(id)), shopList({ areaId: area?.id, kind: "restaurant" })]);
   const always = settings.openHour === settings.closeHour;
@@ -66,7 +66,7 @@ export async function repeatOptions(areaId: string | null, now = Date.now()) {
   const tiffins = await Promise.all(
     near.shops.map(async (s) => ({
       shop: { id: s.id, name: s.name, logo: s.logo, icon: s.icon, rating: s.rating, ratingCount: s.ratingCount },
-      items: (await shopItems(s.id)).filter((p) => p.tiffin?.length && forCustomers(p)),
+      items: (await shopItems(s.id)).filter((p) => p.tiffin?.length && forCustomers(p)).map((p) => itemView(p, { [p.id]: NOT_COUNTED })), // cooked for the day: tonight's stock says nothing
     })),
   );
   return {
@@ -75,7 +75,7 @@ export async function repeatOptions(areaId: string | null, now = Date.now()) {
     windows: DAILY_WINDOWS.filter((w) => always || withinHours(w.from, settings.openHour, settings.closeHour)).map((w) => w.label),
     meals: MEALS.map((m) => ({ meal: m, window: MEAL_WINDOWS[m].label })),
     daily: catalog.products
-      .filter((p) => DAILY.test(p.name) && ["dairy-breakfast", "fruits-vegetables", "bakery"].includes(p.category))
+      .filter((p) => DAILY.test(p.name) && !/rusk|bar\b/i.test(p.name) && ["dairy-breakfast", "fruits-vegetables", "bakery"].includes(p.category))
       .sort((a, b) => rank(a.name) - rank(b.name))
       .slice(0, 24)
       .map((p) => ({ id: p.id, name: p.name, unit: p.unit, icon: p.icon, price: p.price })),
@@ -155,9 +155,10 @@ async function dayBill(p: Fields, now: number) {
 
 const billView = (b: Awaited<ReturnType<typeof quote>>) => ({ subtotal: b.subtotal, delivery: b.delivery, fees: b.fees.map(({ label, amount }) => ({ label, amount })), total: b.total });
 
-/** The bill for one day of a plan that is still being put together. */
+/** The bill for one day of a plan that is still being put together, or of the change to plan `id`. */
 export async function quoteRepeat(user: UserRecord, body: Record<string, unknown>, now = Date.now()) {
-  return billView(await dayBill(await parsePlan(user, body, null, now), now));
+  const old = body.id === undefined ? null : await mine(user, str(body.id, "id", { max: 40 }));
+  return billView(await dayBill(await parsePlan(user, body, old, now), now));
 }
 
 function agree(body: Record<string, unknown>, total: number) {
@@ -342,24 +343,11 @@ async function view(r: RepeatRecord, orders: Map<string, OrderRecord>, off: Days
 
 const COMING_DAYS = 8; // today and a week
 
-type Coming = {
-  date: string;
-  off: boolean; // the store doesn't deliver on this day
-  made: boolean; // the evening before has passed: the orders are being made or are there
-  windows: {
-    window: string;
-    deliveries: number;
-    items: { productId: number; name: string; unit: string; icon: string; qty: number; stock: number | null }[]; // stock null: not counted
-    areas: { name: string; deliveries: number }[];
-    customers?: { name: string; phone: string; area: string; items: string; orderId: string | null }[]; // for the store only
-  }[];
-};
-
 /**
  * The coming week of repeating deliveries: how many, what to buy or cook, and where to.
  * storeId: one store's own. fleetId: what riders of that store bring, local shops' tiffins included.
  */
-export async function comingDays(q: { storeId?: string; fleetId?: string }, now = Date.now()): Promise<Coming[]> {
+export async function comingDays(q: { storeId?: string; fleetId?: string }, now = Date.now()): Promise<ComingDay[]> {
   const today = slotDate(now);
   const [all, off, recent] = await Promise.all([getStore().runningRepeats(), daysOff(), getStore().ordersSince(now - 48 * 3600_000)]);
   const orders = new Map(recent.filter((o) => o.repeat).map((o) => [o.id, o]));
@@ -379,7 +367,7 @@ export async function comingDays(q: { storeId?: string; fleetId?: string }, now 
     if (q.storeId) stocks.set(id, await getStore().stock([...new Set(ids.map(baseId))], id));
   }
   return dates.map((date) => {
-    const windows = new Map<string, Coming["windows"][number]>();
+    const windows = new Map<string, ComingDay["windows"][number]>();
     for (const { r, storeId } of plans) {
       const d = r.days[date];
       const o = d?.orderId ? orders.get(d.orderId) : undefined;

@@ -5,7 +5,7 @@ import { CartBar } from "@/components/product";
 import { LunchOnShop } from "@/components/lunch";
 import { RatingText, ReviewList } from "@/components/reviews";
 import { ClosedNotice, OpenTag, Pic, ShopItemRow } from "@/components/shops";
-import { Btn, Card, Chip, Empty, Field, Header, Loading, Notice, Txt } from "@/components/ui";
+import { Btn, Card, Chip, Emoji, Empty, Field, Header, Icon, Loading, Notice, Txt } from "@/components/ui";
 import { translate, useT } from "@/lib/i18n";
 import { useDiet } from "@/lib/diet";
 import { useArea } from "@/lib/shop";
@@ -91,6 +91,13 @@ export default function ShopScreen() {
             {delivers && s.paused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area?.name ?? "") })}</Notice>}
             {delivers && !s.open && <ClosedNotice shop={s} />}
             {s.kind === "restaurant" && <LunchOnShop shopId={s.id} canStart={delivers && s.open && !s.paused} />}
+            {delivers && page.items.some((p) => p.tiffin?.length) && (
+              <Card onPress={() => router.push(`/daily/edit?kind=tiffin&shop=${s.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, borderColor: C.green }}>
+                <Emoji size={30}>🍱</Emoji>
+                <View style={{ flex: 1 }}><Txt size={15} bold>{t("Get this as a daily tiffin")}</Txt><Txt size={12} color={C.muted}>{t("Lunch or dinner every day. Skip or pause any day.")}</Txt></View>
+                <Icon name="chevron-forward" size={18} color={C.muted} />
+              </Card>
+            )}
             {page.items.length > 8 && <Field label={t("Search in this shop")} value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" />}
             {(sections.length > 1 || hasVeg) && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>

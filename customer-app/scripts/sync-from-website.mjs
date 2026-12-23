@@ -51,6 +51,7 @@ await build({
       export { DELIVERY_FEE, FREE_DELIVERY_ABOVE } from "@/lib/pricing";
       export { openWindows, orderSlotLabel, slotDate } from "@/lib/delivery-slot";
       export { HEALTHY, healthyOf, NOT_MEDICAL_DISH, nutritionLine, splitAddons } from "@/lib/healthy";
+      export { addDays, DAY_STATES, dayText, EVERY_DAY, weekday, WEEKDAYS, weekdaysText } from "@/lib/repeats";
       export { baseId, hasOptions, lineId, pickedItem, shopIdOf, usualSize } from "@/lib/shops";
       export { fits, fitsAll, hasFacts, inPack, LOW_SODIUM_MG, LOW_SUGAR_G, NEEDS, NOT_MEDICAL, NUTRIENTS, PER_LABEL, per100, proteinPer10 } from "@/lib/nutrition";
       export { GOALS, groceryList, kitFit, makeWeek, MAX_DISHES, MAX_PLATES, newPlate, PLAN_MEALS, PLATE_KINDS, plateChoices, plateKind, platesList, suggestDishes } from "@/lib/diet-plan";

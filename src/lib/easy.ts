@@ -52,5 +52,5 @@ export function itemsOfOrder(o: Order): Record<number, number> {
 
 /** Most recent order that wasn't cancelled. */
 export function lastOrder(orders: Order[]): Order | undefined {
-  return orders.find((o) => !o.cancelledAt && !o.shop && o.lines.length);
+  return orders.find((o) => !o.cancelledAt && !o.shop && !o.repeat && o.lines.length);
 }

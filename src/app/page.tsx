@@ -61,6 +61,15 @@ export default async function HomePage() {
 
       <HomeShops />
 
+      <Link href="/daily" className="mt-6 flex items-center gap-4 rounded-3xl bg-gradient-to-br from-sky-100 to-kart-mint p-4 hover:brightness-[0.98] sm:p-5">
+        <span className="text-4xl" aria-hidden>🥛</span>
+        <span className="min-w-0 flex-1">
+          <b className="block text-lg leading-tight"><T>Milk and eggs every morning, tiffin every day</T></b>
+          <span className="text-sm text-kart-ink/80"><T>Choose once. Skip any day. Pay at the door.</T></span>
+        </span>
+        <span className="text-2xl" aria-hidden>›</span>
+      </Link>
+
       <SoonNote sells={sold.state === "found" && sold.value.products.length > 0} />
 
       <FeaturedRow />

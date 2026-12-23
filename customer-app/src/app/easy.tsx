@@ -7,6 +7,7 @@ import { C } from "@/lib/theme";
 
 const FEATURES: { to: Href; icon: string; title: string; text: string }[] = [
   { to: "/regular", icon: "🗒️", title: "My regular list", text: "Save your monthly groceries once. Next month, add them all in one tap." },
+  { to: "/daily", icon: "🥛", title: "Daily deliveries", text: "Milk and eggs every morning, or a tiffin every day. Pay each day at the door." },
   { to: "/ration", icon: "🧺", title: "Monthly ration", text: "A month's groceries for 2, 4 or 6 people, within your budget." },
   { to: "/running-low", icon: "⏰", title: "Running low?", text: "We tell you before the things you buy regularly finish at home." },
   { to: "/again", icon: "🔁", title: "Same as last week?", text: "On the home screen: your last order again, in one tap." },

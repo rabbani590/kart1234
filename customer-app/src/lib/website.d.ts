@@ -155,6 +155,19 @@ export const COMPLAINT_PHOTOS: number;
 export function topicOf(id: string): { id: string; label: string; icon: string };
 export function canWrite(c: Pick<Complaint, "status" | "updatedAt">, now: number): boolean;
 
+// Daily deliveries and tiffins
+export type DayState = "planned" | "ordered" | "delivered" | "skipped" | "missed" | "cancelled" | "paused" | "off";
+export type DayView = { date: string; state: DayState; orderId?: string; total?: number; why?: string; can?: "skip" | "undo" };
+export const DAY_STATES: Record<DayState, { icon: string; label: string }>;
+export const WEEKDAYS: string[];
+export const EVERY_DAY: number[];
+export function addDays(date: string, n: number): string;
+export function weekday(date: string): number;
+/** "Every day", "Every day except Sun" or "Mon, Wed, Fri". */
+export function weekdaysText(days: number[], t: (en: string, vars?: Record<string, string | number>) => string): string;
+/** "Tomorrow" or "Fri, 25 Dec". */
+export function dayText(date: string, now: number, t: (en: string) => string): string;
+
 // The monthly ration: a month's groceries within a budget, from the products in stock
 export type Staple = { key: string; name: string; icon: string };
 export type RationWish = { people: number; budget: number | null; home?: string[]; must?: string[]; choose?: Record<string, number>; qty?: Record<string, number> };

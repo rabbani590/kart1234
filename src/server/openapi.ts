@@ -1828,7 +1828,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       errors: { 400: "bad_window, bad_date, bad_address, not_serviceable, cod_limit", 409: "price_changed, not_a_tiffin, shop_not_here, store_closed, too_late, too_many" },
     },
   },
-  "/api/me/repeats/quote": { post: { sum: "What one day costs", tag: "Daily deliveries", auth: "customer", body: REPEAT_BODY, res: obj({ bill: DAY_BILL }) } },
+  "/api/me/repeats/quote": { post: { sum: "What one day costs", tag: "Daily deliveries", about: "For a change send its id too; then only the changed fields are needed.", auth: "customer", body: REPEAT_BODY, res: obj({ bill: DAY_BILL }) } },
   "/api/me/repeats/{id}": {
     patch: {
       sum: "Change, pause or start again",

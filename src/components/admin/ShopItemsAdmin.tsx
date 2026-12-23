@@ -10,6 +10,7 @@ import { readyList, searchIn } from "@/lib/api";
 import { apiFetch } from "@/lib/backend";
 import { rupee } from "@/lib/format";
 import { factsDraft, fromFacts, healthyOf, nutritionLine } from "@/lib/healthy";
+import { MEAL_WINDOWS, MEALS, type Meal } from "@/lib/repeats";
 import { kindInfo, MAX_ADDONS, MAX_SIZES, type ShopItemView } from "@/lib/shops";
 import { Pic } from "@/components/ui/Pic";
 import { PhotoField } from "./PhotoField";
@@ -74,7 +75,7 @@ export function ShopItemsAdmin({ shop, onChanged }: { shop: AdminShop; onChanged
               <div className="min-w-40 flex-1 text-sm">
                 <b className="block">{p.name}</b>
                 <span className="text-kart-muted">
-                  {[p.section, p.unit, p.veg === undefined ? "" : p.veg ? "Veg" : "Non-veg"].filter(Boolean).join(" · ")}
+                  {[p.section, p.unit, p.veg === undefined ? "" : p.veg ? "Veg" : "Non-veg", p.tiffin?.length ? `Tiffin: ${p.tiffin.join(", ")}` : ""].filter(Boolean).join(" · ")}
                 </span>
                 {!!p.sizes?.length && <span className="block">{p.sizes.map((s) => `${s.name} ${rupee(s.price)}${s.off ? " (sold out)" : ""}`).join(" · ")}</span>}
                 {!!p.addons?.length && <span className="block text-kart-muted">Add-ons: {p.addons.map((a) => `${a.name} +${rupee(a.price)}`).join(", ")}</span>}
@@ -127,6 +128,7 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
   const [facts, setFacts] = useState(() => factsDraft(item?.nutrition));
   const [jain, setJain] = useState(yesNo(item?.food?.jain));
   const [peanuts, setPeanuts] = useState<string>(item?.food?.peanuts ?? "");
+  const [tiffin, setTiffin] = useState<Meal[]>(item?.tiffin ?? []);
   const sized = sizes.length > 0;
   const [busy, setBusy] = useState(false);
   const set = (change: Partial<typeof f>) => setF((old) => ({ ...old, ...change }));
@@ -151,6 +153,7 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
       description: f.description,
       ...(f.veg ? { veg: f.veg === "yes" } : {}),
       ...(f.rx ? { rx: f.rx === "yes" } : {}),
+      ...(shop.kind === "restaurant" ? { tiffin } : {}),
       ...(food
         ? {
             ...(sized ? {} : { nutrition: fromFacts(facts, item?.sizes?.length ? null : item?.nutrition) }),
@@ -203,6 +206,19 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
               <option value="no">Non-veg</option>
             </select>
           </label>
+        )}
+        {shop.kind === "restaurant" && (
+          <fieldset>
+            <legend className="text-sm font-semibold">Daily tiffin <span className="font-normal text-kart-muted">customers may order it for every day</span></legend>
+            <div className="mt-2 flex gap-5 text-sm">
+              {MEALS.map((m) => (
+                <label key={m} className="flex items-center gap-2">
+                  <input type="checkbox" className="size-5 accent-kart-green" checked={tiffin.includes(m)} onChange={(e) => setTiffin((l) => (e.target.checked ? [...l, m] : l.filter((x) => x !== m)))} />
+                  {m === "lunch" ? "Lunch" : "Dinner"}, {MEAL_WINDOWS[m].label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         )}
         {food && (
           <fieldset className="sm:col-span-2">
