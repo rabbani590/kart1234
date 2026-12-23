@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DeliveryMinutes } from "@/components/location/DeliveryMinutes";
 import { Suspense } from "react";
 import { JsonLd, starsFact, Trail } from "@/components/seo/JsonLd";
 import { seoProduct } from "@/server/seo";
@@ -127,7 +128,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
         </div>
 
         <div>
-          <span className="rounded-md bg-kart-mint px-2 py-1 text-xs font-bold text-kart-green-dark">⏱ <T>10 MINS</T></span>
+          <DeliveryMinutes className="text-xs" />
           <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
             <LiveName id={p.id} name={p.name} />
           </h1>

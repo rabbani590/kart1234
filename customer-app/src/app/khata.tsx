@@ -18,7 +18,9 @@ export default function KhataScreen() {
   const mode = payMode(useShop((s) => s.config));
   const paid = usePay((s) => s.payment?.status); // the money may just have come
   const [k, setK] = useState<Khata | null>(null);
-  const [name, setName] = useState(user?.name ?? "");
+  // The saved details can arrive after the page opens, so they show until something is typed.
+  const [typedName, setName] = useState<string>();
+  const name = typedName ?? user?.name ?? "";
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {

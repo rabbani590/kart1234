@@ -44,7 +44,7 @@ export function HomeQuick() {
   if (!lastLines.length && !listLines.length) return null;
 
   const days = last && now ? Math.floor((now - last.placedAt) / DAY) : 0;
-  const title = days <= 10 ? "Same as last week?" : "Same as last time?";
+  const title = days < 3 ? "Order the same again?" : days <= 10 ? "Same as last week?" : "Same as last time?";
   const when = last
     ? new Date(last.placedAt).toLocaleDateString(lang === "te" ? "te-IN" : "en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })
     : "";
@@ -59,7 +59,7 @@ export function HomeQuick() {
   );
 
   return (
-    <div className="mt-5 grid gap-3 md:grid-cols-2">
+    <div className={`mt-5 grid gap-3 ${lastLines.length && listLines.length ? "md:grid-cols-2" : ""}`}>
       {lastLines.length > 0 && (
         <section className="rounded-3xl border-2 border-kart-green/30 bg-kart-mint p-4">
           <h2 className="text-xl font-extrabold tracking-tight text-kart-green-deep">🔁 {t(title)}</h2>

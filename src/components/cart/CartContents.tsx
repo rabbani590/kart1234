@@ -10,6 +10,7 @@ import { FeeRows, useOrderBlocker } from "@/components/store/StoreStatus";
 import { useStoreNow } from "@/lib/store/store-settings";
 import { SaveAsRegular } from "@/components/easy/SaveAsRegular";
 import { itemHref } from "@/lib/shops";
+import { useLocation } from "@/lib/store/location";
 import { useCartShop } from "@/lib/store/shops";
 
 // Cart body shared by the desktop drawer and the mobile /cart page.
@@ -19,6 +20,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
   const unit = useUnit();
   const { fees } = useStoreNow();
   const blocker = useOrderBlocker();
+  const minutes = useLocation((s) => s.area.etaMinutes);
   const local = useCartShop();
   const t = computeTotals(items, fees);
 
@@ -60,7 +62,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
       <div className="flex items-center gap-3 rounded-2xl bg-white p-3.5">
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-kart-mint text-2xl">⏱</span>
         <div>
-          <b className="block">{tr("Delivery in {n} minutes", { n: local ? (local.reach?.etaMinutes ?? local.shop?.etaMinutes ?? 30) : 10 })}</b>
+          <b className="block">{tr("Delivery in {n} minutes", { n: local ? (local.reach?.etaMinutes ?? local.shop?.etaMinutes ?? 30) : minutes })}</b>
           <span className="text-[13px] text-kart-muted">
             {tr(t.count > 1 ? "Shipment of {n} items" : "Shipment of {n} item", { n: t.count })}
           </span>
