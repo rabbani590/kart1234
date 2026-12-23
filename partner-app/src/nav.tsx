@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BackHandler, Platform, View } from "react-native";
 
-type Nav = { open: (screen: ReactNode) => void; back: () => void };
+type Nav = { open: (screen: ReactNode) => void; back: () => void; /** Closes every screen over the tabs (phone only). */ closeAll: () => void };
 const NavContext = createContext<Nav | null>(null);
 export const useNav = () => useContext(NavContext)!;
 
@@ -38,6 +38,11 @@ export function Stack({ children }: { children: ReactNode }) {
         setScreens((s) => [...s, screen]);
       },
       back: () => (web ? window.history.back() : pop()),
+      closeAll: () => {
+        if (web) return;
+        depth.current = 0;
+        setScreens([]);
+      },
     }),
     [pop],
   );

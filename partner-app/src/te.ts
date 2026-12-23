@@ -154,6 +154,8 @@ export const te: Record<string, string> = {
   "You can deliver without it.": "ఇది లేకుండా కూడా మీరు డెలివరీ చేయవచ్చు.",
   "Not now": "ఇప్పుడు వద్దు",
   Continue: "కొనసాగించండి",
+  "Alerts are off. You will miss new orders when this app is closed.": "అలర్ట్‌లు ఆఫ్‌లో ఉన్నాయి. యాప్ మూసి ఉన్నప్పుడు కొత్త ఆర్డర్లు మీకు తెలియవు.",
+  "Turn on alerts": "అలర్ట్‌లు ఆన్ చేయండి",
   "Turn on location": "లొకేషన్ ఆన్ చేయండి",
   "Privacy policy": "ప్రైవసీ పాలసీ",
   "Delete my account": "నా ఖాతాను తొలగించండి",

@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { getStore, type OrderRecord } from "./db";
 import { demoRidersAllowed } from "./demo-riders";
 import { inLang } from "./notify";
-import { sendPush } from "./push";
+import { sendPush, type PushMessage } from "./push";
 import { deliversFor } from "./rider-orders";
 import type { RiderRecord } from "./store/rider-types";
 import { type AppNotification, type StoreStatus } from "./store/types";
@@ -18,12 +18,19 @@ const TEXT: Record<Kind, (id: string) => Text> = {
   cancelled: (id) => ({ title: "Order cancelled", body: `Order #${id} was cancelled. Don't deliver it.`, titleTe: "ఆర్డర్ రద్దు అయింది", bodyTe: `ఆర్డర్ #${id} రద్దు అయింది. డెలివరీ చేయవద్దు.` }),
 };
 
+const RING: Record<Kind, Pick<PushMessage, "channel" | "ttl">> = {
+  new_order: { channel: "new_orders", ttl: 15 * 60 }, // someone else has it by then
+  assigned: { channel: "new_orders" },
+  bag_ready: { channel: "orders" },
+  cancelled: { channel: "orders" },
+};
+
 async function push(riders: RiderRecord[], kind: Kind, orderId: string) {
   await Promise.all(
     riders.flatMap((r) =>
       r.devices.map(async (d) => {
         try {
-          const sent = await sendPush({ ...d, userId: r.id, offers: false }, { ...inLang(TEXT[kind](orderId), d.lang), data: { kind: "rider", event: kind, orderId }, channel: "orders" });
+          const sent = await sendPush({ ...d, userId: r.id, offers: false }, { ...inLang(TEXT[kind](orderId), d.lang), data: { kind: "rider", event: kind, orderId }, ...RING[kind] });
           if (sent === "gone") await getStore().changeRider(r.id, (x) => ({ ...x, devices: x.devices.filter((y) => y.token !== d.token) }));
         } catch (e) {
           console.warn("[push] rider message failed", e);

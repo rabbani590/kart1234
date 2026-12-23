@@ -21,6 +21,7 @@
     "test:complaints": "node scripts/complaints-test.mjs",
     "test:shops": "node scripts/shops-test.mjs",
     "test:money": "node scripts/money-test.mjs",
+    "test:push": "node scripts/push-test.mjs",
     "test:payments": "node scripts/payments-test.mjs",
     "test:partners": "node scripts/partners-test.mjs",
     "test:reviews": "node scripts/reviews-test.mjs",

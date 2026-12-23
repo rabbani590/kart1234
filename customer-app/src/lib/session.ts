@@ -1,5 +1,6 @@
 // Who is logged in, and their addresses.
 import { create } from "zustand";
+import { forgetPhone } from "./alerts";
 import { api, hasToken, setToken, whenLoggedOut } from "./api";
 import { loadToken, saveToken } from "./storage";
 import type { Address, User } from "./types";
@@ -12,7 +13,8 @@ type Session = {
   unread: number;
   start: () => Promise<void>;
   login: (token: string, user: User) => Promise<void>;
-  logout: () => Promise<void>;
+  /** expired: the server ended the login itself. */
+  logout: (expired?: boolean) => Promise<void>;
   refresh: () => Promise<void>;
   refreshUnread: () => Promise<void>;
 };
@@ -34,7 +36,9 @@ export const useSession = create<Session>()((set, get) => ({
     await saveToken(token);
     await Promise.all([get().refresh(), get().refreshUnread()]);
   },
-  logout: async () => {
+  logout: async (expired) => {
+    const phone = forgetPhone(); // no more alerts on this phone
+    if (phone && !expired) void api(`/api/me/devices?token=${encodeURIComponent(phone)}`, { method: "DELETE" });
     setToken(null);
     set(OUT);
     await saveToken(null);
@@ -51,6 +55,6 @@ export const useSession = create<Session>()((set, get) => ({
   },
 }));
 
-whenLoggedOut(() => void useSession.getState().logout());
+whenLoggedOut(() => void useSession.getState().logout(true));
 
 export const defaultAddress = (list: Address[]) => list.find((a) => a.isDefault) ?? list[0];

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { AlertsCard } from "../AlertsCard";
 import { plural, rupee } from "../format";
 import { useNav } from "../nav";
 import { isMainStore, useSession } from "../session";
@@ -31,6 +32,7 @@ export function StoreHome({ home, goTo }: { home: ReturnType<typeof useLoad<Home
   return (
     <Page title={session!.name} onRefresh={reload}>
       <ErrorText text={action.error || error} />
+      <AlertsCard role="store" />
       {session!.kind && <ShopProblems />}
       <Card style={store.open ? { backgroundColor: c.mint, borderColor: c.green } : { backgroundColor: c.redBg, borderColor: c.red }}>
         <Row style={{ justifyContent: "space-between" }}>
