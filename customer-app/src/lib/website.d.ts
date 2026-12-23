@@ -103,3 +103,10 @@ export function weekday(date: string): number;
 export function weekdaysText(days: number[], t: (en: string, vars?: Record<string, string | number>) => string): string;
 /** "Tomorrow" or "Fri, 25 Dec". */
 export function dayText(date: string, now: number, t: (en: string) => string): string;
+
+// The monthly ration: a month's groceries within a budget, from the products in stock
+export type Staple = { key: string; name: string; icon: string };
+export type RationWish = { people: number; budget: number | null; home?: string[]; must?: string[]; choose?: Record<string, number>; qty?: Record<string, number> };
+export type RationLine = { staple: Staple; product: Product; qty: number; stock: number; less: boolean; choices: Product[] };
+export const RATION_PEOPLE: number[];
+export function makeRation(products: Product[], stockOf: (p: Product) => number, wish: RationWish): { lines: RationLine[]; athome: RationLine[]; left: RationLine[]; missing: Staple[]; total: number };

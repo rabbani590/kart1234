@@ -60,6 +60,7 @@ export default function Account() {
           {loggedIn && (
             <Card style={list}>
               <LinkRow icon="repeat" title={t("Daily deliveries")} sub={t("Milk and eggs every morning, tiffin every day")} onPress={() => router.push("/daily")} />
+              <LinkRow icon="basket-outline" title={t("Running low?")} sub={t("Reminders before things finish")} onPress={() => router.push("/running-low")} />
               <LinkRow icon="list-outline" title={t("My regular list")} sub={t("Things you buy every month")} onPress={() => router.push("/regular")} />
               <LinkRow icon="people-outline" title={t("Family account")} sub={t("One shared wallet, with limits for each person")} onPress={() => router.push("/family")} />
               <LinkRow icon="location-outline" title={t("Saved addresses")} onPress={() => router.push("/addresses")} />

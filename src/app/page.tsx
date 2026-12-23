@@ -20,6 +20,8 @@ import { MandiTeaser } from "@/components/mandi/MandiBoard";
 import { HomeQuick } from "@/components/easy/HomeQuick";
 import { HomeShops } from "@/components/shops/HomeShops";
 import { FeaturedRow } from "@/components/promotions/FeaturedRow";
+import { RationCard } from "@/components/ration/RationCard";
+import { RunningLowCard } from "@/components/running-low/RunningLowCard";
 import { EasyTiles } from "@/components/easy/EasyTiles";
 
 const FEATURED = ["andhra-chicken-curry", "chicken-biryani", "gongura-mutton", "tomato-pappu", "gutti-vankaya", "paneer-butter-masala", "fish-pulusu", "sambar", "egg-curry", "pulihora"];
@@ -52,6 +54,7 @@ export default async function HomePage() {
         }}
       />
       <h1 className="sr-only"><T>Pakkinti Basket: online grocery delivery in Vuyyuru</T></h1>
+      <RunningLowCard />
       <HomeQuick />
 
       <OfferCarousel />
@@ -72,6 +75,8 @@ export default async function HomePage() {
       <FeaturedRow />
 
       <EasyTiles />
+
+      <RationCard />
 
       <FestivalBanner />
 

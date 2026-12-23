@@ -13,6 +13,7 @@ import { partnersJson, type PartnersData } from "./partners-json";
 import { ridersJson, type RidersData } from "./riders-json";
 import { seedData } from "./seed";
 import { triesJson } from "./tries-json";
+import { deleteRunningLowJson, runningLowJson, type RunningLowData } from "./running-low";
 import { deleteRepeatsJson, repeatsJson, type RepeatsData } from "./repeats";
 import { deleteIdentitiesJson, identitiesJson, type IdentitiesData } from "./identities";
 import {
@@ -36,7 +37,7 @@ import {
   scrubOrder,
 } from "./types";
 
-type Data = AccountsData & RidersData & PartnersData & PaymentsData & ReviewsData & OpsData & ComplaintsData & IdentitiesData & RepeatsData & {
+type Data = AccountsData & RidersData & PartnersData & PaymentsData & ReviewsData & OpsData & ComplaintsData & IdentitiesData & RepeatsData & RunningLowData & {
   version: 2;
   docs?: Record<string, unknown>;
   devices?: Device[];
@@ -124,6 +125,7 @@ export const jsonStore: Store = {
   ...opsJson(load, write),
   ...triesJson(),
   ...identitiesJson(write),
+  ...runningLowJson(write),
   ...repeatsJson(load, write),
   async counts() {
     const d = load();
@@ -284,6 +286,7 @@ export const jsonStore: Store = {
       for (const x of Object.values(d.payments ?? {})) if (x.p.userId === id) delete x.p.order; // the address
       deleteReferrals(d, id);
       deleteIdentitiesJson(d, id);
+      deleteRunningLowJson(d, id);
       deleteRepeatsJson(d, id);
       d.users[d.users.indexOf(u)] = { id, phone: deletedPhone(id), createdAt: u.createdAt, addresses: [], wallet: 0 };
       d.orders = d.orders.map((o) => (o.userId === id ? scrubOrder(o) : o));
