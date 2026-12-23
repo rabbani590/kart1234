@@ -37,6 +37,7 @@ const LOCAL: Tile[] = [
   { to: "/pooja", icon: "🪔", label: "Pooja items", tint: ["#FFEDD5", "#FFF1F2"] },
   { to: "/mandi", icon: "📊", label: "Mandi prices", tint: ["#ECFCCB", C.mint] },
   { to: "/meal-planner", icon: "🗓️", label: "Meal planner", tint: ["#E0F2FE", "#ECFEFF"] },
+  { to: "/kids", icon: "🎒", label: "Kids corner", tint: ["#FCE7F3", "#FFFBEB"] },
   { to: "/khata", icon: "📒", label: "Khata", tint: ["#FEF9C3", "#FFFBEB"] },
   { to: "/family", icon: "👨‍👩‍👧", label: "Family account", tint: ["#E0E7FF", "#F0F9FF"] },
 ];

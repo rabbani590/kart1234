@@ -9,6 +9,7 @@ const FEATURES: { to: Href; icon: string; title: string; text: string }[] = [
   { to: "/regular", icon: "🗒️", title: "My regular list", text: "Save your monthly groceries once. Next month, add them all in one tap." },
   { to: "/again", icon: "🔁", title: "Same as last week?", text: "On the home screen: your last order again, in one tap." },
   { to: "/pictures", icon: "🖼️", title: "Shop by pictures", text: "Big pictures, few words. Tap a picture to hear its name and price." },
+  { to: "/kids", icon: "🎒", title: "Kids corner", text: "Snack boxes and school things in big pictures. Choose together with your child." },
   { to: "/for-parents", icon: "👵", title: "Order for your parents", text: "Order from another city. We deliver to their house and call them first." },
   { to: "/voice", icon: "🎙️", title: "Order by voice", text: "Say what you need in Telugu or English." },
   { to: "/scan-list", icon: "📷", title: "Snap your shopping list", text: "Photo of a handwritten list, in English or Telugu" },

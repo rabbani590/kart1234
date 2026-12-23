@@ -62,6 +62,7 @@ export type AppConfig = {
     featured: { title: string; titleTe: string | null; productIds: number[] }; // the admin's pick, in order
     referral: { referrerReward: number; friendReward: number; minOrder: number } | null; // null while the invite offer is off
   };
+  boxes?: PublicBoxes; // ready boxes and Kids corner, made by the admin
   links: { privacy: string; terms: string; refunds: string; help: string };
 };
 
@@ -177,3 +178,8 @@ export type Kit = {
   pair?: string[];
   video: { id: string; channel: string } | null;
 };
+
+/** A few products sold together. It costs what its products cost today, and adding it puts them in the cart. */
+export type ReadyBox = { id: string; name: string; nameTe: string | null; icon: string; items: { id: number; qty: number }[] };
+export type BoxKind = "kids" | "gym" | "diet" | "ration";
+export type PublicBoxes = Record<BoxKind, ReadyBox[]> & { kidsLists: { snacks: number[]; stationery: number[] } }; // lists: product ids in order
