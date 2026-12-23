@@ -206,7 +206,7 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
       {canCancel && <Button kind="danger" label="Cancel order" onPress={() => setSheet("cancel")} />}
 
       <Sheet title="Cancel this order?" open={sheet === "cancel"} onClose={() => setSheet("")}>
-        <T>Money already paid goes back to the customer's Pakkinti wallet. This can't be undone.</T>
+        <T>Money paid online goes back to the customer's bank. Money paid from the Pakkinti wallet goes back to the wallet. This can't be undone.</T>
         <Chips value={reason} onChange={setReason} options={["Out of stock", "Customer asked", "Too far", "Store closing"].map((x) => ({ key: x, label: x }))} />
         <Field label="Reason (the customer sees this)" value={reason} onChangeText={setReason} maxLength={200} />
         <Button
