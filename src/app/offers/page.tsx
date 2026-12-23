@@ -5,7 +5,7 @@ import { getBankOffers } from "@/lib/api-extras";
 import { T } from "@/components/i18n/T";
 
 export const metadata: Metadata = {
-  title: "Offers & coupons",
+  title: "Grocery offers & coupons in Vuyyuru",
   description: "Current Pakkinti Basket offers and coupon codes for grocery delivery in Vuyyuru.",
 };
 

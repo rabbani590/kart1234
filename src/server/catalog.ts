@@ -9,7 +9,7 @@ import { getStore } from "./db";
 import { productRatings } from "./reviews";
 import { MAIN_STORE } from "./store/types";
 
-export type ProductEdit = Partial<Pick<Product, "name" | "brand" | "category" | "subcategory" | "unit" | "price" | "mrp" | "icon" | "description" | "tags">>;
+export type ProductEdit = Partial<Pick<Product, "name" | "brand" | "category" | "subcategory" | "unit" | "price" | "mrp" | "icon" | "description" | "tags" | "nutrition" | "food">>;
 
 export type CatalogDoc = {
   edits: Record<number, ProductEdit>;

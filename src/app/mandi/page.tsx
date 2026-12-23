@@ -3,7 +3,7 @@ import { MandiBoard } from "@/components/mandi/MandiBoard";
 import { T } from "@/components/i18n/T";
 
 export const metadata: Metadata = {
-  title: "Today's mandi prices",
+  title: "Vegetable mandi prices today in Vuyyuru",
   description: "Daily vegetable price board for Vuyyuru: the wholesale market rate next to Pakkinti Basket's price per kg.",
 };
 

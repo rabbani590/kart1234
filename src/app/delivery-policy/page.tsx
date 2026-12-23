@@ -4,7 +4,7 @@ import { rupee } from "@/lib/format";
 import { DELIVERY_FEE, FREE_DELIVERY_ABOVE, PLATFORM_FEE } from "@/lib/pricing";
 
 export const metadata: Metadata = {
-  title: "Delivery policy",
+  title: "Delivery policy: areas, time and charges",
   description: "Where Pakkinti Basket delivers, how long it takes, what delivery costs and how to collect an order yourself.",
 };
 

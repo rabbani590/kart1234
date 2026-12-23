@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AdminCategoryView } from "@/components/catalog/LiveCatalog";
 import { CategoryView } from "@/components/catalog/CategoryView";
 import { getCategories, getCategory, getProducts } from "@/lib/api";
+import { Trail } from "@/components/seo/JsonLd";
 import { seoCategory } from "@/server/seo";
 
 export async function generateStaticParams() {
@@ -32,5 +33,10 @@ export default async function CategoryPage({ params }: PageProps<"/c/[category]"
   ]);
   // Categories the store admin added exist only in their browser.
   if (!cat) return <AdminCategoryView slug={category} allCategories={all} />;
-  return <CategoryView category={cat} products={products} allCategories={all} />;
+  return (
+    <>
+      <Trail steps={[["Categories", "/categories"], [cat.name, `/c/${cat.slug}`]]} />
+      <CategoryView category={cat} products={products} allCategories={all} />
+    </>
+  );
 }
