@@ -1,8 +1,10 @@
 // Local shops for customers: which ones deliver to an area, what they sell, and whether an
 // order can be placed with one right now.
 import { distanceKm } from "@/lib/api";
+import { kitBySlug } from "@/lib/data/recipes";
+import { recipeForDish } from "@/lib/dish-recipes";
 import { hourLabel, istHour, withinHours } from "@/lib/store-rules";
-import { forCustomers, kindInfo, LICENCE_NAME, SHOP_KINDS, type ShopItem, type ShopView } from "@/lib/shops";
+import { forCustomers, kindInfo, LICENCE_NAME, SHOP_KINDS, type DishView, type ShopItem, type ShopView } from "@/lib/shops";
 import type { ServiceArea } from "@/lib/types";
 import { areaById } from "./catalog";
 import { getStore } from "./db";
@@ -119,8 +121,44 @@ export async function shopPage(id: string, areaId?: string | null) {
     shop: view(s, items, area, !!area && !!settings.zones[area.id]?.paused, Date.now(), stars(s.id)),
     delivers: !area || s.areaIds.includes(area.id),
     sections: sectionsOf(s.kind, items),
-    items: items.map((p) => itemView(p, stock)),
+    items: items.map((p) => {
+      const recipe = s.kind === "restaurant" ? recipeForDish(p.name, p.veg) : undefined;
+      return { ...itemView(p, stock), ...(recipe ? { recipe } : {}) };
+    }),
   };
+}
+
+/** The same dish as a recipe kit, ready-made, from restaurants delivering to the area. Open ones first, then the cheapest. */
+export async function dishesForRecipe(slug: string, areaId?: string | null): Promise<{ dishes: DishView[] }> {
+  if (!kitBySlug(slug)) throw new ApiError(404, "not_found", "Recipe not found.");
+  const area = areaId ? areaById(areaId) : null;
+  const [stores, settings, stars] = await Promise.all([allStores(), getSettings(), ratingsOf("store")]);
+  if (area && settings.zones[area.id]?.paused) return { dishes: [] };
+  const now = Date.now();
+  const near = localShops(stores).filter((s) => s.kind === "restaurant" && s.active && (!area || s.areaIds.includes(area.id)));
+  const found = await Promise.all(
+    near.map(async (s) => {
+      const items = await shopItems(s.id);
+      const same = items.filter((p) => forCustomers(p) && recipeForDish(p.name, p.veg) === slug);
+      if (!same.length || shopProblems(s, items).length) return [];
+      const stock = await getStore().stock(same.map((p) => p.id), s.id);
+      const shop = view(s, items, area, false, now, stars(s.id));
+      return same
+        .map((p) => itemView(p, stock))
+        .filter((p) => p.inStock)
+        .map((p): DishView => ({
+          id: p.id,
+          name: p.name,
+          icon: p.icon,
+          ...(p.photo ? { photo: p.photo } : {}),
+          ...(p.veg !== undefined ? { veg: p.veg } : {}),
+          price: p.price,
+          from: (p.sizes?.length ?? 0) > 1,
+          shop: { id: s.id, name: s.name, open: shop.open, opensAt: shop.opensAt, etaMinutes: shop.etaMinutes, rating: shop.rating, ratingCount: shop.ratingCount },
+        }));
+    }),
+  );
+  return { dishes: found.flat().sort((a, b) => Number(b.shop.open) - Number(a.shop.open) || a.price - b.price).slice(0, 10) };
 }
 
 /** The shop an order goes to, or an error saying why it can't be ordered from. */

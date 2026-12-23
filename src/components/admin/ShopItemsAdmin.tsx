@@ -4,15 +4,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { BulkItems } from "@/components/admin/BulkItems";
 import { EmojiPicker } from "@/components/admin/EmojiPicker";
-import { drafts, fromDrafts, OptionRows } from "@/components/admin/OptionRows";
+import { drafts, FactInputs, fromDrafts, HealthyRows, OptionRows } from "@/components/admin/OptionRows";
 import type { AdminShop } from "@/components/admin/StoresAdmin";
 import { readyList, searchIn } from "@/lib/api";
 import { apiFetch } from "@/lib/backend";
 import { rupee } from "@/lib/format";
+import { factsDraft, fromFacts, healthyOf, nutritionLine } from "@/lib/healthy";
 import { kindInfo, MAX_ADDONS, MAX_SIZES, type ShopItemView } from "@/lib/shops";
 import { Pic } from "@/components/ui/Pic";
 import { PhotoField } from "./PhotoField";
-import { btnGhost, btnPrimary, inputCls } from "./ui";
+import { btnGhost, btnPrimary, inputCls, inputFit } from "./ui";
 
 type Item = ShopItemView & { section: string; available: boolean; counted: boolean };
 type List = { items: Item[]; total: number; sections: string[] };
@@ -77,6 +78,7 @@ export function ShopItemsAdmin({ shop, onChanged }: { shop: AdminShop; onChanged
                 </span>
                 {!!p.sizes?.length && <span className="block">{p.sizes.map((s) => `${s.name} ${rupee(s.price)}${s.off ? " (sold out)" : ""}`).join(" · ")}</span>}
                 {!!p.addons?.length && <span className="block text-kart-muted">Add-ons: {p.addons.map((a) => `${a.name} +${rupee(a.price)}`).join(", ")}</span>}
+                {!p.sizes?.length && nutritionLine(p.nutrition) && <span className="block text-kart-muted">{nutritionLine(p.nutrition)}</span>}
                 {p.rx ? <span className="block font-bold text-red-700">Needs a prescription: not sold online</span> : p.pending && <span className="block font-bold text-[#8a5a00]">Waiting for approval</span>}
               </div>
               <div className="text-right text-sm">
@@ -122,6 +124,9 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
   });
   const [sizes, setSizes] = useState(() => drafts(item?.sizes));
   const [addons, setAddons] = useState(() => drafts(item?.addons));
+  const [facts, setFacts] = useState(() => factsDraft(item?.nutrition));
+  const [jain, setJain] = useState(yesNo(item?.food?.jain));
+  const [peanuts, setPeanuts] = useState<string>(item?.food?.peanuts ?? "");
   const sized = sizes.length > 0;
   const [busy, setBusy] = useState(false);
   const set = (change: Partial<typeof f>) => setF((old) => ({ ...old, ...change }));
@@ -146,6 +151,12 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
       description: f.description,
       ...(f.veg ? { veg: f.veg === "yes" } : {}),
       ...(f.rx ? { rx: f.rx === "yes" } : {}),
+      ...(food
+        ? {
+            ...(sized ? {} : { nutrition: fromFacts(facts, item?.sizes?.length ? null : item?.nutrition) }),
+            food: { ...item?.food, jain: jain && f.veg !== "no" ? jain === "yes" : null, peanuts: peanuts || null },
+          }
+        : {}),
       ...stock,
     });
     setBusy(false);
@@ -178,8 +189,9 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
         </div>}
         {shop.kind !== "medical" && (
           <>
-            <OptionRows title="Size" hint="with its own full price, such as Half and Full" example="Half" list={sizes} max={MAX_SIZES} onChange={setSizes} />
-            <OptionRows title="Add-on" hint="the customer may add these; the price is on top" example="Raita" list={addons} max={MAX_ADDONS} veg={food} onChange={setAddons} />
+            <OptionRows title="Size" hint="with its own full price, such as Half and Full" example="Half" list={sizes} max={MAX_SIZES} facts={food} onChange={setSizes} />
+            <OptionRows title="Add-on" hint="the customer may add these; the price is on top" example="Raita" list={addons.filter((a) => !healthyOf(a))} max={MAX_ADDONS - addons.filter(healthyOf).length} veg={food} onChange={(l) => setAddons([...l, ...addons.filter(healthyOf)])} />
+            {shop.kind === "restaurant" && <HealthyRows list={addons} max={MAX_ADDONS} onChange={setAddons} />}
           </>
         )}
         {food && (
@@ -191,6 +203,27 @@ function ItemForm({ shop, item, sections, onSave, onCancel }: { shop: AdminShop;
               <option value="no">Non-veg</option>
             </select>
           </label>
+        )}
+        {food && (
+          <fieldset className="sm:col-span-2">
+            <legend className="text-sm font-semibold">Food facts <span className="font-normal text-kart-muted">{sized ? "type calories and protein beside each size" : "for one serving"}. Leave empty what you don&apos;t know: customers then see nothing, never a guess</span></legend>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              {!sized && <FactInputs value={facts} of="One serving" onChange={(change) => setFacts((old) => ({ ...old, ...change }))} />}
+              {f.veg !== "no" && (
+                <select className={`${inputFit} w-48`} aria-label="Jain" value={jain} onChange={(e) => setJain(e.target.value)}>
+                  <option value="">Jain: not known</option>
+                  <option value="yes">Jain: yes (no onion, garlic or roots)</option>
+                  <option value="no">Jain: no</option>
+                </select>
+              )}
+              <select className={`${inputFit} w-48`} aria-label="Peanuts" value={peanuts} onChange={(e) => setPeanuts(e.target.value)}>
+                <option value="">Peanuts: not known</option>
+                <option value="contains">Contains peanuts</option>
+                <option value="may">May contain peanuts</option>
+                <option value="none">No peanuts</option>
+              </select>
+            </div>
+          </fieldset>
         )}
         {shop.kind === "medical" && (
           <label className={label}>

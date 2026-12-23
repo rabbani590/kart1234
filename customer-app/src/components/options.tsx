@@ -6,7 +6,7 @@ import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
 import { C } from "@/lib/theme";
 import type { ItemOption, Product } from "@/lib/types";
-import { baseId, lineId, usualSize } from "@/lib/website";
+import { baseId, healthyOf, lineId, nutritionLine, splitAddons, usualSize } from "@/lib/website";
 import { AddButton } from "./product";
 import { Btn, Icon, Radio, Sheet, Txt } from "./ui";
 import { VegMark } from "./veg-mark";
@@ -37,11 +37,14 @@ export function ChooseButton({ item: p }: { item: Product }) {
 
 function OptionsSheet({ item: p, left, onClose }: { item: Product; left: number; onClose: () => void }) {
   const t = useT();
+  const unit = useUnit();
+  const { healthy, extras } = splitAddons(p.addons);
   const addMany = useCart((s) => s.addMany);
   const [size, setSize] = useState(usualSize(p)?.id ?? null);
   const [addons, setAddons] = useState<number[]>([]);
   const [qty, setQty] = useState(1);
   const has = (o: ItemOption) => addons.includes(o.id);
+  const toggle = (o: ItemOption) => setAddons((l) => (has(o) ? l.filter((x) => x !== o.id) : [...l, o.id]));
   const one = (p.sizes?.find((s) => s.id === size)?.price ?? p.price) + (p.addons ?? []).filter(has).reduce((n, a) => n + a.price, 0);
   const most = Math.min(MAX_QTY, left);
   return (
@@ -52,12 +55,32 @@ function OptionsSheet({ item: p, left, onClose }: { item: Product; left: number;
           {p.sizes.map((s) => <Choice key={s.id} option={s} on={size === s.id} role="radio" price={rupee(s.price)} onPress={() => setSize(s.id)} />)}
         </View>
       )}
-      {!!p.addons?.length && (
+      {healthy.length > 0 && (
+        <View style={{ gap: 8, paddingVertical: 6 }}>
+          <Txt size={15} heavy>🌿 {t("Make it healthy")}</Txt>
+          <Txt size={12} color={C.muted}>{t("The restaurant cooks it this way for you")}</Txt>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {healthy.map((a) => {
+              const on = has(a);
+              const facts = nutritionLine(a.nutrition, t);
+              return (
+                <Pressable key={a.id} onPress={() => toggle(a)} disabled={a.off} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !!a.off }} accessibilityLabel={unit(a.name)}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: on ? C.green : C.line, backgroundColor: on ? C.green : C.white, opacity: a.off ? 0.45 : 1 }}>
+                  <Txt size={14} color={on ? C.white : C.ink}>{on ? "✓" : healthyOf(a)!.icon}</Txt>
+                  {healthyOf(a)!.food && a.veg !== undefined && <VegMark veg={a.veg} />}
+                  <Txt size={14} bold color={on ? C.white : C.ink}>{unit(a.name)}{facts ? ` (${facts})` : ""}{a.price > 0 ? ` + ${rupee(a.price)}` : ""}{a.off ? ` · ${t("Sold out")}` : ""}</Txt>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
+      {extras.length > 0 && (
         <View>
           <Txt size={15} heavy>{t("Add extras")} <Txt size={12} color={C.muted}>{t("If you like")}</Txt></Txt>
-          {p.addons.map((a) => (
+          {extras.map((a) => (
             <Choice key={a.id} option={a} on={has(a)} role="checkbox" price={a.price ? `+ ${rupee(a.price)}` : t("FREE")}
-              onPress={() => setAddons((l) => (has(a) ? l.filter((x) => x !== a.id) : [...l, a.id]))} />
+              onPress={() => toggle(a)} />
           ))}
         </View>
       )}
@@ -88,7 +111,10 @@ function Choice({ option: o, on, role, price, onPress }: { option: ItemOption; o
       style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderBottomWidth: 1, borderColor: C.line, opacity: o.off ? 0.45 : 1 }}>
       {role === "radio" ? <Radio on={on} /> : <Icon name={on ? "checkbox" : "square-outline"} color={on ? C.green : "#A9B8AF"} />}
       {o.veg !== undefined && <VegMark veg={o.veg} />}
-      <Txt size={15} style={{ flex: 1 }}>{unit(o.name)}{o.off ? ` · ${t("Sold out")}` : ""}</Txt>
+      <View style={{ flex: 1 }}>
+        <Txt size={15}>{unit(o.name)}{o.off ? ` · ${t("Sold out")}` : ""}</Txt>
+        {nutritionLine(o.nutrition, t) ? <Txt size={12} color={C.muted}>{nutritionLine(o.nutrition, t)}</Txt> : null}
+      </View>
       <Txt size={15} bold>{price}</Txt>
     </Pressable>
   );

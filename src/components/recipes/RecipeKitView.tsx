@@ -12,6 +12,7 @@ import { useCart } from "@/lib/store/cart";
 import { SoonNote, useProducts } from "@/components/catalog/LiveShop";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { RecipeRow, VegMark, kitBg } from "@/components/recipes/RecipeCard";
+import { ReadyMade } from "@/components/recipes/ReadyMade";
 import { useAddKit } from "@/components/recipes/useAddKit";
 import { RecipeVideo } from "@/components/recipes/RecipeVideo";
 import type { Product } from "@/lib/types";
@@ -103,6 +104,7 @@ export function RecipeKitView({ slug }: { slug: string }) {
             </div>
           </div>
 
+          <ReadyMade slug={kit.slug} />
           <SoonNote />
           {items.length > 0 && <>
           <div className="mt-4 flex items-baseline justify-between">
