@@ -29,7 +29,7 @@ export function ProductRow({
           </Link>
         )}
       </div>
-      <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+      <div className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1">
         {products.map((p) => (
           <div key={p.id} className="w-40 shrink-0 snap-start sm:w-44">
             <ProductCard p={p} />

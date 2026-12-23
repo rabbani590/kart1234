@@ -131,8 +131,8 @@ export default async function HomePage() {
 
       <section className="mt-11 grid gap-5 rounded-[18px] bg-kart-offwhite p-6 md:grid-cols-3">
         {[
-          ["⚡", "Superfast delivery", "Get your order at your doorstep in about 10 minutes."],
-          ["🏷️", "Best prices & offers", "Lower prices than your local store, plus daily deals."],
+          ["⚡", "Fast delivery", "Usually 10 to 30 minutes, depending on your village."],
+          ["🏷️", "Fair prices", "Always at or below MRP, and you see every charge before you order."],
           ["🥗", "Wide assortment", "Groceries, fresh produce and daily essentials in one place."],
         ].map(([icon, title, text]) => (
           <div key={title} className="flex items-start gap-3.5">

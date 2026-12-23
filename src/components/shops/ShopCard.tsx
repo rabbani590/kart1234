@@ -24,7 +24,7 @@ export function ShopCard({ shop }: { shop: ShopView }) {
   return (
     <Link
       href={`/shops/${shop.id}`}
-      className={`flex gap-3 rounded-2xl border border-kart-line bg-white p-3 transition-shadow hover:shadow-kart ${shop.open ? "" : "opacity-75"}`}
+      className={`flex min-w-0 gap-3 rounded-2xl border border-kart-line bg-white p-3 transition-shadow hover:shadow-kart ${shop.open ? "" : "opacity-75"}`}
     >
       <Pic photo={shop.logo || shop.photo} icon={shop.icon} className="size-16 rounded-xl bg-kart-mint text-4xl" />
       <span className="min-w-0 flex-1">

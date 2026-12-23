@@ -8,8 +8,8 @@ import { useT } from "@/lib/i18n";
 
 export const TIPS = [0, 10, 20, 30, 50];
 
-export function slotLabel(s: DeliverySlot, t: (en: string, vars?: Record<string, string | number>) => string = (x) => x, eta?: number) {
-  return s.kind === "instant" ? (eta ? t("In about {n} minutes", { n: eta }) : t("Instant · in 10 minutes")) : orderSlotLabel(s, Date.now(), t);
+export function slotLabel(s: DeliverySlot, t: (en: string, vars?: Record<string, string | number>) => string, eta: number) {
+  return s.kind === "instant" ? t("In about {n} minutes", { n: eta }) : orderSlotLabel(s, Date.now(), t);
 }
 
 export function DeliverySection({
@@ -20,6 +20,7 @@ export function DeliverySection({
   note,
   onNote,
   eta,
+  nowOnly = false,
   pickup = false,
 }: {
   slot: DeliverySlot;
@@ -29,7 +30,8 @@ export function DeliverySection({
   note: string;
   onNote: (n: string) => void;
   pickup?: boolean; // the customer collects it: a collection time, and no tip
-  eta?: number; // a local shop's time to get ready and ride; no slots to pick then
+  eta: number; // minutes to this address
+  nowOnly?: boolean; // a local shop's order: no slots to pick
 }) {
   const t = useT();
   const now = useNow();
@@ -45,9 +47,9 @@ export function DeliverySection({
       <div role="radiogroup" aria-label={t(pickup ? "Collection time" : "Delivery time")} className="grid gap-2.5 sm:grid-cols-2">
         <Choice selected={slot.kind === "instant"} onSelect={() => onSlot({ kind: "instant" })}>
           <b className="block">⚡ {t(pickup ? "As soon as it is ready" : "Instant delivery")}</b>
-          <span className="text-[13px] text-kart-muted">{pickup ? t("We send you a message when you can come") : eta ? t("Arrives in about {n} minutes", { n: eta }) : t("Arrives in about 10 minutes")}</span>
+          <span className="text-[13px] text-kart-muted">{pickup ? t("We send you a message when you can come") : t("Arrives in about {n} minutes", { n: eta })}</span>
         </Choice>
-        {!eta && <Choice
+        {!nowOnly && <Choice
           selected={!!scheduled}
           onSelect={() => !scheduled && pick(days[0])}
         >
