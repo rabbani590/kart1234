@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { KITS, kitBySlug } from "@/lib/data/recipes";
 import { RecipeKitView } from "@/components/recipes/RecipeKitView";
-import { JsonLd } from "@/components/seo/JsonLd";
-import { SITE_URL } from "@/lib/site";
+import { Trail } from "@/components/seo/JsonLd";
 
 export function generateStaticParams() {
   return KITS.map((k) => ({ slug: k.slug }));
@@ -25,15 +24,9 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[slug]"
   const k = kitBySlug(slug);
   if (!k) notFound();
   // Google's recipe cards need a photo of the dish. Until there are real photos, only the page's place in the site is given.
-  const trail = [["Home", ""], ["Recipes", "/recipes"], [k.name, `/recipes/${slug}`]];
   return (
     <>
-      <JsonLd
-        data={{
-          "@type": "BreadcrumbList",
-          itemListElement: trail.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${SITE_URL}${path}` })),
-        }}
-      />
+      <Trail steps={[["Recipes", "/recipes"], [k.name, `/recipes/${slug}`]]} />
       <RecipeKitView slug={slug} />
     </>
   );

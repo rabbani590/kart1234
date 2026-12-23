@@ -41,7 +41,8 @@ export function CategoryView({
   const shown = list.shown;
 
   return (
-    <div className="mt-4">
+    // Tall from the start: the footer isn't on screen to be pushed down when the products arrive.
+    <div className="mt-4 min-h-[85svh]">
       {/* Other categories strip */}
       <nav aria-label="Categories" className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4">
         {allCategories.map((c) => (

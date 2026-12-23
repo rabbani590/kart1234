@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { JsonLd } from "@/components/seo/JsonLd";
+import { JsonLd, starsFact, Trail } from "@/components/seo/JsonLd";
 import { seoProduct } from "@/server/seo";
 import { SITE_URL } from "@/lib/site";
 import type { Product } from "@/lib/types";
@@ -43,10 +43,18 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
 /** The product for Google: its real price and whether it is in stock. */
 async function ProductFacts({ slug }: { slug: string }) {
   const r = await seoProduct(slug);
-  return r.state === "found" ? <ProductLd p={r.value.product} inStock={r.value.inStock} /> : null;
+  if (r.state !== "found") return null;
+  const p = r.value.product;
+  const cat = await getCategory(p.category);
+  return (
+    <>
+      <Trail steps={[...(cat ? [[cat.name, `/c/${cat.slug}`] as [string, string]] : []), [p.name, `/p/${p.slug}`]]} />
+      <ProductLd p={p} inStock={r.value.inStock} stars={r.value.stars} />
+    </>
+  );
 }
 
-function ProductLd({ p, inStock }: { p: Product; inStock: boolean }) {
+function ProductLd({ p, inStock, stars }: { p: Product; inStock: boolean; stars?: { rating: number; ratingCount: number } }) {
   return (
     <JsonLd
       data={{
@@ -55,6 +63,7 @@ function ProductLd({ p, inStock }: { p: Product; inStock: boolean }) {
         ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
         ...(p.description ? { description: p.description } : {}),
         category: p.subcategory,
+        ...starsFact(stars),
         offers: {
           "@type": "Offer",
           url: `${SITE_URL}/p/${p.slug}`,
