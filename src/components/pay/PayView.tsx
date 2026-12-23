@@ -12,6 +12,7 @@ import { fetchPayment, takeReceipt, type OnlinePayment } from "@/lib/pay-online"
 import { useCart } from "@/lib/store/cart";
 import { useCheckout } from "@/lib/store/checkout";
 import { useOrders } from "@/lib/store/orders";
+import { useTogether } from "@/lib/store/together";
 import { useUser } from "@/lib/store/user";
 
 type Cashfree = (o: { mode: "production" | "sandbox" }) => { checkout: (o: { paymentSessionId: string; redirectTarget: "_self" }) => Promise<{ error?: { message?: string } } | undefined> };
@@ -53,6 +54,7 @@ export function PayView({ id, back }: { id: string; back: boolean }) {
         await useCheckout.persist.rehydrate();
         useCheckout.getState().recordOrder({ ...receipt, id: x.orderId });
         useCart.getState().clear();
+        if (r.ok && r.data.order.together) useTogether.getState().setCode(null);
         void refreshMoney();
         router.replace(`/order/${x.orderId}/placed`);
         return;

@@ -34,6 +34,9 @@ import { pullCatalog, pullSettings } from "@/lib/store-sync";
 import { apiFetch } from "@/lib/backend";
 import { keepReceipt, startOnlinePayment } from "@/lib/pay-online";
 import { useWallet } from "@/lib/store/wallet";
+import { useMyTogether, useTogether } from "@/lib/store/together";
+import { clockIST, type OrderTogether } from "@/lib/together";
+import { TogetherBox, TogetherHint } from "@/components/together/TogetherBox";
 import { useRehydrate } from "@/lib/store/wishlist";
 import { rupee } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -63,7 +66,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
   const selectedId = useCheckout((s) => s.selectedAddressId);
   const recordOrder = useCheckout((s) => s.recordOrder);
 
-  const [slot, setSlot] = useState<DeliverySlot>({ kind: "instant" });
+  const [pickedSlot, setSlot] = useState<DeliverySlot>({ kind: "instant" });
   const [pickedTip, setTip] = useState(0);
   const [note, setNote] = useState("");
   const [chosenPayment, setPayment] = useState<PaymentChoice>(payMode === "gateway" ? { kind: "online" } : payMode === "demo" ? { kind: "upi", app: "gpay" } : { kind: "cod", mode: "cash" });
@@ -103,6 +106,19 @@ function Checkout({ payMode }: { payMode: PayMode }) {
   const discount = local ? 0 : couponDiscount(applied, t);
   const tip = pickup ? 0 : pickedTip;
   const grand = Math.max(0, t.grand - discount + tip);
+  // Ordered with neighbours: only our own products, delivered to the door after the shared order closes.
+  const { group, look: lookTogether } = useMyTogether();
+  const together = group?.open && !group.myOrderId && !local && !pickup ? group : null;
+  const togetherProblem = !together
+    ? ""
+    : area && area.id !== together.areaId
+      ? tr("This shared order is only for {area}. Pick an address there, or order on your own.", { area: tr(together.areaName) })
+      : t.subtotal < together.minItems
+        ? tr("Add items for {amount} or more to order with neighbours.", { amount: rupee(together.minItems) })
+        : together.homes >= together.maxHomes
+          ? tr("This shared order is full. You can start your own.")
+          : "";
+  const slot: DeliverySlot = together ? { kind: "instant" } : pickedSlot;
 
   if (!t.count && local && !local.page && !local.gone) return <CheckoutSkeleton />;
   // Shown over the page, not instead of it: if the payment fails the shopper is still where they were.
@@ -114,6 +130,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
     if (!pickup && !address) return setError(tr("Add a delivery address first"));
     if (!area) return setError(tr(notServedText(address?.pincode ?? "")));
     if (blocker) return setError(blocker);
+    if (togetherProblem) return setError(togetherProblem);
     if (stockIssues.length) return setError(tr("Some items sold out. Update your cart to continue."));
     if (payment.kind === "khata" && khata.status !== "approved") return setError(tr("Your khata is not active yet. Choose another payment method."));
     if (byKartWallet && walletBalance < grand) return setError(tr("Your Pakkinti wallet has {amount}. Add money or choose another payment method.", { amount: rupee(walletBalance) }));
@@ -149,6 +166,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       orderedBy,
       slot: orderSlot,
       note: note.trim() || undefined,
+      together: together?.code,
       expectedTotal: grand, // never charge anything but the total on this page
     };
     const receipt: Omit<PlacedOrder, "id"> = {
@@ -183,6 +201,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
         useUser.getState().forget();
         useUser.getState().setLoginOpen(true);
       }
+      if (r.code.startsWith("together_")) void lookTogether(); // it closed or filled up meanwhile
       if (r.code === "price_changed") void Promise.all([pullSettings(), pullCatalog()]); // show the new bill
       if (r.code.includes("coupon")) setCoupon(null); // it ended or was used meanwhile: show the bill without it
       setError(tr(r.error));
@@ -195,13 +214,13 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       router.push(`/pay/${started.data.payment.id}`);
       return;
     }
-    const server = await apiFetch<{ order: { id: string; shop?: OrderShop } }>("/api/orders", {
+    const server = await apiFetch<{ order: { id: string; shop?: OrderShop; together?: OrderTogether; delivery: number; total: number } }>("/api/orders", {
       body: { ...wanted, payment: { kind: byKartWallet ? "kart_wallet" : payment.kind, label: payLine } },
     });
     // Items the store admin added in this browser only aren't on the server yet; keep those orders on this device.
     // Khata and Pakkinti Wallet orders need the server, which keeps those books.
     // On the live site every order does: one saved only on this phone would never reach the store.
-    const needsServer = !SAMPLE_DATA || !!local || pickup || payment.kind === "khata" || byKartWallet;
+    const needsServer = !SAMPLE_DATA || !!local || pickup || !!together || payment.kind === "khata" || byKartWallet;
     if (!server.ok && (needsServer || server.code !== "unknown_product")) {
       return refused(server);
     }
@@ -222,7 +241,9 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       forOther,
       slot: orderSlot,
       note: note.trim() || undefined,
+      together: server.ok ? server.data.order.together : undefined,
     });
+    if (together) useTogether.getState().setCode(null);
     recordOrder({ ...receipt, id: tracked.id });
     void refreshMoney();
     router.replace(`/order/${tracked.id}/placed`);
@@ -245,8 +266,10 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_380px]">
         <div className="flex min-w-0 flex-col gap-4">
           {place && <PickupChoice place={place} pickup={pickup} onChange={(v) => { setWantsPickup(v); setError(null); }} />}
+          {together && <TogetherBox group={together} problem={togetherProblem} charged={t.delivery > 0} />}
+          {!together && !local && !pickup && t.delivery > 0 && <TogetherHint group={null} />}
           {!pickup && <AddressSection />}
-          <DeliverySection slot={slot} onSlot={setSlot} tip={tip} onTip={setTip} note={note} onNote={setNote} eta={minutes} nowOnly={!!local} pickup={pickup} />
+          <DeliverySection slot={slot} onSlot={setSlot} tip={tip} onTip={setTip} note={note} onNote={setNote} eta={minutes} nowOnly={!!local || !!together} after={together ? clockIST(together.closesAt) : undefined} pickup={pickup} />
           <FamilyOrderingAs grand={grand} />
           <PaymentSection value={payment} onChange={(p) => { setPayment(p); setError(null); }} grand={grand} mode={payMode} local={!!local} pickup={pickup} />
         </div>
@@ -256,7 +279,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
             {local?.shop && <p className="mb-1 truncate font-bold text-kart-green-dark">{local.shop.icon} {local.shop.name}</p>}
             <h3 className="mb-2 text-base font-bold">
               {tr(t.count > 1 ? "{n} items" : "{n} item", { n: t.count })} ·{" "}
-              {pickup && slot.kind === "instant" ? `🏪 ${tr("Store pickup")}` : slot.kind === "instant" ? `⚡ ${tr("{n} min", { n: minutes })}` : slotLabel(slot, tr, minutes)}
+              {pickup && slot.kind === "instant" ? `🏪 ${tr("Store pickup")}` : together ? tr("After {time}", { time: clockIST(together.closesAt) }) : slot.kind === "instant" ? `⚡ ${tr("{n} min", { n: minutes })}` : slotLabel(slot, tr, minutes)}
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(items).map(([id, q]) => {

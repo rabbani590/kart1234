@@ -5,8 +5,8 @@ import { C } from "@/lib/theme";
 import { openWindows, slotDate, type OrderSlot } from "@/lib/website";
 import { Card, Chip, Field, Radio, Txt } from "./ui";
 
-/** `slot` null means now. Local shops deliver right away, so they get no times (`nowOnly`). */
-export function DeliveryTime({ slot, onSlot, minutes, nowOnly, pickup }: { slot: OrderSlot | null; onSlot: (s: OrderSlot | null) => void; minutes: number; nowOnly: boolean; pickup?: boolean }) {
+/** `slot` null means now. Local shops deliver right away, so they get no times (`nowOnly`). `after`: ordered with neighbours, delivered after that time. */
+export function DeliveryTime({ slot, onSlot, minutes, nowOnly, pickup, after }: { after?: string; slot: OrderSlot | null; onSlot: (s: OrderSlot | null) => void; minutes: number; nowOnly: boolean; pickup?: boolean }) {
   const t = useT();
   const now = Date.now();
   const days = [slotDate(now), slotDate(now, 1)].filter((d) => openWindows(d, now).length);
@@ -26,7 +26,7 @@ export function DeliveryTime({ slot, onSlot, minutes, nowOnly, pickup }: { slot:
   return (
     <Card style={{ gap: 12 }}>
       <Txt size={16} heavy>{t(pickup ? "Collection time" : "Delivery time")}</Txt>
-      <Choice on={!slot} title={`⚡ ${t(pickup ? "As soon as it is ready" : "Instant delivery")}`} text={pickup ? t("We send you a message when you can come") : t("Arrives in about {n} minutes", { n: minutes })} onPress={() => onSlot(null)} />
+      <Choice on={!slot} title={`⚡ ${after ? t("After {time}", { time: after }) : t(pickup ? "As soon as it is ready" : "Instant delivery")}`} text={after ? t("Together with your neighbours' orders") : pickup ? t("We send you a message when you can come") : t("Arrives in about {n} minutes", { n: minutes })} onPress={() => onSlot(null)} />
       {!nowOnly && <Choice on={!!slot} title={`🗓️ ${t(pickup ? "Collect later" : "Schedule for later")}`} text={t("Pick a 2-hour slot today or tomorrow")} onPress={() => !slot && pickDay(days[0])} />}
       {!nowOnly && slot && (
         <View style={{ gap: 10, backgroundColor: C.offwhite, borderRadius: 14, padding: 10 }}>

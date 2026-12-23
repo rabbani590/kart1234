@@ -2,6 +2,7 @@ import Link from "next/link";
 import { T } from "@/components/i18n/T";
 
 const TILES: [string, string, string, string][] = [
+  ["/together", "👥", "Order with neighbours", "from-teal-100 to-kart-mint"],
   ["/voice", "🎙️", "Order by voice", "from-emerald-100 to-lime-50"],
   ["/festivals", "🎉", "Festivals", "from-amber-100 to-orange-50"],
   ["/farm-fresh", "🌱", "Farm fresh", "from-green-100 to-lime-50"],

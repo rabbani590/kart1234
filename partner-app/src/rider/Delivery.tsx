@@ -64,6 +64,7 @@ export function Delivery({ id, onChange }: { id: string; onChange: () => Promise
       {o.stage === "failed" && <Empty icon="↩️" text={t("Take the bag back to the store.")} />}
       {o.stage === "cancelled" && <Empty icon="🚫" text={t("This order was cancelled. Don't deliver it.")} />}
 
+      {!closed && o.together && <Note>👥 {t("Home {n} of {m}, one trip", { n: o.together.place, m: o.together.homes })}. {t("Take the bags of all homes together.")}</Note>}
       {!closed && o.slot && <Note tone="warn">🕒 {t("Deliver at this time: {time}", { time: slotLabel(o.slot, t) })}</Note>}
 
       {!closed && o.store && <DeliveryMap o={o} />}

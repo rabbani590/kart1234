@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { rupee } from "@/lib/format";
 import { platformFeeOf } from "@/lib/pricing";
+import { packFrom } from "@/lib/together";
 import { itemCount } from "@/lib/orders";
 import { restockSuggestions, topSellers } from "@/lib/admin/helpers";
 import { LOW_STOCK, useCatalogAdmin } from "@/lib/store/catalog-admin";
@@ -24,7 +25,7 @@ export function Dashboard() {
   const revenue = today.reduce((s, o) => s + o.total, 0);
   const avgBasket = today.length ? Math.round(revenue / today.length) : 0;
   const cancelledToday = orders.filter((o) => o.placedAt >= start.getTime() && o.status === "cancelled").length;
-  const waiting = orders.filter((o) => o.status === "new" && now - o.placedAt >= 3 * 60000);
+  const waiting = orders.filter((o) => o.status === "new" && now - packFrom(o) >= 3 * 60000);
   const tips = restockSuggestions(products, orders, now || start.getTime());
   const best = topSellers(orders, start.getTime() - 6 * 86400000);
   const restockAll = () => {

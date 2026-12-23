@@ -112,6 +112,9 @@ export const te: Record<string, string> = {
   // Earnings and profile
   Today: "ఈ రోజు",
   Tomorrow: "రేపు",
+  "Home {n} of {m}, one trip": "{m} ఇళ్లలో {n}వ ఇల్లు, ఒకే ట్రిప్",
+  "{n} homes in one trip. You take all of them and earn {amount} in all, plus tips.": "ఒకే ట్రిప్‌లో {n} ఇళ్లు. అన్నీ మీరే తీసుకువెళ్తారు, మొత్తం {amount} వస్తుంది, టిప్స్ అదనం.",
+  "Take the bags of all homes together.": "అన్ని ఇళ్ల బ్యాగులు కలిపి తీసుకువెళ్లండి.",
   "Deliver at this time: {time}": "ఈ సమయానికి డెలివరీ చేయండి: {time}",
   "Customer's note": "కస్టమర్ సూచన",
   "1 trip": "1 ట్రిప్",

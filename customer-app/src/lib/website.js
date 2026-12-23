@@ -1437,28 +1437,6 @@ function applyFilters(list, f, inStock) {
   return out;
 }
 
-// ../src/lib/delivery-slot.ts
-var WINDOWS = [
-  { label: "7 – 9 AM", from: 7 },
-  { label: "9 – 11 AM", from: 9 },
-  { label: "12 – 2 PM", from: 12 },
-  { label: "5 – 7 PM", from: 17 },
-  { label: "7 – 9 PM", from: 19 }
-];
-var DAY_MS = 864e5;
-var inIndia = (at) => new Date(at + 5.5 * 36e5);
-var slotDate = (now, daysLater = 0) => inIndia(now + daysLater * DAY_MS).toISOString().slice(0, 10);
-function openWindows(date, now) {
-  if (date === slotDate(now, 1)) return WINDOWS.map((w) => w.label);
-  if (date !== slotDate(now)) return [];
-  const hour = inIndia(now).getUTCHours();
-  return WINDOWS.filter((w) => w.from > hour).map((w) => w.label);
-}
-function orderSlotLabel(s, now, t = (x) => x) {
-  const day = s.date === slotDate(now) ? t("Today") : s.date === slotDate(now, 1) ? t("Tomorrow") : (/* @__PURE__ */ new Date(`${s.date}T00:00:00Z`)).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-  return `${day}, ${s.window}`;
-}
-
 // ../src/lib/healthy.ts
 var HEALTHY = [
   { id: "less-oil", name: "Less oil", icon: "💧" },
@@ -1477,36 +1455,6 @@ function splitAddons(addons) {
 }
 var nutritionLine = (n, t = (en, vars) => en.replace("{n}", String(vars?.n))) => n ? [n.kcal !== void 0 && t("{n} kcal", { n: n.kcal }), n.protein !== void 0 && t("{n} g protein", { n: n.protein })].filter(Boolean).join(" · ") : "";
 var NOT_MEDICAL_DISH = "This is not medical advice. For diabetes, allergies or any illness, ask your doctor.";
-
-// ../src/lib/repeats.ts
-var HOUR = 36e5;
-var IST = 5.5 * HOUR;
-var addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 24 * HOUR).toISOString().slice(0, 10);
-var weekday = (date) => (/* @__PURE__ */ new Date(`${date}T00:00:00Z`)).getUTCDay();
-var WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-var EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
-function weekdaysText(days, t) {
-  if (days.length === 7) return t("Every day");
-  const off = EVERY_DAY.filter((d) => !days.includes(d));
-  if (off.length <= 2) return t("Every day except {days}", { days: off.map((d) => t(WEEKDAYS[d])).join(", ") });
-  return days.map((d) => t(WEEKDAYS[d])).join(", ");
-}
-var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-function dayText(date, now, t) {
-  if (date === slotDate(now)) return t("Today");
-  if (date === slotDate(now, 1)) return t("Tomorrow");
-  return `${t(WEEKDAYS[weekday(date)])}, ${Number(date.slice(8))} ${t(MONTHS[Number(date.slice(5, 7)) - 1])}`;
-}
-var DAY_STATES = {
-  planned: { icon: "✓", label: "Coming" },
-  ordered: { icon: "📦", label: "Order made" },
-  delivered: { icon: "✅", label: "Delivered" },
-  skipped: { icon: "–", label: "Skipped" },
-  missed: { icon: "✕", label: "No delivery" },
-  cancelled: { icon: "✕", label: "Cancelled" },
-  paused: { icon: "⏸", label: "Paused" },
-  off: { icon: "✕", label: "Store is off" }
-};
 
 // ../src/lib/shops.ts
 var MAX_ADDONS = 16;
@@ -1577,6 +1525,71 @@ function pickedItem(p, id) {
     ...size?.off || extras.some((a) => a.off) ? { optionOff: true } : {}
   };
 }
+
+// ../src/lib/pricing.ts
+var DELIVERY_FEE = 25;
+var FREE_DELIVERY_ABOVE = 199;
+
+// ../src/lib/together.ts
+var MAX_HOMES = 5;
+var MIN_ITEMS = 50;
+var OPEN_MINUTES = [30, 60, 120];
+var sharedDelivery = (homes) => Math.ceil(DELIVERY_FEE / Math.max(1, homes));
+var waitsForNeighbours = (o, now) => !!o.together && !o.cancelledAt && o.together.homes === void 0 && now < o.together.closesAt;
+var sharesDelivery = (o) => (o.together?.homes ?? 1) > 1;
+var clockIST = (at) => new Date(at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).toUpperCase();
+
+// ../src/lib/delivery-slot.ts
+var WINDOWS = [
+  { label: "7 – 9 AM", from: 7 },
+  { label: "9 – 11 AM", from: 9 },
+  { label: "12 – 2 PM", from: 12 },
+  { label: "5 – 7 PM", from: 17 },
+  { label: "7 – 9 PM", from: 19 }
+];
+var DAY_MS = 864e5;
+var inIndia = (at) => new Date(at + 5.5 * 36e5);
+var slotDate = (now, daysLater = 0) => inIndia(now + daysLater * DAY_MS).toISOString().slice(0, 10);
+function openWindows(date, now) {
+  if (date === slotDate(now, 1)) return WINDOWS.map((w) => w.label);
+  if (date !== slotDate(now)) return [];
+  const hour = inIndia(now).getUTCHours();
+  return WINDOWS.filter((w) => w.from > hour).map((w) => w.label);
+}
+function orderSlotLabel(s, now, t = (x) => x) {
+  const day = s.date === slotDate(now) ? t("Today") : s.date === slotDate(now, 1) ? t("Tomorrow") : (/* @__PURE__ */ new Date(`${s.date}T00:00:00Z`)).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `${day}, ${s.window}`;
+}
+
+// ../src/lib/repeats.ts
+var HOUR = 36e5;
+var IST = 5.5 * HOUR;
+var addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 24 * HOUR).toISOString().slice(0, 10);
+var weekday = (date) => (/* @__PURE__ */ new Date(`${date}T00:00:00Z`)).getUTCDay();
+var WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+var EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+function weekdaysText(days, t) {
+  if (days.length === 7) return t("Every day");
+  const off = EVERY_DAY.filter((d) => !days.includes(d));
+  if (off.length <= 2) return t("Every day except {days}", { days: off.map((d) => t(WEEKDAYS[d])).join(", ") });
+  return days.map((d) => t(WEEKDAYS[d])).join(", ");
+}
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function dayText(date, now, t) {
+  if (date === slotDate(now)) return t("Today");
+  if (date === slotDate(now, 1)) return t("Tomorrow");
+  return `${t(WEEKDAYS[weekday(date)])}, ${Number(date.slice(8))} ${t(MONTHS[Number(date.slice(5, 7)) - 1])}`;
+}
+var DAY_STATES = {
+  planned: { icon: "✓", label: "Coming" },
+  ordered: { icon: "📦", label: "Order made" },
+  delivered: { icon: "✅", label: "Delivered" },
+  skipped: { icon: "–", label: "Skipped" },
+  missed: { icon: "✕", label: "No delivery" },
+  cancelled: { icon: "✕", label: "Cancelled" },
+  paused: { icon: "⏸", label: "Paused" },
+  off: { icon: "✕", label: "Store is off" }
+};
 
 // ../src/lib/recipes.ts
 var productForGroup = (group, list = allProducts()) => {
@@ -1933,21 +1946,26 @@ export {
   COMPLAINT_TEXT_MAX,
   COMPLAINT_TOPICS,
   DAY_STATES,
+  DELIVERY_FEE,
   EVERY_DAY,
   FARMS,
   FILTER_SORTS,
+  FREE_DELIVERY_ABOVE,
   GOALS,
   HEALTHY,
   LOW_SODIUM_MG,
   LOW_SUGAR_G,
   MANDI_GROUPS,
   MAX_DISHES,
+  MAX_HOMES,
   MAX_PLATES,
+  MIN_ITEMS,
   NEEDS,
   NOT_MEDICAL,
   NOT_MEDICAL_DISH,
   NO_FILTERS,
   NUTRIENTS,
+  OPEN_MINUTES,
   PER_LABEL,
   PLAN_MEALS,
   PLATE_KINDS,
@@ -1959,6 +1977,7 @@ export {
   baseId,
   boughtTogether,
   canWrite,
+  clockIST,
   dayText,
   farmByBrand,
   festivalCalendar,
@@ -1994,6 +2013,8 @@ export {
   readListLine,
   readSpoken,
   setProducts,
+  sharedDelivery,
+  sharesDelivery,
   shopIdOf,
   slotDate,
   splitAddons,
@@ -2002,6 +2023,7 @@ export {
   topicOf,
   upcomingFestivals,
   usualSize,
+  waitsForNeighbours,
   weekday,
   weekdaysText,
   welcome

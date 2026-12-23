@@ -3,6 +3,7 @@
 // Order actions shared by the orders page, the dashboard and bulk buttons.
 import { useOrders } from "@/lib/store/orders";
 import { pushStatus } from "@/lib/store-sync";
+import { waitsForNeighbours } from "@/lib/together";
 import { isOpenStatus, storeStatusOf, STORE_STATUSES, useOrderStatus, type StoreStatus } from "@/lib/store/order-status";
 
 const currentStatus = (orderId: string) => {
@@ -15,6 +16,8 @@ const currentStatus = (orderId: string) => {
 // order that is already packed or out back to "accepted". Returns false if nothing changed.
 export function advanceOrder(orderId: string, to: StoreStatus, staff: string): boolean {
   const from = currentStatus(orderId);
+  const order = useOrders.getState().orders.find((x) => x.id === orderId);
+  if (order && waitsForNeighbours(order, Date.now())) return false; // the server refuses it too
   if (!from || !isOpenStatus(from) || STORE_STATUSES.indexOf(to) <= STORE_STATUSES.indexOf(from)) return false;
   const now = Date.now();
   useOrders.getState().updateFulfilment(orderId, (f) => {

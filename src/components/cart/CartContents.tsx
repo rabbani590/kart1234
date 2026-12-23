@@ -12,6 +12,8 @@ import { SwapIdeas } from "@/components/diet/SwapIdeas";
 import { SaveAsRegular } from "@/components/easy/SaveAsRegular";
 import { itemHref } from "@/lib/shops";
 import { useLocation } from "@/lib/store/location";
+import { TogetherHint } from "@/components/together/TogetherBox";
+import { useMyTogether } from "@/lib/store/together";
 import { useCartShop } from "@/lib/store/shops";
 
 // Cart body shared by the desktop drawer and the mobile /cart page.
@@ -23,6 +25,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
   const blocker = useOrderBlocker();
   const minutes = useLocation((s) => s.area.etaMinutes);
   const local = useCartShop();
+  const { group } = useMyTogether();
   const t = computeTotals(items, fees);
 
   if (!t.count) {
@@ -82,6 +85,8 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
           <div className="h-full rounded-full bg-kart-green transition-all" style={{ width: `${progress}%` }} />
         </div>
       </div>}
+
+      {!local && (t.delivery > 0 || (group?.open && !group.myOrderId)) && <TogetherHint group={group?.myOrderId ? null : group} onNavigate={onNavigate} />}
 
       <div className="rounded-2xl bg-white px-3.5">
         {Object.entries(items).map(([id, q]) => {

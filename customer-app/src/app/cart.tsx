@@ -9,6 +9,8 @@ import { Btn, Card, Chip, Emoji, Empty, Icon, Notice, Page, Txt } from "@/compon
 import { MAX_QTY, refreshCartShop, useCart, useCartLines, useCartShop } from "@/lib/cart";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
+import { TogetherHint } from "@/components/together";
+import { useMyTogether } from "@/lib/together";
 import { useQuote } from "@/lib/quote";
 import { useRegular } from "@/lib/regular";
 import { useSession } from "@/lib/session";
@@ -28,6 +30,7 @@ export default function CartScreen() {
   const { coupon, setCoupon, tip, setTip, setQty } = useCart();
   const loggedIn = useSession((s) => s.loggedIn);
   const q = useQuote(area?.id);
+  const { group } = useMyTogether();
   const shop = useCartShop(); // a local shop, or undefined for our own products
   useFocusEffect(useCallback(() => void refreshCartShop(area?.id), [area?.id]));
 
@@ -88,6 +91,8 @@ export default function CartScreen() {
       {quote?.store.zonePaused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area?.name ?? "") })}</Notice>}
 
       {quote?.store.open && quote.pickup && (quote.store.zonePaused || quote.store.delivers === false) && <Notice>🏪 {t("You can collect this order from the store yourself.")}</Notice>}
+
+      {!shop && (group || !!quote?.delivery) && <TogetherHint group={group} />}
 
       <Card style={{ gap: 14 }}>
         {lines.map(({ product: p, qty }) => (

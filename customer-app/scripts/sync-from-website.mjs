@@ -1,7 +1,8 @@
 // Copies what the app shares with the website, so both always agree:
 //   src/data/telugu.json, recipes.json   the Telugu dictionary and the recipe kits
 //   src/lib/website.js                   Kart AI, spoken and written lists, festivals, mandi rates, farmers,
-//                                        delivery times, sizes and add-ons of local shops, filters, complaints, monthly ration
+//                                        delivery times, ordering with neighbours, sizes and add-ons of local shops,
+//                                        filters, complaints, monthly ration
 //   src/lib/list-reader.js               the page that reads a photo of a list (runs in a hidden web view)
 // Run `npm run sync` after changing those on the website.
 import { build } from "esbuild";
@@ -46,6 +47,8 @@ await build({
       export { FARMS, farmByBrand } from "@/lib/data/farms";
       export { canWrite, COMPLAINT_PHOTOS, COMPLAINT_STATUS_LABEL, COMPLAINT_TEXT_MAX, COMPLAINT_TOPICS, topicOf } from "@/lib/complaints";
       export { applyFilters, FILTER_SORTS, filterChoices, filtersOn, NO_FILTERS } from "@/lib/filters";
+      export { clockIST, MAX_HOMES, MIN_ITEMS, OPEN_MINUTES, sharedDelivery, sharesDelivery, waitsForNeighbours } from "@/lib/together";
+      export { DELIVERY_FEE, FREE_DELIVERY_ABOVE } from "@/lib/pricing";
       export { openWindows, orderSlotLabel, slotDate } from "@/lib/delivery-slot";
       export { HEALTHY, healthyOf, NOT_MEDICAL_DISH, nutritionLine, splitAddons } from "@/lib/healthy";
       export { addDays, DAY_STATES, dayText, EVERY_DAY, weekday, WEEKDAYS, weekdaysText } from "@/lib/repeats";

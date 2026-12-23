@@ -16,6 +16,8 @@ import { LiveMap } from "@/components/map/LiveMap";
 import { BillDetails, LoadingCard, PickupCard, NotFoundCard, OrderLines, OrderShopCard, ReorderButton, StatusBadge, useOrder } from "./shared";
 import { RateOrderButton } from "@/components/reviews/RateOrder";
 import { ReceiptButton } from "./ReceiptButton";
+import { TogetherCard } from "@/components/together/TogetherCard";
+import { clockIST, sharesDelivery, waitsForNeighbours } from "@/lib/together";
 import { useT } from "@/lib/i18n";
 import { ShareWithParents } from "@/components/easy/ShareWithParents";
 
@@ -78,7 +80,13 @@ function Tracking({ order, now }: { order: Order; now: number }) {
         ) : (
           <div className="flex items-end justify-between gap-4">
             <div>
-              {order.pickup ? (
+              {waitsForNeighbours(order, now) ? (
+                <>
+                  <span className="text-sm opacity-90">{t("Waiting for your neighbours")}</span>
+                  <b className="block text-2xl">{t("Open until {time}", { time: clockIST(order.together!.closesAt) })}</b>
+                  <span className="text-sm opacity-90">{t("We pack and deliver after that.")}</span>
+                </>
+              ) : order.pickup ? (
                 <>
                   <b className="block text-2xl">{t(steps[p.step].label)}</b>
                   <span className="text-sm opacity-90">
@@ -124,6 +132,8 @@ function Tracking({ order, now }: { order: Order; now: number }) {
           <span className="text-3xl font-extrabold tracking-[0.2em] text-kart-green-deep tabular-nums">{order.deliveryCode}</span>
         </section>
       )}
+
+      <TogetherCard order={order} now={now} />
 
       <SubstitutionApprovals order={order} />
 
@@ -225,8 +235,11 @@ function Tracking({ order, now }: { order: Order; now: number }) {
         <BillDetails order={order} />
       </div>
 
+      {live && sharesDelivery(order) && p.step < 2 && (
+        <p className="mt-5 text-sm text-kart-muted">{t("Your neighbours share this delivery, so it can't be cancelled here any more. Please call the store if something is wrong.")}</p>
+      )}
       <div className="mt-5 flex flex-wrap gap-3">
-        {canCancel(p) && <CancelButton order={order} />}
+        {canCancel(p) && !sharesDelivery(order) && <CancelButton order={order} />}
         <RateOrderButton order={order} />
         <ReceiptButton order={order} />
         <ReportIssueButton order={order} />

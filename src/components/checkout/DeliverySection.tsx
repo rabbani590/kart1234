@@ -21,6 +21,7 @@ export function DeliverySection({
   onNote,
   eta,
   nowOnly = false,
+  after,
   pickup = false,
 }: {
   slot: DeliverySlot;
@@ -31,6 +32,7 @@ export function DeliverySection({
   onNote: (n: string) => void;
   pickup?: boolean; // the customer collects it: a collection time, and no tip
   eta: number; // minutes to this address
+  after?: string; // ordered with neighbours: delivered after this time
   nowOnly?: boolean; // a local shop's order: no slots to pick
 }) {
   const t = useT();
@@ -43,11 +45,11 @@ export function DeliverySection({
     onSlot({ kind: "scheduled", date, window: scheduled && open.includes(scheduled.window) ? scheduled.window : open[0] });
   };
   return (
-    <Section step={2} title={pickup ? "Collection time" : "Delivery time"} done summary={pickup && !scheduled ? t("As soon as it is ready") : slotLabel(slot, t, eta)}>
+    <Section step={2} title={pickup ? "Collection time" : "Delivery time"} done summary={after ? t("After {time}", { time: after }) : pickup && !scheduled ? t("As soon as it is ready") : slotLabel(slot, t, eta)}>
       <div role="radiogroup" aria-label={t(pickup ? "Collection time" : "Delivery time")} className="grid gap-2.5 sm:grid-cols-2">
         <Choice selected={slot.kind === "instant"} onSelect={() => onSlot({ kind: "instant" })}>
-          <b className="block">⚡ {t(pickup ? "As soon as it is ready" : "Instant delivery")}</b>
-          <span className="text-[13px] text-kart-muted">{pickup ? t("We send you a message when you can come") : t("Arrives in about {n} minutes", { n: eta })}</span>
+          <b className="block">⚡ {after ? t("After {time}", { time: after }) : t(pickup ? "As soon as it is ready" : "Instant delivery")}</b>
+          <span className="text-[13px] text-kart-muted">{pickup ? t("We send you a message when you can come") : after ? t("Together with your neighbours' orders") : t("Arrives in about {n} minutes", { n: eta })}</span>
         </Choice>
         {!nowOnly && <Choice
           selected={!!scheduled}

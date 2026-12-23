@@ -164,6 +164,7 @@ function ActiveCard({ o, reload }: { o: RiderOrder; reload: () => Promise<void> 
         <Pill tone="strong" text={t(NEXT[o.stage] ?? "")} />
       </Row>
       {o.store && (o.stage === "accepted" || o.stage === "at_store") && <T bold lines={1}>🏪 {o.store.name}</T>}
+      {o.together && <Pill text={`👥 ${t("Home {n} of {m}, one trip", { n: o.together.place, m: o.together.homes })}`} />}
       {o.slot && <Pill tone="warn" text={`🕒 ${slotLabel(o.slot, t)}`} />}
       <T lines={2}>{o.customer?.name} · {o.address}</T>
       <Row style={{ justifyContent: "space-between" }}>
@@ -197,6 +198,7 @@ function OfferCard({ o, reload }: { o: Offer; reload: () => Promise<void> }) {
           {o.tip > 0 && <T small muted>{t("with {amount} tip", { amount: rupee(o.tip) })}</T>}
         </View>
       </Row>
+      {o.together && <Note>👥 {t("{n} homes in one trip. You take all of them and earn {amount} in all, plus tips.", { n: o.together.homes, amount: rupee(o.together.tripPay) })}</Note>}
       {o.slot && <Note tone="warn">🕒 {t("Deliver at this time: {time}", { time: slotLabel(o.slot, t) })}</Note>}
       {o.collect > 0 && <Pill tone="warn" text={t("Collect {amount}", { amount: rupee(o.collect) })} />}
       <ErrorText text={error} />
