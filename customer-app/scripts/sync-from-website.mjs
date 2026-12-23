@@ -47,6 +47,7 @@ await build({
       export { canWrite, COMPLAINT_PHOTOS, COMPLAINT_STATUS_LABEL, COMPLAINT_TEXT_MAX, COMPLAINT_TOPICS, topicOf } from "@/lib/complaints";
       export { applyFilters, FILTER_SORTS, filterChoices, filtersOn, NO_FILTERS } from "@/lib/filters";
       export { openWindows, orderSlotLabel, slotDate } from "@/lib/delivery-slot";
+      export { HEALTHY, healthyOf, NOT_MEDICAL_DISH, nutritionLine, splitAddons } from "@/lib/healthy";
       export { baseId, hasOptions, lineId, pickedItem, shopIdOf, usualSize } from "@/lib/shops";
       export { setProducts } from "@/lib/data/products";`,
     resolveDir: site,

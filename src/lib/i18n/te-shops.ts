@@ -114,4 +114,18 @@ export const teShops: Record<string, string> = {
   Large: "పెద్దది",
   "1 plate": "1 ప్లేట్",
   "Call shop": "షాపుకు కాల్ చేయండి",
+  // calories, healthy choices, cook it or order it
+  "Make it healthy": "ఆరోగ్యకరంగా చేయించండి",
+  "The restaurant cooks it this way for you": "రెస్టారెంట్ మీ కోసం ఇలా వండుతుంది",
+  "Less oil": "నూనె తక్కువ",
+  "Less salt": "ఉప్పు తక్కువ",
+  "No sugar": "చక్కెర లేకుండా",
+  "Extra protein": "అదనపు ప్రోటీన్",
+  "{n} kcal": "{n} కిలో కేలరీలు",
+  "{n} g protein": "{n} గ్రా ప్రోటీన్",
+  "Calories and protein are typed in by the shop, for the dish as it is usually made. Dishes without them have not been filled in.": "కేలరీలు, ప్రోటీన్ వివరాలు మామూలుగా వండే వంటకానికి షాపువారే రాస్తారు. వివరాలు లేని వంటకాలకు వారు ఇంకా రాయలేదు.",
+  "This is not medical advice. For diabetes, allergies or any illness, ask your doctor.": "ఇది వైద్య సలహా కాదు. షుగర్, అలర్జీ లేదా ఏదైనా అనారోగ్యం ఉంటే మీ డాక్టర్‌ను అడగండి.",
+  "Cook it at home instead": "ఇంట్లోనే వండుకోండి",
+  "No time to cook? Order it ready-made": "వండే సమయం లేదా? సిద్ధంగా ఉన్నదే ఆర్డర్ చేయండి",
+  "from {price}": "{price} నుండి",
 };

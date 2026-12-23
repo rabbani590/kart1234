@@ -8,6 +8,7 @@ import type { Product } from "@/lib/types";
 import { branchesDoc, storeCatalog } from "./catalog";
 import { logChange, productChange } from "./changes";
 import { getStore } from "./db";
+import { parseFood, parseNutrition } from "./food-facts";
 import { ApiError, int, str } from "./http";
 import { dropPhoto, shopPhoto } from "./photos";
 import { ratingsOf } from "./reviews";
@@ -122,11 +123,21 @@ export async function listShopItems(shop: LocalShop, q: { search?: string | null
 
 // ---------- Changes ----------
 
-const FIELDS = ["name", "section", "subcategory", "unit", "price", "mrp", "icon", "description", "veg", "rx", "photo", "stock", "available", "sizes", "addons", "tiffin"];
+const FIELDS = ["name", "section", "subcategory", "unit", "price", "mrp", "icon", "description", "veg", "rx", "photo", "stock", "available", "sizes", "addons", "nutrition", "food", "tiffin"];
 
 function flag(v: unknown, field: string) {
   if (typeof v !== "boolean") throw new ApiError(400, "bad_field", `${field} must be true or false.`);
   return v;
+}
+
+/** What the shop knows about the food; null: not known. Only food has it. */
+function nutritionOf(shop: LocalShop, v: unknown, field: string) {
+  const n = parseNutrition(v, field);
+  if (n) foodOnly(shop, field);
+  return n;
+}
+function foodOnly(shop: LocalShop, field: string) {
+  if (kindInfo(shop.kind)!.licence !== "food") throw new ApiError(400, "bad_field", `${field}: only food has calories and food facts.`);
 }
 
 type OptionInput = Omit<ItemOption, "id"> & { id?: number };
@@ -145,19 +156,21 @@ function optionList(shop: LocalShop, v: unknown, field: "sizes" | "addons"): Opt
     if (x.id !== undefined && x.id !== null) o.id = int(x.id, `${what} id`, 1, field === "sizes" ? 99 : MAX_ADDONS);
     if (x.off !== undefined && flag(x.off, "off")) o.off = true;
     if (x.veg !== undefined && field === "addons") o.veg = flag(x.veg, "veg");
+    if (x.nutrition !== undefined) o.nutrition = nutritionOf(shop, x.nutrition, `Facts of ${o.name}`);
     return o;
   });
   if (new Set(list.map((o) => o.name.toLowerCase())).size < list.length) throw new ApiError(400, "bad_field", `Two ${what}s have the same name.`);
   return list;
 }
 
-/** Gives each option its number: the one it had (by id, else by name), or one not used lately. */
+/** Gives each option its number: the one it had (by id, else by name), or one not used lately.
+ *  Food facts that weren't sent stay as they were (sheets and older apps don't know them); null removes them. */
 function numbered(list: OptionInput[], old: ItemOption[], last: number, max: number): { list: ItemOption[]; last: number } {
   const taken = new Set<number>();
   const kept = list.map((o) => {
     const same = old.find((x) => x.id === o.id && !taken.has(x.id)) ?? old.find((x) => x.name.toLowerCase() === o.name.toLowerCase() && !taken.has(x.id));
     if (same) taken.add(same.id);
-    return same?.id;
+    return same;
   });
   const next = () => {
     do last = (last % max) + 1;
@@ -165,7 +178,13 @@ function numbered(list: OptionInput[], old: ItemOption[], last: number, max: num
     taken.add(last);
     return last;
   };
-  return { list: list.map((o, i) => ({ ...o, id: kept[i] ?? next() })), last };
+  return {
+    list: list.map(({ nutrition: sent, ...o }, i) => {
+      const nutrition = sent === undefined ? kept[i]?.nutrition : sent;
+      return { ...o, id: kept[i]?.id ?? next(), ...(nutrition ? { nutrition } : {}) };
+    }),
+    last,
+  };
 }
 
 /** The item with new fields on top. Its price follows its sizes. */
@@ -184,7 +203,13 @@ function merged(old: ShopItem, f: Fields): ShopItem {
   if (size) {
     if (f.price !== undefined && !sizes && f.price !== old.price) throw new ApiError(400, "has_sizes", `${old.name} has sizes. Change the price of each size.`);
     next.price = next.mrp = size.price;
-  } else if (f.price !== undefined && f.mrp === undefined && old.mrp === old.price) next.mrp = f.price; // without its own MRP it follows the price
+    next.nutrition = size.nutrition ?? null; // like the price, of the size someone gets without picking
+  } else {
+    if (old.sizes?.length && f.nutrition === undefined) next.nutrition = null; // it was a size's
+    if (f.price !== undefined && f.mrp === undefined && old.mrp === old.price) next.mrp = f.price; // without its own MRP it follows the price
+  }
+  if (next.food?.jain && next.veg === false && !f.food) next.food = { ...next.food, jain: false }; // changed to non-veg
+  if (next.food?.jain && next.veg === false) throw new ApiError(400, "bad_field", "Non-veg food can't be marked Jain.");
   return next;
 }
 
@@ -206,6 +231,11 @@ function itemFields(shop: LocalShop, body: Record<string, unknown>, full: boolea
   if (!sized && (body.mrp !== undefined || full)) f.mrp = int(body.mrp, "mrp", 1, 100_000, f.price);
   if (body.veg !== undefined) f.veg = flag(body.veg, "veg");
   else if (full && shop.kind === "restaurant") throw new ApiError(400, "missing_field", "Say whether it is veg or non-veg.");
+  if (body.nutrition !== undefined) f.nutrition = nutritionOf(shop, body.nutrition, "nutrition");
+  if (body.food !== undefined) {
+    f.food = parseFood(body.food);
+    if (f.food) foodOnly(shop, "food");
+  }
   if (body.tiffin !== undefined) {
     if (shop.kind !== "restaurant") throw new ApiError(400, "bad_field", "Only restaurants have a daily tiffin.");
     const meals = body.tiffin;

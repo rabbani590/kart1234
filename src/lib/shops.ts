@@ -3,6 +3,8 @@
 //
 // Not the same as the branches of Pakkinti Basket, which share one product list: a branch
 // serves an area by itself, while a customer picks a local shop.
+import { healthyOf } from "@/lib/healthy";
+import { NUTRIENTS, type FoodFacts, type Nutrition } from "@/lib/nutrition";
 import type { Meal } from "@/lib/repeats";
 import type { Product } from "@/lib/types";
 
@@ -39,6 +41,7 @@ export type ItemOption = {
   price: number;
   veg?: boolean; // add-ons at food shops: an egg on a veg dish is still an egg
   off?: boolean; // sold out for now
+  nutrition?: Nutrition | null; // of this size, or what this add-on brings. Typed by the shop, never worked out
 };
 export const MAX_SIZES = 10;
 export const MAX_ADDONS = 16;
@@ -104,6 +107,33 @@ export function usualSize(p: ShopItem): ItemOption | undefined {
   return [...(on.length ? on : sizes)].sort((a, b) => a.price - b.price)[0];
 }
 
+/** Facts with extras on the plate: what the extras may change is not known any more, unless it is a plain no. */
+function factsWith(p: ShopItem, size: ItemOption | undefined, addons: ItemOption[]): Pick<ShopItem, "nutrition" | "food" | "veg"> {
+  let nutrition: Nutrition | null = (p.sizes?.length ? size?.nutrition : p.nutrition) ?? null;
+  const more = addons.filter((a) => healthyOf(a)?.food ?? !healthyOf(a)); // real food, not a way of cooking
+  if (addons.length > more.length) nutrition = null; // cooked another way than the numbers are for
+  for (const a of more) {
+    const n = a.nutrition;
+    if (!nutrition || !n || n.per !== nutrition.per) {
+      nutrition = null;
+      break;
+    }
+    const sum: Nutrition = { per: n.per };
+    for (const { key } of NUTRIENTS) {
+      const [x, y] = [nutrition[key], n[key]];
+      if (x !== undefined && y !== undefined) sum[key] = Math.round((x + y) * 100) / 100;
+    }
+    nutrition = sum;
+  }
+  let food: FoodFacts | null = p.food ?? null;
+  let veg = p.veg;
+  if (more.length) {
+    if (veg) veg = more.some((a) => a.veg === false) ? false : more.every((a) => a.veg) ? true : undefined;
+    if (food) food = { ...(food.diet && (food.diet === "nonveg" || more.every((a) => a.veg)) ? { diet: food.diet === "vegan" ? "veg" : food.diet } : {}), ...(food.jain === false ? { jain: false } : {}), ...(food.peanuts && food.peanuts !== "none" ? { peanuts: food.peanuts } : {}) };
+  }
+  return { nutrition, food, veg };
+}
+
 /**
  * An item as the cart and the order show it: the price with the size and add-ons, and both named
  * in `unit` ("Full + Raita"), which every screen and bill already prints. Undefined when the shop
@@ -117,8 +147,12 @@ export function pickedItem<P extends ShopItem>(p: P, id: number): P | undefined 
   if ((sizeNo && !size) || addons.some((a) => !a)) return undefined;
   const extras = addons as ItemOption[];
   const more = extras.reduce((n, a) => n + a.price, 0);
+  const facts = factsWith(p, size, extras);
   return {
     ...p,
+    ...("nutrition" in p || facts.nutrition ? { nutrition: facts.nutrition } : {}),
+    ...(p.food ? { food: facts.food } : {}),
+    ...(p.veg !== undefined ? { veg: facts.veg } : {}),
     id,
     price: (size?.price ?? p.price) + more,
     mrp: (size?.price ?? p.mrp) + more,
@@ -176,4 +210,16 @@ export type ShopView = {
   itemCount: number;
   sample: string[]; // a few item names, for the shop's card
 };
-export type ShopItemView = ShopItem & { stock: number; inStock: boolean; discount: number };
+export type ShopItemView = ShopItem & { stock: number; inStock: boolean; discount: number; recipe?: string }; // recipe: the kit to cook the same dish at home
+
+/** A restaurant's dish that a recipe kit also makes (GET /api/recipes/:slug/dishes). */
+export type DishView = {
+  id: number;
+  name: string;
+  icon: string;
+  photo?: string;
+  veg?: boolean;
+  price: number; // of the cheapest size
+  from: boolean; // other sizes cost more
+  shop: { id: string; name: string; open: boolean; opensAt: string; etaMinutes: number; rating: number; ratingCount: number };
+};
