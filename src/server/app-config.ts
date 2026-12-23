@@ -8,6 +8,7 @@ import { storeState } from "@/lib/store-rules";
 import { ApiError } from "./http";
 import { OTP_LENGTH, OTP_TTL_SECONDS, RESEND_SECONDS } from "./otp";
 import { payMode } from "./payments-mode";
+import { publicBoxes } from "./boxes";
 import { publicPromotions } from "./promotions";
 import { googleLoginOn } from "./google";
 import { getSettings } from "./settings";
@@ -73,6 +74,7 @@ export async function appConfig(platform: string | null, version: string | null)
       paused: !!settings.zones[id]?.paused,
     })),
     promotions: await publicPromotions(),
+    boxes: await publicBoxes(),
     currency: "INR",
     languages: ["en", "te"],
     links: { privacy: `${SITE_URL}/privacy`, terms: `${SITE_URL}/terms`, refunds: `${SITE_URL}/refunds`, help: `${SITE_URL}/help` },

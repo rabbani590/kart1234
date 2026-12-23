@@ -6,7 +6,7 @@ import { seoPages, seoShops } from "@/server/seo";
 
 const PAGES = ["", "/categories", "/recipes", "/festivals", "/pooja", "/meal-planner", "/assistant", "/scan-list", "/voice", "/easy", "/for-parents", "/help", "/about", "/terms", "/privacy", "/refunds", "/delivery-policy", "/delete-account"];
 // Empty until the store sells something, so they are listed only then.
-const WITH_PRODUCTS = ["/offers", "/farm-fresh", "/mandi", "/pictures"];
+const WITH_PRODUCTS = ["/offers", "/farm-fresh", "/mandi", "/pictures", "/kids"];
 
 // Asks the store what it sells now: new products and shops are listed within 15 minutes.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

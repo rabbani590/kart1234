@@ -30,6 +30,7 @@
     "test:menu": "node scripts/menu-test.mjs",
     "test:voice": "node scripts/voice-test.mjs",
     "test:ops": "node scripts/ops-test.mjs",
+    "test:boxes": "node scripts/boxes-test.mjs",
     "test:backup": "node scripts/backup-test.mjs",
     "test:problems": "node scripts/problems-test.mjs",
     "test:limits": "node scripts/limits-test.mjs",
