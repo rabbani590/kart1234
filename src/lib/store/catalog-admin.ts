@@ -20,10 +20,10 @@ import { useShopItem } from "@/lib/store/shops";
 import type { Category, Product } from "@/lib/types";
 
 export type ProductEdit = Partial<
-  Pick<Product, "name" | "brand" | "category" | "subcategory" | "unit" | "price" | "mrp" | "icon" | "description" | "tags">
+  Pick<Product, "name" | "brand" | "category" | "subcategory" | "unit" | "price" | "mrp" | "icon" | "description" | "tags" | "nutrition" | "food">
 >;
 export type StockEntry = { qty: number; setAt: number }; // qty on shelf when it was last counted
-export type ProductDraft = Required<Omit<ProductEdit, "tags">> & { tags?: string[] };
+export type ProductDraft = Required<Omit<ProductEdit, "tags" | "nutrition" | "food">> & Pick<ProductEdit, "tags" | "nutrition" | "food">;
 
 export const LOW_STOCK = 5;
 

@@ -8,6 +8,7 @@ import { CategoryView } from "@/components/catalog/CategoryView";
 import { PriceBlock } from "@/components/catalog/PriceBlock";
 import { AddToCart } from "@/components/ui/AddToCart";
 import { RecentlyViewed } from "@/components/catalog/RecentlyViewed";
+import { PacketFacts } from "@/components/diet/PacketFacts";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { SoonNote } from "@/components/catalog/LiveShop";
 import { RecipeRow } from "@/components/recipes/RecipeCard";
@@ -98,6 +99,7 @@ export function AdminProductView({ slug }: { slug: string }) {
             <p className="text-kart-muted">{t(p.description)}</p>
           </section>
         )}
+        <PacketFacts product={p} />
       </div>
     </div>
     <ReviewList kind="product" id={p.id} />

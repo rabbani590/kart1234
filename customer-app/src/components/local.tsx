@@ -73,13 +73,13 @@ export function Soon() {
 }
 
 /** Product cards two in a row, for pages that already scroll. */
-export function Grid({ products }: { products: Product[] }) {
+export function Grid({ products, protein }: { products: Product[]; protein?: boolean }) {
   const pairs = Array.from({ length: Math.ceil(products.length / 2) }, (_, i) => products.slice(i * 2, i * 2 + 2));
   return (
     <View style={{ gap: 10 }}>
       {pairs.map((pair) => (
         <View key={pair[0].id} style={{ flexDirection: "row", gap: 10 }}>
-          {pair.map((p) => <ProductCard key={p.id} product={p} />)}
+          {pair.map((p) => <ProductCard key={p.id} product={p} protein={protein} />)}
           {pair.length === 1 && <View style={{ flex: 1 }} />}
         </View>
       ))}

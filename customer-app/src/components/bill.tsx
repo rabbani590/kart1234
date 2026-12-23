@@ -5,7 +5,7 @@ import { C } from "@/lib/theme";
 import type { Fee } from "@/lib/types";
 import { Card, Txt } from "./ui";
 
-type BillData = { subtotal: number; delivery: number; handling: number; fees?: Fee[]; discount?: number; coupon?: string | null; tip?: number; total: number; saved: number; packRefund?: number };
+type BillData = { subtotal: number; delivery: number; handling: number; fees?: Fee[]; discount?: number; coupon?: string | null; groupPrice?: boolean; tip?: number; total: number; saved: number; packRefund?: number };
 
 export function Bill({ bill: b, pickup }: { bill: BillData; pickup?: boolean }) {
   const t = useT();
@@ -22,7 +22,7 @@ export function Bill({ bill: b, pickup }: { bill: BillData; pickup?: boolean }) 
       {!pickup && <Line label={t("Delivery fee")} value={b.delivery ? rupee(b.delivery) : t("FREE")} free={!b.delivery} />}
       {b.handling > 0 && <Line label={t("Handling charge")} value={rupee(b.handling)} />}
       {b.fees?.map((f) => <Line key={f.key} label={t(f.label)} value={rupee(f.amount)} />)}
-      {b.discount ? <Line label={b.coupon ? t("Coupon {code}", { code: b.coupon }) : t("Discount")} value={`−${rupee(b.discount)}`} green /> : null}
+      {b.discount ? <Line label={b.groupPrice ? `${t("Gym group price")} (${b.coupon})` : b.coupon ? t("Coupon {code}", { code: b.coupon }) : t("Discount")} value={`−${rupee(b.discount)}`} green /> : null}
       {b.tip ? <Line label={t("Delivery tip")} value={rupee(b.tip)} /> : null}
       <View style={{ height: 1, backgroundColor: C.line, marginVertical: 2 }} />
       <View style={{ flexDirection: "row" }}>

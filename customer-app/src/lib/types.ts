@@ -93,6 +93,7 @@ export type Quote = {
   fees: Fee[];
   coupon: string | null;
   discount: number;
+  groupPrice?: boolean; // the discount is the group price of the customer's gym, and `coupon` its code
   tip: number;
   total: number;
   toFreeDelivery: number;

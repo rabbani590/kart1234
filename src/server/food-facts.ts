@@ -1,5 +1,5 @@
 // Checks the food facts the store or a shop typed in (fields in src/lib/nutrition.ts).
-import { DIETS, NUTRIENTS, PEANUTS, PER, type FoodFacts, type Nutrition, type Per } from "@/lib/nutrition";
+import { DIETS, foodProblem, nutritionProblem, NUTRIENTS, PEANUTS, PER, type FoodFacts, type Nutrition, type Per } from "@/lib/nutrition";
 import { ApiError } from "./http";
 
 const bad = (m: string) => new ApiError(400, "bad_field", m);
@@ -23,13 +23,8 @@ export function parseNutrition(v: unknown, field = "nutrition"): Nutrition | nul
     if (typeof x !== "number" || !Number.isFinite(x) || x < 0 || x > n.max) throw bad(`${n.label} must be a number from 0 to ${n.max}.`);
     out[n.key] = Math.round(x * 100) / 100;
   }
-  if (out.per === "100g" || out.per === "100ml") {
-    const over = NUTRIENTS.find((n) => n.unit === "g" && (out[n.key] ?? 0) > 100);
-    if (over) throw bad(`${over.label} can't be more than 100 g in 100 g.`);
-    if ((out.kcal ?? 0) > 950) throw bad("Energy can't be more than 950 kcal in 100 g.");
-  }
-  if (out.sugar !== undefined && out.carbs !== undefined && out.sugar > out.carbs) throw bad("Total sugars can't be more than the carbohydrate.");
-  if (out.sugar !== undefined && out.addedSugar !== undefined && out.addedSugar > out.sugar) throw bad("Added sugars can't be more than the total sugars.");
+  const problem = nutritionProblem(out);
+  if (problem) throw bad(problem);
   return NUTRIENTS.some((n) => out[n.key] !== undefined) ? out : null;
 }
 
@@ -52,6 +47,7 @@ export function parseFood(v: unknown, field = "food"): FoodFacts | null {
     if (!PEANUTS.includes(b.peanuts as never)) throw bad(`${field}.peanuts must be one of: ${PEANUTS.join(", ")}.`);
     out.peanuts = b.peanuts as FoodFacts["peanuts"];
   }
-  if (out.jain && (out.diet === "egg" || out.diet === "nonveg")) throw bad("Food with egg, meat or fish can't be Jain.");
+  const problem = foodProblem(out);
+  if (problem) throw bad(problem);
   return Object.keys(out).length ? out : null;
 }

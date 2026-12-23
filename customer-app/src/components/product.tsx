@@ -9,6 +9,7 @@ import { useT, useUnit } from "@/lib/i18n";
 import { useProducts, useShop } from "@/lib/shop";
 import { C, shadow } from "@/lib/theme";
 import type { Product } from "@/lib/types";
+import { FitBadge, ProteinLine } from "./fit";
 import { Emoji, Icon, Txt } from "./ui";
 
 export function AddButton({ product, big }: { product: Product; big?: boolean }) {
@@ -46,7 +47,7 @@ export function AddButton({ product, big }: { product: Product; big?: boolean })
   );
 }
 
-export const ProductCard = memo(function ProductCard({ product: p, width }: { product: Product; width?: number }) {
+export const ProductCard = memo(function ProductCard({ product: p, width, protein }: { product: Product; width?: number; protein?: boolean }) {
   const t = useT();
   const unit = useUnit();
   const sizes = useProducts().groups.get(p.group)?.length ?? 1;
@@ -63,6 +64,8 @@ export const ProductCard = memo(function ProductCard({ product: p, width }: { pr
         <Txt size={12} color={C.muted} numberOfLines={1}>
           {unit(p.unit)}{sizes > 1 ? ` · ${t("{n} sizes", { n: sizes })}` : ""}
         </Txt>
+        {protein && <ProteinLine p={p} />}
+        <FitBadge item={p} />
       </Pressable>
       <View style={a.buy}>
         <View>

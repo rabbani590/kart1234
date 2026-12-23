@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { forgetPhone } from "./alerts";
 import { api, hasToken, setToken, whenLoggedOut } from "./api";
+import { useDiet } from "./diet";
 import { loadToken, saveToken } from "./storage";
 import type { Address, User } from "./types";
 
@@ -40,6 +41,7 @@ export const useSession = create<Session>()((set, get) => ({
     const phone = forgetPhone(); // no more alerts on this phone
     if (phone && !expired) void api(`/api/me/devices?token=${encodeURIComponent(phone)}`, { method: "DELETE" });
     setToken(null);
+    if (!expired) useDiet.getState().clear(); // food needs are private
     set(OUT);
     await saveToken(null);
   },

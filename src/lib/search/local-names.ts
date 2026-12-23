@@ -9,6 +9,23 @@ import { looseSpelling } from "./loose-spelling";
 // Spoken names (Telugu and Hindi, in English letters) -> product group.
 // Also used by Pakkinti AI to pick the item someone asked for.
 export const LOCAL_NAMES: Record<string, string> = {
+  // gym and diet foods
+  mealmaker: "soya-chunks",
+  soya: "soya-chunks",
+  soyachunks: "soya-chunks",
+  senagalu: "kala-chana",
+  sanagalu: "kala-chana",
+  molakalu: "moong-sprouts",
+  sprouts: "moong-sprouts",
+  putnalu: "roasted-chana-putnalu",
+  oats: "rolled-oats",
+  korralu: "foxtail-millet-korralu",
+  korra: "foxtail-millet-korralu",
+  samalu: "little-millet-samalu",
+  sama: "little-millet-samalu",
+  millets: "foxtail-millet-korralu",
+  ragi: "ragi-flour",
+  ragulu: "ragi-flour",
   // local farm-fresh, pooja and festival items
   beerakaya: "ridge-gourd-beerakaya",
   beerakayalu: "ridge-gourd-beerakaya",

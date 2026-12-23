@@ -1,6 +1,8 @@
 // Product filters for category, search and brand lists. Shared with the customer app
 // (customer-app/scripts/sync-from-website.mjs), so both offer the same choices.
-export type FilterSort = "relevance" | "price-asc" | "price-desc" | "discount";
+import { fitsAll, proteinPer10, type FoodItem, type Need } from "@/lib/nutrition";
+
+export type FilterSort = "protein" | "relevance" | "price-asc" | "price-desc" | "discount";
 export type Filters = {
   sort: FilterSort;
   brands: string[];
@@ -8,16 +10,18 @@ export type Filters = {
   off: number; // at least this % off
   rating: number; // at least this many stars
   inStock: boolean;
+  needs: Need[]; // only items whose packet facts fit all of these
 };
-export const NO_FILTERS: Filters = { sort: "relevance", brands: [], price: "", off: 0, rating: 0, inStock: false };
+export const NO_FILTERS: Filters = { sort: "relevance", brands: [], price: "", off: 0, rating: 0, inStock: false, needs: [] };
 
-type Item = { id: number; brand: string; price: number; mrp: number; rating: number; ratingCount: number };
+type Item = FoodItem & { id: number; brand: string; price: number; mrp: number; rating: number; ratingCount: number };
 
 export const FILTER_SORTS: { id: FilterSort; label: string }[] = [
   { id: "relevance", label: "Relevance" },
   { id: "price-asc", label: "Price: low to high" },
   { id: "price-desc", label: "Price: high to low" },
   { id: "discount", label: "Discount" },
+  { id: "protein", label: "Protein per ₹10" }, // only where some item's protein is known
 ];
 const BANDS = [
   { id: "0-50", label: "Up to ₹50", from: 0, to: 50 },
@@ -48,12 +52,13 @@ export function filterChoices(list: Item[], inStock: (id: number) => boolean) {
     offs: OFFS.map((off) => ({ off, n: count((p) => offOf(p) >= off) })).filter((x) => useful(x.n)),
     ratings: RATINGS.map((stars) => ({ stars, n: count((p) => starsOf(p) >= stars) })).filter((x) => useful(x.n)),
     stock: useful(count((p) => inStock(p.id))),
+    protein: list.some((p) => proteinPer10(p)),
   };
 }
 export type FilterChoices = ReturnType<typeof filterChoices>;
 
 /** How many filters are on (sorting is not one). */
-export const filtersOn = (f: Filters) => f.brands.length + (f.price ? 1 : 0) + (f.off ? 1 : 0) + (f.rating ? 1 : 0) + (f.inStock ? 1 : 0);
+export const filtersOn = (f: Filters) => f.brands.length + (f.price ? 1 : 0) + (f.off ? 1 : 0) + (f.rating ? 1 : 0) + (f.inStock ? 1 : 0) + (f.needs.length ? 1 : 0);
 
 export function applyFilters<P extends Item>(list: P[], f: Filters, inStock: (id: number) => boolean): P[] {
   const out = list.filter(
@@ -62,10 +67,12 @@ export function applyFilters<P extends Item>(list: P[], f: Filters, inStock: (id
       (!f.price || inBand(p, f.price)) &&
       (!f.off || offOf(p) >= f.off) &&
       (!f.rating || starsOf(p) >= f.rating) &&
-      (!f.inStock || inStock(p.id)),
+      (!f.inStock || inStock(p.id)) &&
+      (!f.needs.length || fitsAll(f.needs, p).fit === "yes"),
   );
   if (f.sort === "price-asc") out.sort((a, b) => a.price - b.price);
   if (f.sort === "price-desc") out.sort((a, b) => b.price - a.price);
   if (f.sort === "discount") out.sort((a, b) => offOf(b) - offOf(a));
+  if (f.sort === "protein") out.sort((a, b) => (proteinPer10(b) ?? -1) - (proteinPer10(a) ?? -1)); // not known goes last
   return out;
 }

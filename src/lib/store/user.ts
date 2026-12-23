@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { logoutApi, saveName } from "@/lib/auth";
+import { useDiet } from "@/lib/store/diet";
 
 export type User = {
   phone: string; // 10-digit Indian mobile number, without +91
@@ -27,6 +28,7 @@ export const useUser = create<UserState>()(
       login: (user) => set({ user, loginOpen: false }),
       logout: () => {
         void logoutApi();
+        useDiet.getState().clear(); // food needs are private: nothing stays for the next person on this phone
         set({ user: null });
       },
       forget: () => set({ user: null }),

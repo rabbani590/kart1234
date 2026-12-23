@@ -13,7 +13,7 @@ import { useUser } from "@/lib/store/user";
 // What this browser remembers about the customer. Language, Lite mode and the store
 // team's own data (admin, packer) stay.
 const LOCAL_KEYS = [
-  "account", "ai-chat", "cart", "checkout", "family", "khata", "khata-book", "location", "meal-plan", "notifications",
+  "account", "ai-chat", "cart", "checkout", "diet", "family", "khata", "khata-book", "location", "meal-plan", "notifications",
   "notify-requests", "orders", "recent-searches", "recently-viewed", "regular-list", "user", "wallet", "wallet-server", "wishlist",
 ];
 
