@@ -26,6 +26,7 @@ export type Order = {
   dispatch?: { riderId: string; pickedAt?: number; arrivedAt?: number; failed?: { reason: string }; noCodeReason?: string; collected?: { method: string; amount: number } };
   slot?: Slot; // the delivery time the customer picked; none = as soon as possible
   note?: string; // "Leave at the gate"
+  lunch?: { people: { name: string; items: { productId: number; name: string; unit: string; qty: number }[]; pay: number }[] }; // office group lunch
   forOther?: { name: string; phone: string; hidePrices: boolean };
   cancel?: { reason: string; by: string; refund: number };
   statusHistory?: { status: Status; at: number; by?: string }[];

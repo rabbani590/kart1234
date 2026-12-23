@@ -12,6 +12,8 @@ import { SaveAsRegular } from "@/components/easy/SaveAsRegular";
 import { itemHref } from "@/lib/shops";
 import { useLocation } from "@/lib/store/location";
 import { useCartShop } from "@/lib/store/shops";
+import { SendToLunch } from "@/components/lunch/SendToLunch";
+import { useCartLunch } from "@/lib/store/lunch";
 
 // Cart body shared by the desktop drawer and the mobile /cart page.
 export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
@@ -22,6 +24,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
   const blocker = useOrderBlocker();
   const minutes = useLocation((s) => s.area.etaMinutes);
   const local = useCartShop();
+  const lunch = useCartLunch();
   const t = computeTotals(items, fees);
 
   if (!t.count) {
@@ -113,7 +116,8 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
         </>
       )}
 
-      <div className="rounded-2xl bg-white p-3.5 text-sm">
+      {/* In a group lunch the delivery and fees are shared, so this bill would be wrong. */}
+      {!lunch && <div className="rounded-2xl bg-white p-3.5 text-sm">
         <h3 className="mb-2 text-base font-bold">{tr("Bill details")}</h3>
         <Row label={tr("Items total")}>
           {t.saved > 0 && <s className="mr-1 text-kart-muted">{rupee(t.mrpTotal)}</s>}
@@ -132,7 +136,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
             {tr("You save {amount} on this order", { amount: rupee(t.saved) })}
           </p>
         )}
-      </div>
+      </div>}
 
       <div className="rounded-2xl bg-white p-3.5 text-[13px] text-kart-muted">
         <b className="block text-kart-ink">{tr("Cancellation policy")}</b>
@@ -157,6 +161,8 @@ export function CheckoutButton() {
   const tr = useT();
   const { fees } = useStoreNow();
   const t = computeTotals(items, fees);
+  const lunch = useCartLunch();
+  if (lunch) return <SendToLunch lunch={lunch} />;
   return (
     <Link
       href="/checkout"

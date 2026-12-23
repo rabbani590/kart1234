@@ -5,6 +5,7 @@ import { serviceAreas } from "@/lib/data/serviceability";
 import { teRecipes } from "@/lib/i18n/te-recipes";
 import { teLocal } from "@/lib/i18n/te-local";
 import { teDelete } from "@/lib/i18n/te-delete";
+import { teLunch } from "@/lib/i18n/te-lunch";
 import { teShops } from "@/lib/i18n/te-shops";
 import { tePromotions } from "@/lib/i18n/te-promotions";
 import { teCustomer } from "@/lib/i18n/te-customer";
@@ -986,6 +987,7 @@ export const te: Record<string, string> = {
   ...teLocal,
   ...teEasy,
   ...teShops,
+  ...teLunch,
   ...teDelete,
   ...tePay,
   ...teLogin,

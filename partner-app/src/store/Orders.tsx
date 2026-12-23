@@ -197,6 +197,20 @@ export function OrderPage({ id, onChange }: { id: string; onChange?: () => Promi
         </View>
       </Card>
 
+      {o.lunch && (
+        <>
+          <Heading>Group lunch: write each name on the box</Heading>
+          <Card>
+            {o.lunch.people.map((p, i) => (
+              <View key={i} style={{ paddingVertical: 4 }}>
+                <T bold>{p.name}</T>
+                {p.items.map((x) => <T key={x.productId}>{x.qty} × {x.name}, {x.unit}</T>)}
+              </View>
+            ))}
+          </Card>
+        </>
+      )}
+
       {!!o.statusHistory?.length && (
         <Card>
           <T small muted bold>HISTORY</T>

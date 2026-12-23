@@ -2,12 +2,14 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Bill } from "@/components/bill";
+import { SendToLunch } from "@/components/lunch";
 import { AddButton, ProductRow } from "@/components/product";
 import { ClosedNotice } from "@/components/shops";
 import { Btn, Card, Chip, Emoji, Empty, Icon, Notice, Page, Txt } from "@/components/ui";
 import { MAX_QTY, refreshCartShop, useCart, useCartLines, useCartShop } from "@/lib/cart";
 import { rupee } from "@/lib/format";
 import { useT, useUnit } from "@/lib/i18n";
+import { useCartLunch } from "@/lib/lunch";
 import { useQuote } from "@/lib/quote";
 import { useRegular } from "@/lib/regular";
 import { useSession } from "@/lib/session";
@@ -30,6 +32,7 @@ export default function CartScreen() {
   const shop = useCartShop(); // a local shop, or undefined for our own products
   useFocusEffect(useCallback(() => void refreshCartShop(area?.id), [area?.id]));
 
+  const lunch = useCartLunch();
   const regular = useRegular();
   const [saved, setSaved] = useState(false);
   /** Adds this cart to what is already on the regular list. */
@@ -55,7 +58,7 @@ export default function CartScreen() {
     <Page
       title={t("Your cart")}
       sub={`${t(count === 1 ? "1 item" : "{n} items", { n: count })} · ${t("{n} minutes", { n: shop?.etaMinutes ?? area?.etaMinutes ?? 10 })}`}
-      footer={
+      footer={lunch ? <SendToLunch lunch={lunch} blocked={short.length > 0} /> :
         <Btn title={quote ? `${t("Continue")} · ${rupee(quote.total)}` : t("Continue")} busy={q.loading && !quote} disabled={!quote || !!blocked}
           onPress={() => router.push(loggedIn ? "/checkout" : "/login?next=/checkout")} />
       }
@@ -121,13 +124,13 @@ export default function CartScreen() {
         ) : <Icon name="chevron-forward" size={18} color={C.muted} />}
       </Card>}
 
-      <Card>
+      {!lunch && <Card>
         <Txt bold>{t("Tip your delivery partner")}</Txt>
         <Txt size={12} color={C.muted}>{t("All of it goes to them.")}</Txt>
         <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
           {TIPS.map((n) => <Chip key={n} title={n ? rupee(n) : t("No tip")} on={tip === n} onPress={() => setTip(n)} />)}
         </View>
-      </Card>
+      </Card>}
 
       {loggedIn && !shop && (
         <Card style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFFBEB" }}>
@@ -141,7 +144,7 @@ export default function CartScreen() {
         </Card>
       )}
 
-      {quote && <Bill bill={quote} />}
+      {quote && !lunch && <Bill bill={quote} />}
       {q.error ? <><Notice kind="error">{t(q.error)}</Notice><Btn kind="plain" title={t("Try again")} onPress={q.retry} /></> : null}
     </Page>
   );

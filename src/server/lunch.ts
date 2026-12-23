@@ -3,7 +3,6 @@
 // then is a normal order of theirs with everybody's name on their dishes.
 // "lunch-recent" lists the latest ones, so each person finds theirs again without the link.
 import { COD_LIMIT } from "@/lib/checkout/payments";
-import { areaForAddress } from "@/lib/data/serviceability";
 import { LUNCH_ITEMS, LUNCH_MINUTES, LUNCH_PEOPLE, shareLunch, type Lunch, type LunchLine } from "@/lib/lunch";
 import { baseId, shopOfItems } from "@/lib/shops";
 import { SITE_URL } from "@/lib/site";
@@ -78,12 +77,7 @@ function checkOpen(g: LunchDoc, now: number) {
   if (now >= g.closesAt) throw new ApiError(409, "lunch_closed", "The time to choose is over. Ask the person who started it for more time.");
 }
 
-const areaOf = (user: UserRecord, addressId: unknown, fallback: string) => {
-  const a = user.addresses.find((x) => x.id === addressId);
-  return (a && areaForAddress(a.pincode, [a.line1, a.area, a.landmark, a.city].filter(Boolean).join(", "), fallback)?.id) || fallback;
-};
-
-async function view(g: LunchDoc, user: UserRecord | null, addressId?: unknown): Promise<Lunch> {
+async function view(g: LunchDoc, user: UserRecord | null, areaId?: string | null): Promise<Lunch> {
   const store = getStore();
   const mine = !!user && g.by === user.id;
   const all = together(g.picks);
@@ -115,7 +109,7 @@ async function view(g: LunchDoc, user: UserRecord | null, addressId?: unknown): 
   let problem: string | null = null;
   if (mine && live && g.picks.length) {
     try {
-      const q = await quote({ items: await parseItems(all), areaId: areaOf(user, addressId, g.areaId), userId: user.id });
+      const q = await quote({ items: await parseItems(all), areaId: areaById(areaId ?? "")?.id ?? g.areaId, userId: user.id });
       bill = { subtotal: q.subtotal, delivery: q.delivery, fees: q.fees, total: q.total };
       const area = areaById(q.areaId)?.name ?? "";
       if (!q.store.open) problem = `${q.store.name} is closed right now. Please try again later.`;
@@ -132,7 +126,7 @@ async function view(g: LunchDoc, user: UserRecord | null, addressId?: unknown): 
   return {
     code: g.code,
     link: `${SITE_URL}/lunch?code=${g.code}`,
-    shop: { id: g.shopId, name: shop?.name ?? "", icon: "🍽️" },
+    shop: { id: g.shopId, name: shop?.name ?? "", icon: "🍛" },
     areaId: g.areaId,
     startedBy: nameOf(starter).split(/\s+/)[0] || null,
     mine,
@@ -183,8 +177,8 @@ export async function myLunches(user: UserRecord) {
   return Promise.all((await mineOf(user)).filter((g) => !g.endedAt).slice(0, 5).map((g) => view(g, user)));
 }
 
-/** `addressId`: the starter's saved address, for the right delivery charge. */
-export const seeLunch = async (code: unknown, user: UserRecord | null, addressId?: unknown) => view(await find(code), user, addressId);
+/** `areaId`: where the starter wants it, for the right delivery charge. */
+export const seeLunch = async (code: unknown, user: UserRecord | null, areaId?: string | null) => view(await find(code), user, areaId);
 
 /** Saves what one person wants, in place of what they picked before. */
 export async function pickLunch(code: unknown, user: UserRecord, body: Record<string, unknown>) {
@@ -277,8 +271,11 @@ export async function orderLunch(code: unknown, user: UserRecord, body: Record<s
     const [lookup, people] = await Promise.all([productLookup(Object.keys(all).map(Number), g.shopId), Promise.all(held.picks.map((p) => store.findUser(p.userId)))]);
     const order = await placeOrder(user, {
       items: all,
-      addressId: str(body.addressId, "addressId", { max: 60 }),
-      areaId: g.areaId,
+      addressId: body.addressId,
+      address: body.address,
+      pincode: body.pincode,
+      spot: body.spot,
+      areaId: body.areaId ?? g.areaId,
       note: body.note,
       expectedTotal: body.expectedTotal,
       payment: { kind: "cod" },

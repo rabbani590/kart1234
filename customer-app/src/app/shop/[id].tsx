@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Linking, RefreshControl, ScrollView, SectionList, View } from "react-native";
 import { CartBar } from "@/components/product";
+import { LunchOnShop } from "@/components/lunch";
 import { RatingText, ReviewList } from "@/components/reviews";
 import { ClosedNotice, OpenTag, Pic, ShopItemRow } from "@/components/shops";
 import { Btn, Card, Chip, Empty, Field, Header, Loading, Notice, Txt } from "@/components/ui";
@@ -87,6 +88,7 @@ export default function ShopScreen() {
             {!delivers && <><Notice kind="warn">{t("{shop} doesn't deliver to {area}.", { shop: s.name, area: t(area?.name ?? "") })}</Notice><Btn small kind="soft" title={t("Change delivery area")} onPress={() => router.push("/location")} /></>}
             {delivers && s.paused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area?.name ?? "") })}</Notice>}
             {delivers && !s.open && <ClosedNotice shop={s} />}
+            {s.kind === "restaurant" && <LunchOnShop shopId={s.id} canStart={delivers && s.open && !s.paused} />}
             {page.items.length > 8 && <Field label={t("Search in this shop")} value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" />}
             {(sections.length > 1 || hasVeg) && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>

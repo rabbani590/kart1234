@@ -1,5 +1,6 @@
 "use client";
 
+import { LunchPeople } from "@/components/lunch/LunchPeople";
 import { useState } from "react";
 import { orderSlotLabel } from "@/lib/delivery-slot";
 import { rupee } from "@/lib/format";
@@ -153,6 +154,7 @@ function Picking({ order, staff, onBack }: { order: Order; staff: Staff; onBack:
           />
         ))}
       </ol>
+      {order.lunch && <LunchPeople lunch={order.lunch} className="mt-4" />}
 
       {subFor && (
         <MissingSheet

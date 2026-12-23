@@ -4,6 +4,7 @@ import { Linking, Pressable, View } from "react-native";
 import { NeedLogin, StatusTag, useReorder } from "@/components/account";
 import { AlertsCard } from "@/components/alerts";
 import { Bill } from "@/components/bill";
+import { LunchPeople } from "@/components/lunch";
 import { PickupCard } from "@/components/pickup";
 import { SentPhotos } from "@/components/photos";
 import { RiderMap, type RiderNow } from "@/components/map";
@@ -224,6 +225,8 @@ export default function OrderScreen() {
           );
         })}
       </Card>
+
+      {o.lunch && <LunchPeople lunch={o.lunch} />}
 
       {!!o.bankRefunds?.length && (
         <Card>

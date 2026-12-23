@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LunchPeople } from "@/components/lunch/LunchPeople";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { products as baseProducts } from "@/lib/data/products";
@@ -193,6 +194,7 @@ function OrderCard({ order: o, now, open, onToggle }: { order: AdminOrder; now: 
                 </li>
               ))}
             </ul>
+            {o.lunch && <LunchPeople lunch={o.lunch} className="my-2" />}
             <dl className="mt-2 space-y-1 border-t border-kart-line pt-2 text-sm">
               <Row k="Items" v={rupee(o.subtotal)} />
               {!o.pickup && <Row k="Delivery" v={o.delivery ? rupee(o.delivery) : "Free"} />}

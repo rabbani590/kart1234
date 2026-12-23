@@ -8,6 +8,7 @@ import { ReviewList } from "@/components/reviews/ReviewList";
 import { RatingText } from "@/components/reviews/Stars";
 import { OptionsSheet } from "@/components/shops/OptionsSheet";
 import { ShopStatus } from "@/components/shops/ShopCard";
+import { LunchOnShop } from "@/components/lunch/LunchOnShop";
 import { VegMark } from "@/components/shops/VegMark";
 import { shopClosedText } from "@/components/store/StoreStatus";
 import { Pic } from "@/components/ui/Pic";
@@ -83,6 +84,8 @@ export function ShopPageView({ id }: { id: string }) {
           )}
         </p>
       )}
+
+      {shop.kind === "restaurant" && <LunchOnShop shopId={shop.id} canStart={!problem} />}
 
       {page.items.length > 8 && (
         <input

@@ -132,6 +132,7 @@ export type Order = {
   pickup?: PickupPlace; // the customer collects it: "ready" instead of "out", and no rider
   areaId?: string;
   shop?: { id: string; name: string; kind: string; icon: string; phone: string; address: string } | null; // the local shop it was bought from
+  lunch?: { code: string; people: { name: string; items: { productId: number; name: string; unit: string; qty: number }[]; pay: number }[] }; // office group lunch: whose dish is whose
   slot?: { date: string; window: string }; // the delivery time picked at checkout; none means now
   note?: string; // for the rider
   payment: string;
@@ -191,3 +192,21 @@ export type Kit = {
 export type ReadyBox = { id: string; name: string; nameTe: string | null; icon: string; items: { id: number; qty: number }[] };
 export type BoxKind = "kids" | "gym" | "diet" | "ration";
 export type PublicBoxes = Record<BoxKind, ReadyBox[]> & { kidsLists: { snacks: number[]; stationery: number[] } }; // lists: product ids in order
+
+/** Office group lunch (/api/lunch). Only the starter gets everyone's picks, the bill and the order's number. */
+export type Lunch = {
+  code: string;
+  link: string;
+  shop: { id: string; name: string; icon: string };
+  areaId: string;
+  startedBy: string | null;
+  mine: boolean;
+  closesAt: number;
+  status: "open" | "closed" | "ordered" | "cancelled"; // closed: the time is over, the starter can still order
+  people: number;
+  picks: { id: string; name: string; me: boolean; lines: { productId: number; name: string; unit: string; icon: string; price: number; qty: number; gone?: true }[]; subtotal: number }[];
+  myName: string | null;
+  bill: { subtotal: number; delivery: number; fees: Fee[]; total: number } | null;
+  problem: string | null;
+  order: { id: string | null; status: string; pay: number | null; total: number | null } | null;
+};

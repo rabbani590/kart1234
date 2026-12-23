@@ -1634,7 +1634,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       errors: { 400: "restaurants_only", 409: "shop_unavailable, shop_not_here, store_closed or lunch_too_late" },
     },
   },
-  "/api/lunch/{code}": { get: { sum: "A group lunch, for anyone with the link", tag: "Orders", query: { addressId: d(S, "The starter's saved address, for the right delivery charge") }, res: lunchRes, errors: { 404: "lunch_not_found" } } },
+  "/api/lunch/{code}": { get: { sum: "A group lunch, for anyone with the link", tag: "Orders", query: { areaId: d(S, "Where the starter wants it, for the right delivery charge") }, res: lunchRes, errors: { 404: "lunch_not_found" } } },
   "/api/lunch/{code}/picks": {
     put: { sum: "My dishes, in place of what I picked before", tag: "Orders", auth: "customer", body: obj({ items: d({ type: "object" }, "Like the cart: {\"1000001\": 1}"), "name?": d(S, "Needed when the profile has no name") }), res: lunchRes, errors: { 400: "name_needed, other_shop or too_many_items", 409: "lunch_closed, lunch_ordered, lunch_cancelled, lunch_full, lunch_too_big or out_of_stock" } },
     delete: { sum: "Take my dishes off, or for the starter anyone's", tag: "Orders", auth: "customer", query: { person: d(S, "picks[].id, starter only") }, res: lunchRes, errors: { 403: "forbidden", 409: "lunch_closed, lunch_ordered or lunch_cancelled" } },
@@ -1642,7 +1642,7 @@ const endpoints: Record<string, Record<string, Op>> = {
   "/api/lunch/{code}/more-time": { post: { sum: "The starter gives 15 more minutes", tag: "Orders", auth: "customer", res: lunchRes, errors: { 403: "forbidden", 409: "lunch_too_late, lunch_ordered or lunch_cancelled" } } },
   "/api/lunch/{code}/cancel": { post: { sum: "The starter calls it off", tag: "Orders", auth: "customer", res: lunchRes, errors: { 403: "forbidden", 409: "lunch_ordered or lunch_cancelled" } } },
   "/api/lunch/{code}/order": {
-    post: { sum: "The starter orders everybody's dishes, cash on delivery", tag: "Orders", auth: "customer", body: obj({ addressId: S, "expectedTotal?": RS, "note?": S }), status: 201, res: lunchRes, errors: { 400: "bad_address, not_serviceable, empty_cart or cod_limit", 403: "forbidden", 409: "lunch_ordered, lunch_cancelled, price_changed, out_of_stock, store_closed or zone_paused" } },
+    post: { sum: "The starter orders everybody's dishes, cash on delivery", tag: "Orders", auth: "customer", body: obj({ "addressId?": d(S, "A saved address"), "address?": d(S, "Or an address in full"), "pincode?": S, "areaId?": S, "expectedTotal?": RS, "note?": S }), status: 201, res: lunchRes, errors: { 400: "bad_address, not_serviceable, empty_cart or cod_limit", 403: "forbidden", 409: "lunch_ordered, lunch_cancelled, price_changed, out_of_stock, store_closed or zone_paused" } },
   },
   "/api/orders/{id}": { get: { sum: "One order with live status", tag: "Orders", auth: "customer", res: orderRes, errors: { 404: "not_found" } } },
   "/api/orders/{id}/cancel": {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LunchPeople } from "@/components/lunch/LunchPeople";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/store/cart";
 import { useOrders, useOrdersHydrated } from "@/lib/store/orders";
@@ -166,6 +167,7 @@ export function OrderLines({ order }: { order: Order }) {
   const t = useT();
   const unit = useUnit();
   return (
+    <>
     <ul className="rounded-2xl border border-kart-line bg-white px-4">
       {order.lines.map((l) => (
         <li key={l.productId} className="flex items-center gap-3 border-b border-kart-line py-3 last:border-0">
@@ -191,6 +193,8 @@ export function OrderLines({ order }: { order: Order }) {
         </li>
       )}
     </ul>
+    {order.lunch && <LunchPeople lunch={order.lunch} className="mt-3" />}
+    </>
   );
 }
 
