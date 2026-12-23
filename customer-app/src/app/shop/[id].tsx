@@ -9,6 +9,7 @@ import { translate, useT } from "@/lib/i18n";
 import { useArea } from "@/lib/shop";
 import { useShops } from "@/lib/shops";
 import { C } from "@/lib/theme";
+import { NOT_MEDICAL_DISH } from "@/lib/website";
 
 /** One local shop with its own items and prices. */
 export default function ShopScreen() {
@@ -97,7 +98,14 @@ export default function ShopScreen() {
         }
         renderSectionHeader={({ section: x }) => (x.title ? <Txt size={17} heavy style={{ marginTop: 8 }} accessibilityRole="header">{t(x.title)}</Txt> : null)}
         renderItem={({ item }) => <ShopItemRow item={item} closed={!delivers} />}
-        ListFooterComponent={<ReviewList kind="shop" id={s.id} />}
+        ListFooterComponent={
+          <View style={{ gap: 12 }}>
+            {page.items.some((p) => p.nutrition || p.sizes?.some((x) => x.nutrition)) && (
+              <Txt size={12} color={C.muted}>{t("Calories and protein are typed in by the shop, for the dish as it is usually made. Dishes without them have not been filled in.")} {t(NOT_MEDICAL_DISH)}</Txt>
+            )}
+            <ReviewList kind="shop" id={s.id} />
+          </View>
+        }
         ListEmptyComponent={<Empty icon="🧺" title={q.trim() ? t("Nothing found for “{q}”", { q: q.trim() }) : t("Nothing here yet")} />}
       />
       <CartBar />

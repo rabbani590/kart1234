@@ -1347,6 +1347,37 @@ function orderSlotLabel(s, now, t = (x) => x) {
   return `${day}, ${s.window}`;
 }
 
+// ../src/lib/healthy.ts
+var HEALTHY = [
+  { id: "less-oil", name: "Less oil", icon: "💧" },
+  { id: "less-salt", name: "Less salt", icon: "🧂" },
+  { id: "no-sugar", name: "No sugar", icon: "🚫" },
+  { id: "extra-protein", name: "Extra protein", icon: "💪", food: true }
+  // more food: it has a price and a veg mark
+];
+var healthyOf = (o) => HEALTHY.find((h) => h.name.toLowerCase() === o.name.trim().toLowerCase());
+function splitAddons(addons) {
+  const all = addons ?? [];
+  return {
+    healthy: HEALTHY.flatMap((h) => all.find((a) => healthyOf(a) === h) ?? []),
+    extras: all.filter((a) => !healthyOf(a))
+  };
+}
+var nutritionLine = (n, t = (en, vars) => en.replace("{n}", String(vars?.n))) => n ? [n.kcal !== void 0 && t("{n} kcal", { n: n.kcal }), n.protein !== void 0 && t("{n} g protein", { n: n.protein })].filter(Boolean).join(" · ") : "";
+var NOT_MEDICAL_DISH = "This is not medical advice. For diabetes, allergies or any illness, ask your doctor.";
+
+// ../src/lib/nutrition.ts
+var NUTRIENTS = [
+  { key: "kcal", label: "Energy", unit: "kcal", max: 5e3 },
+  { key: "protein", label: "Protein", unit: "g", max: 1e3 },
+  { key: "carbs", label: "Carbohydrate", unit: "g", max: 1e3 },
+  { key: "sugar", label: "Total sugars", unit: "g", max: 1e3 },
+  { key: "addedSugar", label: "Added sugars", unit: "g", max: 1e3 },
+  { key: "fibre", label: "Fibre", unit: "g", max: 1e3 },
+  { key: "fat", label: "Total fat", unit: "g", max: 1e3 },
+  { key: "sodium", label: "Sodium", unit: "mg", max: 5e4 }
+];
+
 // ../src/lib/shops.ts
 var MAX_ADDONS = 16;
 var PER_SHOP = 1e6;
@@ -1368,6 +1399,31 @@ function usualSize(p) {
   const on = sizes.filter((s) => !s.off);
   return [...on.length ? on : sizes].sort((a, b) => a.price - b.price)[0];
 }
+function factsWith(p, size, addons) {
+  let nutrition = (p.sizes?.length ? size?.nutrition : p.nutrition) ?? null;
+  const more = addons.filter((a) => healthyOf(a)?.food ?? !healthyOf(a));
+  if (addons.length > more.length) nutrition = null;
+  for (const a of more) {
+    const n = a.nutrition;
+    if (!nutrition || !n || n.per !== nutrition.per) {
+      nutrition = null;
+      break;
+    }
+    const sum = { per: n.per };
+    for (const { key } of NUTRIENTS) {
+      const [x, y] = [nutrition[key], n[key]];
+      if (x !== void 0 && y !== void 0) sum[key] = Math.round((x + y) * 100) / 100;
+    }
+    nutrition = sum;
+  }
+  let food = p.food ?? null;
+  let veg = p.veg;
+  if (more.length) {
+    if (veg) veg = more.some((a) => a.veg === false) ? false : more.every((a) => a.veg) ? true : void 0;
+    if (food) food = { ...food.diet && (food.diet === "nonveg" || more.every((a) => a.veg)) ? { diet: food.diet === "vegan" ? "veg" : food.diet } : {}, ...food.jain === false ? { jain: false } : {}, ...food.peanuts && food.peanuts !== "none" ? { peanuts: food.peanuts } : {} };
+  }
+  return { nutrition, food, veg };
+}
 function pickedItem(p, id) {
   const { size: sizeNo, addons: nos } = choiceOf(id);
   if (!hasOptions(p)) return sizeNo || nos.length ? void 0 : p;
@@ -1376,8 +1432,12 @@ function pickedItem(p, id) {
   if (sizeNo && !size || addons.some((a) => !a)) return void 0;
   const extras = addons;
   const more = extras.reduce((n, a) => n + a.price, 0);
+  const facts = factsWith(p, size, extras);
   return {
     ...p,
+    ..."nutrition" in p || facts.nutrition ? { nutrition: facts.nutrition } : {},
+    ...p.food ? { food: facts.food } : {},
+    ...p.veg !== void 0 ? { veg: facts.veg } : {},
     id,
     price: (size?.price ?? p.price) + more,
     mrp: (size?.price ?? p.mrp) + more,
@@ -1394,7 +1454,9 @@ export {
   COMPLAINT_TOPICS,
   FARMS,
   FILTER_SORTS,
+  HEALTHY,
   MANDI_GROUPS,
+  NOT_MEDICAL_DISH,
   NO_FILTERS,
   applyFilters,
   ask,
@@ -1407,8 +1469,10 @@ export {
   filterChoices,
   filtersOn,
   hasOptions,
+  healthyOf,
   istDate,
   lineId,
+  nutritionLine,
   openWindows,
   orderSlotLabel,
   perKg,
@@ -1420,6 +1484,7 @@ export {
   setProducts,
   shopIdOf,
   slotDate,
+  splitAddons,
   topicOf,
   upcomingFestivals,
   usualSize,

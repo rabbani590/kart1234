@@ -12,7 +12,8 @@ import { Button, Card, Chips, Empty, ErrorText, Field, Loading, Note, OnOff, Pag
 import { useLoad } from "../usePoll";
 import { EmojiPicker } from "./EmojiPicker";
 import { AddMany, ChangePrices } from "./ManyItems";
-import { drafts, draftsReady, fromDrafts, OptionRows } from "./Options";
+import { factsDraft, fromFacts, isHealthy } from "./healthy";
+import { drafts, draftsReady, FactFields, fromDrafts, HealthyRows, OptionRows } from "./Options";
 import { useSettled } from "./Stock";
 import type { ReadyItem, ShopItem, ShopItems as Loaded } from "./types";
 
@@ -134,6 +135,9 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
   const [photo, setPhoto] = useState({ id: item?.photo ?? "", uri: photoSrc(item?.photo) });
   const [sizes, setSizes] = useState(() => drafts(item?.sizes));
   const [addons, setAddons] = useState(() => drafts(item?.addons));
+  const [facts, setFacts] = useState(() => factsDraft(item?.nutrition));
+  const [jain, setJain] = useState(item?.food?.jain === undefined ? "" : item.food.jain ? "yes" : "no");
+  const [peanuts, setPeanuts] = useState<string>(item?.food?.peanuts ?? "");
   const [askDelete, setAskDelete] = useState(false);
   const icon = picked || (suggestEmojis(f.name, 1)[0] ?? "🛒");
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -145,6 +149,7 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
     !sizes.length && !Number(f.price) && "price",
     !draftsReady(sizes, false) && "a name and price for each size",
     !draftsReady(addons, true) && "a name and price for each add-on",
+    addons.some((a) => a.name === "Extra protein" && a.veg === undefined) && "veg or non-veg for the extra protein",
     counted && stock === "" && "stock",
     restaurant && !veg && "veg or non-veg",
     medical && !rx && "prescription",
@@ -165,6 +170,12 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
       ...(same ? {} : count),
       ...(veg ? { veg: veg === "yes" } : {}),
       ...(rx ? { rx: rx === "yes" } : {}),
+      ...(restaurant
+        ? {
+            ...(sizes.length ? {} : { nutrition: fromFacts(facts, item?.sizes?.length ? null : item?.nutrition) }), // with sizes, each has its own
+            food: { ...item?.food, jain: jain && veg !== "no" ? jain === "yes" : null, peanuts: peanuts || null },
+          }
+        : {}),
     };
     if (await run(() => (item ? call("PATCH", `/api/owner/products/${item.id}`, body) : call("POST", "/api/owner/products", body)))) {
       await done(`Saved. ${body.name} costs ${sizes.length ? fromDrafts(sizes).map((s) => `${s.name} ${rupee(s.price)}`).join(", ") : rupee(Number(f.price))}.`);
@@ -216,7 +227,7 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
         {!restaurant && <View style={{ flex: 1 }}><Field label="MRP ₹" inputMode="numeric" value={f.mrp} onChangeText={(v) => set("mrp")(digits(v))} /></View>}
       </Row>}
       {!medical && (
-        <OptionRows what="Size" title="Sizes" hint={restaurant ? "Half, full, family pack: each with its own price. Leave it empty when there is only one." : "Only when the customer picks a size and all sizes share one stock count."} example={restaurant ? "Half" : "500 g"} list={sizes} max={10} onChange={setSizes} />
+        <OptionRows what="Size" title="Sizes" hint={restaurant ? "Half, full, family pack: each with its own price. Leave it empty when there is only one." : "Only when the customer picks a size and all sizes share one stock count."} example={restaurant ? "Half" : "500 g"} list={sizes} max={10} facts={restaurant} onChange={setSizes} />
       )}
       {restaurant && (
         <>
@@ -231,7 +242,25 @@ function ItemForm({ item, sections, done }: { item?: ShopItem; sections: string[
           {rx === "yes" && <Note tone="warn">Medicines that need a prescription are not sold online, so customers won't see it.</Note>}
         </>
       )}
-      {!medical && <OptionRows what="Add-on" title="Add-ons" hint="Extras the customer can add, such as raita. The price is added to the item." example={restaurant ? "Raita" : "Gift wrap"} list={addons} max={16} veg={restaurant} onChange={setAddons} />}
+      {!medical && <OptionRows what="Add-on" title="Add-ons" hint="Extras the customer can add, such as raita. The price is added to the item." example={restaurant ? "Raita" : "Gift wrap"} list={addons.filter((a) => !isHealthy(a))} max={16 - addons.filter(isHealthy).length} veg={restaurant} onChange={(l) => setAddons([...l, ...addons.filter(isHealthy)])} />}
+      {restaurant && (
+        <>
+          <HealthyRows list={addons} max={16} onChange={setAddons} />
+          <Card>
+            <T bold>Food facts (optional)</T>
+            <T small muted>{sizes.length ? "Type calories and protein beside each size above." : "For one serving."} Leave empty what you don't know. Customers then see nothing, never a guess.</T>
+            {!sizes.length && <FactFields value={facts} of="One serving" onChange={(change) => setFacts((x) => ({ ...x, ...change }))} />}
+            {veg !== "no" && (
+              <>
+                <T small bold>Jain (no onion, garlic, potato or other roots)</T>
+                <Chips value={jain} onChange={setJain} options={[{ key: "", label: "Not known" }, { key: "yes", label: "Yes" }, { key: "no", label: "No" }]} />
+              </>
+            )}
+            <T small bold>Peanuts</T>
+            <Chips value={peanuts} onChange={setPeanuts} options={[{ key: "", label: "Not known" }, { key: "contains", label: "Contains" }, { key: "may", label: "May contain" }, { key: "none", label: "None" }]} />
+          </Card>
+        </>
+      )}
       {medical && rx !== "yes" && <T small muted>The Pakkinti Basket admin approves each item before customers see it. A new name, size, photo or description needs approval again. A new price or stock doesn't.</T>}
       <Card>
         <Row style={{ justifyContent: "space-between" }}>

@@ -220,6 +220,14 @@ and `GET /api/shops/:id`. Tests: `npm run test:shops`.
   `id + 1000000000 x (size id + 100 x add-on bits)` (`lineId`, `choiceOf`, `pickedItem` in `src/lib/shops.ts`). So each
   choice is its own cart line, packing line and refund, and `unit` reads "Full + Raita" everywhere. Stock is kept for the
   item (`baseId`). A plain item number means the cheapest size, for apps from before sizes.
+- **Food facts on dishes**: `nutrition` (calories, protein; per serving) and `food` (Jain, peanuts), the fields of
+  `src/lib/nutrition.ts`, typed by the restaurant. With sizes each size has its own `nutrition`; the item's is the usual
+  size's. Nothing is worked out or guessed: a missing fact shows nothing. `pickedItem` drops facts that extras may change.
+- **Make it healthy** (`src/lib/healthy.ts`): add-ons named exactly `Less oil`, `Less salt`, `No sugar` and `Extra protein`.
+  They are ordinary add-ons, only shown apart. The restaurant switches them on for each dish.
+- **Cook it or order it** (`src/lib/dish-recipes.ts`): a restaurant's dish and a recipe kit are matched by name, only when
+  sure. `GET /api/shops/:id` gives `recipe` on such a dish; `GET /api/recipes/:slug/dishes?areaId=` gives the dishes for a
+  recipe. Add other names of a dish to `ALSO`. Tests for all three: `npm run test:healthy`.
 - The admin adds shops at `/admin/shops`; customers find them at `/shops` and on the home page.
 - Riders of the branch serving the area collect from the shop; a shop can also have its own riders.
 - Test: `npm run test:stores` (64 checks; restart the server before running it twice within 15
@@ -264,6 +272,7 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | POST | `/api/auth/logout` | | ends the session |
 | GET / PATCH | `/api/me` | ✓ | profile (`name`, `email`) and addresses |
 | GET | `/api/promotions` | | the featured row of the home page and the referral offer (`null` while off) |
+| GET | `/api/boxes` | | ready boxes (kids, gym, diet, ration) and Kids corner's picture lists; also in `/api/app/config` as `boxes` |
 | GET / POST | `/api/me/referral` | ✓ | my invite code and friends / `{code}` uses a friend's code |
 | GET / POST | `/api/me/complaints` | ✓ | my complaints / `{topic, text, orderId?, photos?}` writes one |
 | GET / POST | `/api/me/complaints/:id` | ✓ | one complaint (marks the answer read) / `{text, photos?}` adds a message, `{close: true}` closes it |
@@ -295,6 +304,7 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | GET | `/api/serviceability` | | `?pincode=521165` or `?lat=&lng=` |
 | GET | `/api/coupons` | | the coupons that work now (the admin makes them); logged in: `used: true` on the ones this customer has used |
 | GET | `/api/products/:id/reviews`, `/api/shops/:id/reviews` | | average, stars and comments; first names only |
+| GET | `/api/recipes/:slug/dishes` | | the recipe's dish ready-made, from restaurants delivering to `areaId` |
 | GET | `/api/mandi` | | wholesale vegetable rates the store typed, today and yesterday |
 | GET | `/api/store` | | `?areaId=` open now?, hours, fees right now, zone paused?, phone numbers |
 | GET | `/api/catalog` | | the admin's catalogue changes and stock (the web shop applies these) |
@@ -433,6 +443,7 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 | GET / POST | `/api/admin/areas` | admin | towns we deliver to / add one |
 | PATCH / DELETE | `/api/admin/areas/:id` | admin | change or remove a town that was added |
 | GET / PATCH | `/api/admin/promotions` | admin | featured products, the referral offer and how it is doing |
+| GET / PATCH | `/api/admin/boxes` | admin | ready boxes: `{kind, boxes}` replaces the boxes of one kind; `{kidsLists}` sets the pictures of Kids corner |
 | POST | `/api/admin/messages/preview` | admin | checks a message to all customers and counts them; sends nothing |
 | GET / POST | `/api/admin/messages` | admin | sent messages / send one: `{title, body, titleTe?, bodyTe?, customers, key}` |
 | GET | `/api/admin/customers` | admin | `?q=<phone, name or note>&group=all\|new\|regular\|quiet\|khata&sort=recent\|spent\|orders` |

@@ -10,7 +10,7 @@ import { useArea } from "@/lib/shop";
 import { shopOf, useShops, type LocalShop } from "@/lib/shops";
 import { C } from "@/lib/theme";
 import type { Product } from "@/lib/types";
-import { hasOptions } from "@/lib/website";
+import { hasOptions, nutritionLine, splitAddons } from "@/lib/website";
 import { ChooseButton } from "./options";
 import { AddButton, SectionTitle } from "./product";
 import { Btn, Emoji, Notice, Sheet, Txt } from "./ui";
@@ -95,6 +95,9 @@ export function ShopCard({ shop: s }: { shop: LocalShop }) {
 export function ShopItemRow({ item: p, closed }: { item: Product; closed?: boolean }) {
   const t = useT();
   const unit = useUnit();
+  // Half and Full differ, so each size says its own.
+  const facts = p.sizes?.length ? p.sizes.flatMap((x) => (nutritionLine(x.nutrition, t) ? [`${unit(x.name)}: ${nutritionLine(x.nutrition, t)}`] : [])) : [nutritionLine(p.nutrition, t)].filter(Boolean);
+  const healthy = splitAddons(p.addons?.filter((a) => !a.off)).healthy;
   return (
     <View style={{ flexDirection: "row", gap: 12, alignItems: "center", backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 12 }}>
       <View style={{ width: p.photo ? 72 : 54, height: p.photo ? 72 : 54, borderRadius: 14, backgroundColor: C.offwhite, alignItems: "center", justifyContent: "center", opacity: p.inStock ? 1 : 0.45 }}><Pic photo={p.photo} icon={p.icon} size={p.photo ? 72 : 54} radius={14} /></View>
@@ -115,6 +118,13 @@ export function ShopItemRow({ item: p, closed }: { item: Product; closed?: boole
         )}
         <RatingText of={p} />
         {p.description ? <Txt size={12} color={C.muted} numberOfLines={3}>{t(p.description)}</Txt> : null}
+        {facts.map((line) => <Txt key={line} size={12} bold>🔥 {line}</Txt>)}
+        {healthy.length > 0 && <Txt size={12} bold color={C.greenDark}>🌿 {healthy.map((a) => unit(a.name)).join(" · ")}</Txt>}
+        {p.recipe ? (
+          <Pressable onPress={() => router.push(`/recipe/${p.recipe}`)} accessibilityRole="link" hitSlop={8} style={{ paddingVertical: 4 }}>
+            <Txt size={13} bold color={C.green}>👩‍🍳 {t("Cook it at home instead")} →</Txt>
+          </Pressable>
+        ) : null}
       </View>
       {!closed && <View style={{ width: 84 }}>{hasOptions(p) ? <ChooseButton item={p} /> : <AddButton product={p} />}</View>}
     </View>
