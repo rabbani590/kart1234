@@ -13,6 +13,7 @@ import { partnersJson, type PartnersData } from "./partners-json";
 import { ridersJson, type RidersData } from "./riders-json";
 import { seedData } from "./seed";
 import { triesJson } from "./tries-json";
+import { deleteRepeatsJson, repeatsJson, type RepeatsData } from "./repeats";
 import { deleteIdentitiesJson, identitiesJson, type IdentitiesData } from "./identities";
 import {
   isOpen,
@@ -35,7 +36,7 @@ import {
   scrubOrder,
 } from "./types";
 
-type Data = AccountsData & RidersData & PartnersData & PaymentsData & ReviewsData & OpsData & ComplaintsData & IdentitiesData & {
+type Data = AccountsData & RidersData & PartnersData & PaymentsData & ReviewsData & OpsData & ComplaintsData & IdentitiesData & RepeatsData & {
   version: 2;
   docs?: Record<string, unknown>;
   devices?: Device[];
@@ -123,6 +124,7 @@ export const jsonStore: Store = {
   ...opsJson(load, write),
   ...triesJson(),
   ...identitiesJson(write),
+  ...repeatsJson(load, write),
   async counts() {
     const d = load();
     return { users: d.users.length, orders: d.orders.length };
@@ -170,7 +172,7 @@ export const jsonStore: Store = {
     return Object.fromEntries(ids.map((id) => [id, s[id] ?? 0]));
   },
   async recentOrderTimes(since, limit) {
-    return load().orders.filter((o) => o.placedAt >= since && !o.cancelledAt).map((o) => o.placedAt).sort((a, b) => b - a).slice(0, limit);
+    return load().orders.filter((o) => o.placedAt >= since && !o.cancelledAt && !o.repeat).map((o) => o.placedAt).sort((a, b) => b - a).slice(0, limit);
   },
   async ordersSince(ms) {
     return copy(load().orders.filter((o) => o.placedAt >= ms));
@@ -213,7 +215,7 @@ export const jsonStore: Store = {
       d.orders[i] = order;
       if (restock) {
         const stock = shelf(d, storeIdOf(order));
-        for (const l of order.lines) stock[baseId(l.productId)] = (stock[baseId(l.productId)] ?? 0) + l.qty;
+        for (const l of order.lines) if (!l.unstocked) stock[baseId(l.productId)] = (stock[baseId(l.productId)] ?? 0) + l.qty;
       }
       if (refund && refundTo === "khata") addKhataPayment(d, order.userId, { id: newId("kp"), amount: refund, at: Date.now(), method: refundNote, by: "store" });
       else if (refund) {
@@ -282,6 +284,7 @@ export const jsonStore: Store = {
       for (const x of Object.values(d.payments ?? {})) if (x.p.userId === id) delete x.p.order; // the address
       deleteReferrals(d, id);
       deleteIdentitiesJson(d, id);
+      deleteRepeatsJson(d, id);
       d.users[d.users.indexOf(u)] = { id, phone: deletedPhone(id), createdAt: u.createdAt, addresses: [], wallet: 0 };
       d.orders = d.orders.map((o) => (o.userId === id ? scrubOrder(o) : o));
       // The stars stay; the name and the words go.

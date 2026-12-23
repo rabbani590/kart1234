@@ -95,6 +95,7 @@ function summary(o: OrderRecord) {
     from: { ...pickupOf(o), area: o.shop ? nearestArea(o.shop).name : "Vuyyuru" },
     itemCount: o.lines.reduce((n, l) => n + l.qty, 0),
     collect: toCollect(o),
+    daily: !!o.repeat, // a repeating delivery: milk every morning, a daily tiffin
     slot: o.slot ?? null, // a rider must not take a tomorrow order for one to deliver now
   };
 }
@@ -164,7 +165,7 @@ export async function acceptOrder(r: RiderRecord, id: string) {
   const wanted = await getStore().findOrder(id);
   // Neighbours' orders go together: all that no rider has yet, always in the same order, so of two riders the second stops at the first one.
   const mates = wanted && !wanted.dispatch ? (await tripMates(wanted)).filter((x) => !x.dispatch) : [];
-  const inHand = (await activeOrders(r.id)).length;
+  const inHand = (await activeOrders(r.id)).filter((o) => !o.repeat).length; // repeating deliveries come many on one round
   if (inHand && inHand + Math.max(1, mates.length) > MAX_AT_ONCE) {
     throw new ApiError(409, "too_many", mates.length > 1 ? `This trip has ${mates.length} orders. Deliver the ones you have first.` : `You can carry ${MAX_AT_ONCE} orders at a time. Deliver one first.`);
   }

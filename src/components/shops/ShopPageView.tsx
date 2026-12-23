@@ -13,6 +13,7 @@ import { shopClosedText } from "@/components/store/StoreStatus";
 import { Pic } from "@/components/ui/Pic";
 import { AddToCart } from "@/components/ui/AddToCart";
 import { rupee } from "@/lib/format";
+import { NOT_MEDICAL_DISH, nutritionLine, splitAddons } from "@/lib/healthy";
 import { baseId, hasOptions, LICENCE_NAME, type ShopItemView } from "@/lib/shops";
 import { useCart } from "@/lib/store/cart";
 import { useLocation } from "@/lib/store/location";
@@ -118,6 +119,12 @@ export function ShopPageView({ id }: { id: string }) {
         <p className="mt-6 rounded-2xl bg-amber-50 p-3.5 text-sm text-amber-900">💊 {t("Medicines that need a doctor's prescription are not sold here. Please buy them at the shop.")}</p>
       )}
 
+      {page.items.some((p) => p.nutrition || p.sizes?.some((s) => s.nutrition)) && (
+        <p className="mt-6 rounded-2xl bg-kart-offwhite p-3.5 text-[13px] text-kart-muted">
+          {t("Calories and protein are typed in by the shop, for the dish as it is usually made. Dishes without them have not been filled in.")} {t(NOT_MEDICAL_DISH)}
+        </p>
+      )}
+
       <ReviewList kind="shop" id={shop.id} />
 
       <section className="mt-6 rounded-2xl border border-kart-line bg-white p-4 text-sm">
@@ -148,6 +155,9 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 function ItemRow({ p }: { p: ShopItemView }) {
   const t = useT();
   const unit = useUnit();
+  // Half and Full differ, so each size says its own in the size list.
+  const facts = p.sizes?.length ? p.sizes.map((x) => ({ x, line: nutritionLine(x.nutrition, t) })).filter((s) => s.line).map((s) => `${unit(s.x.name)}: ${s.line}`) : [nutritionLine(p.nutrition, t)].filter(Boolean);
+  const healthy = splitAddons(p.addons?.filter((a) => !a.off)).healthy;
   return (
     <li className="flex items-center gap-3 border-b border-kart-line py-3">
       <Pic photo={p.photo} icon={p.icon} className={`${p.photo ? "size-20" : "size-16"} rounded-xl bg-kart-offwhite text-4xl`} />
@@ -160,6 +170,13 @@ function ItemRow({ p }: { p: ShopItemView }) {
         {p.description && <p className="line-clamp-2 text-[13px] text-kart-muted">{t(p.description)}</p>}
         {!((p.sizes?.length ?? 0) > 1) && <PriceBlock price={p.price} mrp={p.mrp} />}
         <RatingText rating={p.rating} count={p.ratingCount} className="text-xs text-kart-muted" />
+        {facts.map((line) => <p key={line} className="text-[13px] font-semibold">🔥 {line}</p>)}
+        {healthy.length > 0 && <p className="mt-1 text-xs font-semibold text-kart-green-dark">🌿 {healthy.map((a) => unit(a.name)).join(" · ")}</p>}
+        {p.recipe && (
+          <Link href={`/recipes/${p.recipe}`} className="mt-1 inline-flex min-h-8 items-center text-[13px] font-bold text-kart-green hover:underline">
+            👩‍🍳 {t("Cook it at home instead")} →
+          </Link>
+        )}
       </div>
       {hasOptions(p) ? <ChooseAndAdd p={p} /> : <AddToCart id={p.id} />}
     </li>

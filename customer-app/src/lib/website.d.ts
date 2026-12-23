@@ -1,6 +1,6 @@
 // Types of website.js, the code shared with the website (made by scripts/sync-from-website.mjs).
 import type { Lang } from "./i18n";
-import type { ItemOption, Product } from "./types";
+import type { ItemOption, Nutrition, Product } from "./types";
 
 export function setProducts(list: Product[]): void;
 
@@ -53,6 +53,15 @@ export function usualSize(p: Product): ItemOption | undefined;
 /** The item with a choice's price and name; undefined when the shop no longer offers that choice. */
 export function pickedItem(p: Product, id: number): (Product & { optionOff?: boolean }) | undefined;
 export function shopIdOf(id: number): string | null;
+
+// "Make it healthy" (add-ons with fixed names), calories and protein of a dish
+export type HealthyChoice = { id: string; name: string; icon: string; food?: boolean };
+export const HEALTHY: HealthyChoice[];
+export function healthyOf(o: { name: string }): HealthyChoice | undefined;
+export function splitAddons<O extends { name: string }>(addons: O[] | undefined): { healthy: O[]; extras: O[] };
+/** "450 kcal · 28 g protein", or "" when neither is known. */
+export function nutritionLine(n: Nutrition | null | undefined, t?: (en: string, vars?: Record<string, string | number>) => string): string;
+export const NOT_MEDICAL_DISH: string;
 
 // Filters over a list of products
 export type FilterSort = "relevance" | "price-asc" | "price-desc" | "discount";

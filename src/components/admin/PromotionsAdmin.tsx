@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/backend";
 import { rupee } from "@/lib/format";
-import { btnPrimary, Card, inputCls, PageHead, useAdminCatalog } from "./ui";
+import { ProductPicker } from "./ProductPicker";
+import { btnPrimary, Card, inputCls, PageHead } from "./ui";
 
 type Rules = { on: boolean; referrerReward: number; friendReward: number; minOrder: number };
 type Person = { id: string; name: string; phone: string };
@@ -59,29 +60,17 @@ function useSave() {
 }
 
 function Featured({ saved }: { saved: Promotions["featured"] }) {
-  const { products } = useAdminCatalog();
   const [f, setF] = useState(saved);
-  const [q, setQ] = useState("");
   const { save, busy, message, clear } = useSave();
   const set = (x: Partial<typeof f>) => {
     setF((s) => ({ ...s, ...x }));
     clear();
-  };
-  const chosen = f.ids.flatMap((id) => products.find((p) => p.id === id) ?? []);
-  const word = q.trim().toLowerCase();
-  const found = word ? products.filter((p) => !f.ids.includes(p.id) && `${p.name} ${p.brand ?? ""}`.toLowerCase().includes(word)).slice(0, 8) : [];
-  const move = (id: number, by: number) => {
-    const ids = [...f.ids];
-    const i = ids.indexOf(id);
-    [ids[i], ids[i + by]] = [ids[i + by], ids[i]];
-    set({ ids });
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const r = await save({ featured: f }, f.ids.length ? "Saved. The row is on the home page." : "Saved. The home page has no featured row.");
     if (r) setF(r.featured);
   };
-  const small = "grid size-9 shrink-0 place-items-center rounded-lg border border-kart-line bg-white font-bold hover:bg-kart-offwhite disabled:opacity-30";
 
   return (
     <Card title="Featured products">
@@ -90,50 +79,7 @@ function Featured({ saved }: { saved: Promotions["featured"] }) {
           <label className="text-sm font-semibold">Heading<input className={`${inputCls} mt-1`} maxLength={40} placeholder="Featured products" value={f.title} onChange={(e) => set({ title: e.target.value })} /></label>
           <label className="text-sm font-semibold">Heading in Telugu (optional)<input className={`${inputCls} mt-1`} maxLength={40} value={f.titleTe} onChange={(e) => set({ titleTe: e.target.value })} /></label>
         </div>
-        {chosen.length === 0 && <p className="rounded-xl bg-kart-offwhite p-3 text-sm text-kart-muted">No products chosen, so the home page doesn&apos;t show this row.</p>}
-        {chosen.length > 0 && (
-          <ol className="divide-y divide-kart-line rounded-xl border border-kart-line">
-            {chosen.map((p, i) => (
-              <li key={p.id} className="flex items-center gap-2 p-2 text-sm">
-                <span className="text-2xl" aria-hidden>{p.icon}</span>
-                <span className="min-w-0 flex-1">
-                  <b className="block truncate">{p.name}</b>
-                  <span className="text-xs text-kart-muted">{p.unit} · {rupee(p.price)}{p.stock <= 0 && " · out of stock"}</span>
-                </span>
-                <button type="button" className={small} disabled={i === 0} aria-label={`Move ${p.name} up`} onClick={() => move(p.id, -1)}>↑</button>
-                <button type="button" className={small} disabled={i === chosen.length - 1} aria-label={`Move ${p.name} down`} onClick={() => move(p.id, 1)}>↓</button>
-                <button type="button" className={small} aria-label={`Remove ${p.name}`} onClick={() => set({ ids: f.ids.filter((x) => x !== p.id) })}>✕</button>
-              </li>
-            ))}
-          </ol>
-        )}
-        {f.ids.length < MAX ? (
-          <div>
-            <input
-              type="search"
-              className={inputCls}
-              aria-label="Find a product to feature"
-              placeholder="Find a product to add"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-            />
-            {word && found.length === 0 && <p className="mt-2 text-sm text-kart-muted">No product matches.</p>}
-            {found.length > 0 && (
-              <ul className="mt-2 divide-y divide-kart-line rounded-xl border border-kart-line">
-                {found.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" className="flex w-full items-center gap-2 p-2 text-left text-sm hover:bg-kart-mint" onClick={() => { set({ ids: [...f.ids, p.id] }); setQ(""); }}>
-                      <span className="text-2xl" aria-hidden>{p.icon}</span>
-                      <span className="min-w-0 flex-1 truncate"><b>{p.name}</b> <span className="text-kart-muted">{p.unit}</span></span>
-                      <span className="font-bold text-kart-green">Add</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ) : <p className="text-sm text-kart-muted">You have chosen {MAX}, the most the row can hold.</p>}
+        <ProductPicker ids={f.ids} onChange={(ids) => set({ ids })} max={MAX} find="Find a product to feature" empty="No products chosen, so the home page doesn't show this row." />
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" className={btnPrimary} disabled={busy}>Save featured products</button>
           {message}

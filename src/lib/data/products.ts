@@ -186,6 +186,18 @@ const rows: Row[] = [
   ["Black Pepper", "Spice Route", "masala-oil", "Masalas & Spices", "50 g", 65, 75, "⚫", "Whole black pepper (miriyalu) for panakam and rasam."],
   ["Rice Flour", "Golden Grain", "staples", "Atta & Flours", "500 g", 40, 48, "🌾", "Fine rice flour for kudumulu, chakkilalu and muggulu."],
   ["Plum Cake", "Daily Bake", "bakery", "Cakes & Pastries", "400 g", 249, 299, "🎂", "Rich Christmas plum cake with dry fruits."],
+  // School and stationery
+  ["Ruled Notebook", "Vidya", "stationery", "Notebooks & Paper", "172 pages", 45, 50, "📓", "Single-line long notebook for school work."],
+  ["Drawing Book", "Vidya", "stationery", "Notebooks & Paper", "36 pages", 40, 45, "🖼️", "Thick plain pages for drawing and colouring."],
+  ["Pencils", "Vidya", "stationery", "Pens & Pencils", "10 pcs", 50, 60, "✏️", "Dark HB pencils for writing and drawing."],
+  ["Eraser", "Vidya", "stationery", "Pens & Pencils", "2 pcs", 10, 10, "🧽", "Soft eraser that doesn't smudge."],
+  ["Pencil Sharpener", "Vidya", "stationery", "Pens & Pencils", "1 pc", 5, 5, "✏️", "Small sharpener for school pencils."],
+  ["Blue Ball Pens", "Vidya", "stationery", "Pens & Pencils", "5 pcs", 50, 50, "🖊️", "Smooth blue pens for school and office."],
+  ["Wooden Ruler", "Vidya", "stationery", "School Needs", "30 cm", 15, 20, "📏", "Straight ruler with centimetres and inches."],
+  ["Crayons", "Vidya", "stationery", "Art & Craft", "12 colours", 40, 50, "🖍️", "Bright wax crayons."],
+  ["Glue Stick", "Vidya", "stationery", "Art & Craft", "8 g", 25, 30, "🧴", "Clean glue for paper and craft work."],
+  ["Lunch Box", "Vidya", "stationery", "School Needs", "1 pc", 149, 199, "🍱", "Lunch box with a tight lid."],
+  ["Water Bottle", "Vidya", "stationery", "School Needs", "750 ml", 129, 159, "🚰", "Reusable bottle for the school bag."],
 ];
 
 const slugify = (s: string) =>

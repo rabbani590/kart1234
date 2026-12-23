@@ -39,6 +39,7 @@ const NAV = [
   { href: "/admin/partners", label: "Registrations", icon: "📝" },
   { href: "/admin/packers", label: "Packers", icon: "🧺" },
   { href: "/admin/mandi", label: "Mandi prices", icon: "📊" },
+  { href: "/admin/boxes", label: "Kids corner & boxes", icon: "🍱" },
   { href: "/admin/promotions", label: "Promotions", icon: "🎁" },
   { href: "/admin/messages", label: "Messages", icon: "📣" },
   { href: "/admin/health", label: "Problems & backups", icon: "🩺" },

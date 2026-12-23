@@ -74,4 +74,10 @@ export const categories: Category[] = [
     icon: "🍼",
     subcategories: ["Diapers & Wipes", "Baby Food"],
   },
+  {
+    slug: "stationery",
+    name: "School & Stationery",
+    icon: "✏️",
+    subcategories: ["Notebooks & Paper", "Pens & Pencils", "Art & Craft", "School Needs"],
+  },
 ];

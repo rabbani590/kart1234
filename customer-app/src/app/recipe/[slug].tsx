@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
+import { ReadyMade } from "@/components/ready-made";
 import { Btn, Card, Emoji, Empty, Icon, Page, Txt } from "@/components/ui";
 import { useCart } from "@/lib/cart";
 import { rupee } from "@/lib/format";
@@ -44,6 +45,7 @@ export default function RecipeScreen() {
           <Btn small kind="plain" icon="logo-youtube" title={t("Watch the video")} onPress={() => void Linking.openURL(`https://www.youtube.com/watch?v=${kit.video!.id}`)} />
         )}
       </Card>
+      <ReadyMade slug={kit.slug} />
       <Card style={{ flexDirection: "row", alignItems: "center" }}>
         <Txt bold size={15} style={{ flex: 1 }}>{t("How many people?")}</Txt>
         <Round icon="remove" label={t("One less")} onPress={() => setPeople(Math.max(1, people - 1))} />
