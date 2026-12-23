@@ -109,6 +109,7 @@ export const teDiet: Record<string, string> = {
   "No dish from our shop fits these food needs.": "ఈ అవసరాలకు సరిపోయే వంటకం మా షాపులో లేదు.",
 
   // gym
+  "Get milk, eggs or curd at your door every morning": "రోజూ ఉదయం పాలు, గుడ్లు లేదా పెరుగు మీ ఇంటి దగ్గరే పొందండి",
   "Ready boxes": "రెడీ బాక్స్‌లు",
   "Gym food": "జిమ్ ఫుడ్",
   "Cheapest protein, ready packs and group prices for gym members.": "చవకైన ప్రోటీన్, రెడీ ప్యాక్‌లు, జిమ్ సభ్యులకు గ్రూప్ ధరలు.",

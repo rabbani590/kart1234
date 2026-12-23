@@ -41,6 +41,11 @@ export default function GymScreen() {
           <Txt size={12} color={C.muted}>{t("Grams of protein you get for ₹10, worked out from the packet and today's price.")}</Txt>
         </View>
         {best.length ? <Grid products={best} protein /> : list.length ? <Card><Txt center color={C.muted}>{t("We are still typing in the packet facts. Please look again soon.")}</Txt></Card> : <Soon />}
+        <Card onPress={() => router.push("/daily")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Emoji size={26}>🥛</Emoji>
+          <Txt bold style={{ flex: 1 }}>{t("Get milk, eggs or curd at your door every morning")}</Txt>
+          <Icon name="chevron-forward" size={18} color={C.muted} />
+        </Card>
         <Card onPress={() => router.push("/diet")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Emoji size={26}>🥗</Emoji>
           <Txt bold style={{ flex: 1 }}>{t("Set your food needs, or make a weekly diet basket")}</Txt>
