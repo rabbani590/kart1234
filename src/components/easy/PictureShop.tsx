@@ -28,10 +28,11 @@ function useSpeak() {
 export function PictureShop() {
   const c = useSearchParams().get("c");
   const category = categories.find((x) => x.slug === c);
-  return category ? <Products slug={category.slug} icon={category.icon} name={category.name} /> : <Categories />;
+  return category ? <Products slug={category.slug} icon={category.icon} name={category.name} /> : <PictureCategories />;
 }
 
-function Categories() {
+/** Also what the page shows before the address is read, so it is never blank. */
+export function PictureCategories() {
   const t = useT();
   const speak = useSpeak();
   return (

@@ -6,6 +6,7 @@ import { kindInfo } from "@/lib/shops";
 import type { Product } from "@/lib/types";
 import { catalog } from "./catalog";
 import { getStore } from "./db";
+import { ratingsOf, type Rating } from "./reviews";
 import { shopList } from "./shops";
 
 /** "missing": the store doesn't have it. "unknown": the database didn't answer, so say nothing about it. */
@@ -27,7 +28,7 @@ async function safely<T>(read: () => Promise<Found<T>>): Promise<Found<T>> {
 
 const found = <T,>(value: T | null | undefined): Found<T> => (value ? { state: "found", value } : { state: "missing" });
 
-async function readProduct(slug: string): Promise<Found<{ product: Product; inStock: boolean }>> {
+async function readProduct(slug: string): Promise<Found<{ product: Product; inStock: boolean; stars?: Rating }>> {
   "use cache";
   if (building()) {
     cacheLife(AT_BUILD);
@@ -36,8 +37,8 @@ async function readProduct(slug: string): Promise<Found<{ product: Product; inSt
   cacheLife(LIFE);
   const product = (await catalog()).products.find((p) => p.slug === slug);
   if (!product) return { state: "missing" };
-  const stock = await getStore().stock([product.id]);
-  return found({ product, inStock: (stock[product.id] ?? 0) > 0 });
+  const [stock, stars] = await Promise.all([getStore().stock([product.id]), ratingsOf("product")]);
+  return found({ product, inStock: (stock[product.id] ?? 0) > 0, stars: stars(product.id) });
 }
 export const seoProduct = (slug: string) => safely(() => readProduct(slug));
 
@@ -65,7 +66,7 @@ async function readCategory(slug: string): Promise<Found<{ name: string; subcate
 }
 export const seoCategory = (slug: string) => safely(() => readCategory(slug));
 
-export type SeoShop = { id: string; name: string; kind: string; kindName: string; address: string; phone: string; areaName: string };
+export type SeoShop = { id: string; name: string; kind: string; kindName: string; address: string; phone: string; areaName: string; photo: string; stars: Rating };
 
 async function readShops(): Promise<Found<SeoShop[]>> {
   "use cache";
@@ -76,7 +77,7 @@ async function readShops(): Promise<Found<SeoShop[]>> {
   cacheLife(LIFE);
   const { shops } = await shopList({});
   return found(
-    shops.map((s) => ({ id: s.id, name: s.name, kind: s.kind, kindName: kindInfo(s.kind)?.name ?? "Shops", address: s.address, phone: s.phone, areaName: s.areaName })),
+    shops.map((s) => ({ id: s.id, name: s.name, kind: s.kind, kindName: kindInfo(s.kind)?.name ?? "Shops", address: s.address, phone: s.phone, areaName: s.areaName, photo: s.photo || s.logo, stars: { rating: s.rating, ratingCount: s.ratingCount } })),
   );
 }
 export const seoShops = () => safely(readShops);

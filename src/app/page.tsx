@@ -8,7 +8,9 @@ import { OrderAgain } from "@/components/home/OrderAgain";
 import { RecentlyViewed } from "@/components/catalog/RecentlyViewed";
 import { getCategories } from "@/lib/api";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { CONTACT_PHONE, SUPPORT_EMAIL } from "@/lib/data/help";
 import { SITE_URL } from "@/lib/site";
+import { seoPages } from "@/server/seo";
 import { T } from "@/components/i18n/T";
 import { RecipeRow } from "@/components/recipes/RecipeCard";
 import { COLLECTIONS, KITS, kitsIn } from "@/lib/data/recipes";
@@ -25,12 +27,12 @@ const FEATURED = ["andhra-chicken-curry", "chicken-biryani", "gongura-mutton", "
 const COOL = ["Soft Drinks", "Milk Drinks & Lassi", "Juices", "Ice Creams", "Water & Soda"];
 
 export default async function HomePage() {
-  const categories = await getCategories();
+  const [categories, sold] = await Promise.all([getCategories(), seoPages()]);
   const featured = FEATURED.map((s) => KITS.find((k) => k.slug === s)!).filter(Boolean);
 
   return (
     <>
-      {/* Tells Google the site's name and logo. Add a phone number and address here once the store has them. */}
+      {/* Tells Google the site's name, logo and contact. Add an address here once the store has one. */}
       <JsonLd
         data={{
           "@graph": [
@@ -42,6 +44,8 @@ export default async function HomePage() {
               url: `${SITE_URL}/`,
               logo: `${SITE_URL}/icons/icon-512.png`,
               image: `${SITE_URL}/share.png`,
+              contactPoint: { "@type": "ContactPoint", contactType: "customer service", telephone: CONTACT_PHONE, email: SUPPORT_EMAIL, availableLanguage: ["Telugu", "English"] },
+              hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", merchantReturnLink: `${SITE_URL}/refunds` },
               areaServed: ["Vuyyuru", "Kankipadu", "Pamarru", "Pamidimukkala"].map((name) => ({ "@type": "Place", name: `${name}, Andhra Pradesh, India` })),
             },
           ],
@@ -54,7 +58,7 @@ export default async function HomePage() {
 
       <HomeShops />
 
-      <SoonNote />
+      <SoonNote sells={sold.state === "found" && sold.value.products.length > 0} />
 
       <FeaturedRow />
 

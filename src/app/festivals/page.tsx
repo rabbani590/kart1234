@@ -4,7 +4,7 @@ import { FestivalCalendar } from "@/components/festivals/FestivalCalendar";
 import { T } from "@/components/i18n/T";
 
 export const metadata: Metadata = {
-  title: "Festival calendar",
+  title: "Telugu festival calendar and pooja kits",
   description: "Sankranti, Ugadi, Vinayaka Chavithi, Dasara, Deepavali and more: festival kits and pooja items, ready before each festival.",
 };
 

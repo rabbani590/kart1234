@@ -7,7 +7,7 @@ import { getProducts } from "@/lib/api";
 import { FARMS } from "@/lib/data/farms";
 
 export const metadata: Metadata = {
-  title: "Local farm-fresh",
+  title: "Farm-fresh vegetables and milk in Vuyyuru",
   description: "Vegetables, greens, milk, curd and country eggs from farmers around Vuyyuru, picked the same morning.",
 };
 

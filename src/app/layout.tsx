@@ -10,7 +10,7 @@ import { BottomNav } from "@/components/layout/BottomNav";
 import { CartHydrator } from "@/components/cart/CartHydrator";
 import { LocationPicker } from "@/components/location/LocationPicker";
 import { LangHydrator } from "@/components/i18n/LangHydrator";
-import { SITE_URL } from "@/lib/site";
+import { SHARE, SITE_URL } from "@/lib/site";
 import { CallStore } from "@/components/easy/CallStore";
 import { LiteHydrator } from "@/components/easy/LiteMode";
 import "./globals.css";
@@ -26,14 +26,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: "./" }, // the site also answers on its Vercel address: search engines should list this one
   keywords: ["grocery delivery", "10 minute delivery", "Vuyyuru", "online groceries", "Pakkinti Basket"],
-  openGraph: {
-    type: "website",
-    siteName: "Pakkinti Basket",
-    // No title or description here: every page then shares its own.
-    url: "./",
-    images: [{ url: "/share.png", width: 1200, height: 630, alt: "Pakkinti Basket, groceries delivered in Vuyyuru" }],
-    locale: "en_IN",
-  },
+  openGraph: SHARE, // no title or description in it: every page then shares its own
   twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: "Pakkinti Basket", statusBarStyle: "default" },
 };

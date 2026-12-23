@@ -14,7 +14,7 @@ export default function TermsPage() {
       intro="These terms apply when you use the Pakkinti Basket website or app to browse or order."
       sections={[
         { heading: "Who we are", body: ["Pakkinti Basket operates a grocery delivery service in Vuyyuru, Andhra Pradesh. By placing an order you agree to these terms."] },
-        { heading: "Your account", body: ["You need a valid Indian mobile number to sign up. Keep your OTP private; you are responsible for orders placed from your account."] },
+        { heading: "Your account", body: ["You need a valid Indian mobile number to sign up, also when you log in with Google. Keep your OTP private; you are responsible for orders placed from your account."] },
         { heading: "Orders and pricing", body: ["Prices shown include taxes. We may cancel an order if an item is out of stock or a price was shown in error, and we will refund anything you paid.", "Delivery times are estimates and can change because of weather, traffic or demand."] },
         { heading: "Payments", body: ["We accept UPI, cards, netbanking, Pakkinti Wallet and cash on delivery. Payment partners process card and bank details; Pakkinti Basket does not store them."] },
         { heading: "Coupons and wallet", body: ["Each coupon can be used once per customer. Coupons have their own conditions and can be withdrawn at any time. Wallet balance cannot be transferred or withdrawn as cash, except where the law requires."] },

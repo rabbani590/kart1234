@@ -15,6 +15,7 @@ export function VegMark({ veg, className = "" }: { veg: boolean; className?: str
   return (
     <span
       title={t(veg ? "Veg" : "Non-veg")}
+      role="img"
       aria-label={t(veg ? "Veg" : "Non-veg")}
       className={`inline-grid size-4 shrink-0 place-items-center rounded-[3px] border-[1.5px] bg-white ${veg ? "border-green-700" : "border-red-700"} ${className}`}
     >
