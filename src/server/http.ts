@@ -22,10 +22,17 @@ export function fail(e: unknown, req?: unknown) {
   if (e instanceof ApiError) {
     return NextResponse.json({ error: { code: e.code, message: e.message, ...e.extra } }, { status: e.status });
   }
+  if (unreadableText(e)) return NextResponse.json({ error: { code: "bad_text", message: "The text has characters that can't be saved." } }, { status: 400 });
   console.error("[api] unexpected error", e);
   const place = req instanceof Request ? `${req.method} ${new URL(req.url).pathname.replace(/\/[^/]*\d[^/]{3,}/g, "/:id")}` : "API";
   after(() => noteProblem("server", place, messageOf(e))); // after the answer, so the customer doesn't wait for it
   return NextResponse.json({ error: { code: "server_error", message: "Something went wrong. Please try again." } }, { status: 500 });
+}
+
+/** Text that Postgres can't hold: a zero character, or half of an emoji. It comes from bots or a broken app, not from a fault here. */
+function unreadableText(e: unknown) {
+  const { code, message } = e as { code?: string; message?: string };
+  return code === "22021" || code === "22P05" || (code === "22P02" && /type json/.test(message ?? ""));
 }
 
 /** Wraps a handler so thrown ApiErrors become JSON error responses. */

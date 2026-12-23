@@ -53,8 +53,9 @@ export async function catalog(): Promise<Live> {
 }
 
 export async function saveCatalog(doc: CatalogDoc) {
+  const live = await build(doc); // first, so that a catalogue the shop can't read is never saved
   await getStore().setDoc("catalog", doc);
-  g.__kartCatalog = await build(doc);
+  g.__kartCatalog = { ...live, at: Date.now() };
 }
 
 /** Changes the saved catalogue in one step, so two changes at the same time both stay. */

@@ -169,6 +169,11 @@ export async function replaceCatalog(body: Record<string, unknown>) {
   }
   if (JSON.stringify(body).length > 1_000_000) throw new ApiError(413, "too_big", "Catalogue is too big.");
   const added = (body.added as Product[]).filter((p) => p && Number.isInteger(p.id) && typeof p.name === "string" && Number.isFinite(p.price));
+  const texts = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === "string");
+  const badCategory = (body.extraCategories as Category[]).some((c) => !isObj(c) || ![c.slug, c.name, c.icon].every((x) => typeof x === "string") || !texts(c.subcategories));
+  if (badCategory || !Object.values(body.extraSubcategories as object).every(texts) || !Object.values(body.edits as object).every(isObj)) {
+    throw new ApiError(400, "bad_catalog", "A category needs slug, name, icon and subcategories; extraSubcategories are lists of names; edits are objects.");
+  }
   const doc: CatalogDoc = {
     edits: body.edits as CatalogDoc["edits"],
     added,

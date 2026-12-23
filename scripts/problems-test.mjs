@@ -36,6 +36,26 @@ let last;
 for (let i = 0; i < 12; i++) last = await call("POST", "/api/problems", { body: { place: "/", message: `${tag} again` } });
 check("one visitor can't flood the list", last.status === 429, last);
 
+// ---------- What bots send is not a problem of the site ----------
+
+const openNow = async () => (await call("GET", "/api/admin/problems", { token })).data.problems.filter((x) => x.source === "server" && !x.solvedAt).map((x) => `${x.place}: ${x.message}`);
+const openBefore = await openNow();
+const form = { "content-type": "multipart/form-data; boundary=x" };
+for (const body of ["junk", '--x\r\nContent-Disposition: form-data; name="0"\r\n\r\n{"then":"$1:x"}\r\n--x--', '--x\r\nContent-Disposition: form-data; name="0"']) {
+  for (const headers of [form, { ...form, "next-action": "x" }, { ...form, "next-action": "a".repeat(42) }]) await fetch(BASE, { method: "POST", headers, body });
+}
+r = await call("GET", "/api/admin/orders/%00", { token });
+check("an address with a zero character is refused", r.status === 400 || r.status === 404, r);
+r = await call("PATCH", "/api/admin/settings", { token, body: { surgeReason: "\ud83d" } });
+check("half an emoji gives no server error", r.status < 500, r);
+const catalogBefore = (await call("GET", "/api/admin/catalog", { token })).data.catalog;
+r = await call("PUT", "/api/admin/catalog", { token, body: { ...catalogBefore, extraCategories: [null] } });
+check("a broken catalogue is refused", r.status === 400, r);
+r = await call("PUT", "/api/admin/catalog", { token, body: { ...catalogBefore, extraSubcategories: { x: 1 } } });
+check("also with broken sub-categories", r.status === 400, r);
+await new Promise((ok) => setTimeout(ok, 1000));
+check("and none of it is listed as a problem", (await openNow()).join() === openBefore.join(), await openNow());
+
 // ---------- The site watch ----------
 
 let site = { home: 200, health: 200, body: { ok: true, problems: 0, backup: "off" } };
