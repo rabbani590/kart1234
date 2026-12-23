@@ -33,7 +33,7 @@ before building; in GitHub it is the repository variable `KART_API_URL`.
 ## Before the Play Store
 
 - The APK on Releases is signed with Expo's standard test key, which is public. For Google Play, run the GitHub
-  workflow "Partner app (Google Play file)" and sign its bundle with the shop's private upload key, the same key and
+  workflow "Partner app (Google Play file)", download `app-release.aab` from the "partner-app-play" release and sign it with the shop's private upload key, the same key and
   script as the customer app: `customer-app/scripts/sign-for-play.sh app-release.aab <key folder> out.aab`. The key is
   never kept in this repository, which is public. Phones with the test version must uninstall it once.
 - Play's rules the app depends on: `src/rider/LocationAsk.tsx` (the reason, before the phone asks for location; keep
