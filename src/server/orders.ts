@@ -30,7 +30,7 @@ import { giveBack, sendRefundsSoon } from "./bank-refunds";
 import { pickupPlace } from "./pickup";
 import { payMode, requireDemoPayments } from "./payments-mode";
 import { checkJoin, closeDue, joinTogether, release, settleTrip } from "./together";
-import { getSettings, recentOrders } from "./settings";
+import { getSettings, isBusy } from "./settings";
 import { pretendMoney } from "./wallet-real";
 import { isOpen, MAIN_STORE, STORE_STATUSES, statusOf, storeIdOf, type StoreStatus } from "./store/types";
 import { productLookup } from "./shop-items";
@@ -126,11 +126,11 @@ export type Quote = Awaited<ReturnType<typeof quote>>;
 export async function quote(input: { items: Record<number, number>; coupon?: string; tip?: number; areaId?: string; userId?: string; pickup?: boolean }, now = Date.now()) {
   const areaId = input.areaId && areaById(input.areaId) ? input.areaId : serviceAreas[0].id;
   const ids = Object.keys(input.items).map(Number);
-  const [recent, shop, settings] = await Promise.all([recentOrders(now), sellerOf(input.items, areaId), getSettings()]);
+  const [busyNow, shop, settings] = await Promise.all([isBusy(now), sellerOf(input.items, areaId), getSettings()]);
   const find = await productLookup(ids, shop.id); // a branch has its own prices and products
   const elsewhere = ids.filter((id) => !find(id));
   if (elsewhere.length) throw new ApiError(400, "unknown_product", "Some items are not sold in your area. Remove them and try again.", { productIds: elsewhere });
-  const fees = feesFor(settings, areaId, now, recent);
+  const fees = feesFor(settings, areaId, now, busyNow);
   // Always in the answer, so the app knows whether to offer it; `input.pickup` is the customer's choice.
   const place = await pickupPlace(shop.id, shop.local);
   if (input.pickup && !place) throw new ApiError(409, "pickup_off", "This order can't be collected from the store right now. Please choose delivery.");

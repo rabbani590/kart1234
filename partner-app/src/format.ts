@@ -2,13 +2,13 @@ import { Linking } from "react-native";
 
 export const rupee = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
-export function ago(ms: number, now = Date.now()) {
+export function ago(ms: number, t: (en: string, vars?: { n: number }) => string = (en, v) => en.replace("{n}", String(v?.n)), now = Date.now()) {
   const min = Math.max(0, Math.floor((now - ms) / 60_000));
-  if (min < 1) return "just now";
-  if (min < 60) return `${min} min ago`;
-  if (min < 24 * 60) return `${Math.floor(min / 60)} h ago`;
+  if (min < 1) return t("just now");
+  if (min < 60) return t("{n} min ago", { n: min });
+  if (min < 24 * 60) return t("{n} h ago", { n: Math.floor(min / 60) });
   const days = Math.floor(min / 1440);
-  return days === 1 ? "yesterday" : days < 60 ? `${days} days ago` : `${Math.floor(days / 30)} months ago`;
+  return days === 1 ? t("yesterday") : days < 60 ? t("{n} days ago", { n: days }) : t("{n} months ago", { n: Math.floor(days / 30) });
 }
 
 export const dateTime = (ms: number) => new Date(ms).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
