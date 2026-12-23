@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { defaultAddress, formatAddress, useAccount, type Profile } from "@/lib/store/account";
 import { useUser } from "@/lib/store/user";
+import { saveEmail } from "@/lib/auth";
 import { useWallet } from "@/lib/store/wallet";
 import { useRehydrate } from "@/lib/store/wishlist";
 import { useLang, useT } from "@/lib/i18n";
@@ -18,6 +19,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function ProfileForm({ profile, onDone }: { profile: Profile; onDone: () => void }) {
   const updateProfile = useAccount((s) => s.updateProfile);
   const setName = useUser((s) => s.setName);
+  const user = useUser((s) => s.user);
   const t = useT();
   const [form, setForm] = useState(profile);
   const [tried, setTried] = useState(false);
@@ -39,6 +41,7 @@ function ProfileForm({ profile, onDone }: { profile: Profile; onDone: () => void
         const name = form.name.trim();
         updateProfile({ ...form, name, email: form.email.trim() });
         setName(name);
+        if (user) void saveEmail(form.email.trim());
         onDone();
       }}
     >
@@ -50,6 +53,7 @@ function ProfileForm({ profile, onDone }: { profile: Profile; onDone: () => void
       <Field label="Email (optional)" type="email" value={form.email} autoComplete="email"
         error={tried ? errors.email : undefined}
         onChange={(e) => setForm({ ...form, email: e.target.value })} />
+      <p className="-mt-1.5 text-xs text-kart-muted">{t("We email your receipts here.")}</p>
       <div className="flex gap-2">
         <PrimaryButton type="submit" className="flex-1 sm:flex-none">{t("Save")}</PrimaryButton>
         <GhostButton type="button" onClick={onDone} className="px-5">{t("Cancel")}</GhostButton>

@@ -6,7 +6,7 @@ import type { FaqSection } from "@/lib/types-extras";
 export const SAMPLE_PHONE = "+91 80000 12345";
 export const SUPPORT_PHONE = SAMPLE_DATA ? SAMPLE_PHONE : "";
 /** Where customers reach the owner: on the Help page and every policy page (Basha, 2026-12-23). */
-export const SUPPORT_EMAIL = SAMPLE_DATA ? "support@pakkintibasket.example" : "rabbanibasha590@gmail.com";
+export const SUPPORT_EMAIL = SAMPLE_DATA ? "support@pakkintibasket.example" : "info@pakkintibasket.in";
 /** The number in the policies. The Help page shows it until the admin types the store's own number. */
 export const CONTACT_PHONE = SAMPLE_DATA ? SAMPLE_PHONE : "+91 73373 80079";
 /** The number to show: blank instead of the invented one, which older saved settings may still hold. */

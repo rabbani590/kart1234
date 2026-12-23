@@ -4,6 +4,7 @@ import { databaseInfo } from "@/server/store/postgres";
 import { after } from "next/server";
 import { sendDueRefunds } from "@/server/bank-refunds";
 import { getStore } from "@/server/db";
+import { emailOn } from "@/server/email";
 import { payMode } from "@/server/payments-mode";
 import { otpDemoMode } from "@/server/sms";
 import { backupStatus } from "@/server/backup";
@@ -18,7 +19,7 @@ export async function GET() {
     await store.counts(); // only to see that the database answers; the numbers are the shop's own business
     after(() => sendDueRefunds().catch((e) => console.error("[refunds] round failed", e)));
     const [problems, backup] = await Promise.all([openProblems(), backupStatus()]);
-    return ok({ ok: true, time: new Date().toISOString(), database: store.kind, ...(store.kind === "postgres" ? { connection: databaseInfo() } : {}), otpMode: otpDemoMode() ? "demo" : "sms", payments: payMode(), problems, backup: backup.late ? "late" : backup.on ? "on" : "off" });
+    return ok({ ok: true, time: new Date().toISOString(), database: store.kind, ...(store.kind === "postgres" ? { connection: databaseInfo() } : {}), otpMode: otpDemoMode() ? "demo" : "sms", payments: payMode(), email: emailOn() ? "on" : "off", problems, backup: backup.late ? "late" : backup.on ? "on" : "off" });
   } catch (e) {
     console.error("[api] database check failed", e);
     return ok({ ok: false, database: store.kind, connection: databaseInfo(), error: "Can't reach the database. Check DATABASE_URL." }, { status: 503 });

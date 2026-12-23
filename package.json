@@ -25,6 +25,7 @@
     "test:google": "node scripts/google-test.mjs",
     "test:partners": "node scripts/partners-test.mjs",
     "test:reviews": "node scripts/reviews-test.mjs",
+    "test:email": "node scripts/email-test.mjs",
     "test:menu": "node scripts/menu-test.mjs",
     "test:voice": "node scripts/voice-test.mjs",
     "test:ops": "node scripts/ops-test.mjs",

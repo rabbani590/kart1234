@@ -283,6 +283,7 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | POST | `/api/orders/:id/cancel` | ✓ | cancel before packing; paid orders refund to wallet |
 | POST | `/api/orders/:id/replacements/:productId` | ✓ | `{approve}`: answer a replacement the packer offered |
 | GET / PUT | `/api/orders/:id/review` | ✓ | rate a delivered order: `{products?: [{productId, stars, text?}], store?: {stars, text?}, rider?: {stars, text?}}` |
+| GET / POST | `/api/orders/:id/receipt/email` | ✓ | can it be emailed, and to which address / email it (`{email?}`) |
 | GET / POST | `/api/orders/:id/receipt` | ✓ | the receipt as a PDF (`?lang=te`) / a link to it that opens without a login for 10 minutes |
 | POST | `/api/orders/:id/issues` | ✓ | `{productId, qty?, kind, note?, photos?}` report a missing, damaged, wrong or expired item within 48 h; every refund waits for the store owner or admin to approve it |
 | GET | `/api/admin/khata` | admin | every khata, requests first |
@@ -426,6 +427,10 @@ shop loads them.
   nothing is shown. In `/api/orders` a delivered order has `review: "open"` or `"done"`.
 - **Receipts** are made from the order when asked for (`src/server/receipt.ts`, English or Telugu).
   They show the licence of the local shop that sold the order, and no tax number: Pakkinti Basket has no GST.
+  They are emailed (`src/server/receipt-email.ts`) when an order is delivered, if the customer has an email in the
+  profile, and from "Email receipt" on the order's page. A failed email never touches the order; the reason goes to
+  `/admin/health`. The profile's email is typed by the customer and not proven: never find an account by it.
+  Test: `npm run test:email`.
 - **Coupons** are kept in the `coupons` document. A live site starts without any. A coupon works once
   per customer, never on local shops' orders, and can have dates, a limit on uses and "first order only".
 - **Blocked customers** get 403 `account_blocked` when they order, also on WhatsApp.
@@ -574,6 +579,9 @@ payments (pretend top-ups) is left out of the balance (`wallet-real.ts`). Test w
 | `KART_SECRET` | demo secret | Signs OTP tickets and logins. **Set a long random value on Vercel** (Render generates it). If it is forgotten on a site with a database or `ADMIN_PASSWORD`, a key is made from those instead. |
 | `MESSAGECENTRAL_CUSTOMER_ID`, `MESSAGECENTRAL_PASSWORD` | unset | Real SMS login through Message Central (`src/server/sms.ts`). While unset, the code is shown on screen. |
 | `SMS_DAILY_LIMIT` | 500 | Most login codes texted in 24 hours by the whole site |
+| `BREVO_API_KEY` | unset | Emails through Brevo (`src/server/email.ts`). While unset, no email is sent. |
+| `EMAIL_FROM`, `EMAIL_REPLY_TO` | `noreply@pakkintibasket.in`, the support email | Sender (its domain must be authenticated in Brevo) and where replies go |
+| `EMAIL_DAILY_LIMIT` | 300 | Emails in 24 hours: two thirds for receipts, one third for login codes |
 | `OTP_MODE` | unset | `demo` shows the code on screen even with the SMS keys set; `sms` never shows it |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | unset | "Continue with Google". Needs the SMS keys too. Redirect URI at Google: `<site>/api/auth/google/callback`. Test with `npm run test:google`. |
 | `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY` | unset | Real online payment (see "Online payment"). Cashfree's test keys work on test copies only; on the live site they leave online payment off. Redeploy after changing them. |

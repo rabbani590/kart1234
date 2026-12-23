@@ -5,6 +5,7 @@ import { refreshMoney } from "@/lib/account-sync";
 import { apiFetch } from "@/lib/backend";
 import { fetchMe } from "@/lib/auth";
 import type { Order } from "@/lib/orders";
+import { useAccount } from "@/lib/store/account";
 import { useOrders } from "@/lib/store/orders";
 import { useRegularList } from "@/lib/store/regular-list";
 import { useUser } from "@/lib/store/user";
@@ -27,6 +28,8 @@ async function run() {
   }
   if (!local || local.phone !== me.phone) useUser.getState().login({ phone: me.phone, name: me.name ?? undefined });
   else if (me.name && me.name !== local.name) useUser.setState({ user: { ...local, name: me.name } });
+
+  if (me.email && useAccount.getState().hydrated && !useAccount.getState().profile.email) useAccount.getState().updateProfile({ email: me.email });
 
   const r = await apiFetch<{ orders: Order[] }>("/api/orders?limit=100");
   if (r.ok) useOrders.getState().mergeServerOrders(r.data.orders);

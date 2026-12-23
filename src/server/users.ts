@@ -3,13 +3,14 @@ import type { Address, AddressLabel, GeoPoint } from "@/lib/types";
 import { ApiError, str } from "./http";
 import { getStore, newId, type UserRecord } from "./db";
 import { publicMe } from "./auth";
+import { isEmail } from "./email";
 
 const LABELS: AddressLabel[] = ["Home", "Work", "Parents", "Other"];
 
 export async function updateProfile(user: UserRecord, body: Record<string, unknown>) {
   const name = body.name === undefined ? undefined : str(body.name, "name", { max: 60, required: false });
   const email = body.email === undefined ? undefined : str(body.email, "email", { max: 120, required: false });
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ApiError(400, "bad_email", "Enter a valid email address.");
+  if (email && !isEmail(email)) throw new ApiError(400, "bad_email", "Enter a valid email address.");
   const u = await getStore().updateUser(user.id, {
     ...(name !== undefined ? { name: name || null } : {}),
     ...(email !== undefined ? { email: email || null } : {}),
