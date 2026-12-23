@@ -5,6 +5,7 @@ import { ApiError, str } from "./http";
 import { getStore, newId, type OrderRecord, type UserRecord } from "./db";
 import { rewardFor } from "./referrals";
 import { pushMode, sendPush } from "./push";
+import { te } from "@/lib/i18n/te";
 import { clockIST, waitsForNeighbours } from "@/lib/together";
 import type { AppNotification, Device, Lang, StoreStatus } from "./store/types";
 
@@ -176,6 +177,22 @@ export async function notifyComplaint(userId: string, complaintId: string, answe
   } catch (e) {
     console.warn("[pakkinti-basket] notification failed", e);
   }
+}
+
+/** "Running low?" message, for customers who asked for it. `names` may leave some items out; `count` is how many there are. */
+export async function notifyRunningLow(userId: string, names: string[], count: number) {
+  const shown = names.slice(0, 3);
+  const more = count - shown.length;
+  const list = (lang: Lang) => shown.map((n) => (lang === "te" ? (te[n] ?? n) : n)).join(", ");
+  const n: AppNotification = {
+    id: newId("ntf"), userId, at: Date.now(), kind: "reminder", read: false,
+    title: "Running low?",
+    body: shown.length ? `${list("en")}${more ? ` and ${more} more` : ""} may finish soon. Tap to order again.` : "Some things you buy regularly may finish soon. Tap to order again.",
+    titleTe: "సరుకులు అయిపోతున్నాయా?",
+    bodyTe: shown.length ? `${list("te")}${more ? `, ఇంకా ${more} వస్తువులు` : ""} త్వరలో అయిపోవచ్చు. మళ్లీ ఆర్డర్ చేయడానికి నొక్కండి.` : "మీరు తరచూ కొనే కొన్ని వస్తువులు త్వరలో అయిపోవచ్చు. మళ్లీ ఆర్డర్ చేయడానికి నొక్కండి.",
+  };
+  await getStore().addNotification(n);
+  await pushAll(await getStore().devicesOf(userId), n, { kind: "reminder", notificationId: n.id }, "offers");
 }
 
 /** Store admin's offer: every customer's inbox, and the phones that agreed to offers. */

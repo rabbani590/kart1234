@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FestivalBanner, KitRow, kitsOf, MandiTeaser, Tiles, type Tile } from "@/components/local";
 import { CartBar, ProductRow, SectionTitle } from "@/components/product";
 import { AskKartAI, QuickCards } from "@/components/quick";
+import { RationCard } from "@/components/ration-card";
+import { RunningLowCard } from "@/components/running-low";
 import { RecentlyViewed } from "@/components/recently-viewed";
 import { ShopsNear } from "@/components/shops";
 import { Btn, Emoji, Empty, Icon, Loading, Notice, Txt } from "@/components/ui";
@@ -38,6 +40,7 @@ const LOCAL: Tile[] = [
   { to: "/pooja", icon: "🪔", label: "Pooja items", tint: ["#FFEDD5", "#FFF1F2"] },
   { to: "/mandi", icon: "📊", label: "Mandi prices", tint: ["#ECFCCB", C.mint] },
   { to: "/meal-planner", icon: "🗓️", label: "Meal planner", tint: ["#E0F2FE", "#ECFEFF"] },
+  { to: "/kids", icon: "🎒", label: "Kids corner", tint: ["#FCE7F3", "#FFFBEB"] },
   { to: "/khata", icon: "📒", label: "Khata", tint: ["#FEF9C3", "#FFFBEB"] },
   { to: "/family", icon: "👨‍👩‍👧", label: "Family account", tint: ["#E0E7FF", "#F0F9FF"] },
 ];
@@ -143,6 +146,7 @@ export default function Home() {
               {picked && area?.paused && <Notice kind="warn">{t("Deliveries to {area} are paused right now.", { area: t(area.name) })}</Notice>}
             </View>
 
+            <RunningLowCard />
             <QuickCards />
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={width - 44}
@@ -164,6 +168,7 @@ export default function Home() {
             <ShopsNear />
             {featured && <ProductRow title={(lang === "te" && featured.titleTe) || t(featured.title)} products={featured.productIds.flatMap((id) => byId.get(id) ?? [])} />}
             <Tiles title={t("Shopping made easy")} tiles={EASY} />
+            <RationCard />
             <FestivalBanner />
             <Tiles title={t("Only at your local Pakkinti Basket")} tiles={LOCAL} />
             <AskKartAI />

@@ -9,6 +9,7 @@ import { teDelete } from "@/lib/i18n/te-delete";
 import { teShops } from "@/lib/i18n/te-shops";
 import { tePromotions } from "@/lib/i18n/te-promotions";
 import { teCustomer } from "@/lib/i18n/te-customer";
+import { teRation } from "@/lib/i18n/te-ration";
 import { teKids } from "./te-kids";
 import { teEasy } from "@/lib/i18n/te-easy";
 
@@ -983,6 +984,7 @@ export const te: Record<string, string> = {
   "Remove the mark": "గుర్తు తీసేయండి",
   "That place is too far from this address.": "ఆ చోటు ఈ చిరునామాకు చాలా దూరంగా ఉంది.",
   "We couldn't get your location. Tap the map instead.": "మీ లొకేషన్ దొరకలేదు. బదులుగా మ్యాప్‌పై నొక్కండి.",
+  ...teRation,
   ...teRecipes,
   ...teLocal,
   ...teEasy,

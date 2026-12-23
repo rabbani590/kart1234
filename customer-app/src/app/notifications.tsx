@@ -35,8 +35,8 @@ export default function Notifications() {
       {!list && (error ? <Empty icon="📶" title={t(error)} action={t("Try again")} onAction={() => void load()} /> : <Loading />)}
       {list?.length === 0 && <Empty icon="🔔" title={t("Nothing here yet")} text={t("Order updates and offers will show here.")} />}
       {list?.map((n) => (
-        <Card key={n.id} onPress={n.kind === "wallet" ? () => router.push("/wallet") : n.complaintId ? () => router.push(`/complaints/${n.complaintId}`) : n.orderId ? () => router.push(`/order/${n.orderId}`) : undefined} style={[{ flexDirection: "row", gap: 12 }, !n.read && { borderColor: C.green, backgroundColor: "#F7FCF9" }]}>
-          <Emoji size={26}>{n.kind === "offer" ? "🎁" : n.kind === "help" ? "💬" : n.kind === "wallet" ? "👛" : "🛍️"}</Emoji>
+        <Card key={n.id} onPress={n.kind === "reminder" ? () => router.push("/running-low") : n.kind === "wallet" ? () => router.push("/wallet") : n.complaintId ? () => router.push(`/complaints/${n.complaintId}`) : n.orderId ? () => router.push(`/order/${n.orderId}`) : undefined} style={[{ flexDirection: "row", gap: 12 }, !n.read && { borderColor: C.green, backgroundColor: "#F7FCF9" }]}>
+          <Emoji size={26}>{n.kind === "offer" ? "🎁" : n.kind === "help" ? "💬" : n.kind === "reminder" ? "🧺" : n.kind === "wallet" ? "👛" : "🛍️"}</Emoji>
           <View style={{ flex: 1, gap: 2 }}>
             <Txt bold>{n.title}</Txt>
             <Txt size={13} color={C.muted}>{n.body}</Txt>

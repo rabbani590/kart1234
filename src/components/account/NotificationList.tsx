@@ -7,7 +7,7 @@ import { useRehydrate } from "@/lib/store/wishlist";
 import type { AppNotification } from "@/lib/types-extras";
 import { useT } from "@/lib/i18n";
 
-const ICON: Record<AppNotification["kind"], string> = { order: "🛵", offer: "🏷️", wallet: "👛", system: "💚", help: "💬" };
+const ICON: Record<AppNotification["kind"], string> = { order: "🛵", offer: "🏷️", wallet: "👛", system: "💚", help: "💬", reminder: "🧺" };
 
 export function NotificationList({ items, onRead }: { items: AppNotification[]; onRead?: (ids: string[]) => void }) {
   useRehydrate(useNotificationState);

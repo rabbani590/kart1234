@@ -719,3 +719,12 @@ One system for both: `src/lib/repeats.ts` (rules), `src/server/repeats.ts` (plan
   index keeps it at one order for each plan and day.
 - A dish can be ordered every day once the restaurant ticks lunch or dinner on it (`tiffin`).
 - Test: `npm run test:repeats` with `KART_RESET_KEY=test` set for the app.
+
+## Running low? and monthly ration
+
+- **Running low?** learns from the customer's own delivered orders: a need (rice, dal, toothpaste) counts after three purchases on different days at an even pace of 5 to 120 days (`src/lib/running-low.ts`). Cancelled orders, orders for someone else, local shops and running daily deliveries don't count.
+- `GET /api/me/running-low` gives what may finish soon, `PATCH` takes `{on}`, `{alerts}`, `{later: key}` ("I still have some"), `{never: key}` and `{again: key}`. Kept in `kart_running_low`, deleted with the account.
+- Messages are off until the customer switches them on. They go out with the daily job `/api/cron/repeats`, only from 8 AM to 10 PM, at most one in three days and one per purchase. Toiletries and baby care are never named in a message.
+- **Monthly ration** (`src/lib/ration.ts`) fills a basket from products in stock for the number of people and the budget. The amounts per person in `STAPLES` are estimates: change them there. Nothing is ordered or charged by itself. The admin's own ration baskets are made at `/admin/boxes`.
+- The phone app uses the same two files (`npm run sync` in `customer-app`).
+- Test: `npm run build && npm run test:running-low` (starts its own copy of the site).

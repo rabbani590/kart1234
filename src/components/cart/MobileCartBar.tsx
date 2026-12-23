@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n";
 import { useShops } from "@/lib/store/shops";
 
 export const cartBarHiddenOn = (pathname: string) =>
-  pathname === "/cart" || pathname === "/assistant" || pathname.startsWith("/recipes/") || pathname === "/regular-list" || hideBottomNav(pathname);
+  pathname === "/cart" || pathname === "/assistant" || pathname.startsWith("/recipes/") || pathname === "/regular-list" || pathname === "/monthly-ration" || hideBottomNav(pathname);
 
 /** True when the phone "View cart" bar is on screen (other floating buttons sit above it). */
 export function useCartBarShown() {
