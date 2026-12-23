@@ -175,7 +175,7 @@ export function ProductsAdmin() {
                   </td>
                   <td className="px-2">
                     <NumberCell label={`Price of ${p.name}`} value={p.price} min={1} max={p.mrp} onCommit={(v) => setPrice(p.id, v)} />
-                    {discountOf(p) > 0 && <span className="text-xs font-bold text-kart-green">{discountOf(p)}% off</span>}
+                    {discountOf(p) > 0 && <span className="block text-xs font-bold whitespace-nowrap text-kart-green">{discountOf(p)}% off</span>}
                   </td>
                   <td className="px-2 text-kart-muted tabular-nums">{rupee(p.mrp)}</td>
                   <td className="px-2 whitespace-nowrap">

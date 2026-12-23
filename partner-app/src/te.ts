@@ -167,4 +167,10 @@ export const te: Record<string, string> = {
   "You asked us to delete your account": "మీ ఖాతాను తొలగించమని మీరు అడిగారు",
   "Asked on {date}. We settle the money with you first, then delete it within 30 days.": "{date}న అడిగారు. ముందు మీతో డబ్బు లెక్క పూర్తి చేస్తాం, తర్వాత 30 రోజుల్లోపు తొలగిస్తాం.",
   "Keep my account": "నా ఖాతాను ఉంచండి",
+  "just now": "ఇప్పుడే",
+  "{n} min ago": "{n} నిమిషాల క్రితం",
+  "{n} h ago": "{n} గంటల క్రితం",
+  "yesterday": "నిన్న",
+  "{n} days ago": "{n} రోజుల క్రితం",
+  "{n} months ago": "{n} నెలల క్రితం",
 };

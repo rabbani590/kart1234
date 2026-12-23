@@ -10,7 +10,7 @@ export function CategoryTiles({ categories: base }: { categories: Category[] }) 
   const extra = useCatalogAdmin((s) => s.extraCategories);
   const categories = ready ? [...base, ...extra.filter((c) => !base.some((b) => b.slug === c.slug))] : base;
   return (
-    <div className="grid grid-cols-4 gap-3 sm:grid-cols-5 lg:grid-cols-11">
+    <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-12">
       {categories.map((c) => (
         <Link
           key={c.slug}

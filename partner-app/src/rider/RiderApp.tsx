@@ -186,7 +186,7 @@ function OfferCard({ o, reload }: { o: Offer; reload: () => Promise<void> }) {
         <View style={{ flex: 1 }}>
           {o.from && <T bold lines={2}>🏪 {o.from.name}{o.from.area ? `, ${o.from.area}` : ""}</T>}
           <T bold size={17}>{o.from ? "→ " : ""}{o.area?.name ?? t("Nearby")}</T>
-          <T small muted>{o.km} km · {t("{n} items", { n: o.itemCount })} · {ago(o.placedAt)}</T>
+          <T small muted>{o.km} km · {t("{n} items", { n: o.itemCount })} · {ago(o.placedAt, t)}</T>
         </View>
         <View style={{ alignItems: "flex-end" }}>
           <T bold size={22} color={c.greenDark}>{rupee(o.payout + o.tip)}</T>

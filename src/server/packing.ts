@@ -6,6 +6,7 @@ import { shopIdOf } from "@/lib/shops";
 import { getStore, type UserRecord } from "./db";
 import { ApiError } from "./http";
 import { inShop, toApiOrder } from "./orders";
+import { release } from "./together";
 import { productLookup } from "./shop-items";
 import { isOpen, statusOf, storeIdOf } from "./store/types";
 
@@ -19,6 +20,7 @@ const n = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) >= 
 export async function savePacking(id: string, body: Record<string, unknown>, staffId: string, storeId?: string) {
   const lines = body.lines && typeof body.lines === "object" ? (body.lines as Record<string, Record<string, unknown>>) : null;
   if (!lines) throw new ApiError(400, "bad_lines", "Send lines: { [productId]: { picked, missing?, sub? } }.");
+  await release(id, { storeId });
   const seller = await getStore().findOrder(id);
   const find = await productLookup(Object.values(lines).map((l) => Number((l?.sub as { productId?: unknown } | undefined)?.productId)).filter(Number.isInteger), seller ? storeIdOf(seller) : undefined);
   const now = Date.now();

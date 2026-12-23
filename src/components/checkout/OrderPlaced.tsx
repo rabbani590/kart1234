@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { slotLabel } from "@/components/checkout/DeliverySection";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { formatAddress, useCheckout, useMounted } from "@/lib/store/checkout";
 import { FeeRows } from "@/components/store/StoreStatus";
 import { rupee } from "@/lib/format";
@@ -17,21 +19,14 @@ export function OrderPlaced({ id }: { id: string }) {
   useOrdersHydrated();
   const forOther = useOrders((s) => s.orders.find((o) => o.id === id)?.forOther);
   const t = useT();
+  const router = useRouter();
+  // The receipt is only on the phone that ordered; the order's own page works everywhere.
+  const elsewhere = mounted && !order;
+  useEffect(() => {
+    if (elsewhere) router.replace(`/order/${id}`);
+  }, [elsewhere, id, router]);
 
-  if (!mounted) return <div className="mx-auto my-20 h-64 max-w-xl animate-pulse rounded-3xl bg-kart-offwhite" />;
-
-  if (!order) {
-    return (
-      <div className="py-20 text-center">
-        <div className="text-6xl">🧾</div>
-        <h1 className="mt-3 text-xl font-extrabold">{t("We couldn't find order {id}", { id })}</h1>
-        <p className="mt-1 text-kart-muted">{t("It may have been placed on another device.")}</p>
-        <Link href="/" className="mt-5 inline-block rounded-xl bg-kart-green px-5 py-3 font-bold text-white hover:bg-kart-green-dark">
-          {t("Go to home")}
-        </Link>
-      </div>
-    );
-  }
+  if (!mounted || !order) return <div className="mx-auto my-20 h-64 max-w-xl animate-pulse rounded-3xl bg-kart-offwhite" />;
 
   const count = order.items.reduce((n, i) => n + i.qty, 0);
   const placedAt = new Date(order.placedAt).toLocaleString("en-IN", {
@@ -54,8 +49,8 @@ export function OrderPlaced({ id }: { id: string }) {
             : order.shop
             ? t("{shop} is getting your order ready. It will arrive in about {n} minutes.", { shop: order.shop.name, n: order.shop.etaMinutes })
             : order.slot.kind === "instant"
-            ? t("Your groceries are being packed and will arrive in about 10 minutes.")
-            : t("We'll deliver {slot}.", { slot: slotLabel(order.slot, t) })}
+            ? t("Your groceries are being packed and will arrive in about {n} minutes.", { n: order.etaMinutes ?? 10 })
+            : t("We'll deliver {slot}.", { slot: slotLabel(order.slot, t, order.etaMinutes ?? 10) })}
         </p>
         <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
           {t("Order #{id}", { id: order.id })} · {placedAt}
@@ -67,7 +62,7 @@ export function OrderPlaced({ id }: { id: string }) {
           <div className="rounded-2xl bg-white p-3.5 text-sm">
             <b className="block text-base">🏪 {t("Collect from")} {order.pickup.name}</b>
             <p className="mt-1 text-kart-muted">{order.pickup.address}</p>
-            {order.slot.kind === "scheduled" && <p className="mt-1">🗓 {slotLabel(order.slot, t)}</p>}
+            {order.slot.kind === "scheduled" && <p className="mt-1">🗓 {slotLabel(order.slot, t, order.etaMinutes ?? 10)}</p>}
           </div>
         )}
         {order.address && <div className="rounded-2xl bg-white p-3.5 text-sm">

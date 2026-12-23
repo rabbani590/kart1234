@@ -30,6 +30,7 @@ import { useAreas } from "@/lib/store/areas";
 import { useLocation } from "@/lib/store/location";
 import { useUser } from "@/lib/store/user";
 import { refreshMoney } from "@/lib/account-sync";
+import { pullCatalog, pullSettings } from "@/lib/store-sync";
 import { apiFetch } from "@/lib/backend";
 import { keepReceipt, startOnlinePayment } from "@/lib/pay-online";
 import { useWallet } from "@/lib/store/wallet";
@@ -91,6 +92,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
   const payment: PaymentChoice = paymentTabs(payMode, !!local).some((x) => x.kind === chosenPayment.kind) ? chosenPayment : { kind: "cod", mode: "cash" };
   const byKartWallet = payment.kind === "wallet" && payment.wallet === KART_WALLET;
   const eta = local ? (local.reach?.etaMinutes ?? local.shop?.etaMinutes ?? 30) : undefined;
+  const minutes = eta ?? area?.etaMinutes ?? pickedArea.etaMinutes; // the usual time to this address
   const stockIssues = useStockIssues(items);
   const full = computeTotals(items, fees);
   const t = pickup ? pickupTotals(full) : full;
@@ -143,6 +145,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       orderedBy,
       slot: orderSlot,
       note: note.trim() || undefined,
+      expectedTotal: grand, // never charge anything but the total on this page
     };
     const receipt: Omit<PlacedOrder, "id"> = {
       placedAt: new Date().toISOString(),
@@ -153,6 +156,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       ...(pickup ? { pickup: place! } : { address: address! }),
       ...(local?.shop ? { shop: { name: local.shop.name, etaMinutes: eta! } } : {}),
       slot,
+      etaMinutes: minutes,
       payment: payLine,
       paymentKind: payment.kind,
       paid: payment.kind !== "cod" && payment.kind !== "khata",
@@ -175,12 +179,13 @@ function Checkout({ payMode }: { payMode: PayMode }) {
         useUser.getState().forget();
         useUser.getState().setLoginOpen(true);
       }
+      if (r.code === "price_changed") void Promise.all([pullSettings(), pullCatalog()]); // show the new bill
       if (r.code.includes("coupon")) setCoupon(null); // it ended or was used meanwhile: show the bill without it
       setError(tr(r.error));
     };
     if (payment.kind === "online") {
       // Pay first: the server places the order once the money has come (/pay/[id] shows the result).
-      const started = await startOnlinePayment({ purpose: "order", order: { ...wanted, expectedTotal: grand } });
+      const started = await startOnlinePayment({ purpose: "order", order: wanted });
       if (!started.ok) return refused(started);
       keepReceipt(started.data.payment.id, receipt);
       router.push(`/pay/${started.data.payment.id}`);
@@ -237,7 +242,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
         <div className="flex min-w-0 flex-col gap-4">
           {place && <PickupChoice place={place} pickup={pickup} onChange={(v) => { setWantsPickup(v); setError(null); }} />}
           {!pickup && <AddressSection />}
-          <DeliverySection slot={slot} onSlot={setSlot} tip={tip} onTip={setTip} note={note} onNote={setNote} eta={eta} pickup={pickup} />
+          <DeliverySection slot={slot} onSlot={setSlot} tip={tip} onTip={setTip} note={note} onNote={setNote} eta={minutes} nowOnly={!!local} pickup={pickup} />
           <FamilyOrderingAs grand={grand} />
           <PaymentSection value={payment} onChange={(p) => { setPayment(p); setError(null); }} grand={grand} mode={payMode} local={!!local} pickup={pickup} />
         </div>
@@ -247,7 +252,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
             {local?.shop && <p className="mb-1 truncate font-bold text-kart-green-dark">{local.shop.icon} {local.shop.name}</p>}
             <h3 className="mb-2 text-base font-bold">
               {tr(t.count > 1 ? "{n} items" : "{n} item", { n: t.count })} ·{" "}
-              {pickup && slot.kind === "instant" ? `🏪 ${tr("Store pickup")}` : slot.kind === "instant" ? `⚡ ${eta ? tr("{n} min", { n: eta }) : tr("10 min")}` : slotLabel(slot, tr)}
+              {pickup && slot.kind === "instant" ? `🏪 ${tr("Store pickup")}` : slot.kind === "instant" ? `⚡ ${tr("{n} min", { n: minutes })}` : slotLabel(slot, tr, minutes)}
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(items).map(([id, q]) => {

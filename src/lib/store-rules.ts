@@ -85,7 +85,8 @@ export function busy(orders: OrderTime[], now: number) {
   );
 }
 
-export function feesFor(s: StoreSettings, areaId: string, now: number, orders: OrderTime[]): Fee[] {
+/** `isBusy`: many orders in the whole store right now. Only the server knows (GET /api/store says so). */
+export function feesFor(s: StoreSettings, areaId: string, now: number, isBusy: boolean): Fee[] {
   const fees: Fee[] = [];
   const zone = s.zones[areaId];
   if (zone?.fee) {
@@ -93,7 +94,7 @@ export function feesFor(s: StoreSettings, areaId: string, now: number, orders: O
     fees.push({ key: "zone", label: `Long-distance fee (${name})`, amount: zone.fee });
   }
   if (s.surgeOn && s.surgeFee > 0) fees.push({ key: "surge", label: `Surge fee (${s.surgeReason || "high demand"})`, amount: s.surgeFee });
-  else if (s.autoSurge && busy(orders, now)) fees.push({ key: "busy", label: "Busy-hour fee", amount: BUSY_FEE });
+  else if (s.autoSurge && isBusy) fees.push({ key: "busy", label: "Busy-hour fee", amount: BUSY_FEE });
   if (storeState(s, now).late) fees.push({ key: "late", label: "Late-night fee", amount: s.lateFee });
   return fees;
 }
