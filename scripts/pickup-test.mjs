@@ -46,6 +46,19 @@ rider.use((await rider("POST", "/api/rider/login", { riderId: "RD01", pin: "1234
 check("everyone logged in", (await rider("GET", "/api/rider/me")).status === 200 && (await owner("GET", "/api/owner/me")).status === 200);
 await rider("PATCH", "/api/rider/me", { online: true });
 const settings = (body) => admin("PATCH", "/api/admin/settings", body);
+
+// The shop page and the server's bill must agree on the busy-hour fee, or the customer sees one total and pays another.
+await settings({ openHour: 0, closeHour: 0, forceClosed: false, lateFee: 0, autoSurge: true, surgeOn: false });
+const busyFlag = async () => (await sita("GET", "/api/store")).data.busy;
+const aProduct = (await sita("GET", "/api/products?inStock=1&limit=20")).data.items.find((p) => p.stock > 5);
+const busyFeeOnBill = async () => (await sita("POST", "/api/cart/quote", { items: { [aProduct.id]: 1 } })).data.fees.some((f) => f.key === "busy");
+check("no busy-hour fee in a quiet hour", (await busyFlag()) === false && !(await busyFeeOnBill()));
+for (let i = 0; i < 3; i++) {
+  const c = await customer();
+  const r = await c("POST", "/api/orders", { items: { [aProduct.id]: 1 }, address: "1-2, Main Road, Vuyyuru", pincode: "521165", payment: { kind: "cod" } });
+  if (r.status !== 201) throw new Error("order failed: " + JSON.stringify(r.data));
+}
+check("other customers' orders make it a busy hour on the page and on the bill", (await busyFlag()) === true && (await busyFeeOnBill()));
 await settings({ openHour: 0, closeHour: 0, forceClosed: false, lateFee: 0, autoSurge: false, surgeOn: true, surgeFee: 20, pickup: true, pickupAddress: "Test Road, Vuyyuru", zones: { katuru: { paused: true, fee: 15 } } });
 
 // ---------- Bill ----------

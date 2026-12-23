@@ -51,7 +51,7 @@ export function Customers() {
         </>
       }
     >
-      <T small muted>{GROUPS.find((g) => g.key === group)!.about}</T>
+      <T small muted>{group === "all" && !main ? "Everyone who has ordered from your shop." : GROUPS.find((g) => g.key === group)!.about}</T>
       <Chips value={sort} onChange={setSort} options={[{ key: "recent", label: "Latest" }, { key: "spent", label: "Spent most" }, { key: "orders", label: "Most orders" }]} />
       <ErrorText text={error} />
       {!data && !error && <Loading />}
