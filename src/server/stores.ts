@@ -443,3 +443,24 @@ export function changeOwnerPassword(id: string, current: unknown, next: unknown)
     return s;
   });
 }
+
+/**
+ * The owner asked for their account to be deleted (partner-closing.ts). The shop's name stays for the records of
+ * its orders. Saved without changeStores(), which would copy the owner's old name and phone into the change log.
+ */
+export function closeStoreAccount(id: string) {
+  return getStore().updateDoc<StoreRecord[], { applicationId?: string; pictures: string[] }>(DOC, (cur) => {
+    const list = filled(cur);
+    const i = list.findIndex((x) => x.id === id);
+    if (i < 0) throw new ApiError(404, "not_found", "No such store.");
+    const s = list[i];
+    const now = Date.now();
+    list[i] = {
+      ...s,
+      address: "", phone: "", areaIds: [], active: false, closed: true, checked: false, updatedAt: now,
+      lat: undefined, lng: undefined, licence: undefined, legalName: undefined, pharmacist: undefined, about: undefined, logo: undefined, photo: undefined, applicationId: undefined,
+      owner: { name: "Deleted owner", phone: "", passHash: "", version: s.owner.version + 1, mustChange: true },
+    };
+    return { value: list, result: { applicationId: s.applicationId, pictures: [s.logo, s.photo].filter((x) => x !== undefined && x !== "") as string[] } };
+  });
+}

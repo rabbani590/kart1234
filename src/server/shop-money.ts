@@ -164,6 +164,10 @@ export async function setShopPayout(id: string, body: Record<string, unknown>) {
   await logChange({ kind: "store", what: `${shop.name}: UPI or bank details`, ref: id, storeId: id, fields: [{ field: "payment details", from: null, to: "changed" }] });
 }
 
+/** The shop's account is being deleted: its UPI or bank details go, the payments stay for the accounts. */
+export const removePayout = (id: string) =>
+  getStore().updateDoc<MoneyDoc, void>(KEY(id), (cur) => ({ value: { payments: cur?.payments ?? [] }, result: undefined }));
+
 // ---------- The admin's money page ----------
 
 function monthRange(month: string | null) {

@@ -343,6 +343,11 @@ never behind a public link. Only the person's own login and the admin login get 
 On a live site registration stays closed until `ADMIN_PASSWORD` is set, because the demo admin login is public.
 A form that was not sent is deleted after 14 days.
 
+**Deleting an account:** a rider or owner asks in the app (`POST /api/rider/closing` or `/api/owner/closing`). The admin sees
+it on `/admin/partners`, settles the money and presses Delete account (`DELETE /api/admin/partners/closings/:id`). That
+erases the login, name, phone, papers and bank details (`src/server/partner-closing.ts`); order and payment records stay.
+New kinds of rider or owner data must be erased there too.
+
 **Photos:** `src/server/photos.ts`. Up to 2 MB each and 350 MB together, so orders still fit in Supabase's free 500 MB.
 Public ones (shop logo, shop, items) are at `/photos/:id`; upload with `POST /api/owner/photos` or
 `POST /api/admin/stores/:id/photos`, then send the id as `photo` or `logo`.

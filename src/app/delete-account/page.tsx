@@ -30,6 +30,15 @@ const LISTS = [
     title: "Before you delete",
     items: ["Wait until any order on the way is delivered or cancelled.", "Pay any money due on your khata."],
   },
+  {
+    title: "Riders, stores and restaurants",
+    items: [
+      "Log in to the Pakkinti Basket Partner app, on your phone or at www.pakkintibasket.in/partner. Riders open Profile and stores open More. Then press Delete my account.",
+      "We settle the money with you first, then delete your login, name, phone number, papers and bank details within 30 days.",
+      "Records of past orders and payments stay without your personal details, because the accounts need them. Backups can still hold your details for about two months.",
+      "Can't log in? Call or email us from the help page.",
+    ],
+  },
 ];
 
 export default function DeleteAccountPage() {

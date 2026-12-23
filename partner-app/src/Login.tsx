@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PrivacyLink } from "./Account";
 import { useLang, useT } from "./i18n";
 import { useNav } from "./nav";
 import { Register } from "./apply/Register";
@@ -69,6 +70,7 @@ export function Login() {
           <Pressable accessibilityRole="button" onPress={() => setLang(lang === "te" ? "en" : "te")} hitSlop={10}>
             <T bold center color={c.greenDark}>{lang === "te" ? "English" : "తెలుగు"}</T>
           </Pressable>
+          <PrivacyLink />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

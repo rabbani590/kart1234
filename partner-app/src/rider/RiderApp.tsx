@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Vibration, View } from "react-native";
 import { ago, rupee, slotLabel } from "../format";
 import { useT } from "../i18n";
-import { startSharing, stopSharing } from "../location";
+import { askToLocate, mayLocate, startSharing, stopSharing } from "../location";
 import { useNav } from "../nav";
 import { useSession } from "../session";
 import { c } from "../theme";
@@ -10,6 +10,7 @@ import { Button, Card, Empty, ErrorText, Heading, Loading, Note, OnOff, Page, Pi
 import { useLoad } from "../usePoll";
 import { RiderEarnings } from "./Earnings";
 import { Delivery } from "./Delivery";
+import { LocationAsk } from "./LocationAsk";
 import { RiderProfile } from "./Profile";
 import type { Home, Offer, RiderOrder } from "./types";
 
@@ -19,34 +20,60 @@ export function RiderApp() {
   const t = useT();
   const [tab, setTab] = useState("orders");
   const home = useLoad<Home>("/api/rider/orders", POLL_MS);
-  const located = useSharedLocation(home.data);
+  const place = useSharedLocation(home.data);
   useNewOrderAlert(home.data);
 
   return (
-    <Tabs
-      value={tab}
-      onChange={setTab}
-      tabs={[
-        { key: "orders", label: t("Orders"), icon: "🛵", badge: home.data?.available.length, screen: <Orders home={home} located={located} /> },
-        { key: "earnings", label: t("Earnings"), icon: "💰", screen: <RiderEarnings /> },
-        { key: "profile", label: t("Profile"), icon: "👤", screen: <RiderProfile /> },
-      ]}
-    />
+    <>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { key: "orders", label: t("Orders"), icon: "🛵", badge: home.data?.available.length, screen: <Orders home={home} noPlace={place.missing} askPlace={place.ask} /> },
+          { key: "earnings", label: t("Earnings"), icon: "💰", screen: <RiderEarnings /> },
+          { key: "profile", label: t("Profile"), icon: "👤", screen: <RiderProfile /> },
+        ]}
+      />
+      <LocationAsk open={place.asking} onAnswer={place.answer} />
+    </>
   );
 }
 
-/** The customer sees where the rider is, only while a bag is on its way. */
+/**
+ * The customer sees where the rider is, only while a bag is on its way. The reason is shown with the
+ * first order the rider takes, before the phone asks to allow it.
+ */
 function useSharedLocation(home?: Home) {
   const t = useT();
   const carrying = home && home.active.some((o) => o.stage === "picked" || o.stage === "arrived");
-  const [ok, setOk] = useState(true);
+  const busy = !!home?.active.length;
+  const [allowed, setAllowed] = useState<boolean>();
+  const [asking, setAsking] = useState(false);
+  const [failed, setFailed] = useState(false); // allowed, but the phone's location is off
+
+  useEffect(() => {
+    if (!busy) return;
+    void mayLocate().then((ok) => {
+      setAllowed(ok);
+      setAsking(!ok);
+    });
+  }, [busy]);
   useEffect(() => {
     if (carrying === undefined) return;
-    if (carrying) startSharing(t("Pakkinti Basket delivery"), t("Sharing your location with the customer")).then(setOk, () => setOk(false));
-    else void stopSharing().catch(() => {});
-  }, [carrying, t]);
+    if (!carrying) void stopSharing().catch(() => {});
+    else if (allowed) startSharing(t("Pakkinti Basket delivery"), t("Sharing your location with the customer")).then((ok) => setFailed(!ok), () => setFailed(true));
+  }, [carrying, allowed, t]);
   useEffect(() => () => void stopSharing().catch(() => {}), []); // logged out
-  return ok;
+
+  return {
+    missing: busy && (allowed === false || (!!carrying && failed)),
+    asking,
+    ask: () => setAsking(true),
+    answer: async (yes: boolean) => {
+      setAsking(false);
+      if (yes) setAllowed(await askToLocate().catch(() => false));
+    },
+  };
 }
 
 function useNewOrderAlert(home?: Home) {
@@ -59,7 +86,7 @@ function useNewOrderAlert(home?: Home) {
   }, [home]);
 }
 
-function Orders({ home, located }: { home: ReturnType<typeof useLoad<Home>>; located: boolean }) {
+function Orders({ home, noPlace, askPlace }: { home: ReturnType<typeof useLoad<Home>>; noPlace: boolean; askPlace: () => void }) {
   const t = useT();
   const { call, session } = useSession();
   const { data, error, reload } = home;
@@ -86,7 +113,12 @@ function Orders({ home, located }: { home: ReturnType<typeof useLoad<Home>>; loc
               <OnOff label={t("Online")} value={data.online} onChange={setOnline} />
             </Row>
           </Card>
-          {!located && <Note tone="warn">{t("Turn on location for this app, so the customer can see you coming.")}</Note>}
+          {noPlace && (
+            <>
+              <Note tone="warn">{t("Turn on location for this app, so the customer can see you coming.")}</Note>
+              <Button kind="plain" label={t("Turn on location")} onPress={askPlace} />
+            </>
+          )}
 
           {data.active.length > 0 && <Heading>{t("Your orders")}</Heading>}
           {data.active.map((o) => <ActiveCard key={o.id} o={o} reload={reload} />)}

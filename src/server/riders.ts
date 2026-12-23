@@ -247,3 +247,21 @@ export async function takeDeposit(id: string, body: Record<string, unknown>, by:
   });
   return forAdmin(r);
 }
+
+/**
+ * The rider asked for their account to be deleted (partner-closing.ts). The record stays without personal
+ * details, because the store's pay and cash records point to it. Gives back their registration's id.
+ */
+export async function closeRider(id: string) {
+  let applicationId: string | undefined;
+  await change(id, (r) => {
+    applicationId = r.applicationId;
+    return { ...r, name: "Deleted rider", phone: "", vehicle: "", pinHash: "", pinVersion: r.pinVersion + 1, active: false, online: false, location: undefined, devices: [], applicationId: undefined };
+  });
+  // Customers' old orders carry a copy of the name and phone number.
+  for (let offset = 0; ; offset += 100) {
+    const orders = await getStore().riderOrders(id, { state: "delivered", limit: 100, offset });
+    await Promise.all(orders.map((o) => getStore().changeOrder(o.id, null, (cur) => ({ order: { ...cur, rider: { ...cur.rider, name: "", phone: "", vehicle: "" } } }))));
+    if (orders.length < 100) return applicationId;
+  }
+}

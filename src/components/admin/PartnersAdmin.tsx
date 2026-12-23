@@ -62,6 +62,7 @@ export function PartnersAdmin() {
   return (
     <div className="max-w-4xl">
       <PageHead title="Registrations" sub="Shops, restaurants and riders register in the Partner app. They can log in only after you approve them here." />
+      <Closings />
       <div role="tablist" aria-label="Registrations" className="mb-4 flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button
@@ -98,6 +99,54 @@ export function PartnersAdmin() {
         ))}
       </div>
       {!!counts?.draft && <p className="mt-6 text-sm text-kart-muted">{counts.draft === 1 ? "1 more person has" : `${counts.draft} more people have`} started a registration but not sent it yet. You see it when they send it.</p>}
+    </div>
+  );
+}
+
+type Closing = { id: string; role: "rider" | "store"; ref: string; name: string; phone: string; at: number; blocker: string; due: number };
+
+/** Riders and shops who asked in the app to have their account deleted. Hidden while nobody has. */
+function Closings() {
+  const [list, setList] = useState<Closing[]>([]);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    const r = await apiFetch<{ closings: Closing[] }>("/api/admin/partners/closings");
+    if (r.ok) setList(r.data.closings);
+    else setError(r.error);
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state changes only after the request
+    void load();
+  }, [load]);
+  const remove = async (x: Closing) => {
+    const unpaid = x.due > 0 ? ` You still owe them ₹${x.due}. Pay it first: their bank details are deleted too.` : x.due < 0 ? ` They still owe you ₹${-x.due}.` : "";
+    if (!window.confirm(`Delete the account of ${x.name}?${unpaid} Their login, personal details and papers are deleted for good. Order records stay.`)) return;
+    const r = await apiFetch(`/api/admin/partners/closings/${x.id}`, { method: "DELETE" });
+    setError(r.ok ? "" : r.error);
+    await load();
+  };
+  if (!list.length && !error) return null;
+  return (
+    <div className="mb-6">
+      <Card title="Asked to delete their account">
+        <p className="mb-3 text-sm text-kart-muted">Settle the money, then delete. We promise to do this within 30 days.</p>
+        <ul className="space-y-3">
+          {list.map((x) => (
+            <li key={x.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-kart-offwhite p-3 text-sm">
+              <div className="min-w-48 flex-1">
+                <p className="font-bold">{x.role === "store" ? "🏪" : "🛵"} {x.name} ({x.ref})</p>
+                <p>
+                  <a href={`tel:+91${x.phone}`} className="text-kart-green hover:underline">{x.phone}</a>, asked {when(x.at)}
+                </p>
+                {x.due !== 0 && <p className="font-semibold">{x.due > 0 ? `You still owe them ₹${x.due}` : `They still owe you ₹${-x.due}`}</p>}
+                {x.blocker && <p className="font-semibold text-red-700">{x.blocker}</p>}
+              </div>
+              <button type="button" className={btnGhost} disabled={!!x.blocker} onClick={() => remove(x)}>Delete account</button>
+            </li>
+          ))}
+        </ul>
+        {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p>}
+      </Card>
     </div>
   );
 }

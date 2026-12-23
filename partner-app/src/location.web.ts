@@ -9,9 +9,22 @@ const EVERY_MS = 15_000;
 let watch: number | null = null;
 let sentAt = 0;
 
-export function startSharing(_title: string, _body: string): Promise<boolean> {
-  if (watch !== null) return Promise.resolve(true);
-  if (!("geolocation" in navigator)) return Promise.resolve(false);
+const waiting = new Set<() => void>();
+
+export async function mayLocate() {
+  const p = await navigator.permissions?.query({ name: "geolocation" }).catch(() => null);
+  return p?.state === "granted";
+}
+
+export async function askToLocate(): Promise<boolean> {
+  const ok = await whereAmI().then(() => true, mayLocate); // allowed, even when no place was found
+  if (ok) waiting.forEach((go) => go());
+  return ok;
+}
+
+export async function startSharing(_title: string, _body: string): Promise<boolean> {
+  if (watch !== null) return true;
+  if (!(await mayLocate())) return false;
   return new Promise((done) => {
     watch = navigator.geolocation.watchPosition(
       async ({ coords }) => {
@@ -22,8 +35,8 @@ export function startSharing(_title: string, _body: string): Promise<boolean> {
         const session = s ? (JSON.parse(s) as Session) : null;
         if (session?.role === "rider") await request("POST", "/api/rider/location", { lat: coords.latitude, lng: coords.longitude }, session.token).catch(() => {});
       },
-      () => {
-        void stopSharing();
+      (e) => {
+        if (e.code === e.PERMISSION_DENIED) void stopSharing(); // otherwise keep trying: the signal comes back
         done(false);
       },
       { enableHighAccuracy: true },
@@ -41,7 +54,17 @@ export function whereAmI(): Promise<Place> {
 }
 
 export function watchMe(onMove: (p: Place) => void): () => void {
-  if (!("geolocation" in navigator)) return () => {};
-  const id = navigator.geolocation.watchPosition(({ coords }) => onMove({ lat: coords.latitude, lng: coords.longitude }), () => {}, { enableHighAccuracy: true });
-  return () => navigator.geolocation.clearWatch(id);
+  let stopped = false;
+  let id: number | undefined;
+  const go = async () => {
+    if (!(await mayLocate())) return void waiting.add(go);
+    if (stopped || id !== undefined) return;
+    id = navigator.geolocation.watchPosition(({ coords }) => onMove({ lat: coords.latitude, lng: coords.longitude }), () => {}, { enableHighAccuracy: true });
+  };
+  void go();
+  return () => {
+    stopped = true;
+    waiting.delete(go);
+    if (id !== undefined) navigator.geolocation.clearWatch(id);
+  };
 }

@@ -2,6 +2,7 @@
 // Google Maps: Android shows a notification for it, iPhone a blue bar.
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
+import { Linking } from "react-native";
 import { request } from "./api";
 import { SESSION_KEY, type Session } from "./session";
 import { secret } from "./storage";
@@ -25,10 +26,22 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ 
   await send(last.coords.latitude, last.coords.longitude).catch(() => {});
 });
 
-/** False when the rider said no to location. Deliveries work without it. */
+/** Screens that want to show where the phone is, once the rider allows it. */
+const waiting = new Set<() => void>();
+
+export const mayLocate = async () => (await Location.getForegroundPermissionsAsync()).granted;
+
+/** The phone's own question. Show LocationAsk.tsx first: Google wants the reason told before it. */
+export async function askToLocate(): Promise<boolean> {
+  const p = await Location.requestForegroundPermissionsAsync();
+  if (p.granted) waiting.forEach((go) => go());
+  else if (!p.canAskAgain) await Linking.openSettings(); // the phone no longer shows the question
+  return p.granted;
+}
+
+/** False when location isn't allowed. Deliveries work without it. */
 export async function startSharing(title: string, body: string): Promise<boolean> {
-  const { granted } = await Location.requestForegroundPermissionsAsync();
-  if (!granted) return false;
+  if (!(await mayLocate())) return false;
   if (await Location.hasStartedLocationUpdatesAsync(TASK)) return true;
   await Location.startLocationUpdatesAsync(TASK, {
     accuracy: Location.Accuracy.High,
@@ -57,14 +70,17 @@ export async function whereAmI(): Promise<Place> {
 export function watchMe(onMove: (p: Place) => void): () => void {
   let stopped = false;
   let sub: Location.LocationSubscription | undefined;
-  void (async () => {
-    const { granted } = await Location.requestForegroundPermissionsAsync();
-    if (!granted || stopped) return;
+  const start = async () => {
+    if (!(await mayLocate())) return void waiting.add(go);
+    if (stopped || sub) return;
     sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 10 }, ({ coords }) => onMove({ lat: coords.latitude, lng: coords.longitude }));
     if (stopped) sub.remove();
-  })().catch(() => {});
+  };
+  const go = () => void start().catch(() => {});
+  go();
   return () => {
     stopped = true;
+    waiting.delete(go);
     sub?.remove();
   };
 }

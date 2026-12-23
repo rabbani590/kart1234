@@ -30,4 +30,9 @@ export const teDelete: Record<string, string> = {
   "Wait until any order on the way is delivered or cancelled.": "దారిలో ఉన్న ఆర్డర్ డెలివరీ అయ్యే వరకు లేదా రద్దయ్యే వరకు ఆగండి.",
   "Pay any money due on your khata.": "బాకీ ఖాతాలో చెల్లించాల్సిన డబ్బు చెల్లించండి.",
   "Open the Delete account page from your account and confirm. Your data is erased at once, as described in our Privacy policy.": "మీ ఖాతాలో \"ఖాతా తొలగించండి\" పేజీ తెరిచి నిర్ధారించండి. మా గోప్యతా విధానంలో చెప్పినట్లు మీ డేటా వెంటనే తొలగించబడుతుంది.",
+  "Riders, stores and restaurants": "రైడర్లు, స్టోర్లు, రెస్టారెంట్లు",
+  "Log in to the Pakkinti Basket Partner app, on your phone or at www.pakkintibasket.in/partner. Riders open Profile and stores open More. Then press Delete my account.": "Pakkinti Basket Partner యాప్‌లో మీ ఫోన్‌లో లేదా www.pakkintibasket.in/partner లో లాగిన్ అవ్వండి. రైడర్లు Profile, స్టోర్లు More తెరవాలి. తర్వాత Delete my account నొక్కండి.",
+  "We settle the money with you first, then delete your login, name, phone number, papers and bank details within 30 days.": "ముందు మీతో డబ్బు లెక్క పూర్తి చేస్తాం, తర్వాత 30 రోజుల్లోపు మీ లాగిన్, పేరు, ఫోన్ నంబర్, పత్రాలు, బ్యాంక్ వివరాలు తొలగిస్తాం.",
+  "Records of past orders and payments stay without your personal details, because the accounts need them. Backups can still hold your details for about two months.": "పాత ఆర్డర్లు, చెల్లింపుల రికార్డులు మీ వ్యక్తిగత వివరాలు లేకుండా ఉంటాయి, ఎందుకంటే లెక్కలకు అవి అవసరం. బ్యాకప్‌లలో మీ వివరాలు సుమారు రెండు నెలల వరకు ఉండవచ్చు.",
+  "Can't log in? Call or email us from the help page.": "లాగిన్ కాలేకపోతున్నారా? సహాయం పేజీ నుంచి మాకు కాల్ లేదా ఈమెయిల్ చేయండి.",
 };

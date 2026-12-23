@@ -270,6 +270,35 @@ r = (await register("rider", "123456", ridePhone)).r;
 check("nor can a rider", r.code === "already_partner", r);
 await victim.me("DELETE", "/api/partner/me");
 
-await admin("PATCH", `/api/admin/stores/${storeId}`, { active: false });
-await admin("PATCH", `/api/admin/riders/${riderId}`, { active: false });
+// ---------- Asking for the account to be deleted ----------
+const rider = session();
+rider.use((await anon("POST", "/api/rider/login", { riderId, pin: "482913" })).data.token);
+const cookOwner = session();
+cookOwner.use((await anon("POST", "/api/owner/login", { phone: cook.phone, password: "biryani9" })).data.token);
+r = await rider("POST", "/api/rider/closing", {});
+check("deleting an account must be confirmed", r.code === "confirm_needed", r);
+r = await rider("POST", "/api/rider/closing", { confirm: true });
+check("a rider asks for their account to be deleted", r.status === 201 && r.data.requestedAt > 0, r);
+r = await rider("DELETE", "/api/rider/closing");
+check("and can change their mind", r.data.requestedAt === null && (await rider("GET", "/api/rider/closing")).data.requestedAt === null, r);
+await rider("POST", "/api/rider/closing", { confirm: true });
+r = await cookOwner("POST", "/api/owner/closing", { confirm: true });
+check("a shop owner asks too", r.status === 201, r);
+r = await cookOwner("GET", "/api/admin/partners/closings");
+check("only the admin sees who asked", r.status === 401 || r.status === 403, r);
+const asked = (await admin("GET", "/api/admin/partners/closings")).data.closings;
+const [askedRider, askedShop] = [riderId, storeId].map((ref) => asked.find((x) => x.ref === ref));
+check("the admin has both on the list, with nothing to settle", askedRider?.blocker === "" && askedRider.due === 0 && askedShop?.blocker === "" && askedShop.due === 0, asked);
+r = await admin("DELETE", `/api/admin/partners/closings/${askedRider.id}`);
+check("the admin deletes the rider's account", r.status === 200 && (await rider("GET", "/api/rider/me")).status === 401, r);
+r = await admin("DELETE", `/api/admin/partners/closings/${askedShop.id}`);
+check("and the shop's", r.status === 200 && (await cookOwner("GET", "/api/owner/orders")).status === 401, r);
+r = JSON.stringify([(await admin("GET", "/api/admin/riders")).data, (await admin("GET", "/api/admin/stores")).data, (await admin("GET", "/api/admin/partners?status=approved")).data]);
+check("no name, phone or paper of them is left", !r.includes(ridePhone) && !r.includes(cook.phone), r.length);
+r = await admin("DELETE", `/api/admin/partners/closings/${askedRider.id}`);
+check("a second click finds nothing", r.status === 404, r);
+await new Promise((done) => setTimeout(done, 31_000)); // a new code for the same number
+r = await register("rider", "123456", ridePhone);
+check("the same number can register again later", r.r.status === 201, r.r);
+await r.me("DELETE", "/api/partner/me");
 console.log(`\n${passed} checks passed`);

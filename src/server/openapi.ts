@@ -233,6 +233,15 @@ const payMonth = d(S, "2026-12, India time");
 const riderMonths = list(obj({ month: payMonth, ...riderDay }));
 const riderMonth = obj({ month: payMonth, ...riderDay, days: list(obj({ date: S, ...riderDay })), incentives: list(obj({ at: MS, per: payPeriod, trips: I, amount: RS })) });
 const riderIncentive = { id: S, per: payPeriod, trips: d(I, "Deliveries needed in the period"), amount: RS, from: MS };
+/** A rider or store owner asks for their account to be deleted. */
+const closing = (tag: string, auth: "rider" | "owner"): Record<string, Op> => {
+  const res = obj({ requestedAt: orNull(MS) });
+  return {
+    get: { sum: "When they asked for their account to be deleted", tag, auth, res },
+    post: { sum: "Ask the admin to delete the account", tag, auth, about: "The admin settles the money first, then deletes it.", body: obj({ confirm: B }), status: 201, res, errors: { 400: "confirm_needed", 409: "demo_login" } },
+    delete: { sum: "Keep the account after all", tag, auth, res },
+  };
+};
 const riderPayment = { id: S, at: MS, amount: RS, method: oneOf("cash", "upi", "bank"), note: S };
 const riderPayRes = obj({
   rider: obj({ id: S, name: S, phone: S, active: B }),
@@ -742,6 +751,7 @@ const riderEndpoints: Record<string, Record<string, Op>> = {
     get: { sum: "Today, the last 7 days, months, incentives, pay owed and cash in hand", tag: "Rider app", auth: "rider", res: obj({ today: obj({ date: S, ...riderDay }), week: obj(riderDay), days: list(obj({ date: S, ...riderDay })), month: obj({ month: payMonth, ...riderDay }), months: riderMonths, incentives: list(obj({ ...riderIncentive, done: d(I, "Trips so far in the current period") })), paid: RS, due: d(RS, "Earned but not paid yet"), cashInHand: RS, rates: obj({ base: RS, baseKm: d(N, "Km covered by base"), perKm: d(RS, "For each km beyond baseKm") }) }) },
   },
   "/api/rider/earnings/{month}": { get: { sum: "One month, day by day", tag: "Rider app", auth: "rider", res: riderMonth, errors: { 400: "bad_field" } } },
+  "/api/rider/closing": closing("Rider app", "rider"),
   "/api/rider/payments": { get: { sum: "Pay received from the store, newest first", tag: "Rider app", auth: "rider", res: obj({ payments: list(obj(riderPayment)) }) } },
   "/api/rider/history": { get: { sum: "Delivered orders, newest first", tag: "Rider app", auth: "rider", query: paged, res: obj({ orders: list(ref("RiderOrder")) }) } },
   "/api/orders/{id}/rider": {
@@ -981,6 +991,12 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
   "/api/admin/partners": {
     get: { sum: "Registrations to answer", tag: "Registration", auth: "admin", query: { status: oneOf("submitted", "changes", "approved", "rejected") }, res: obj({ applications: list(adminApplicationSchema), counts: map(I) }) },
   },
+  "/api/admin/partners/closings": {
+    get: { sum: "Riders and stores who asked for their account to be deleted", tag: "Registration", auth: "admin", res: obj({ closings: list(obj({ id: S, role: oneOf("rider", "store"), ref: d(S, "Rider or store id"), name: S, phone: S, at: MS, blocker: d(S, "What must be settled first; blank when it can be deleted"), due: d(RS, "Still to be paid to them; below 0 when they owe") })) }) },
+  },
+  "/api/admin/partners/closings/{id}": {
+    delete: { sum: "Delete that rider's or store's account", tag: "Registration", auth: "admin", about: "Erases the login, personal details, papers and bank details. Order and payment records stay.", res: okBody, errors: { 404: "not_found", 409: "not_settled" } },
+  },
   "/api/admin/partners/{id}": {
     get: { sum: "One registration", tag: "Registration", auth: "admin", res: obj({ application: adminApplicationSchema }), errors: { 404: "not_found" } },
     delete: { sum: "Delete a registration with its papers and bank details", tag: "Registration", auth: "admin", about: "An approved store or rider keeps working.", res: okBody, errors: { 404: "not_found" } },
@@ -1178,6 +1194,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
       errors: { 400: "bad_field", 403: "admin_only" },
     }),
   },
+  "/api/owner/closing": closing("Store owner", "owner"),
   "/api/owner/money": {
     get: ownerOp({ sum: "A local shop's money with Pakkinti Basket", about: "Local shops only: our own stores get not_found.", res: ownerMoneyRes, errors: { 404: "not_found" } }),
   },

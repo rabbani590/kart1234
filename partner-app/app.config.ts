@@ -19,6 +19,7 @@ const config: ExpoConfig = {
   android: {
     package: "com.pakkintibasket.partner",
     versionCode: Number(process.env.APP_BUILD_NUMBER || 1),
+    blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"], // only Expo's developer menu uses it
     adaptiveIcon: { foregroundImage: "./assets/android-foreground.png", backgroundColor: DEEP_GREEN },
   },
   web: { bundler: "metro", output: "single", favicon: "./assets/favicon.png", name: "Pakkinti Basket Partner", shortName: "Basket Partner" },

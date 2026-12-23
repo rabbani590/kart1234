@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DeleteAccount, PrivacyLink } from "../Account";
 import { ChangePassword } from "../Login";
 import { useNav } from "../nav";
 import { isMainStore, useSession } from "../session";
@@ -40,6 +41,8 @@ export function More({ home }: { home: ReturnType<typeof useLoad<Home>> }) {
       {/* Known only when the server has per-store logins; the older shared login can't change its password here. */}
       {session!.mustChangePassword !== undefined && item("🔑", "Change password", <ChangePassword />)}
       <Button kind="danger" label="Log out" onPress={logout} />
+      <PrivacyLink />
+      <DeleteAccount role="store" />
     </Page>
   );
 }
