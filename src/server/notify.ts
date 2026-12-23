@@ -123,6 +123,7 @@ export async function notifyOrder(o: OrderRecord, status: StoreStatus) {
     console.warn("[pakkinti-basket] notification failed", e);
   }
   // Every way of delivering an order (rider, store, admin) comes through here.
+  if (status === "delivered") after(async () => (await import("./receipt-email")).emailDeliveredReceipt(o)); // loaded only now: it brings the PDF maker
   if (status === "delivered") await rewardFor(o).catch((e) => console.error(`[referrals] reward for #${o.id} failed`, e));
 }
 

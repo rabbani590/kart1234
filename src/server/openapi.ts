@@ -1515,6 +1515,25 @@ const endpoints: Record<string, Record<string, Op>> = {
       errors: { 404: "not_found", 409: "not_ready" },
     },
   },
+  "/api/orders/{id}/receipt/email": {
+    get: {
+      sum: "Can the receipt be emailed, and to which address",
+      tag: "Orders",
+      auth: "customer",
+      res: obj({ on: d(B, "False while the site can't send emails: hide the button"), email: orNull(S) }),
+      errors: { 404: "not_found", 409: "not_ready" },
+    },
+    post: {
+      sum: "Email the receipt",
+      tag: "Orders",
+      auth: "customer",
+      about: "The address is saved in the profile. Customers with an email get the receipt of every delivered order by themselves.",
+      query: { lang },
+      body: obj({ "email?": d(S, "Blank = the one in the profile") }),
+      res: obj({ sent: B, email: S }),
+      errors: { 400: "bad_email", 404: "not_found", 409: "not_ready", 429: "too_many", 501: "email_off", 502: "email_failed" },
+    },
+  },
   "/api/orders/{id}/issues": {
     post: {
       sum: "Report a problem with an item",

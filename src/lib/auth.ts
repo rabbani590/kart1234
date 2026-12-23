@@ -35,6 +35,10 @@ export function logoutApi() {
   return apiFetch("/api/auth/logout", { method: "POST", body: {} });
 }
 
+export function saveEmail(email: string) {
+  return apiFetch("/api/me", { method: "PATCH", body: { email } });
+}
+
 export function saveName(name: string) {
   return apiFetch("/api/me", { method: "PATCH", body: { name } });
 }
