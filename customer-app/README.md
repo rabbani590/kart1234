@@ -34,7 +34,7 @@ and server calls, cart and login in `src/lib`.
 ## Before the Play Store and App Store
 
 - The APK on Releases is signed with Expo's standard test key, which is public. For Google Play, run the GitHub
-  workflow "Customer app (Google Play file)" and sign its bundle with the shop's private upload key:
+  workflow "Customer app (Google Play file)", download `app-release.aab` from the "customer-app-play" release and sign it with the shop's private upload key:
   `customer-app/scripts/sign-for-play.sh app-release.aab <key folder> out.aab`. The key is never kept in this
   repository, which is public. Phones with the test version must uninstall it once.
 - Login codes are shown on screen until an SMS service is connected.
