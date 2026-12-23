@@ -19,6 +19,7 @@
     "test:stores": "node scripts/stores-test.mjs",
     "test:pickup": "node scripts/pickup-test.mjs",
     "test:complaints": "node scripts/complaints-test.mjs",
+    "test:repeats": "node scripts/repeats-test.mjs",
     "test:shops": "node scripts/shops-test.mjs",
     "test:money": "node scripts/money-test.mjs",
     "test:push": "node scripts/push-test.mjs",

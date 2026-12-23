@@ -3,6 +3,7 @@
 //
 // Not the same as the branches of Pakkinti Basket, which share one product list: a branch
 // serves an area by itself, while a customer picks a local shop.
+import type { Meal } from "@/lib/repeats";
 import type { Product } from "@/lib/types";
 
 export type ShopKind = "restaurant" | "vegetables" | "medical" | "grocery" | "bakery" | "meat" | "dairy" | "other";
@@ -47,6 +48,7 @@ export type ShopItem = Product & {
   veg?: boolean; // food only: true = vegetarian, false = non-vegetarian
   rx?: boolean; // needs a doctor's prescription: hidden from customers and can't be ordered
   pending?: boolean; // a medical shop's item the admin hasn't approved for sale yet: hidden too
+  tiffin?: Meal[]; // restaurants: customers may have it every day, for these meals
   photo?: string; // photo id: the picture is at /photos/<id>. Without one the emoji in `icon` is shown.
   uncounted?: boolean; // sold with an on/off switch instead of a count
   sizes?: ItemOption[]; // then `price` is the cheapest size on sale

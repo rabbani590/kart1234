@@ -55,14 +55,30 @@ function message(o: OrderRecord, event: "new" | "cancelled", te: boolean) {
 
 /** Sent after the response, and never throws: an order must not fail because of it. */
 export function alertOwner(o: OrderRecord, event: "new" | "cancelled") {
+  alertStore(storeIdOf(o), (te) => message(o, event, te), { orderId: o.id, event }, event === "new" && !waitsForNeighbours(o, Date.now()) ? "new_orders" : "orders");
+}
+
+/** The orders of tomorrow's repeating deliveries, in one message. */
+export function alertPlanned(shopId: string, n: number, tomorrow: boolean) {
+  alertStore(
+    shopId,
+    (te) =>
+      te
+        ? { title: tomorrow ? "రేపటి రోజువారీ డెలివరీలు" : "ఈరోజు రోజువారీ డెలివరీలు", body: `${n} ఆర్డర్లు వచ్చాయి. ఆర్డర్ల పేజీ చూడండి.` }
+        : { title: `Daily deliveries for ${tomorrow ? "tomorrow" : "today"}`, body: `${n} ${n === 1 ? "order is" : "orders are"} in. Open Orders to see ${n === 1 ? "it" : "them"}.` },
+    { event: "planned" },
+    "orders",
+  );
+}
+
+function alertStore(shopId: string, text: (te: boolean) => { title: string; body: string }, data: Record<string, string>, channel: "orders" | "new_orders") {
   after(async () => {
     try {
-      const shopId = storeIdOf(o);
       const v = await liveVersion(shopId);
       const phones = (await load()).filter((d) => (d.storeId ?? MAIN_STORE) === shopId && d.v === v);
       await Promise.all(
         phones.map(async (d) => {
-          const r = await sendPush({ ...d, userId: "owner", offers: false }, { ...message(o, event, d.lang === "te"), data: { kind: "owner_order", orderId: o.id, event }, channel: event === "new" && !waitsForNeighbours(o, Date.now()) ? "new_orders" : "orders" });
+          const r = await sendPush({ ...d, userId: "owner", offers: false }, { ...text(d.lang === "te"), data: { kind: "owner_order", ...data }, channel });
           if (r === "gone") await removeOwnerDevice(d.token);
         }),
       );
