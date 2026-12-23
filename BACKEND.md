@@ -272,6 +272,7 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | POST | `/api/auth/logout` | | ends the session |
 | GET / PATCH | `/api/me` | ✓ | profile (`name`, `email`) and addresses |
 | GET | `/api/promotions` | | the featured row of the home page and the referral offer (`null` while off) |
+| GET | `/api/boxes` | | ready boxes (kids, gym, diet, ration) and Kids corner's picture lists; also in `/api/app/config` as `boxes` |
 | GET / POST | `/api/me/referral` | ✓ | my invite code and friends / `{code}` uses a friend's code |
 | GET / POST | `/api/me/complaints` | ✓ | my complaints / `{topic, text, orderId?, photos?}` writes one |
 | GET / POST | `/api/me/complaints/:id` | ✓ | one complaint (marks the answer read) / `{text, photos?}` adds a message, `{close: true}` closes it |
@@ -442,6 +443,7 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 | GET / POST | `/api/admin/areas` | admin | towns we deliver to / add one |
 | PATCH / DELETE | `/api/admin/areas/:id` | admin | change or remove a town that was added |
 | GET / PATCH | `/api/admin/promotions` | admin | featured products, the referral offer and how it is doing |
+| GET / PATCH | `/api/admin/boxes` | admin | ready boxes: `{kind, boxes}` replaces the boxes of one kind; `{kidsLists}` sets the pictures of Kids corner |
 | POST | `/api/admin/messages/preview` | admin | checks a message to all customers and counts them; sends nothing |
 | GET / POST | `/api/admin/messages` | admin | sent messages / send one: `{title, body, titleTe?, bodyTe?, customers, key}` |
 | GET | `/api/admin/customers` | admin | `?q=<phone, name or note>&group=all\|new\|regular\|quiet\|khata&sort=recent\|spent\|orders` |

@@ -19,6 +19,7 @@ const PAGES: Hit[] = [
   { key: "p-bill", href: "/admin/billing", icon: "🧮", title: "Counter billing", sub: "Go to page" },
   { key: "p-reports", href: "/admin/reports", icon: "📈", title: "Reports", sub: "Go to page" },
   { key: "p-towns", href: "/admin/towns", icon: "📍", title: "Towns", sub: "Go to page" },
+  { key: "p-boxes", href: "/admin/boxes", icon: "🍱", title: "Kids corner & ready boxes", sub: "Go to page" },
   { key: "p-promotions", href: "/admin/promotions", icon: "🎁", title: "Promotions", sub: "Go to page" },
   { key: "p-messages", href: "/admin/messages", icon: "📣", title: "Messages to customers", sub: "Go to page" },
   { key: "p-changes", href: "/admin/changes", icon: "🕓", title: "Change log", sub: "Go to page" },

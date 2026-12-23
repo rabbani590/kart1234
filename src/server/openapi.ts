@@ -142,6 +142,11 @@ const promotions = obj({
   featured: d(obj({ title: S, titleTe: orNull(S), productIds: list(I) }), "The home page's featured row, in this order; empty: no row"),
   referral: d(orNull(obj({ referrerReward: RS, friendReward: RS, minOrder: RS })), "null: referrals are off"),
 });
+const box = { id: S, name: S, icon: S, items: list(obj({ id: d(I, "Product id"), qty: I })) };
+const kidsLists = d(obj({ snacks: list(I), stationery: list(I) }), "Kids corner's picture lists: product ids, in this order");
+const boxes = d(obj({ kids: list(obj({ ...box, nameTe: orNull(S) })), gym: list(obj({ ...box, nameTe: orNull(S) })), diet: list(obj({ ...box, nameTe: orNull(S) })), ration: list(obj({ ...box, nameTe: orNull(S) })), kidsLists }), "Ready boxes the admin made, only those on sale. A box costs what its products cost today; put its products in the cart");
+const adminBox = { ...box, nameTe: S, on: B };
+const adminBoxes = { kids: list(obj(adminBox)), gym: list(obj(adminBox)), diet: list(obj(adminBox)), ration: list(obj(adminBox)), kidsLists };
 const people = obj({ customers: I, shops: obj({ total: I, on: I, byKind: list(obj({ kind: S, name: S, count: I })) }), branches: d(I, "Pakkinti Basket stores, the main one included"), riders: obj({ total: I, canLogIn: I, online: I }) });
 const message = { title: { ...S, maxLength: 80 }, body: { ...S, maxLength: 300 }, "titleTe?": d({ ...S, maxLength: 80 }, "Telugu"), "bodyTe?": d({ ...S, maxLength: 300 }, "Telugu") };
 const audience = obj({ customers: I, phones: d(I, "Phones that agreed to offers"), push: oneOf("firebase", "dummy") });
@@ -1703,6 +1708,7 @@ const endpoints: Record<string, Record<string, Op>> = {
   },
 
   "/api/promotions": { get: { sum: "Featured products and the referral offer", tag: "Shop", res: promotions } },
+  "/api/boxes": { get: { sum: "Ready boxes (kids, gym, diet, ration) and Kids corner's picture lists", tag: "Shop", res: boxes } },
   "/api/me/referral": {
     get: { sum: "The customer's invite code and how their friends are doing", tag: "Account", auth: "customer", res: referral },
     post: {
@@ -2002,6 +2008,18 @@ const endpoints: Record<string, Record<string, Op>> = {
       body: obj({ "featured?": obj({ "title?": S, "titleTe?": S, "ids?": list(I) }), "referral?": obj({ "on?": B, "referrerReward?": RS, "friendReward?": RS, "minOrder?": RS }) }),
       res: obj(adminPromotions),
       errors: { 400: "bad_field, too_many, unknown_product, no_reward" },
+    },
+  },
+  "/api/admin/boxes": {
+    get: { sum: "All ready boxes and Kids corner's picture lists", tag: "Store team", auth: "admin", res: obj(adminBoxes) },
+    patch: {
+      sum: "Replace the boxes of one kind, or the picture lists",
+      tag: "Store team",
+      auth: "admin",
+      about: "boxes replaces every box of that kind, in this order. Leave id out for a new box.",
+      body: obj({ "kind?": oneOf("kids", "gym", "diet", "ration"), "boxes?": list(obj({ "id?": S, name: S, "nameTe?": S, "icon?": S, on: B, items: list(obj({ id: I, qty: I })) })), "kidsLists?": obj({ "snacks?": list(I), "stationery?": list(I) }) }),
+      res: obj(adminBoxes),
+      errors: { 400: "missing_field, bad_field, empty_box, too_many, unknown_product" },
     },
   },
   "/api/admin/messages": {
