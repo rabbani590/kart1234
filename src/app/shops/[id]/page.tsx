@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ShopPageView } from "@/components/shops/ShopPageView";
-import { JsonLd } from "@/components/seo/JsonLd";
-import { SITE_URL } from "@/lib/site";
+import { JsonLd, starsFact, Trail } from "@/components/seo/JsonLd";
+import { SHARE, SITE_URL } from "@/lib/site";
 import { seoShop } from "@/server/seo";
 
 const SCHEMA_TYPE: Record<string, string> = { restaurant: "Restaurant", medical: "Pharmacy", grocery: "GroceryStore", bakery: "Bakery" };
@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/shops/[id]">): Pr
     title: `${s.name}${place}: order online`,
     description: `Order from ${s.name}${place} on Pakkinti Basket and get it delivered to your home. ${s.address}`.trim(),
     alternates: { canonical: `/shops/${s.id}` },
+    ...(s.photo ? { openGraph: { ...SHARE, images: [`/photos/${s.photo}`] } } : {}),
   };
 }
 
@@ -25,15 +26,20 @@ async function ShopFacts({ params }: Pick<PageProps<"/shops/[id]">, "params">) {
   if (r.state !== "found") return null;
   const s = r.value;
   return (
-    <JsonLd
-      data={{
-        "@type": SCHEMA_TYPE[s.kind] ?? "Store",
-        name: s.name,
-        url: `${SITE_URL}/shops/${s.id}`,
-        telephone: s.phone,
-        address: { "@type": "PostalAddress", streetAddress: s.address, addressLocality: s.areaName, addressRegion: "Andhra Pradesh", addressCountry: "IN" },
-      }}
-    />
+    <>
+      <Trail steps={[["Local shops", "/shops"], [s.name, `/shops/${s.id}`]]} />
+      <JsonLd
+        data={{
+          "@type": SCHEMA_TYPE[s.kind] ?? "Store",
+          name: s.name,
+          url: `${SITE_URL}/shops/${s.id}`,
+          telephone: s.phone,
+          ...(s.photo ? { image: `${SITE_URL}/photos/${s.photo}` } : {}),
+          ...starsFact(s.stars),
+          address: { "@type": "PostalAddress", streetAddress: s.address, addressLocality: s.areaName, addressRegion: "Andhra Pradesh", addressCountry: "IN" },
+        }}
+      />
+    </>
   );
 }
 

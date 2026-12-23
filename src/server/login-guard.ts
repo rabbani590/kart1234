@@ -9,6 +9,7 @@ const WINDOW_MS = 15 * 60_000;
 const DAY_MS = 86400_000;
 const PER_LOGIN = 5; // wrong tries for one login from one address, per 15 minutes
 const PER_ADDRESS = 20; // ...for all logins together, so a shop's shared Wi-Fi isn't locked by one typo
+const PER_ADDRESS_OF: Record<string, number> = { customer: 100 }; // mobile networks put many customers behind one address
 // From all addresses together. A 4-digit PIN has only 10,000 values; the admin has a real password.
 const PER_LOGIN_A_DAY: Record<string, number> = { admin: 500 };
 const PER_PIN_A_DAY = 100;
@@ -30,7 +31,7 @@ export async function guardLogin<T>(req: Request, kind: string, id: string, chec
     const mine = here.filter((t) => t.login === attempt.login);
     const today = tries.filter((t) => t.login === attempt.login);
     if (mine.length >= PER_LOGIN) return { from: mine[0].at, ms: WINDOW_MS };
-    if (here.length >= PER_ADDRESS) return { from: here[0].at, ms: WINDOW_MS };
+    if (here.length >= (PER_ADDRESS_OF[kind] ?? PER_ADDRESS)) return { from: here[0].at, ms: WINDOW_MS };
     if (today.length >= (PER_LOGIN_A_DAY[kind] ?? PER_PIN_A_DAY) && !known) return { from: today[0].at, ms: DAY_MS };
     return null;
   });

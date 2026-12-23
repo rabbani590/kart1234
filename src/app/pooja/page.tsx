@@ -8,7 +8,7 @@ import { getCategory } from "@/lib/api";
 import { kitBySlug, type Kit } from "@/lib/data/recipes";
 
 export const metadata: Metadata = {
-  title: "Pooja & temple items",
+  title: "Pooja items home delivery in Vuyyuru",
   description: "Fresh flowers, coconuts, betel leaves, diyas, kumkum, vratham kits and eco clay Ganesha, delivered in minutes in Vuyyuru.",
 };
 

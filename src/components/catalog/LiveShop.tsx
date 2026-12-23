@@ -48,17 +48,25 @@ export function LiveGrid({ pick }: { pick: ProductPick }) {
   return list.length ? <ProductGrid products={list} /> : <SoonNote always />;
 }
 
-/** Says why there is nothing to buy: still loading, no products yet, or no answer from the server. */
-export function SoonNote({ always = false }: { always?: boolean }) {
+/**
+ * Says why there is nothing to buy: still loading, no products yet, or no answer from the server.
+ * `sells`: the server already knows the store has products, so no space is kept while they load.
+ */
+export function SoonNote({ always = false, sells = false }: { always?: boolean; sells?: boolean }) {
   const state = useShopState();
   const t = useT();
-  if (state === "loading") return <div role="status" aria-label={t("Loading")} className="mt-7 h-32 animate-pulse rounded-3xl bg-kart-offwhite" />;
-  if (state === "ready" && !always) return null;
+  const loading = state === "loading";
+  if ((state === "ready" && !always) || (loading && sells)) return null;
   const failed = state === "failed";
   return (
-    <div role="status" className="mt-7 flex items-center gap-4 rounded-3xl border border-kart-line bg-kart-mint p-5">
-      <span className="text-5xl" aria-hidden>{failed ? "📶" : "🧺"}</span>
-      <div>
+    // While loading, the same box with its words hidden: the page below doesn't jump when the answer comes.
+    <div
+      role="status"
+      aria-label={loading ? t("Loading") : undefined}
+      className={`mt-7 flex items-center gap-4 rounded-3xl border p-5 ${loading ? "animate-pulse border-kart-offwhite bg-kart-offwhite" : "border-kart-line bg-kart-mint"}`}
+    >
+      <span className={`text-5xl ${loading ? "invisible" : ""}`} aria-hidden>{failed ? "📶" : "🧺"}</span>
+      <div className={loading ? "invisible" : ""}>
         <p className="text-lg font-extrabold text-kart-green-deep">{t(failed ? "Can't load the products" : "Products are coming soon")}</p>
         <p className="text-sm text-kart-muted">
           {t(failed ? "Trying again by itself. Please wait a moment." : "We're filling our shelves. Please check again soon.")}
