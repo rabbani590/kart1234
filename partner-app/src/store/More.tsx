@@ -8,7 +8,6 @@ import { Button, Card, Page, Pill, Row, T } from "../ui";
 import type { useLoad } from "../usePoll";
 import { Coming } from "./Coming";
 import { Hours } from "./Hours";
-import { KhataList } from "./Khata";
 import { Refunds } from "./Refunds";
 import { Riders } from "./Riders";
 import { SalesReport } from "./SalesReport";
@@ -36,7 +35,6 @@ export function More({ home }: { home: ReturnType<typeof useLoad<Home>> }) {
       {item("🛵", "Riders", <Riders />)}
       {item("📈", "Sales", <SalesReport />)}
       {session!.kind && item("💰", "Money", <ShopMoney />)}
-      {isMainStore(session!) && item("📒", "Khata", <KhataList onChange={home.reload} />, w?.khataRequests)}
       {item("↩️", "Refund requests", <Refunds onChange={home.reload} />, w?.refundRequests)}
       {isMainStore(session!) && item("🕒", "Hours and areas", <Hours onChange={home.reload} />)}
       {session!.kind && item("🕒", "Shop details and hours", <ShopSettings onChange={home.reload} />)}

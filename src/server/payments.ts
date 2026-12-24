@@ -1,5 +1,5 @@
-// Paying online. The customer pays first, and only then is the order placed (or the wallet or
-// khata money added), so the store never sees an order nobody paid for.
+// Paying online. The customer pays first, and only then is the order placed (or the wallet
+// money added), so the store never sees an order nobody paid for.
 // 1. startPayment checks everything, opens an order at Cashfree and gives back a page to pay on.
 // 2. settlePayment asks Cashfree whether the money came. It runs when the customer comes back,
 //    when Cashfree calls the webhook and when the customer opens their orders, whichever is first.
@@ -12,7 +12,6 @@ import { cashfreeStatus, openCashfreeOrder } from "./cashfree";
 import { sha256 } from "./crypto";
 import { getStore, type UserRecord } from "./db";
 import { ApiError } from "./http";
-import { addPaidKhata, khataAmount } from "./khata";
 import { billToPay, placeOrder, type Quote } from "./orders";
 import { cashfreeKeys, payMode } from "./payments-mode";
 import type { PaymentRecord } from "./store/payments";
@@ -57,8 +56,7 @@ export async function startPayment(user: UserRecord, body: Record<string, unknow
     amount = bill.total;
     order = { body: wanted, bill };
   } else if (body.purpose === "wallet") amount = await topUpAmount(user, body.amount);
-  else if (body.purpose === "khata") amount = await khataAmount(user, body.amount);
-  else throw new ApiError(400, "bad_field", "purpose must be one of: order, wallet, khata.");
+  else throw new ApiError(400, "bad_field", "purpose must be one of: order, wallet.");
 
   const now = Date.now();
   const id = `pay_${randomBytes(18).toString("hex")}`;
@@ -110,10 +108,6 @@ async function fulfil(p: PaymentRecord): Promise<PaymentRecord> {
   if (!p.toWallet) {
     if (p.purpose === "wallet") {
       await addPaidMoney(user, p.amount, "Added money online", p.id);
-      return done;
-    }
-    if (p.purpose === "khata") {
-      await addPaidKhata(user, p.amount, p.id);
       return done;
     }
     // An earlier try may have placed the order and stopped before noting it here.

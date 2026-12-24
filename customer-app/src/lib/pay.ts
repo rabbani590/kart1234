@@ -11,7 +11,7 @@ import type { AppConfig, PaymentKind } from "./types";
 
 export const SIMULATED: PaymentKind[] = ["upi", "card", "netbanking", "wallet"]; // only on test copies of the server
 
-/** gateway: real money. demo: pretend payments on a test copy. off: cash, khata and Pakkinti Wallet only. */
+/** gateway: real money. demo: pretend payments on a test copy. off: cash and Pakkinti Wallet only. */
 export const payMode = (c: AppConfig | null) =>
   c?.payments.online ? "gateway" : c?.payments.methods.some((m) => SIMULATED.includes(m.kind)) ? "demo" : "off";
 
@@ -20,14 +20,14 @@ export const paidOnline = (o: { payment: string }) => o.payment === "Paid online
 
 export type Payment = {
   id: string;
-  purpose: "order" | "wallet" | "khata";
+  purpose: "order" | "wallet";
   amount: number;
   status: "pending" | "paid" | "done" | "wallet" | "failed"; // wallet: paid, but the order couldn't be placed
   orderId: string | null;
   message: string | null;
   payUrl: string;
 };
-type Wanted = { purpose: "order"; order: object } | { purpose: "wallet" | "khata"; amount: number };
+type Wanted = { purpose: "order"; order: object } | { purpose: "wallet"; amount: number };
 
 type Pay = {
   payment: Payment | null; // kept on the phone, so it isn't forgotten if the app closes while paying

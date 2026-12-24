@@ -18,7 +18,7 @@ export async function pretendMoney(userId: string): Promise<number> {
   const since = await realSince();
   const all = await getStore().walletHistory(userId);
   if (!all.length) return 0;
-  const refunded = (o: OrderRecord | null) => !!o && (o.paymentKind === "cod" || o.paymentKind === "khata" || !!o.paymentId || (o.paymentKind === "kart_wallet" && o.placedAt >= since));
+  const refunded = (o: OrderRecord | null) => !!o && (o.paymentKind === "cod" || !!o.paymentId || (o.paymentKind === "kart_wallet" && o.placedAt >= since));
   let pretend = 0;
   for (const t of all) {
     if (t.id.startsWith("pay_")) continue; // paid online (payments.ts)

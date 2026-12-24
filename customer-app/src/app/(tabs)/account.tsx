@@ -46,7 +46,7 @@ export default function Account() {
         <View style={{ padding: 14, gap: 12, marginTop: -34 }}>
           {loggedIn ? (
             <Card style={{ flexDirection: "row", gap: 8, padding: 10 }}>
-              {([["receipt-outline", "Orders", "/orders"], ["wallet-outline", "Wallet", "/wallet"], ["book-outline", "Khata", "/khata"]] as const).map(([icon, title, to]) => (
+              {([["receipt-outline", "Orders", "/orders"], ["wallet-outline", "Wallet", "/wallet"]] as const).map(([icon, title, to]) => (
                 <Pressable key={to} onPress={() => router.push(to)} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 5, paddingVertical: 12, borderRadius: 12, backgroundColor: pressed ? C.mint2 : C.mint })}>
                   <Icon name={icon} size={25} color={C.greenDark} />
                   <Txt size={13} bold>{t(title)}</Txt>

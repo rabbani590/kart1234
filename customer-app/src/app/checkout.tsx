@@ -23,13 +23,13 @@ import { defaultAddress, useSession } from "@/lib/session";
 import { areaFor, useArea, useShop } from "@/lib/shop";
 import { C } from "@/lib/theme";
 import { clockIST, type OrderSlot } from "@/lib/website";
-import type { Khata, Order, PaymentKind, Wallet } from "@/lib/types";
+import type { Order, PaymentKind, Wallet } from "@/lib/types";
 
 const ONLINE = { kind: "online", label: "Pay online", hint: "UPI (GPay, PhonePe, Paytm), cards and net banking" } as const;
 const PAY_ICON: Record<PaymentKind, IconName> = {
   online: "phone-portrait-outline",
   cod: "cash-outline", upi: "phone-portrait-outline", card: "card-outline", netbanking: "business-outline",
-  wallet: "wallet-outline", kart_wallet: "wallet", khata: "book-outline",
+  wallet: "wallet-outline", kart_wallet: "wallet",
 };
 
 export default function Checkout() {
@@ -42,7 +42,7 @@ export default function Checkout() {
   const { family, load: loadFamily } = useFamily();
   const buyer = useBuyer();
   const [pay, setPay] = useState<PaymentKind>("cod");
-  const [money, setMoney] = useState<{ wallet?: Wallet; khata?: Khata }>({});
+  const [money, setMoney] = useState<{ wallet?: Wallet }>({});
   const [pickedSlot, setSlot] = useState<OrderSlot | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
@@ -76,8 +76,7 @@ export default function Checkout() {
     if (!loggedIn) return;
     void refresh();
     void loadFamily();
-    void Promise.all([api<Wallet>("/api/me/wallet"), api<{ khata: Khata }>("/api/me/khata")]).then(([w, k]) =>
-      setMoney({ wallet: w.ok ? w.data : undefined, khata: k.ok ? k.data.khata : undefined }));
+    void api<Wallet>("/api/me/wallet").then((w) => setMoney({ wallet: w.ok ? w.data : undefined }));
   }, [loggedIn, refresh, loadFamily]));
 
   if (!loggedIn) return <NeedLogin title={t("Checkout")} />;
@@ -93,17 +92,11 @@ export default function Checkout() {
       const have = money.wallet?.balance ?? 0;
       return have < total ? { off: true, text: t(payMode(config) === "off" ? "Balance {amount}" : "Balance {amount}. Add money in Wallet.", { amount: rupee(have) }) } : { text: t("Balance {amount}", { amount: rupee(have) }) };
     }
-    if (kind === "khata") {
-      if (money.khata?.status !== "approved") return { off: true, text: t("Ask for a khata from the Account page") };
-      return money.khata.available < total
-        ? { off: true, text: t("Only {amount} left on your khata this month", { amount: rupee(money.khata.available) }) }
-        : { text: t("{amount} left. Pay by the end of the month.", { amount: rupee(money.khata.available) }) };
-    }
     return { text: t(hint) };
   }
 
   // A local shop's order can't be paid online yet.
-  const methods = [...(config?.payments.online && !shop ? [ONLINE] : []), ...(config?.payments.methods ?? [])].filter((m) => !shop || m.kind !== "khata").sort((a, b) => Number(b.kind === "cod") - Number(a.kind === "cod"));
+  const methods = [...(config?.payments.online && !shop ? [ONLINE] : []), ...(config?.payments.methods ?? [])].sort((a, b) => Number(b.kind === "cod") - Number(a.kind === "cod"));
   const payOff = methods.find((m) => m.kind === pay) ? payNote(pay, "").off : true;
 
   async function place() {

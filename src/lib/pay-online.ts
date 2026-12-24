@@ -7,7 +7,7 @@ import type { PlacedOrder } from "@/lib/store/checkout";
 
 export type OnlinePayment = {
   id: string;
-  purpose: "order" | "wallet" | "khata";
+  purpose: "order" | "wallet";
   amount: number;
   /** wallet: paid, but the order couldn't be placed, so the money is in the Pakkinti wallet. */
   status: "pending" | "paid" | "done" | "failed" | "wallet";
@@ -20,7 +20,7 @@ export type OnlinePayment = {
 const KEY = "kart-paying";
 type Draft = { paymentId: string; receipt: Omit<PlacedOrder, "id"> };
 
-export async function startOnlinePayment(body: { purpose: "order"; order: Record<string, unknown> } | { purpose: "wallet" | "khata"; amount: number }): Promise<ApiResult<{ payment: OnlinePayment }>> {
+export async function startOnlinePayment(body: { purpose: "order"; order: Record<string, unknown> } | { purpose: "wallet"; amount: number }): Promise<ApiResult<{ payment: OnlinePayment }>> {
   return apiFetch<{ payment: OnlinePayment }>("/api/payments", { body });
 }
 

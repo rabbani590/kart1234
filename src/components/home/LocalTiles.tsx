@@ -12,7 +12,6 @@ const TILES: [string, string, string, string][] = [
   ["/gym", "💪", "Gym food", "from-red-100 to-orange-50"],
   ["/diet", "🥗", "Food needs", "from-emerald-100 to-teal-50"],
   ["/kids", "🎒", "Kids corner", "from-pink-100 to-amber-50"],
-  ["/account/khata", "📒", "Khata", "from-yellow-100 to-amber-50"],
   ["/account/family", "👨‍👩‍👧", "Family account", "from-indigo-100 to-sky-50"],
 ];
 

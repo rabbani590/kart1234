@@ -262,11 +262,10 @@ function ReportSheet({ order, onClose }: { order: Order; onClose: () => void }) 
     update(order.id, (o) => ({ ...o, issues: [...(o.issues ?? []), issue] }));
     void refreshMoney();
     const auto = issue.status === "refunded";
-    const khata = /khata/i.test(order.payment);
     setDone(
       auto
-        ? t(khata ? "{amount} is taken off your khata. Sorry about that!" : "{amount} is in your Pakkinti wallet. Sorry about that!", { amount: rupee(issue.refund) })
-        : t(khata ? "Thanks. The store will check this within 24 hours. If approved, {amount} comes off your khata." : paidOnline(order) ? "Thanks. The store will check this within 24 hours. If approved, {amount} goes back to the account you paid from." : "Thanks. The store will check this within 24 hours. If approved, {amount} goes to your Pakkinti wallet.", { amount: rupee(issue.refund) }),
+        ? t("{amount} is in your Pakkinti wallet. Sorry about that!", { amount: rupee(issue.refund) })
+        : t(paidOnline(order) ? "Thanks. The store will check this within 24 hours. If approved, {amount} goes back to the account you paid from." : "Thanks. The store will check this within 24 hours. If approved, {amount} goes to your Pakkinti wallet.", { amount: rupee(issue.refund) }),
     );
   }
 

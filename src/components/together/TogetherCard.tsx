@@ -16,7 +16,7 @@ export function TogetherCard({ order, now }: { order: Order; now: number }) {
   if (!s || order.cancelledAt) return null;
   if (!waits) {
     if (s.homes === undefined) return null; // closing this minute
-    const later = paysLater(order) || /khata/i.test(order.payment);
+    const later = paysLater(order);
     return (
       <section className="mt-4 rounded-2xl bg-kart-mint p-4 text-sm">
         <b className="block text-base">👥 {sharesDelivery(order) ? t("Shared with neighbours: {n} homes, one trip", { n: s.homes }) : t("No neighbour joined this time")}</b>

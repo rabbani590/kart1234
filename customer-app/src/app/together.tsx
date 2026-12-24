@@ -57,7 +57,7 @@ function Start() {
   ];
   const rules = [
     t("Up to {n} homes in the same delivery area, with items for {amount} or more from each home.", { n: MAX_HOMES, amount: rupee(MIN_ITEMS) }),
-    t("You pay the normal {amount} when you order. When neighbours join, the difference comes back the way you paid. Cash and khata bills get lower.", { amount: rupee(DELIVERY_FEE) }),
+    t("You pay the normal {amount} when you order. When neighbours join, the difference comes back the way you paid. Cash bills get lower.", { amount: rupee(DELIVERY_FEE) }),
     t("If nobody joins, it is a normal order with the normal delivery charge."),
     t("Delivery is still free when your items cost {amount} or more.", { amount: rupee(FREE_DELIVERY_ABOVE) }),
     t("You can cancel until the shared order closes. After that, please call the store."),

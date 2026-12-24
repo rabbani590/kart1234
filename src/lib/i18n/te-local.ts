@@ -1,5 +1,5 @@
 // Telugu for the local-store features: voice ordering, festivals, farm-fresh,
-// khata, family account, pooja items, mandi prices and the meal planner.
+// family account, pooja items, mandi prices and the meal planner.
 // Spread into te.ts. Keyed by the English text, like the rest of the dictionary.
 export const teLocal: Record<string, string> = {
   // home tiles
@@ -13,9 +13,7 @@ export const teLocal: Record<string, string> = {
   "Pooja items": "పూజ సామాగ్రి",
   "Mandi prices": "మార్కెట్ ధరలు",
   "Meal planner": "వారపు వంటల ప్లాన్",
-  "Khata": "అరువు ఖాతా",
   "Family account": "కుటుంబ ఖాతా",
-  "Buy now, pay at month end": "ఇప్పుడు కొనండి, నెలాఖరుకు చెల్లించండి",
   "Shared address, wallet and orders": "ఒకే చిరునామా, వాలెట్, ఆర్డర్లు",
 
   // voice ordering
@@ -263,45 +261,12 @@ export const teLocal: Record<string, string> = {
   "Light 365 wicks or as many diyas as you like in the evening.": "సాయంత్రం 365 వత్తులు లేదా మీకు నచ్చినన్ని దీపాలు వెలిగించండి.",
   "Float a deepam on a banana leaf in water if you are near a canal or temple tank.": "కాలువ లేదా కోనేరు దగ్గర ఉంటే అరటి ఆకుపై దీపం నీటిలో వదలండి.",
 
-  // khata
-  "Khata (pay later)": "అరువు ఖాతా (తర్వాత చెల్లించండి)",
-  "Add it to your credit book and pay by the end of the month": "మీ ఖాతా పుస్తకంలో రాసుకుని నెలాఖరుకు చెల్లించండి",
-  "Pakkinti Basket Khata · pay by month end": "పక్కింటి బాస్కెట్ అరువు ఖాతా · నెలాఖరుకు చెల్లింపు",
-  "Only ₹{n} left on your khata this month": "ఈ నెల మీ ఖాతాలో ₹{n} మాత్రమే మిగిలింది",
-  "Total (on khata)": "మొత్తం (ఖాతాలో)",
-  "Your khata is not active yet. Choose another payment method.": "మీ ఖాతా ఇంకా యాక్టివ్ కాలేదు. వేరే చెల్లింపు ఎంచుకోండి.",
-  "Your khata request is waiting for the store to approve it.": "మీ ఖాతా అభ్యర్థన స్టోర్ ఆమోదం కోసం వేచి ఉంది.",
-  "Your khata is paused. Please clear the dues or call the store.": "మీ ఖాతా ఆపేశారు. బాకీ చెల్లించండి లేదా స్టోర్‌కు ఫోన్ చేయండి.",
-  "Regular customers can buy now and pay at the end of the month.": "రెగ్యులర్ కస్టమర్లు ఇప్పుడు కొని నెలాఖరుకు చెల్లించవచ్చు.",
-  "Open a khata": "ఖాతా తెరవండి",
-  "View my khata": "నా ఖాతా చూడండి",
-  "Due on khata now": "ఇప్పుడు ఖాతాలో బాకీ",
-  "Left to use this month": "ఈ నెల వాడుకోవడానికి మిగిలింది",
-  "This order is more than your khata limit. Remove a few items or pay another way.": "ఈ ఆర్డర్ మీ ఖాతా పరిమితి కంటే ఎక్కువ. కొన్ని వస్తువులు తీసివేయండి లేదా వేరే విధంగా చెల్లించండి.",
-  "{amount} will be added to your khata. Pay by {date}.": "{amount} మీ ఖాతాలో రాస్తాం. {date} లోపు చెల్లించండి.",
-  "Buy now, pay at the end of the month": "ఇప్పుడు కొనండి, నెలాఖరుకు చెల్లించండి",
-  "Just like your kirana shop's khata book. No interest, no card needed.": "మీ కిరాణా కొట్టు ఖాతా పుస్తకం లాగానే. వడ్డీ లేదు, కార్డు అక్కర్లేదు.",
-  "Monthly limit of ₹2,000 to start, more as you shop": "మొదట నెలకు ₹2,000 పరిమితి, కొనే కొద్దీ పెరుగుతుంది",
-  "Pay once a month by UPI or cash at the store": "నెలకు ఒకసారి UPI లేదా స్టోర్‌లో నగదుతో చెల్లించండి",
-  "Every order is listed, so you always know what you owe": "ప్రతి ఆర్డర్ రాసి ఉంటుంది, ఎంత బాకీ ఉందో ఎప్పుడూ తెలుస్తుంది",
-  "You're a regular with {n} delivered orders, so your khata opens right away.": "మీరు {n} ఆర్డర్లు తీసుకున్న రెగ్యులర్ కస్టమర్, కాబట్టి ఖాతా వెంటనే తెరుచుకుంటుంది.",
-  "The store approves new khatas. Regulars with {n}+ delivered orders get it at once.": "కొత్త ఖాతాలను స్టోర్ ఆమోదిస్తుంది. {n}+ ఆర్డర్లు తీసుకున్నవారికి వెంటనే.",
-  "Open my khata": "నా ఖాతా తెరవండి",
+  // money
   "Order #{id}": "ఆర్డర్ #{id}",
-  "Paid by {method}": "{method} ద్వారా చెల్లించారు",
-  "Due now": "ఇప్పటి బాకీ",
-  "Pay by {date}": "{date} లోపు చెల్లించండి",
-  "{left} left of your {limit} monthly limit": "నెల పరిమితి {limit} లో {left} మిగిలింది",
-  "{amount} from last month is overdue.": "గత నెల {amount} గడువు దాటింది.",
   "{amount} paid. Thank you!": "{amount} చెల్లించారు. ధన్యవాదాలు!",
-  "Pay your khata": "ఖాతా చెల్లించండి",
   "Amount": "మొత్తం",
-  "Cash at store": "స్టోర్‌లో నగదు",
   "Demo mode: no money is charged.": "డెమో మోడ్: డబ్బులు కట్ అవ్వవు.",
-  "At checkout, choose “Khata (pay later)” under Payment.": "చెక్అవుట్‌లో చెల్లింపు కింద “అరువు ఖాతా (తర్వాత చెల్లించండి)” ఎంచుకోండి.",
   "Start shopping": "షాపింగ్ మొదలుపెట్టండి",
-  "Khata book": "అరువు ఖాతా పుస్తకం",
-  "Nothing here yet. Orders you put on khata show up here.": "ఇంకా ఏమీ లేదు. ఖాతాలో పెట్టిన ఆర్డర్లు ఇక్కడ కనిపిస్తాయి.",
   "Enter your name": "మీ పేరు రాయండి",
 
   // family
@@ -350,8 +315,6 @@ export const teLocal: Record<string, string> = {
   "Your Pakkinti wallet has {amount}. Add money or choose another payment method.": "మీ పక్కింటి వాలెట్‌లో {amount} ఉంది. డబ్బు జమ చేయండి లేదా వేరే పద్ధతిలో చెల్లించండి.",
   "Pakkinti Wallet, Paytm, PhonePe, Amazon Pay and more": "పక్కింటి వాలెట్, Paytm, PhonePe, Amazon Pay మరిన్ని",
   "Pay {amount} by UPI": "UPI తో {amount} చెల్లించండి",
-  "Paying cash? Give it at the store and they will add it to your khata.": "నగదు ఇస్తున్నారా? స్టోర్‌లో ఇవ్వండి, వాళ్లు మీ అరువు ఖాతాలో రాస్తారు.",
-  "{amount} is taken off your khata. Sorry about that!": "{amount} మీ అరువు ఖాతా నుండి తగ్గించాం. క్షమించండి!",
   "Delete this family account? Orders stay in your history.": "ఈ కుటుంబ ఖాతా తొలగించాలా? ఆర్డర్లు మీ హిస్టరీలో ఉంటాయి.",
   "Delete": "తొలగించండి",
   "Delete family account": "కుటుంబ ఖాతా తొలగించండి",

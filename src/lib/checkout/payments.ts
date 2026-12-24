@@ -3,12 +3,11 @@
 // pretend ones for test copies of the site, where no money moves.
 
 import { PAY_AT_STORE } from "@/lib/orders";
-import { KHATA_PAYMENT } from "@/lib/khata";
 
-/** gateway: real online payment. demo: pretend payments, test copies only. off: cash, khata and Pakkinti Wallet only. */
+/** gateway: real online payment. demo: pretend payments, test copies only. off: cash and Pakkinti Wallet only. */
 export type PayMode = "gateway" | "demo" | "off";
 
-export type PaymentKind = "online" | "upi" | "card" | "netbanking" | "wallet" | "cod" | "khata";
+export type PaymentKind = "online" | "upi" | "card" | "netbanking" | "wallet" | "cod";
 
 export type PaymentChoice =
   | { kind: "online" }
@@ -17,7 +16,6 @@ export type PaymentChoice =
   | { kind: "netbanking"; bank: string }
   | { kind: "wallet"; wallet: string }
   | { kind: "cod"; mode: "cash" | "upi-on-delivery" }
-  | { kind: "khata"; available: number };
 
 export const PAYMENT_TABS: { kind: PaymentKind; label: string; icon: string; hint: string }[] = [
   { kind: "online", label: "Pay online", icon: "📲", hint: "UPI (GPay, PhonePe, Paytm), cards and net banking" },
@@ -26,13 +24,11 @@ export const PAYMENT_TABS: { kind: PaymentKind; label: string; icon: string; hin
   { kind: "netbanking", label: "Net banking", icon: "🏦", hint: "All major Indian banks" },
   { kind: "wallet", label: "Wallets", icon: "👛", hint: "Pakkinti Wallet, Paytm, PhonePe, Amazon Pay and more" },
   { kind: "cod", label: "Cash on delivery", icon: "💵", hint: "Pay cash or scan UPI at your door" },
-  { kind: "khata", label: "Khata (pay later)", icon: "📒", hint: "Add it to your credit book and pay by the end of the month" },
 ];
 
-/** The options for this order. Local shops' orders can't be paid online or by khata. */
+/** The options for this order. Local shops' orders can't be paid online. */
 export const paymentTabs = (mode: PayMode, localShop: boolean) =>
   PAYMENT_TABS.filter((t) => {
-    if (t.kind === "khata") return !localShop;
     if (t.kind === "online") return mode === "gateway" && !localShop;
     return mode === "demo" || t.kind === "cod" || t.kind === "wallet";
   }).map((t) => (t.kind === "wallet" && mode !== "demo" ? { ...t, label: "Pakkinti Wallet", hint: "Pay from your Pakkinti Basket balance" } : t));
@@ -160,8 +156,6 @@ export function validatePayment(p: PaymentChoice | null, grand: number, now: Dat
       return p.wallet ? null : "Choose a wallet";
     case "cod":
       return grand > COD_LIMIT ? `Cash on delivery is available for orders up to ₹${COD_LIMIT}` : null;
-    case "khata":
-      return grand > p.available ? `Only ₹${p.available} left on your khata this month` : null;
   }
 }
 
@@ -186,15 +180,13 @@ export function describePayment(p: PaymentChoice, pickup = false): string {
     case "cod":
       if (pickup) return PAY_AT_STORE;
       return p.mode === "cash" ? "Cash on delivery" : "Pay by UPI on delivery";
-    case "khata":
-      return KHATA_PAYMENT;
   }
 }
 
 // Mock gateway. Test failures: UPI ID starting with "fail", or card ending 0002.
 export async function processPayment(p: PaymentChoice): Promise<{ ok: true } | { ok: false; error: string }> {
   if (p.kind === "online") return { ok: true }; // really paid on the next page
-  await new Promise((r) => setTimeout(r, p.kind === "cod" || p.kind === "khata" ? 600 : 1600));
+  await new Promise((r) => setTimeout(r, p.kind === "cod" ? 600 : 1600));
   if (p.kind === "upi" && p.vpa?.toLowerCase().startsWith("fail"))
     return { ok: false, error: "UPI request was declined. Try again or use another method." };
   if (p.kind === "card" && digitsOnly(p.number).endsWith("0002"))

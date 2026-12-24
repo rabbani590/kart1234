@@ -80,7 +80,7 @@ plan, which sleeps after 15 idle minutes, so the next visit is slow to open. Cha
 ```bash
 npm run dev
 npm run test:api           # 26 end-to-end checks against http://localhost:3000
-npm run test:accounts      # 48 checks: wallet, khata, family, regular list
+npm run test:accounts      # wallet, family, regular list
 npm run test:app-api       # 24 checks of the parts made for the iOS and Android apps
 npm run test:owner         # 58 checks of the store owner app API
 npm run test:partners      # 67 checks: registration, private papers, approval, photos
@@ -113,8 +113,7 @@ What an app does, in order:
    if the customer said yes to offers. Android needs notification channels `orders` and `offers`; the Partner app also has `new_orders`, which rings for 5 seconds.
 4. **Inbox:** `GET /api/me/notifications?lang=te`, and `POST /api/me/notifications/read` `{ids}` or `{all: true}`.
 5. **Logout:** `DELETE /api/me/devices?token=...`, then forget the saved token.
-6. **Delete account:** `DELETE /api/me?confirm=true`. It is refused while an order is on the way or
-   khata money is due. If the wallet has money, the app must ask first and then add
+6. **Delete account:** `DELETE /api/me?confirm=true`. It is refused while an order is on the way. If the wallet has money, the app must ask first and then add
    `&forfeitWallet=true`. Personal data is erased; the store's sales records stay without the
    customer's name, phone or address.
    The same thing without the app is the public page `/delete-account`; give Google Play that link.
@@ -142,7 +141,7 @@ Demo login: `9000000001` / `owner1234`.
 | Orders | see, move forward, cancel with a reason, call the customer | |
 | Products | add, change price, stock and details | remove, move to another category, add categories |
 | Store | open or close, hours, pause an area, surge fee on or off, phone numbers | fee amounts |
-| Money | khata, refund requests, sales reports | |
+| Money | refund requests, sales reports | |
 | Customers | list with totals, regulars and quiet ones, notes, order history | offers to everyone |
 | Riders | see who is online, their pay and cash, give them orders, take in cash | add, block, change PIN |
 
@@ -178,7 +177,7 @@ delivery areas it serves and gives its owner a login (mobile number + password).
 password blank to get a made-up one; it is shown once, and the owner must pick their own at
 first login (`mustChangePassword: true` in the login answer, then `POST /api/owner/password`).
 Until then every other owner route answers 403 `password_change_needed`. Notes about customers are per store,
-and a store other than the main one doesn't see khata, email or addresses it doesn't deliver to.
+and a store other than the main one doesn't see email or addresses it doesn't deliver to.
 **Reset password** gives a new one and signs every phone out; **Turn off store** blocks the login
 and hands its areas back to the main store.
 
@@ -192,7 +191,7 @@ and hands its areas back to the main store.
 - Every store starts from the same products and prices. The owner of another store can set their own
   prices, stop selling a shared product, and add products only they sell; all of it counts only in
   that store's areas (`src/server/branch-catalog.ts`, the `branch_catalog` document). Shared names,
-  pictures and descriptions are the admin's and the main owner's. Hours, fees and khata stay the admin's and the main owner's (`/api/owner/khata` answers 403 for other stores).
+  pictures and descriptions are the admin's and the main owner's. Hours, fees stay the admin's and the main owner's.
 - Packers belong to one store too: the admin page **Packers** (`/api/admin/packers`) adds a packer
   with a name, a 4 to 6 digit PIN and a store, and can change the PIN, move or block them.
 - Riders belong to one store (the store picker on the admin Riders page, or `storeId` on
@@ -210,7 +209,7 @@ and `GET /api/shops/:id`. Tests: `npm run test:shops`.
   Items live in the `shop_items:<store id>` document, their stock with the other stores' stock.
 - The delivery charge (₹25) is on every local shop order; free delivery above ₹199 is for our own products only
   (`computeTotals` in `src/lib/pricing.ts`).
-- One order holds one shop's items (`one_shop` otherwise). No coupons or khata on shop orders.
+- One order holds one shop's items (`one_shop` otherwise). No coupons on shop orders.
 - A shop stays hidden until nothing in `problems` is left: areas, address, phone, at least one item, and a food or
   drug licence number that the admin has checked (`checked: true`). A changed licence has to be checked again.
 - Medical shops: prescription items (`rx`) are never shown or sold. Other items the owner adds are `pending` until the
@@ -281,8 +280,6 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | PATCH / DELETE | `/api/me/addresses/:id` | ✓ | edit / remove address |
 | GET | `/api/me/wallet` | ✓ | Pakkinti wallet balance and history (the family's wallet when in a family) |
 | POST | `/api/me/wallet/topup` | ✓ | `{amount, method?}` add money (demo) |
-| GET / POST | `/api/me/khata` | ✓ | credit book: status, limit, dues, purchases, payments / ask for one |
-| POST | `/api/me/khata/pay` | ✓ | `{amount}` pay by UPI (demo). Cash is recorded by the store |
 | GET / PUT | `/api/me/regular-list` | ✓ | monthly list / save it: `{items?: {"12": 2}, addedToCart?: true}` |
 | GET | `/api/repeats/options?areaId=` | | what can come every day: products, restaurants' tiffins, times, first possible day |
 | GET / POST | `/api/me/repeats` | ✓ | my daily deliveries and tiffins / `{items, window, weekdays?, from?, until?, addressId or address, note?, expectedTotal?}` starts one |
@@ -317,9 +314,6 @@ file reading in `src/server/table.ts`. Tests for this, sizes and branch prices: 
 | GET / POST | `/api/orders/:id/receipt/email` | ✓ | can it be emailed, and to which address / email it (`{email?}`) |
 | GET / POST | `/api/orders/:id/receipt` | ✓ | the receipt as a PDF (`?lang=te`) / a link to it that opens without a login for 10 minutes |
 | POST | `/api/orders/:id/issues` | ✓ | `{productId, qty?, kind, note?, photos?}` report a missing, damaged, wrong or expired item within 48 h; every refund waits for the store owner or admin to approve it |
-| GET | `/api/admin/khata` | admin | every khata, requests first |
-| PATCH | `/api/admin/khata/:userId` | admin | `{action?: "approve"\|"pause"\|"resume"\|"close", limit?}` |
-| POST | `/api/admin/khata/:userId/payments` | admin | `{amount}` cash received at the store |
 | GET / POST | `/api/whatsapp/webhook` | | called by Meta: verification and customers' messages |
 | POST | `/api/dev/reset` | | back to dummy data (needs `x-reset-key: $KART_RESET_KEY`) |
 
@@ -340,10 +334,10 @@ POST /api/orders
 
 `items` can also be `[{"productId": 11, "qty": 2}]`. Instead of `addressId` you can
 send `address` (text) and `pincode`. `payment.kind` is one of
-`upi, card, netbanking, wallet, kart_wallet, cod, khata` (`wallet` is Paytm, PhonePe and so on;
+`upi, card, netbanking, wallet, kart_wallet, cod` (`wallet` is Paytm, PhonePe and so on;
 `kart_wallet` takes the money from the Pakkinti wallet). A family owner can add
 `"orderedBy": {"id": "<member id>"}`; members always order as themselves. An order over a limit gets
-`409` with code `wallet_low`, `khata_not_active`, `khata_limit` or `family_limit`. If `expectedTotal` doesn't match the
+`409` with code `wallet_low`, or `family_limit`. If `expectedTotal` doesn't match the
 server's bill you get `409 price_changed` with the new quote.
 
 ### Store pickup
@@ -374,7 +368,7 @@ People on the same street share one trip, so the ₹25 delivery charge is split.
 1. `POST /api/together` `{areaId, minutes}` starts one (30, 60 or 120 minutes). The answer has a `code` and the `link` to send on WhatsApp.
 2. `GET /api/together/CODE` shows how many homes are in it. Names, addresses and items of the others are never shown.
 3. Each home places its own order with `together: CODE` and pays the normal delivery charge. The store does not pack it yet.
-4. It closes when the time is over, when 5 homes are in, or when the starter calls `POST /api/together/CODE/close`. Then every home pays `ceil(25 / homes)`. What was paid online goes back to the bank, wallet money to the wallet, and a cash or khata bill gets lower. Nobody ever pays more later.
+4. It closes when the time is over, when 5 homes are in, or when the starter calls `POST /api/together/CODE/close`. Then every home pays `ceil(25 / homes)`. What was paid online goes back to the bank, wallet money to the wallet, and a cash bill gets lower. Nobody ever pays more later.
 
 - Same area as the starter, one order per home, items for ₹50 or more, our own products only, delivery now (no slot, no pickup).
 - Orders of ₹199 or more have free delivery as always, and still count as a home. The platform fee and the far, late and busy charges stay on every order.
@@ -457,7 +451,7 @@ set the `kart_staff` cookie for the web panel. Sessions last 12 hours.
 | GET / PATCH | `/api/admin/boxes` | admin | ready boxes: `{kind, boxes}` replaces the boxes of one kind; `{kidsLists}` sets the pictures of Kids corner |
 | POST | `/api/admin/messages/preview` | admin | checks a message to all customers and counts them; sends nothing |
 | GET / POST | `/api/admin/messages` | admin | sent messages / send one: `{title, body, titleTe?, bodyTe?, customers, key}` |
-| GET | `/api/admin/customers` | admin | `?q=<phone, name or note>&group=all\|new\|regular\|quiet\|khata&sort=recent\|spent\|orders` |
+| GET | `/api/admin/customers` | admin | `?q=<phone, name or note>&group=all\|new\|regular\|quiet&sort=recent\|spent\|orders` |
 | GET / PATCH | `/api/admin/customers/:id` | admin | profile, addresses, orders and ratings / `{note?, blocked?, reason?}` |
 | GET / POST | `/api/admin/coupons` | admin | coupons with their use / make one |
 | PATCH / DELETE | `/api/admin/coupons/:code` | admin | change, switch on or off / delete |
@@ -470,7 +464,7 @@ The customer's tracking follows them: `placed` (new, accepted), `packed` (pickin
 marks it. Customers can cancel until picking starts. Every change creates a notification.
 When an order is marked packed, missing items, declined or unanswered replacements and
 cheaper replacements are refunded once (`order.packRefund`): to the Pakkinti wallet for paid
-orders, off the khata for khata orders; cash orders simply pay less.
+orders; cash orders simply pay less.
 
 The web admin panel (`/admin`) and the packer screen (`/packer`) sign in through these
 routes, load every customer's orders every 15 seconds and send their changes here.
@@ -615,7 +609,7 @@ The phone apps show the page `/live-map?lang=en|te` in a web view (or a frame in
 The customer pays first, and the order is placed only once the money has come (`src/server/payments.ts`).
 
 1. `POST /api/payments` with `{purpose: "order", order}` (the body of `POST /api/orders`, without `payment`),
-   or `{purpose: "wallet" | "khata", amount}`. It checks everything, opens an order at Cashfree and returns `payUrl`.
+   or `{purpose: "wallet", amount}`. It checks everything, opens an order at Cashfree and returns `payUrl`.
 2. The customer pays on Cashfree's page, which `/pay/<id>` opens, and comes back to `/pay/<id>`. Apps open
    `payUrl` in the phone's browser and ask `GET /api/payments/<id>` until it is `done`, `wallet` or `failed`.
 3. The server asks Cashfree itself whether the money came. Messages to `/api/payments/webhook` only make it ask.
@@ -645,7 +639,7 @@ payments (pretend top-ups) is left out of the balance (`wallet-real.ts`). Test w
 | `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY` | unset | Real online payment (see "Online payment"). Cashfree's test keys work on test copies only; on the live site they leave online payment off. Redeploy after changing them. |
 | `DATABASE_URL` | unset | Supabase / Postgres connection string (transaction pooler, port 6543). `POSTGRES_URL` also works. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | demo login | Store admin login. **Set both on a live site**, because the demo login is public in this repo. |
-| `PAYMENTS_MODE` | unset | `live` turns off the pretend payments on test copies. The live site never has them: without the Cashfree keys it takes cash on delivery, khata and the Pakkinti wallet only. |
+| `PAYMENTS_MODE` | unset | `live` turns off the pretend payments on test copies. The live site never has them: without the Cashfree keys it takes cash on delivery and the Pakkinti wallet only. |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | unset | Ordering on WhatsApp (see above) |
 | `WHATSAPP_API_VERSION` | `v26.0` | Meta API version |
 | `KART_DATA_FILE` | see above | Where the JSON data is saved when there is no database |

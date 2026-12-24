@@ -114,7 +114,7 @@ function Backups() {
             </p>
           )}
           {b.late && <Failed>{b.last ? `No safe copy since ${when(b.last.at)}. Open script.google.com and run “start” again.` : "Backups were set up, but no copy has arrived. Open script.google.com and run “start”."}</Failed>}
-          {!b.on && <p className="rounded-xl bg-kart-warn/15 p-3 text-sm font-semibold text-[#8a5a00]">Backups are {b.last ? "stopped" : "not set up yet"}. If the database is lost, the shop&apos;s orders, customers and khata are lost too.</p>}
+          {!b.on && <p className="rounded-xl bg-kart-warn/15 p-3 text-sm font-semibold text-[#8a5a00]">Backups are {b.last ? "stopped" : "not set up yet"}. If the database is lost, the shop&apos;s orders and customers are lost too.</p>}
           {b.on && !b.last && !b.late && <p className="rounded-xl bg-kart-warn/15 p-3 text-sm font-semibold text-[#8a5a00]">Waiting for the first copy. Finish the steps below.</p>}
           {!script && (
             <div className="mt-3 flex flex-wrap items-center gap-2">

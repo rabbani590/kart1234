@@ -72,7 +72,7 @@ if (LIVE) {
   for (const k of ["upi", "card", "netbanking", "wallet"]) check(`no unpaid "${k}" orders`, code(await place(c, k)) === "payments_not_ready");
   check("cash on delivery works", (await place(c, "cod")).status === 201);
   r = await anon("GET", "/api/app/config?platform=android");
-  check("apps are told which payments work", r.data.payments.methods.map((m) => m.kind).join() === "kart_wallet,cod,khata", r.data.payments);
+  check("apps are told which payments work", r.data.payments.methods.map((m) => m.kind).join() === "kart_wallet,cod", r.data.payments);
 } else {
   const c = await customer();
   const wallet = async () => (await c("GET", "/api/me/wallet")).data.balance;
@@ -87,17 +87,6 @@ if (LIVE) {
   check("missing item refunded at packing", (await wallet()) === milk, await wallet());
   r = await admin("POST", `/api/admin/orders/${o.id}/cancel`, {});
   check("cancelling after packing refunds the rest, not all again", (await wallet()) === o.total && r.data.order.cancel.refund === o.total - milk, { wallet: await wallet(), total: o.total });
-
-  // The same with khata: nothing may be left as credit.
-  await c("POST", "/api/me/khata", { name: "Khata Test" });
-  await admin("PATCH", `/api/admin/khata/${c.id}`, { action: "approve" });
-  o = (await place(c, "khata")).data.order;
-  await pack(o.id);
-  await status(o.id, "packed");
-  check("khata dues go down by the missing item", (await c("GET", "/api/me/khata")).data.khata.due === o.total - milk);
-  await admin("POST", `/api/admin/orders/${o.id}/cancel`, {});
-  r = (await c("GET", "/api/me/khata")).data.khata;
-  check("cancelled khata order leaves no dues and no free credit", r.due === 0 && r.advance === 0, r);
 
   // Delivered with one unit missing: that unit can't be claimed again.
   o = (await place(c, "upi")).data.order;

@@ -1,12 +1,11 @@
 // Store owner app: home screen, order details, stock counts, refund requests and sales.
-// Orders, products, settings and khata use the same code as the admin. Every function takes
+// Orders, products, and settings use the same code as the admin. Every function takes
 // the owner's storeId and sees only that shop's orders and stock.
 import { giveBack, sendRefundsSoon } from "./bank-refunds";
 import { storeState } from "@/lib/store-rules";
 import { dashboard } from "./admin-reports";
 import { getStore, type OrderRecord } from "./db";
 import { ApiError, int, str } from "./http";
-import { listKhatas } from "./khata";
 import { inShop, storeOrder, toApiOrder } from "./orders";
 import { MAX_ITEM_ID, plainUnit, sizeId } from "@/lib/shops";
 import { getSettings } from "./settings";
@@ -38,11 +37,10 @@ export async function storeStatus(storeId: string = MAIN_STORE) {
 }
 
 export async function ownerHome(storeId: string) {
-  const [{ today, openOrders, lowStock }, store, refunds, khatas, fresh] = await Promise.all([
+  const [{ today, openOrders, lowStock }, store, refunds, fresh] = await Promise.all([
     dashboard(storeId),
     storeStatus(storeId),
     refundRequests(storeId),
-    storeId === MAIN_STORE ? listKhatas() : Promise.resolve([]), // khata is the main store's (owner-powers.ts)
     getStore().allOrders({ limit: 1, offset: 0, status: "new", storeId }),
   ]);
   return {
@@ -53,7 +51,7 @@ export async function ownerHome(storeId: string) {
     waiting: {
       newOrders: fresh.total,
       refundRequests: refunds.length,
-      khataRequests: khatas.filter((k) => k.status === "pending").length,
+      khataRequests: 0, // khata is gone; Partner apps installed before December 24, 2026 still add this up
     },
   };
 }

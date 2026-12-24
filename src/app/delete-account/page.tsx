@@ -18,7 +18,7 @@ const LISTS = [
     items: [
       "Your name, mobile number, email and saved addresses",
       "Your Pakkinti wallet and its history. Any money left in it is lost.",
-      "Your khata, regular list and notifications",
+      "Your regular list and notifications",
       "Your food needs and family plates on this phone, and the gym you joined",
       "Your place in a family account. If you are the owner, the family account closes for everyone.",
     ],
@@ -29,7 +29,7 @@ const LISTS = [
   },
   {
     title: "Before you delete",
-    items: ["Wait until any order on the way is delivered or cancelled.", "Pay any money due on your khata."],
+    items: ["Wait until any order on the way is delivered or cancelled."],
   },
   {
     title: "Riders, stores and restaurants",

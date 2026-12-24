@@ -2,7 +2,7 @@
 // to edit when that split changes.
 //
 // Owner: orders, stock, prices and product details, new products, opening and closing,
-//        hours, pausing areas, the surge switch, khata, refund requests, sales reports,
+//        hours, pausing areas, the surge switch, refund requests, sales reports,
 //        customers and notes about them, giving orders to riders, taking riders' cash.
 // Admin only: removing products, categories, replacing the catalogue, fee amounts,
 //        adding or blocking riders, offers to every customer.
@@ -10,8 +10,7 @@
 // Owners of the other stores the admin creates (branches) start from the main store's products and
 // prices. They set their own stock, prices, products they don't sell, and products only they sell;
 // all of it counts only in their own areas (branch-catalog.ts). They also have an open/closed
-// switch. Shared names, pictures and descriptions stay the same in every store. Khata (store credit) is
-// Pakkinti Basket-wide, so it stays with the admin and the main store's owner.
+// switch. Shared names, pictures and descriptions stay the same in every store.
 //
 // Local shops (restaurant, vegetables, medical...) sell their own items, so their owners change
 // everything about those, and the shop's hours, phone, address, licence number, logo and photo. Its name, type
@@ -25,11 +24,6 @@ export const BRANCH_OWN_FIELDS = ["price", "mrp", "stock", "name", "brand", "uni
 export const SHOP_SETTINGS = ["forceClosed"];
 
 export const LOCAL_SHOP_SETTINGS = ["forceClosed", "openHour", "closeHour", "prepMinutes", "phone", "address", "licence", "legalName", "gstin", "pharmacist", "lat", "lng", "about", "logo", "photo"];
-
-/** Khata is for the main shop's owner and the admin. */
-export function mainShopOnly(storeId: string, what: string) {
-  if (!isMainShop(storeId)) throw new ApiError(403, "admin_only", `Only the Pakkinti Basket admin and the main store look after ${what}, because it is shared by every store.`);
-}
 
 export const OWNER_PRODUCT_FIELDS = ["price", "mrp", "stock", "name", "brand", "unit", "description", "icon"];
 export const OWNER_SETTINGS = ["forceClosed", "openHour", "closeHour", "surgeOn", "surgeReason", "zones", "storePhone", "whatsapp"];

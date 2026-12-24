@@ -259,7 +259,7 @@ function HandOver({ o, give }: { o: Order; give: (code?: string) => Promise<unkn
   return (
     <Card>
       <T bold size={17}>🏪 The customer collects this order</T>
-      {!o.paid && !/khata/i.test(o.payment) && <Note tone="warn">Take {rupee(o.total - (o.packRefund ?? 0))} from the customer.</Note>}
+      {!o.paid && <Note tone="warn">Take {rupee(o.total - (o.packRefund ?? 0))} from the customer.</Note>}
       <Field label="Customer's code (4 digits)" value={code} onChangeText={(x) => setCode(x.replace(/\D/g, ""))} keyboardType="number-pad" maxLength={4} />
       <Button label="Hand over" disabled={code.length !== 4} onPress={() => give(code)} />
       <Button kind="plain" label="No code, hand over" onPress={() => give()} />

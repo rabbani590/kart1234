@@ -120,8 +120,6 @@ r = await shop("PATCH", `/api/owner/products/${p.id}`, { stock: 12 });
 check("store owner sets stock on a product", r.data.product?.stock === 12, r);
 r = await shop("POST", "/api/owner/products", { name: "X" });
 check("a product needs its details", r.data.error?.code === "missing_field", r);
-check("store owner can't open khata (shared by every store)", (await shop("GET", "/api/owner/khata")).data.error?.code === "admin_only");
-check("store home counts no khata requests", (await shop("GET", "/api/owner/home")).data.waiting.khataRequests === 0);
 
 // ---------- Orders go to the store serving the area ----------
 r = await orderIn("521157", "Pamarru", 2);
@@ -160,11 +158,8 @@ r = await main("GET", `/api/owner/customers/${shopperId}`);
 check("it doesn't replace the main store's note", r.data.note?.text === "main store note" && r.data.customer.addresses.length === 2, r.data);
 r = await shop("GET", `/api/owner/customers/${shopperId}`);
 check("a store sees its own note, and only the address it delivers to", r.data.note?.text === "pamarru note" && r.data.customer.addresses.map((a) => a.pincode).join() === "521157", r.data);
-await shopper("POST", "/api/me/khata", { name: "Lakshmi" });
-await admin("PATCH", `/api/admin/khata/${shopperId}`, { action: "approve", limit: 5000 });
-check("main owner sees the khata", (await main("GET", `/api/owner/customers/${shopperId}`)).data.khata?.limit === 5000);
 r = await shop("GET", `/api/owner/customers/${shopperId}`);
-check("a store doesn't see khata or email", r.data.khata === null && r.data.customer.email === null, r.data);
+check("a store doesn't see email", r.data.customer.email === null, r.data);
 r = await shop("GET", "/api/owner/customers");
 check("the customer list shows the store's own note", r.data.customers.find((c) => c.id === shopperId)?.note === "pamarru note", r.data);
 

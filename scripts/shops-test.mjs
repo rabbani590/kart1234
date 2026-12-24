@@ -117,7 +117,6 @@ r = await chemist("POST", "/api/owner/stock", { items: [{ productId: dish.id, qt
 check("not for another shop's", r.status === 404, r);
 r = await cook("GET", "/api/owner/ready-list?q=rice");
 check("ready list to copy from, without made-up prices", r.data.items.length > 0 && !("price" in r.data.items[0]), r);
-check("khata stays with Pakkinti Basket", (await cook("GET", "/api/owner/khata")).code === "admin_only");
 
 r = await cook("GET", "/api/owner/settings");
 check("owner sees what is missing", r.data.shop.problems.length === 2, r.data.shop);
@@ -173,8 +172,8 @@ r = await anon("POST", "/api/cart/quote", { items: { [dish.id]: 2 }, areaId: "vu
 check("bill uses the shop's prices", r.data.subtotal === 400 && r.data.store.id === food.store.id && r.data.store.local && r.data.store.open && r.data.store.delivers, r);
 check("a shop's order always pays delivery", r.data.delivery === 25 && r.data.toFreeDelivery === 0 && r.data.total === r.data.subtotal + 25 + r.data.fees.reduce((n, f) => n + f.amount, 0), r);
 check("our own is still free above ₹199", (await anon("POST", "/api/cart/quote", { items: { 1: 10 } })).data.delivery === 0);
-check("no coupons or khata for a shop", r.data.accepts.coupons === false && r.data.accepts.khata === false, r);
-check("Pakkinti Basket still takes both", (await anon("POST", "/api/cart/quote", { items: { 1: 1 } })).data.accepts.coupons === true);
+check("no coupons for a shop", r.data.accepts.coupons === false, r);
+check("Pakkinti Basket still takes them", (await anon("POST", "/api/cart/quote", { items: { 1: 1 } })).data.accepts.coupons === true);
 r = await anon("POST", "/api/cart/quote", { items: { [dish.id]: 5 }, coupon: "WELCOME100" });
 check("coupon refused", r.code === "coupon_not_valid", r);
 check("two shops in one order refused", (await order({ [dish.id]: 1, [cotton.id]: 1 })).code === "one_shop");
@@ -183,7 +182,6 @@ check("prescription medicine refused", (await order({ [rx.id]: 1 })).code === "n
 check("also next to other items", (await order({ [cotton.id]: 1, [rx.id]: 1 })).code === "needs_prescription");
 check("and in the bill", (await anon("POST", "/api/cart/quote", { items: { [rx.id]: 1 } })).code === "needs_prescription");
 check("unapproved item refused", (await order({ [gauze.id]: 1 })).code === "unknown_product");
-check("khata refused", (await order({ [dish.id]: 1 }, { payment: { kind: "khata" } })).code === "khata_not_here");
 r = await order({ [dish.id]: 1 }, { address: "Home · 1, Kankipadu", pincode: "521151", areaId: "kankipadu" });
 check("address the shop doesn't reach refused", r.code === "shop_not_here", r);
 check("Pakkinti Basket's own closing still counts for its products", (await order({ 1: 1 })).code === "store_closed");

@@ -75,7 +75,7 @@ export type AppConfig = {
   links: { privacy: string; terms: string; refunds: string; help: string };
 };
 
-export type PaymentKind = "online" | "upi" | "card" | "netbanking" | "wallet" | "kart_wallet" | "cod" | "khata";
+export type PaymentKind = "online" | "upi" | "card" | "netbanking" | "wallet" | "kart_wallet" | "cod";
 
 export type Coupon = { code: string; title: string; description: string; minOrder: number; used?: boolean };
 export type Fee = { key: string; label: string; amount: number };
@@ -167,19 +167,6 @@ export type Wallet = {
   balance: number;
   transactions: { id: string; at: number; amount: number; note: string }[];
   shared: { family: string; owner: string } | null;
-};
-
-export type Khata = {
-  status: "none" | "pending" | "approved" | "paused";
-  limit: number;
-  due: number;
-  overdue: number;
-  available: number;
-  dueBy: number;
-  purchases: { id: string; placedAt: number; total: number }[];
-  payments: { id: string; amount: number; at: number; method: string }[];
-  deliveredOrders: number;
-  trustedAt: number;
 };
 
 export type Notification = { id: string; kind: "order" | "offer" | "help" | "wallet" | "reminder"; at: number; title: string; body: string; orderId: string | null; complaintId?: string | null; read: boolean };

@@ -39,7 +39,7 @@ export type Home = {
   today: { orders: number; revenue: number; cancelled: number; averageOrder: number };
   openOrders: { total: number; latest: Order[] };
   lowStock: { total: number; items: { productId: number; name: string; unit: string; stock: number }[] };
-  waiting: { newOrders: number; refundRequests: number; khataRequests: number };
+  waiting: { newOrders: number; refundRequests: number };
 };
 // The last three are for a branch: own = only this store sells it, hidden = this store doesn't sell it,
 // shared = every store's price, when this one has its own.
@@ -50,26 +50,13 @@ export type Nutrition = { per: "100g" | "100ml" | "pack" | "serving" | "piece"; 
 export type FoodFacts = { diet?: string; jain?: boolean; peanuts?: "contains" | "may" | "none" };
 export type ItemOption = { id: number; name: string; price: number; veg?: boolean; off?: boolean; nutrition?: Nutrition | null };
 export type Category = { slug: string; name: string; icon: string; subcategories: string[] };
-export type Group = "new" | "regular" | "quiet" | "khata";
-export type Customer = { id: string; name: string | null; phone: string; orders: number; spent: number; lastOrderAt: number | null; khataDue: number; groups: Group[]; note: string | null };
-export type Khata = {
-  userId: string;
-  status: "none" | "pending" | "approved" | "paused";
-  name: string;
-  phone: string;
-  limit: number;
-  due: number;
-  overdue: number;
-  available: number;
-  purchases: { id: string; placedAt: number; total: number }[];
-  payments: { id: string; at: number; amount: number; method: string }[];
-};
+export type Group = "new" | "regular" | "quiet";
+export type Customer = { id: string; name: string | null; phone: string; orders: number; spent: number; lastOrderAt: number | null; groups: Group[]; note: string | null };
 export type CustomerPage = {
   customer: { id: string; name: string | null; phone: string; email: string | null; wallet: number; createdAt: number; addresses: { id: string; label: string; line1: string; area: string; landmark?: string; city: string; pincode: string }[] };
   stats: { orders: number; cancelled: number; spent: number; averageOrder: number; firstOrderAt: number | null; lastOrderAt: number | null };
   groups: Group[];
   buysMost: { productId: number; name: string; icon: string; unit: string; qty: number; orders: number }[];
-  khata: Khata | null;
   note: { text: string; at: number } | null;
   orders: Order[];
 };

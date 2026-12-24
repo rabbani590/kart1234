@@ -142,7 +142,7 @@ export function BillDetails({ order }: { order: Order }) {
       ) : null}
       {order.tip ? <Row label={t("Delivery partner tip")}>{rupee(order.tip)}</Row> : null}
       <div className="mt-1.5 flex justify-between border-t border-dashed border-kart-line pt-2.5 text-base font-extrabold">
-        <span>{t(order.payment === PAY_AT_STORE ? "Total (pay at the store)" : paysLater(order) ? "Total (pay on delivery)" : /khata/i.test(order.payment) ? "Total (on khata)" : "Total paid")}</span>
+        <span>{t(order.payment === PAY_AT_STORE ? "Total (pay at the store)" : paysLater(order) ? "Total (pay on delivery)" : "Total paid")}</span>
         <span>{rupee(order.total)}</span>
       </div>
       {order.saved > 0 && (

@@ -2,7 +2,7 @@
 // phones, and a monthly spending limit for each member that every order is checked against.
 import { randomInt } from "node:crypto";
 import { normalizeCode, RELATIONS, type Relation } from "@/lib/family";
-import { startOfMonthIST } from "@/lib/khata";
+import { startOfMonthIST } from "@/lib/month";
 import { ApiError, int, str } from "./http";
 import { AlreadyInFamily, getStore, newId, type UserRecord } from "./db";
 import { toApiOrder } from "./orders";

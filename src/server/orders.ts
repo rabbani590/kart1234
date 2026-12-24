@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import { couponDiscount } from "@/lib/checkout/coupons";
 import { COD_LIMIT } from "@/lib/checkout/payments";
 import { canCancel, NO_RIDER, ORDER_STEPS, orderProgress, PAY_AT_STORE, stepsOf, shopSecondsLeft, type Order, type OrderLine } from "@/lib/orders";
-import { KHATA_PAYMENT, startOfMonthIST } from "@/lib/khata";
+import { startOfMonthIST } from "@/lib/month";
 import type { OrderLunch } from "@/lib/lunch";
 import { sharesDelivery, waitsForNeighbours } from "@/lib/together";
 import { computeTotals, pickupTotals, platformFeeFor } from "@/lib/pricing";
@@ -28,7 +28,6 @@ import { notifyOrder } from "./notify";
 import { notifyRiders } from "./rider-notify";
 import { alertOwner } from "./owner-alerts";
 import { refundOf } from "@/lib/packer";
-import { summaryOf } from "./khata";
 import { giveBack, sendRefundsSoon } from "./bank-refunds";
 import { pickupPlace } from "./pickup";
 import { payMode, requireDemoPayments } from "./payments-mode";
@@ -42,7 +41,7 @@ import { storeForArea, type LocalShop } from "./stores";
 import { getStore, OutOfStock, type OrderRecord, type UserRecord } from "./db";
 
 // "wallet" is another company's wallet (Paytm, PhonePe); "kart_wallet" is the balance kept with Pakkinti Basket.
-const PAYMENT_KINDS = ["upi", "card", "netbanking", "wallet", "kart_wallet", "cod", "khata"] as const;
+const PAYMENT_KINDS = ["upi", "card", "netbanking", "wallet", "kart_wallet", "cod"] as const;
 type PaymentKind = (typeof PAYMENT_KINDS)[number];
 const PAYMENT_LABELS: Record<PaymentKind | "online", string> = {
   online: "Paid online",
@@ -52,13 +51,12 @@ const PAYMENT_LABELS: Record<PaymentKind | "online", string> = {
   wallet: "Wallet",
   kart_wallet: "Pakkinti Wallet",
   cod: "Cash on delivery",
-  khata: KHATA_PAYMENT,
 };
 const MAX_QTY = 20; // of one product in one order
 const COD_LABELS = ["Cash on delivery", "UPI on delivery", "Pay by UPI on delivery", PAY_AT_STORE];
-const unpaid = (kind: string) => kind === "cod" || kind === "khata";
+const unpaid = (kind: string) => kind === "cod";
 /** False for orders of the test days that were marked paid although no money moved: nothing to give back. */
-const moneyCame = (o: OrderRecord) => !!o.paid && (payMode() === "demo" || !!o.paymentId || ["cod", "khata", "kart_wallet"].includes(o.paymentKind ?? ""));
+const moneyCame = (o: OrderRecord) => !!o.paid && (payMode() === "demo" || !!o.paymentId || ["cod", "kart_wallet"].includes(o.paymentKind ?? ""));
 
 // ---------- Input parsing ----------
 
@@ -181,7 +179,7 @@ export async function quote(input: { items: Record<number, number>; coupon?: str
     toFreeDelivery: t.toFreeDelivery,
     areaId,
     pickup: place,
-    accepts: { coupons: !shop.local, khata: !shop.local },
+    accepts: { coupons: !shop.local },
     store: {
       id: shop.id,
       name: shop.name,
@@ -299,14 +297,13 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
   // The shop, rider and sales report read this label, so it can't say something the kind doesn't:
   // no "Paid by UPI" on a cash order.
   const label = str(pay.label, "payment.label", { max: 80, required: false });
-  const labelOk = kind === "cod" ? COD_LABELS.includes(label) : !["khata", "kart_wallet", "online"].includes(kind) && !/on delivery|at the store|cash|khata/i.test(label);
+  const labelOk = kind === "cod" ? COD_LABELS.includes(label) : !["kart_wallet", "online"].includes(kind) && !/on delivery|at the store|cash|khata/i.test(label);
   const payLabel = pickup && kind === "cod" ? PAY_AT_STORE : (labelOk && label !== PAY_AT_STORE && label) || PAYMENT_LABELS[kind];
 
   const bill = prepaid?.bill ?? await quote({ items, coupon: str(body.coupon, "coupon", { max: 30, required: false }) || undefined, tip: parseTip(body.tip), areaId: area.id, userId: user.id, pickup, planned: !!plan }, plan ? istTime(plan.slot.date, windowOf(plan.slot.window)!.from) : now);
   const shop = await sellerOf(items, area.id);
   const platformFee = platformFeeFor(!!shop.local);
   if (!pickup && shop.local && !shop.local.areaIds.includes(area.id)) throw new ApiError(409, "shop_not_here", `${shop.name} doesn't deliver to ${area.name}. Pick another address or another shop.`);
-  if (shop.local && kind === "khata") throw new ApiError(400, "khata_not_here", "Khata works on Pakkinti Basket's own products, not on orders from local shops.");
   // How local shops get their share of online payments is not decided yet.
   if (shop.local && kind === "online") throw new ApiError(400, "online_not_here", "Orders from local shops are paid in cash on delivery for now.");
   if (shop.closed && !prepaid && !plan) throw new ApiError(409, "store_closed", `${shop.name} is closed right now. Please try again later.`);
@@ -405,20 +402,14 @@ async function makeOrder(user: UserRecord, body: Record<string, unknown>, { via,
       userId: user.id,
       walletUserId: family?.ownerId ?? user.id,
       walletAmount: kind === "kart_wallet" ? bill.total : 0,
-      khata: kind === "khata",
       coupon: (!bill.groupPrice && bill.coupon) || undefined,
       member: buyer?.limit ? { id: buyer.id, since: startOfMonthIST(now) } : undefined,
-      check: ({ balance: all, khata, memberSpent = 0, couponUsed: used }) => {
+      check: ({ balance: all, memberSpent = 0, couponUsed: used }) => {
         if (used) throw couponUsed(bill.coupon!); // two orders at once can't both use it
         if (buyer?.limit) checkLimit(buyer.name, buyer.limit, memberSpent, bill.total);
         const balance = Math.max(0, all - pretend);
         if (kind === "kart_wallet" && balance < bill.total) {
           throw new ApiError(409, "wallet_low", `Your Pakkinti wallet has ₹${balance}. Add money or choose another payment method.`, { balance });
-        }
-        if (khata) {
-          if (khata.account?.status !== "approved") throw new ApiError(409, "khata_not_active", "Your khata is not active yet. Choose another payment method.");
-          const { available } = summaryOf(khata, now);
-          if (bill.total > available) throw new ApiError(409, "khata_limit", `Only ₹${available} left on your khata this month`, { available });
         }
       },
     }, shop.id);
@@ -485,15 +476,12 @@ export async function cancelOrder(user: UserRecord, id: string, reason: string) 
 function cancelled(o: OrderRecord, reason: string, by: "customer" | "store", now: number) {
   const back = o.packRefund ?? 0; // already refunded at packing for items that weren't there
   const refund = moneyCame(o) ? o.total - back : 0;
-  // A cancelled khata order drops off the dues by itself, so its packing refund is taken back.
-  const undo = o.paymentKind === "khata" ? back : 0;
   const order: OrderRecord = {
     ...o,
     cancelledAt: now,
     cancel: { reason, by, refund, refundTo: !refund ? "none" : o.paymentId ? "source" : "wallet" },
     ...(o.storeStatus ? { storeStatus: "cancelled" as const, statusHistory: [...(o.statusHistory ?? []), { status: "cancelled" as const, at: now, by }] } : {}),
   };
-  if (undo) return { order, refund: -undo, refundTo: "khata" as const, refundNote: `Refund taken back: order #${o.id} was cancelled`, restock: true };
   return { ...(refund ? giveBack(order, refund) : { order }), restock: true };
 }
 
@@ -562,7 +550,7 @@ export async function setOrderStatus(id: string, to: unknown, staff: { id: strin
 /**
  * Once packed: replacements the customer didn't answer are left out, and items the store
  * didn't have (or the customer declined, or cheaper replacements) are refunded once.
- * Orders paid online get it back in the bank, wallet orders in the Pakkinti wallet, khata orders off the khata; cash orders just pay less.
+ * Orders paid online get it back in the bank, wallet orders in the Pakkinti wallet; cash orders just pay less.
  */
 export function settlePacking(o: OrderRecord) {
   if (o.packRefund !== undefined || !o.fulfilment) return { order: o };
@@ -571,8 +559,7 @@ export function settlePacking(o: OrderRecord) {
   const order: OrderRecord = { ...o, fulfilment: { ...o.fulfilment, lines } };
   const amount = Math.min(refundOf(order), order.total);
   order.packRefund = amount;
-  const khata = order.paymentKind === "khata";
-  if (!amount || (!moneyCame(order) && !khata)) return { order };
+  if (!amount || !moneyCame(order)) return { order };
   return giveBack(order, amount, `Refund for items not in order #${order.id}`);
 }
 

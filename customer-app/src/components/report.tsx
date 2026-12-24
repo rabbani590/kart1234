@@ -36,7 +36,7 @@ export function ReportSheet({ order, onClose, onDone }: { order: Order; onClose:
   if (done) {
     return (
       <Sheet open title={t("Report a problem")} onClose={onClose}>
-        <Empty icon="✅" title={done.status === "refunded" ? t(order.paymentKind === "khata" ? "{amount} is taken off your khata. Sorry about that!" : paidOnline(order) ? "{amount} goes back to the account you paid from. Banks take up to 10 working days." : "{amount} is in your Pakkinti wallet. Sorry about that!", { amount: rupee(done.refund) }) : paidOnline(order) ? t("Thanks. The store will check this within 24 hours. If approved, {amount} goes back to the account you paid from.", { amount: rupee(done.refund) }) : t("Thanks. The store will check this. Once approved, {amount} goes to your {place}.", { amount: rupee(done.refund), place: t(order.paymentKind === "khata" ? "Khata" : "Pakkinti Wallet") })} />
+        <Empty icon="✅" title={done.status === "refunded" ? t(paidOnline(order) ? "{amount} goes back to the account you paid from. Banks take up to 10 working days." : "{amount} is in your Pakkinti wallet. Sorry about that!", { amount: rupee(done.refund) }) : paidOnline(order) ? t("Thanks. The store will check this within 24 hours. If approved, {amount} goes back to the account you paid from.", { amount: rupee(done.refund) }) : t("Thanks. The store will check this. Once approved, {amount} goes to your {place}.", { amount: rupee(done.refund), place: t("Pakkinti Wallet") })} />
         <Btn title={t("Done")} onPress={onClose} />
       </Sheet>
     );

@@ -238,7 +238,7 @@ try {
   check("paid after it closed: an order of its own at the price paid", o?.together.homes === 1 && o.total === n2.amount && !o.bankRefunds, o);
   check("a closed one is refused before paying", code(await start({ ...shared, together: g2 })) === "together_closed");
 
-  // ---------- Wallet and khata ----------
+  // ---------- Wallet ----------
   const before = await wallet();
   const w = (await c("POST", "/api/payments", { purpose: "wallet", amount: 250 })).data.payment;
   orders.get(w.id).order_status = "PAID";
@@ -248,19 +248,9 @@ try {
   check("and it buys an order", r.status === 201 && (await wallet()) === before + 250 - r.data.order.total, r.data);
   r = await c("POST", `/api/orders/${r.data.order.id}/cancel`, { reason: "x" });
   check("an order paid from the wallet is refunded to the wallet", r.data.order.cancel.refundTo === "wallet" && (await wallet()) === before + 250, r.data);
-  check("nothing to pay on the khata", code(await c("POST", "/api/payments", { purpose: "khata", amount: 50 })) === "nothing_due");
-  await c("POST", "/api/me/khata", { name: "Test Person" });
-  const uid = (await c("GET", "/api/auth/me")).data.user.id;
-  await admin("PATCH", `/api/admin/khata/${uid}`, { action: "approve" });
-  await c("POST", "/api/orders", { ...order, payment: { kind: "khata" } });
-  const due = (await c("GET", "/api/me/khata")).data.khata.due;
-  const k = (await c("POST", "/api/payments", { purpose: "khata", amount: due })).data.payment;
-  orders.get(k.id).order_status = "PAID";
-  await Promise.all([look(k.id), webhook(k.id)]);
-  r = (await c("GET", "/api/me/khata")).data.khata;
-  check("khata dues are paid once", due > 0 && r.due === 0 && r.advance === 0 && r.payments.length === 1, { due, r });
+  check("khata can't be paid any more", code(await c("POST", "/api/payments", { purpose: "khata", amount: 50 })) === "bad_field");
   r = await anon("GET", "/api/app/config?platform=android");
-  check("the apps are told, and old apps aren't offered it", r.data.payments.online === true && r.data.payments.methods.map((m) => m.kind).join() === "kart_wallet,cod,khata", r.data.payments);
+  check("the apps are told, and old apps aren't offered it", r.data.payments.online === true && r.data.payments.methods.map((m) => m.kind).join() === "kart_wallet,cod", r.data.payments);
   check("an unknown payment", (await anon("GET", "/api/payments/pay_0")).status === 404);
 } catch (e) {
   failed++;

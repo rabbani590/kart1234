@@ -15,8 +15,8 @@ const HOUR = 60 * MINUTE;
 
 /** `order` as changed, with `amount` going back the way the customer paid. */
 export function giveBack(order: OrderRecord, amount: number, note?: string): Omit<OrderChange, "restock"> {
-  if (order.paymentKind === "khata") return { order, refund: amount, refundTo: "khata", refundNote: note };
-  if (!order.paymentId || amount <= 0) return { order, refund: amount, refundTo: "wallet", refundNote: note };
+  if (order.paymentKind === "khata") return { order }; // pay-later orders from before December 2026: nothing was paid
+  if (!order.paymentId || amount <= 0) return { order, refund: amount, refundNote: note };
   const now = Date.now();
   const r: BankRefund = { id: newId("ref"), amount, at: now, status: "waiting" };
   return { order: { ...order, bankRefunds: [...(order.bankRefunds ?? []), r], refundDue: now } };
@@ -47,7 +47,7 @@ export async function sendRefunds(orderId: string) {
       if (bankRefunds.some((x) => x.status === "waiting" || x.status === "sent")) {
         order.refundDue = Date.now() + (now ? Math.min(12, tries) * HOUR : Math.min(6 * HOUR, 5 * MINUTE * 2 ** Math.min(tries, 8)));
       } else delete order.refundDue;
-      return { order, ...(moved ? { refund: mine.amount, refundTo: "wallet" as const, refundNote: `Refund: the bank could not take it, order #${o.id}` } : {}) };
+      return { order, ...(moved ? { refund: mine.amount, refundNote: `Refund: the bank could not take it, order #${o.id}` } : {}) };
     });
     if (moved && saved) await notifyRefundToWallet(saved, r.amount);
   }

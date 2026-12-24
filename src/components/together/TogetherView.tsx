@@ -138,7 +138,7 @@ function Rules() {
   return (
     <ul className="list-disc space-y-1.5 pl-5 text-sm text-kart-muted">
       <li>{t("Up to {n} homes in the same delivery area, with items for {amount} or more from each home.", { n: MAX_HOMES, amount: rupee(MIN_ITEMS) })}</li>
-      <li>{t("You pay the normal {amount} when you order. When neighbours join, the difference comes back the way you paid. Cash and khata bills get lower.", { amount: rupee(DELIVERY_FEE) })}</li>
+      <li>{t("You pay the normal {amount} when you order. When neighbours join, the difference comes back the way you paid. Cash bills get lower.", { amount: rupee(DELIVERY_FEE) })}</li>
       <li>{t("If nobody joins, it is a normal order with the normal delivery charge.")}</li>
       <li>{t("Delivery is still free when your items cost {amount} or more.", { amount: rupee(FREE_DELIVERY_ABOVE) })}</li>
       <li>{t("You can cancel until the shared order closes. After that, please call the store.")}</li>

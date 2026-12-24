@@ -9,7 +9,7 @@ export type Session = {
   role: "rider" | "store" | "applicant";
   token: string;
   name: string;
-  /** Set for the other Pakkinti Basket stores: they have their own stock, prices and extra products. The admin runs khata and hours for them. */
+  /** Set for the other Pakkinti Basket stores: they have their own stock, prices and extra products. The admin runs the hours for them. */
   branch?: boolean;
   /** Set for a local shop (restaurant, medical...): it has its own items, prices and hours. */
   kind?: string;
@@ -34,7 +34,7 @@ const SessionContext = createContext<Ctx | null>(null);
 export const useSession = () => useContext(SessionContext)!;
 
 const storeOf = (s: StoreLogin["store"]) => ({ kind: s?.kind || undefined, branch: !!s && s.id !== "main" && !s.kind });
-/** Khata, and closing every store at once, belong to the main store only. */
+/** Closing every store at once belongs to the main store only. */
 export const isMainStore = (s: Session) => !s.branch && !s.kind;
 const fromStore = (r: StoreLogin): Session => ({ role: "store", token: r.token, name: r.store?.name || r.owner.name, ...storeOf(r.store), mustChangePassword: r.mustChangePassword });
 

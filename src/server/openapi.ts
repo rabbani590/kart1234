@@ -295,23 +295,6 @@ const complaint = {
 };
 const sentPhotos = d({ ...list(S), maxItems: 3 }, "JPEG, PNG or WebP as base64, shrunk on the phone to a few hundred KB each");
 
-const khata = {
-  status: d(oneOf("none", "pending", "approved", "paused"), "none: not asked for yet; pending: waiting for the store"),
-  limit: RS,
-  name: S,
-  phone: S,
-  appliedAt: orNull(MS),
-  approvedAt: orNull(MS),
-  due: RS,
-  overdue: d(RS, "Part of due from earlier months"),
-  spent: RS,
-  paid: RS,
-  advance: RS,
-  available: d(RS, "How much more can be bought on khata"),
-  dueBy: MS,
-  purchases: list(obj({ id: d(S, "Order id"), placedAt: MS, total: RS })),
-  payments: list(obj({ id: S, amount: RS, at: MS, method: S, "by?": S })),
-};
 const memberInput = { name: S, phone: S, relation: oneOf(...RELATIONS), "limit?": orNull(d(RS, "Monthly limit. null or 0 means no limit.")) };
 
 const riderProfile = { id: S, name: S, phone: S, vehicle: S, rating: N, online: B };
@@ -544,7 +527,7 @@ const schemas: Record<string, Schema> = {
     toFreeDelivery: RS,
     areaId: S,
     store: obj({ id: d(S, "Store serving this area (main or ST01...)"), name: S, open: B, opensAt: S, closesAt: S, "zonePaused?": B, "local?": d(B, "A local shop"), "delivers?": d(B, "Local shop: whether it delivers to this area") }),
-    accepts: d(obj({ coupons: B, khata: B }), "Both false for a local shop"),
+    accepts: d(obj({ coupons: B }), "False for a local shop"),
   }),
   OrderInput: obj({
     items,
@@ -552,7 +535,7 @@ const schemas: Record<string, Schema> = {
     "address?": S,
     "pincode?": S,
     "spot?": d(obj({ lat: N, lng: N }), "The house on the map, sent along with address. Ignored when it is far from the delivery area."),
-    payment: obj({ kind: d(oneOf("upi", "card", "netbanking", "wallet", "kart_wallet", "cod", "khata"), "wallet is another company's wallet such as Paytm; kart_wallet is the customer's Pakkinti Basket balance"), "label?": S }),
+    payment: obj({ kind: d(oneOf("upi", "card", "netbanking", "wallet", "kart_wallet", "cod"), "wallet is another company's wallet such as Paytm; kart_wallet is the customer's Pakkinti Basket balance"), "label?": S }),
     "coupon?": S,
     "tip?": { type: "integer", minimum: 0, maximum: 500 },
     "areaId?": S,
@@ -633,8 +616,6 @@ const schemas: Record<string, Schema> = {
     shared: orNull(d(obj({ family: S, owner: S }), "Set when this is the family's shared wallet")),
     "ownBalance?": d(RS, "A family member's own money, usable again after leaving the family"),
   }),
-  Khata: obj(khata),
-  KhataForStore: obj({ userId: S, ...khata }),
   Family: obj({
     id: S,
     name: S,
@@ -741,7 +722,7 @@ const schemas: Record<string, Schema> = {
   StoreNow: obj({ open: B, closedBy: orNull(d(oneOf("hours", "admin"), "admin: someone closed the store by hand")), opensAt: S, closesAt: S }),
   Payment: obj({
     id: S,
-    purpose: oneOf("order", "wallet", "khata"),
+    purpose: oneOf("order", "wallet"),
     amount: RS,
     status: d(oneOf("pending", "paid", "done", "failed", "wallet"), "paid: the money came, the order is being placed. wallet: paid, but the order couldn't be placed (message says why), so the money is in the Pakkinti wallet"),
     orderId: orNull(S),
@@ -790,7 +771,6 @@ const photoBody = obj({ data: d(S, "JPG, PNG or WebP as base64, up to 2 MB") });
 
 const shopItemRes = obj({ product: ref("ShopItem") });
 const shopItemsRes = obj({ items: list(ref("ShopItem")), total: I, page: I, limit: I, sections: list(S), kind: obj({ id: shopKind, name: S, icon: S, licence: orNull(S), sections: list(S) }) });
-const khataRes = obj({ khata: { allOf: [ref("Khata"), obj({ deliveredOrders: I, trustedAt: d(I, "Delivered orders needed for approval at once") })] } });
 const familyRes = obj({ family: ref("Family") });
 const paged = { limit: I, offset: I };
 const reviewPage = { limit: { type: "integer", minimum: 1, maximum: 50, default: 20 }, offset: I };
@@ -1051,7 +1031,6 @@ const ownerSettingsRes = obj({
   store: ref("StoreNow"),
   "shop?": d(obj({ id: S, name: S, kind: shopKind, address: S, phone: S, licence: S, licenceName: orNull(S), openHour: I, closeHour: I, prepMinutes: I, legalName: S, gstin: S, pharmacist: S, logo: S, photo: S, about: S, checked: B, lat: orNull(N), lng: orNull(N), areaIds: list(S), problems: d(list(S), "Why customers can't see the shop yet") }), "Local shops only"),
 });
-const ownerKhataRes = obj({ khata: ref("KhataForStore") });
 
 const customerGroups = list(oneOf(...CUSTOMER_GROUPS.slice(1)));
 const customerNote = orNull(obj({ text: S, at: MS }));
@@ -1060,7 +1039,6 @@ const adminCustomer = obj({
   stats: obj({ orders: I, cancelled: I, spent: RS, averageOrder: RS, firstOrderAt: orNull(MS), lastOrderAt: orNull(MS) }),
   groups: customerGroups,
   buysMost: list(obj({ productId: I, name: S, icon: S, unit: S, qty: I, orders: I })),
-  khata: { allOf: [ref("KhataForStore")], nullable: true },
   note: customerNote,
   orders: list(ref("Order")),
   blocked: orNull(obj({ at: MS, reason: S })),
@@ -1173,7 +1151,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
         today: obj({ orders: I, revenue: RS, cancelled: I, averageOrder: RS, byStatus: map(I) }),
         openOrders: obj({ total: I, latest: list(ref("Order")) }),
         lowStock: obj({ total: I, items: list(obj({ productId: I, name: S, unit: S, stock: I })) }),
-        waiting: obj({ newOrders: I, refundRequests: I, khataRequests: I }),
+        waiting: obj({ newOrders: I, refundRequests: I, khataRequests: d(I, "Always 0. Khata was removed; older Partner apps still read this") }),
       }),
     }),
   },
@@ -1207,11 +1185,11 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
   },
   "/api/owner/customers": {
     get: ownerOp({
-      sum: "Customers with what they spent, when they last ordered and what they owe",
-      about: `regular: ${REGULAR_ORDERS} or more orders in 60 days. quiet: no order for ${QUIET_DAYS} days. new: at most one order. khata: money due.`,
+      sum: "Customers with what they spent, when they last ordered",
+      about: `regular: ${REGULAR_ORDERS} or more orders in 60 days. quiet: no order for ${QUIET_DAYS} days. new: at most one order.`,
       query: { q: d(S, "Phone, name or note"), group: oneOf(...CUSTOMER_GROUPS), sort: oneOf(...CUSTOMER_SORTS), ...paged },
       res: obj({
-        customers: list(obj({ id: S, name: orNull(S), phone: S, createdAt: MS, orders: I, spent: RS, lastOrderAt: orNull(MS), khataDue: RS, groups: customerGroups, note: orNull(S) })),
+        customers: list(obj({ id: S, name: orNull(S), phone: S, createdAt: MS, orders: I, spent: RS, lastOrderAt: orNull(MS), groups: customerGroups, note: orNull(S) })),
         total: I,
         counts: map(I),
       }),
@@ -1220,14 +1198,13 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
   },
   "/api/owner/customers/{id}": {
     get: ownerOp({
-      sum: "One customer: addresses, totals, what they buy most, khata, note and orders",
-      about: "Notes are per store. Stores other than the main one get khata and email as null, and only the addresses they deliver to.",
+      sum: "One customer: addresses, totals, what they buy most, note and orders",
+      about: "Notes are per store. Stores other than the main one get email as null, and only the addresses they deliver to.",
       res: obj({
         customer: { allOf: [ref("Customer"), obj({ addresses: list(ref("Address")) })] },
         stats: obj({ orders: I, cancelled: I, spent: RS, averageOrder: RS, firstOrderAt: orNull(MS), lastOrderAt: orNull(MS) }),
         groups: customerGroups,
         buysMost: list(obj({ productId: I, name: S, icon: S, unit: S, qty: I, orders: I })),
-        khata: { allOf: [ref("KhataForStore")], nullable: true },
         note: customerNote,
         orders: list(ref("Order")),
       }),
@@ -1244,7 +1221,7 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
   "/api/owner/orders/{id}/issues/{issueId}": {
     post: ownerOp({
       sum: "Approve or decline a refund request",
-      about: "Approving pays the customer's wallet at once, or takes it off their khata.",
+      about: "Approving pays the customer's wallet at once.",
       body: obj({ action: oneOf("approve", "decline"), "amount?": d(RS, "To refund less than was asked") }),
       res: orderRes,
       errors: { 400: "bad_field", 404: "not_found", 409: "already_answered" },
@@ -1345,18 +1322,6 @@ const ownerEndpoints: Record<string, Record<string, Op>> = {
       errors: { 400: "bad_field" },
     }),
   },
-  "/api/owner/khata": { get: ownerOp({ sum: "Every khata, requests first", res: obj({ khatas: list(ref("KhataForStore")) }) }) },
-  "/api/owner/khata/{userId}": {
-    patch: ownerOp({
-      sum: "Approve, pause or close a khata, or change its limit",
-      body: obj({ "action?": oneOf("approve", "pause", "resume", "close"), "limit?": RS }),
-      res: ownerKhataRes,
-      errors: { 400: "missing_field, bad_field", 404: "not_found", 409: "bad_status" },
-    }),
-  },
-  "/api/owner/khata/{userId}/payments": {
-    post: ownerOp({ sum: "Record cash paid at the store", body: obj({ amount: RS }), status: 201, res: ownerKhataRes, errors: { 400: "bad_field, too_much", 404: "not_found", 409: "nothing_due" } }),
-  },
 };
 
 const endpoints: Record<string, Record<string, Op>> = {
@@ -1440,7 +1405,7 @@ const endpoints: Record<string, Record<string, Op>> = {
         "Can't be undone. Removes the profile, addresses, wallet, devices and notifications, and logs out everywhere. The store keeps its sales records without the customer's details. The phone number can sign up again.",
       query: { "confirm!": oneOf("true"), forfeitWallet: d(oneOf("true", "false"), "Send true after the customer agrees to lose their wallet money") },
       res: okBody,
-      errors: { 400: "confirm_needed", 409: "open_orders, khata_due, wallet_balance" },
+      errors: { 400: "confirm_needed", 409: "open_orders, wallet_balance" },
     },
   },
   "/api/me/addresses": {
@@ -1623,7 +1588,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       body: ref("OrderInput"),
       status: 201,
       res: orderRes,
-      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid, khata_not_here", 403: "account_blocked (the store stopped this customer from ordering)", 409: "pickup_off, one_shop, needs_prescription, shop_not_here, shop_unavailable, store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit, coupon_used, together_closed, together_full, together_area, together_min, together_twice, together_slot, together_delivery, together_own", 501: "payments_not_ready" },
+      errors: { 400: "empty_cart, unknown_product, bad_address, not_serviceable, bad_payment, cod_limit, coupon_not_valid", 403: "account_blocked (the store stopped this customer from ordering)", 409: "pickup_off, one_shop, needs_prescription, shop_not_here, shop_unavailable, store_closed, zone_paused, price_changed, out_of_stock, wallet_low, khata_not_active, khata_limit, family_limit, coupon_used, together_closed, together_full, together_area, together_min, together_twice, together_slot, together_delivery, together_own", 501: "payments_not_ready" },
     },
   },
   "/api/together": {
@@ -1759,7 +1724,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       tag: "Payments",
       auth: "customer",
       about: "Only when payments.online is true in /api/app/config. Open payUrl in the phone's browser (UPI apps need a real browser, not a web view). Then ask GET /api/payments/{id} every few seconds, and when the app comes back to the front, until the status is done, wallet or failed. The order is placed by the server once the money has come: don't send POST /api/orders as well.",
-      body: obj({ purpose: oneOf("order", "wallet", "khata"), "order?": d({ type: "object", additionalProperties: true }, "For purpose order: the body of POST /api/orders, without payment. Send expectedTotal too"), "amount?": d(RS, "For wallet and khata") }),
+      body: obj({ purpose: oneOf("order", "wallet"), "order?": d({ type: "object", additionalProperties: true }, "For purpose order: the body of POST /api/orders, without payment. Send expectedTotal too"), "amount?": d(RS, "For wallet") }),
       status: 201,
       res: obj({ payment: ref("Payment") }),
       errors: { 400: "bad_field, nothing_to_pay, online_not_here, wallet_full, too_much, and the 400 errors of POST /api/orders", 409: "nothing_due, and the 409 errors of POST /api/orders", 429: "too_many", 501: "payments_not_ready", 502: "payment_unavailable" },
@@ -1789,16 +1754,9 @@ const endpoints: Record<string, Record<string, Op>> = {
     post: { sum: "Join a gym with its code", tag: "Account", auth: "customer", body: obj({ code: S }), status: 201, res: gymPrice, errors: { 404: "bad_code", 409: "gym_off", 429: "login_locked" } },
     delete: { sum: "Leave the gym", tag: "Account", auth: "customer", res: gymPrice },
   },
-  "/api/me/wallet": { get: { sum: "Pakkinti wallet balance and history", tag: "Wallet and khata", auth: "customer", res: ref("Wallet") } },
+  "/api/me/wallet": { get: { sum: "Pakkinti wallet balance and history", tag: "Wallet", auth: "customer", res: ref("Wallet") } },
   "/api/me/wallet/topup": {
-    post: { sum: "Add money to the Pakkinti wallet", tag: "Wallet and khata", auth: "customer", body: obj({ amount: { ...RS, minimum: 10, maximum: 10000 }, "method?": oneOf("UPI", "Card", "Netbanking") }), res: ref("Wallet"), errors: { 400: "bad_field, wallet_full" } },
-  },
-  "/api/me/khata": {
-    get: { sum: "The customer's khata (credit book)", tag: "Wallet and khata", auth: "customer", res: khataRes },
-    post: { sum: "Ask for a khata", tag: "Wallet and khata", auth: "customer", about: "Regular customers are approved at once; others wait for the store.", body: obj({ "name?": S }), status: 201, res: khataRes, errors: { 400: "missing_field", 409: "khata_exists" } },
-  },
-  "/api/me/khata/pay": {
-    post: { sum: "Pay money due on the khata", tag: "Wallet and khata", auth: "customer", body: obj({ amount: RS, "method?": oneOf("UPI") }), res: khataRes, errors: { 400: "bad_field, too_much", 409: "nothing_due" } },
+    post: { sum: "Add money to the Pakkinti wallet", tag: "Wallet", auth: "customer", body: obj({ amount: { ...RS, minimum: 10, maximum: 10000 }, "method?": oneOf("UPI", "Card", "Netbanking") }), res: ref("Wallet"), errors: { 400: "bad_field, wallet_full" } },
   },
   "/api/repeats/options": {
     get: {
@@ -1917,20 +1875,6 @@ const endpoints: Record<string, Record<string, Op>> = {
     get: { sum: "The family's orders", tag: "Family", auth: "customer", about: "The owner sees everyone's, members see their own.", query: { limit: { type: "integer", minimum: 1, maximum: 100, default: 30 } }, res: obj({ orders: list(ref("Order")) }), errors: { 404: "no_family" } },
   },
 
-  "/api/admin/khata": { get: { sum: "Every khata, requests first", tag: "Store team", auth: "admin", res: obj({ khatas: list(ref("KhataForStore")) }) } },
-  "/api/admin/khata/{userId}": {
-    patch: {
-      sum: "Approve, pause or close a khata, or change its limit",
-      tag: "Store team",
-      auth: "admin",
-      body: obj({ "action?": oneOf("approve", "pause", "resume", "close"), "limit?": RS }),
-      res: obj({ khata: ref("KhataForStore") }),
-      errors: { 400: "missing_field, bad_field", 404: "not_found", 409: "bad_status" },
-    },
-  },
-  "/api/admin/khata/{userId}/payments": {
-    post: { sum: "Record cash paid at the store", tag: "Store team", auth: "admin", body: obj({ amount: RS }), status: 201, res: obj({ khata: ref("KhataForStore") }), errors: { 400: "bad_field, too_much", 404: "not_found", 409: "nothing_due" } },
-  },
 
   "/api/admin/login": { post: { sum: "Store admin login", tag: "Store team", body: obj({ email: S, password: S }), res: ref("StaffLogin"), errors: { 401: "bad_login", 429: "login_locked" } } },
   "/api/staff/login": { post: { sum: "Packer login", tag: "Store team", body: obj({ staffId: S, pin: S }), res: ref("StaffLogin"), errors: { 401: "bad_login", 429: "login_locked" } } },
@@ -2001,7 +1945,7 @@ const endpoints: Record<string, Record<string, Op>> = {
       about: "The groups are the same as in /api/owner/customers.",
       query: { q: d(S, "Phone, name or note"), group: oneOf(...CUSTOMER_GROUPS), sort: oneOf(...CUSTOMER_SORTS), ...paged },
       res: obj({
-        customers: list(obj({ id: S, name: orNull(S), phone: S, createdAt: MS, orders: I, spent: RS, lastOrderAt: orNull(MS), khataDue: RS, groups: customerGroups, note: orNull(S), blocked: B })),
+        customers: list(obj({ id: S, name: orNull(S), phone: S, createdAt: MS, orders: I, spent: RS, lastOrderAt: orNull(MS), groups: customerGroups, note: orNull(S), blocked: B })),
         total: I,
         counts: map(I),
       }),
@@ -2009,7 +1953,7 @@ const endpoints: Record<string, Record<string, Op>> = {
     },
   },
   "/api/admin/customers/{id}": {
-    get: { sum: "One customer: addresses, totals, khata, note, orders and ratings", tag: "Store team", auth: "admin", res: adminCustomer, errors: { 404: "not_found" } },
+    get: { sum: "One customer: addresses, totals, note, orders and ratings", tag: "Store team", auth: "admin", res: adminCustomer, errors: { 404: "not_found" } },
     patch: {
       sum: "Save a note about a customer, or stop them from ordering",
       tag: "Store team",
@@ -2255,7 +2199,7 @@ export function openApiSpec() {
         'Grocery delivery API for the Pakkinti Basket website and the iOS and Android apps.\n\nErrors always look like {"error": {"code": "otp_wrong", "message": "..."}}: check code in the app, show message to the user. Prices are whole rupees and times are milliseconds since 1970.',
     },
     servers: [{ url: SITE_URL }],
-    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Payments", "Wallet and khata", "Family", "Rider app", "Store team", "Stores", "Store owner", "Registration"].map((name) => ({ name })),
+    tags: ["App", "Login", "Account", "Notifications", "Shop", "Orders", "Payments", "Wallet", "Family", "Rider app", "Store team", "Stores", "Store owner", "Registration"].map((name) => ({ name })),
     paths: Object.fromEntries(
       Object.entries(endpoints).map(([path, ops]) => [path, Object.fromEntries(Object.entries(ops).map(([m, o]) => [m, operation(m, path, o)]))]),
     ),

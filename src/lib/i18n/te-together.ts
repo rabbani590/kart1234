@@ -17,7 +17,7 @@ export const teTogether: Record<string, string> = {
   "Start and get the link": "మొదలుపెట్టి లింక్ పొందండి",
   "Log in to start": "మొదలుపెట్టడానికి లాగిన్ అవ్వండి",
   "Up to {n} homes in the same delivery area, with items for {amount} or more from each home.": "ఒకే డెలివరీ ప్రాంతంలో {n} ఇళ్ల వరకు చేరవచ్చు. ప్రతి ఇల్లు కనీసం {amount} వస్తువులు తీసుకోవాలి.",
-  "You pay the normal {amount} when you order. When neighbours join, the difference comes back the way you paid. Cash and khata bills get lower.": "ఆర్డర్ చేసినప్పుడు మామూలు {amount} పడుతుంది. పొరుగువారు చేరితే తేడా మొత్తం మీరు కట్టిన విధంగానే తిరిగి వస్తుంది. నగదు, ఖాతా బిల్లులు తగ్గుతాయి.",
+  "You pay the normal {amount} when you order. When neighbours join, the difference comes back the way you paid. Cash bills get lower.": "ఆర్డర్ చేసినప్పుడు మామూలు {amount} పడుతుంది. పొరుగువారు చేరితే తేడా మొత్తం మీరు కట్టిన విధంగానే తిరిగి వస్తుంది. నగదు బిల్లులు తగ్గుతాయి.",
   "If nobody joins, it is a normal order with the normal delivery charge.": "ఎవరూ చేరకపోతే, అది మామూలు డెలివరీ ఛార్జీతో మామూలు ఆర్డర్.",
   "Delivery is still free when your items cost {amount} or more.": "మీ వస్తువులు {amount} లేదా అంతకంటే ఎక్కువైతే డెలివరీ ఎప్పటిలాగే ఉచితం.",
   "You can cancel until the shared order closes. After that, please call the store.": "ఉమ్మడి ఆర్డర్ ముగిసే వరకు రద్దు చేయవచ్చు. తర్వాత దయచేసి స్టోర్‌కు కాల్ చేయండి.",

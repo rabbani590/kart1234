@@ -34,7 +34,6 @@ const NAV = [
   { href: "/admin/gyms", label: "Gym partners", icon: "🏋️" },
   { href: "/admin/reviews", label: "Ratings", icon: "⭐" },
   { href: "/admin/complaints", label: "Complaints", icon: "💬" },
-  { href: "/admin/khata", label: "Khata", icon: "📒" },
   { href: "/admin/riders", label: "Riders", icon: "🛵" },
   { href: "/admin/stores", label: "Stores", icon: "🏪" },
   { href: "/admin/shops", label: "Local shops", icon: "🍛" },

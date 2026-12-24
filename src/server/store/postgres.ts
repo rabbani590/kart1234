@@ -5,7 +5,7 @@ import postgres from "postgres";
 import { products } from "@/lib/data/products";
 import { baseId } from "@/lib/shops";
 import { SAMPLE_DATA } from "@/lib/sample-data";
-import { accountsPostgres, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge } from "./accounts-postgres";
+import { accountsPostgres, checkCharge, deleteAccounts, moveWallet, takeCharge } from "./accounts-postgres";
 import { ACCOUNTS_SQL } from "./accounts-schema";
 import { REVIEWS_SQL, reviewsPostgres } from "./reviews-postgres";
 import { complaintsPostgres, COMPLAINTS_SQL } from "./complaints-postgres";
@@ -468,7 +468,7 @@ export const postgresStore: Store = {
           ? await tx`select * from kart_orders where id = ${id} and user_id = ${userId} for update`
           : await tx`select * from kart_orders where id = ${id} for update`;
         if (!r) return null;
-        const { order, refund = 0, refundTo = "wallet", refundNote = `Refund for cancelled order #${id}`, restock = false } = decide(toOrder(r));
+        const { order, refund = 0, refundNote = `Refund for cancelled order #${id}`, restock = false } = decide(toOrder(r));
         const { userId: owner, ...data } = order;
         await tx`update kart_orders set cancelled_at = ${order.cancelledAt ?? null}, total = ${order.total}, data = ${tx.json(data as never)} where id = ${id}`;
         if (restock) {
@@ -483,9 +483,7 @@ export const postgresStore: Store = {
             }
           }
         }
-        if (refund && refundTo === "khata") {
-          await addKhataPayment(tx, owner, { id: newId("kp"), amount: refund, at: Date.now(), method: refundNote, by: "store" });
-        } else if (refund) {
+        if (refund) {
           // A family pays from the owner's wallet; if that account is gone, the customer gets the money.
           const [w] = await tx`select id from kart_users where id = ${order.walletUserId ?? owner} and phone <> ${deletedPhone(order.walletUserId ?? owner)}`;
           await moveWallet(tx, w ? String(w.id) : owner, refund, refundNote);
@@ -577,7 +575,7 @@ export const postgresStore: Store = {
         const [r] = await tx`select * from kart_users where id = ${id} for update`;
         if (!r) throw new Error("user not found");
         const orders = (await tx`select * from kart_orders where user_id = ${id} for update`).map(toOrder);
-        check?.(toUser(r), orders, await khataOf(tx, id));
+        check?.(toUser(r), orders);
         for (const o of orders) {
           const { userId: _u, ...data } = scrubOrder(o);
           void _u;

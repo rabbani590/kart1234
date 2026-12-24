@@ -128,29 +128,18 @@ r = await owner("GET", "/api/owner/sales?days=7");
 check("seven days of sales", r.data.byDay?.length === 7 && r.data.byDay.reduce((n, d) => n + d.sales, 0) === r.data.sales, r);
 check("days is limited", (await owner("GET", "/api/owner/sales?days=9999")).status === 400);
 
-// ---------- Khata ----------
-await shopper("POST", "/api/me/khata", { name: "Test Customer" });
-r = await owner("GET", "/api/owner/khata");
-const k = r.data.khatas?.find((x) => x.phone === phone);
-check("owner sees the khata request", k?.status === "pending", r);
-r = await owner("PATCH", `/api/owner/khata/${k.userId}`, { action: "approve", limit: 1000 });
-check("owner approves it with a limit", r.data.khata?.status === "approved" && r.data.khata.limit === 1000, r);
-const o4 = await order(1, "khata");
-r = await owner("POST", `/api/owner/khata/${k.userId}/payments`, { amount: o4.total });
-check("owner records cash for the khata", r.status === 201 && r.data.khata.due === 0, r);
+const o4 = await order(1, "cod");
 
 // ---------- Customers ----------
 r = await owner("GET", `/api/owner/customers?q=${phone}`);
 const c = r.data.customers?.[0];
 check("owner finds the customer by phone", r.data.total === 1 && c.phone === phone && c.orders === 3 && c.spent === o1.total + o3.total + o4.total, r);
 check("three orders make a regular", c.groups.includes("regular") && r.data.counts.regular >= 1, r);
-r = await owner("GET", "/api/owner/customers?group=khata&limit=200");
-check("nothing due, so not in the khata group", !r.data.customers.some((x) => x.id === c.id), r);
 check("unknown group refused", (await owner("GET", "/api/owner/customers?group=vip")).status === 400);
 r = await owner("PATCH", `/api/owner/customers/${c.id}`, { note: "Call after 6 PM" });
 check("owner saves a note", r.data.note?.text === "Call after 6 PM", r);
 r = await owner("GET", `/api/owner/customers/${c.id}`);
-check("customer page: note, totals, favourites, khata", r.data.note.text && r.data.stats.cancelled === 1 && r.data.buysMost[0].productId === id && r.data.khata.due === 0 && r.data.orders.length === 4, r);
+check("customer page: note, totals, favourites", r.data.note.text && r.data.stats.cancelled === 1 && r.data.buysMost[0].productId === id && r.data.orders.length === 4, r);
 check("the customer never sees the note", !JSON.stringify((await shopper("GET", "/api/me")).data).includes("after 6"));
 r = await owner("PATCH", `/api/owner/customers/${c.id}`, { note: "" });
 check("a blank note is removed", r.data.note === null, r);

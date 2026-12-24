@@ -200,8 +200,8 @@ export const useOrders = create<OrdersState>()(
         if (!o || o.cancelledAt) return;
         const p = orderProgress(o, now);
         if (by === "customer" ? !canCancel(p) : p.delivered) return;
-        // Cash on delivery and khata were never paid, so there is nothing to refund.
-        const paid = !paysLater(o) && !/khata/i.test(o.payment);
+        // Cash on delivery was never paid, so there is nothing to refund.
+        const paid = !paysLater(o);
         const refund = paid ? o.total : 0;
         set((s) => ({
           orders: s.orders.map((x) =>

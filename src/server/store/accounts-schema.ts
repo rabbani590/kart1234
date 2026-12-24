@@ -1,5 +1,6 @@
-// Tables for khata, family accounts and regular lists. Runs right after SCHEMA_SQL.
+// Tables for family accounts and regular lists. Runs right after SCHEMA_SQL.
 export const ACCOUNTS_SQL = `
+-- Khata was removed in December 2026. Its two tables stay so that no old record is lost.
 create table if not exists kart_khata (
   user_id     text primary key references kart_users(id) on delete cascade,
   status      text not null check (status in ('none', 'pending', 'approved', 'paused')),

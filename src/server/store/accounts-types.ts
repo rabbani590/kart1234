@@ -1,22 +1,7 @@
-// Khata, family, wallet and regular-list part of the data store (see types.ts).
-import type { KhataPayment, KhataPurchase, KhataStatus } from "@/lib/khata";
+// Family, wallet and regular-list part of the data store (see types.ts).
 import type { Relation } from "@/lib/family";
 import type { Address } from "@/lib/types";
 import type { OrderRecord } from "./types";
-
-export type KhataAccount = {
-  status: KhataStatus; // "none" = closed or never opened
-  limit: number;
-  name: string;
-  phone: string;
-  appliedAt?: number;
-  approvedAt?: number;
-};
-export type KhataState = {
-  account: KhataAccount | null;
-  payments: KhataPayment[]; // newest first
-  bought: KhataPurchase[]; // khata orders that were not cancelled, newest first
-};
 
 export type MemberRecord = {
   id: string;
@@ -49,22 +34,15 @@ export type OrderCharge = {
   walletUserId: string;
   /** Rupees to take from that wallet (0 = not paid by Pakkinti wallet). */
   walletAmount: number;
-  khata: boolean; // load the khata for `check`
   coupon?: string; // look up whether this customer used it before (cancelled orders don't count)
   member?: { id: string; since: number }; // load what this family member spent since then
   /** Throws to refuse the order. Runs while the accounts are locked. */
-  check: (s: { balance: number; khata?: KhataState; memberSpent?: number; couponUsed?: boolean }) => void;
+  check: (s: { balance: number; memberSpent?: number; couponUsed?: boolean }) => void;
 };
 
 export interface AccountsStore {
   /** Adds money to a wallet. `check` sees the balance first and can throw. With an `id` the money is added only once. */
   creditWallet(userId: string, amount: number, note: string, check?: (balance: number) => void, id?: string): Promise<void>;
-
-  khata(userId: string): Promise<KhataState>;
-  /** Read-change-save of one khata, safe against two requests at once. */
-  changeKhata(userId: string, fn: (s: KhataState) => { account?: KhataAccount; payment?: KhataPayment }): Promise<KhataState>;
-  /** Everyone who ever asked for a khata (store admin). */
-  listKhatas(): Promise<({ userId: string } & KhataState)[]>;
 
   familyOf(userId: string): Promise<FamilyRecord | null>;
   familyByCode(code: string): Promise<FamilyRecord | null>;

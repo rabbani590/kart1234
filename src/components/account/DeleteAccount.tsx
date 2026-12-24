@@ -21,7 +21,6 @@ type Refusal = Extract<ApiResult<unknown>, { ok: false }>;
 // Where the customer can sort out what is stopping the deletion.
 const FIX: Record<string, { href: string; label: string }> = {
   open_orders: { href: "/account/orders", label: "See my orders" },
-  khata_due: { href: "/account/khata", label: "Pay my khata" },
 };
 
 export function DeleteAccount() {

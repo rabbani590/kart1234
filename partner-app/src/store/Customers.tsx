@@ -7,7 +7,6 @@ import { isMainStore, useSession } from "../session";
 import { c } from "../theme";
 import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Line, Loading, Page, Pill, Row, Sheet, Stat, Stats, T, useAction, type Tone } from "../ui";
 import { useLoad } from "../usePoll";
-import { KhataPage } from "./Khata";
 import { OrderPage, STATUS } from "./Orders";
 import { useSettled } from "./Stock";
 import type { Customer, CustomerPage, Group } from "./types";
@@ -18,13 +17,11 @@ const GROUPS: { key: Filter; label: string; about: string }[] = [
   { key: "regular", label: "Regular", about: "3 or more orders in the last 60 days." },
   { key: "quiet", label: "Gone quiet", about: "No order for 30 days. A call can bring them back." },
   { key: "new", label: "New", about: "One order or none so far." },
-  { key: "khata", label: "Khata due", about: "They owe money on their khata." },
 ];
 const TAG: Record<Group, { text: string; tone: Tone }> = {
   regular: { text: "Regular", tone: "good" },
   quiet: { text: "Gone quiet", tone: "warn" },
   new: { text: "New", tone: "quiet" },
-  khata: { text: "Khata due", tone: "bad" },
 };
 const PAGE = 40;
 
@@ -47,7 +44,7 @@ export function Customers() {
       top={
         <>
           <Field placeholder="Search name, phone or note" value={q} onChangeText={setQ} autoCorrect={false} />
-          <Chips value={group} onChange={setGroup} options={GROUPS.filter((g) => main || g.key !== "khata").map((g) => ({ key: g.key, label: data ? `${g.label} ${data.counts[g.key]}` : g.label }))} />
+          <Chips value={group} onChange={setGroup} options={GROUPS.map((g) => ({ key: g.key, label: data ? `${g.label} ${data.counts[g.key]}` : g.label }))} />
         </>
       }
     >
@@ -72,7 +69,7 @@ export function Customers() {
             </View>
           </Row>
           <Row style={{ flexWrap: "wrap", gap: 6 }}>
-            {x.groups.map((g) => <Pill key={g} text={g === "khata" ? `Owes ${rupee(x.khataDue)}` : TAG[g].text} tone={TAG[g].tone} />)}
+            {x.groups.map((g) => <Pill key={g} {...TAG[g]} />)}
             {x.lastOrderAt && <T small muted>Last order {ago(x.lastOrderAt)}</T>}
           </Row>
           {x.note && <T small lines={2}>📝 {x.note}</T>}
@@ -85,12 +82,12 @@ export function Customers() {
 
 function CustomerDetail({ id, onChange }: { id: string; onChange: () => Promise<void> }) {
   const nav = useNav();
-  const { call, session } = useSession();
+  const { call } = useSession();
   const { data, error, reload } = useLoad<CustomerPage>(`/api/owner/customers/${id}`);
   const note = useAction();
   const [draft, setDraft] = useState<string | null>(null); // null = not editing
   if (!data) return <Page title="Customer" back>{error ? <ErrorText text={error} /> : <Loading />}</Page>;
-  const { customer: x, stats, khata } = data;
+  const { customer: x, stats } = data;
   const changed = async () => void (await Promise.all([reload(), onChange()]));
   return (
     <Page title={x.name ?? "Customer"} back onRefresh={reload}>
@@ -126,14 +123,6 @@ function CustomerDetail({ id, onChange }: { id: string; onChange: () => Promise<
         </Stats>
       </Card>
 
-      {khata && isMainStore(session!) && (
-        <Card label="Khata" onPress={() => nav.open(<KhataPage userId={id} onChange={changed} />)}>
-          <Row style={{ justifyContent: "space-between" }}>
-            <T bold>📒 Khata</T>
-            <T bold color={khata.due ? c.red : c.greenDark}>{khata.due ? `Owes ${rupee(khata.due)}` : "Nothing due"} ›</T>
-          </Row>
-        </Card>
-      )}
 
       {data.buysMost.length > 0 && (
         <>

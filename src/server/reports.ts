@@ -43,7 +43,7 @@ async function ordersBetween(start: number, end: number) {
   }
 }
 
-const payKey = (p: string) => (/cash/i.test(p) ? "Cash" : /upi/i.test(p) ? "UPI" : /card/i.test(p) ? "Card" : /wallet/i.test(p) ? "Wallet" : /khata/i.test(p) ? "Khata" : "Other");
+const payKey = (p: string) => (/cash/i.test(p) ? "Cash" : /upi/i.test(p) ? "UPI" : /card/i.test(p) ? "Card" : /wallet/i.test(p) ? "Wallet" : "Other");
 const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((n, x) => n + f(x), 0);
 
 /** Adds up rows that share a key. */

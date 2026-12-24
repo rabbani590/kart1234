@@ -43,7 +43,6 @@ const LOCAL: Tile[] = [
   { to: "/gym", icon: "💪", label: "Gym food", tint: ["#FEE2E2", "#FFF7ED"] },
   { to: "/diet", icon: "🥗", label: "Food needs", tint: ["#D1FAE5", "#F0FDFA"] },
   { to: "/kids", icon: "🎒", label: "Kids corner", tint: ["#FCE7F3", "#FFFBEB"] },
-  { to: "/khata", icon: "📒", label: "Khata", tint: ["#FEF9C3", "#FFFBEB"] },
   { to: "/family", icon: "👨‍👩‍👧", label: "Family account", tint: ["#E0E7FF", "#F0F9FF"] },
 ];
 const PACKS = KITS.filter((k) => k.collection === "packs" || k.slug === "cool-drinks-party" || k.slug === "summer-coolers");

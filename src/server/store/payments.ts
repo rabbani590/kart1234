@@ -11,7 +11,7 @@ type Sql = postgres.Sql;
 export type PaymentRecord = {
   id: string; // also the order number at Cashfree
   userId: string;
-  purpose: "order" | "wallet" | "khata";
+  purpose: "order" | "wallet";
   amount: number; // rupees
   status: "pending" | "paid" | "done" | "failed";
   createdAt: number;

@@ -12,13 +12,12 @@ import type { Address } from "@/lib/types";
 import { ReviewRow, type AdminReview } from "./ReviewRow";
 import { btnGhost, btnPrimary, Card, inputCls, PageHead, StatusPill, timeAgo } from "./ui";
 
-type Row = { id: string; name: string | null; phone: string; createdAt: number; orders: number; spent: number; lastOrderAt: number | null; khataDue: number; note: string | null; blocked: boolean };
+type Row = { id: string; name: string | null; phone: string; createdAt: number; orders: number; spent: number; lastOrderAt: number | null; note: string | null; blocked: boolean };
 type List = { customers: Row[]; total: number; counts: Record<string, number> };
 type Detail = {
   customer: { id: string; name: string | null; phone: string; email: string | null; wallet: number; createdAt: number; addresses: Address[] };
   stats: { orders: number; cancelled: number; spent: number; averageOrder: number };
   buysMost: { productId: number; name: string; icon: string; unit: string; qty: number }[];
-  khata: { due: number; limit: number } | null;
   note: { text: string } | null;
   orders: (Order & { storeStatus: StoreStatus })[];
   blocked: { at: number; reason: string } | null;
@@ -30,7 +29,6 @@ const GROUPS = [
   { key: "new", label: "New" },
   { key: "regular", label: "Regular" },
   { key: "quiet", label: "Not seen for 30 days" },
-  { key: "khata", label: "Owes khata" },
 ];
 const PAGE = 50;
 
@@ -130,7 +128,6 @@ export function CustomersAdmin() {
                     </span>
                   </span>
                   <span className="text-sm text-kart-muted">{c.lastOrderAt ? `Last order ${timeAgo(c.lastOrderAt, now || c.lastOrderAt)}` : "Never ordered"}</span>
-                  {c.khataDue > 0 && <span className="text-sm font-bold text-red-700">Owes {rupee(c.khataDue)}</span>}
                   <span className="ml-auto w-28 text-right text-sm">
                     <b className="block text-base tabular-nums">{rupee(c.spent)}</b>
                     {c.orders} {c.orders === 1 ? "order" : "orders"}
@@ -201,7 +198,6 @@ function CustomerPage({ id, onBack }: { id: string; onBack: () => void }) {
             </Fact>
             <Fact label="Spent">{rupee(d.stats.spent)}</Fact>
             <Fact label="Wallet">{rupee(c.wallet)}</Fact>
-            <Fact label="Owes on khata">{rupee(d.khata?.due ?? 0)}</Fact>
           </dl>
           <div className="grid items-start gap-4 md:grid-cols-2">
             <NoteCard key={d.note?.text ?? ""} text={d.note?.text ?? ""} save={(note) => save({ note })} />

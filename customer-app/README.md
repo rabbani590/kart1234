@@ -2,7 +2,7 @@
 
 The shopping app for customers, on Android and iPhone, in English and Telugu: products by delivery area,
 search (spoken Telugu names too), recipe kits, cart and coupons, checkout, live order tracking with the
-delivery code, replacements, refunds for problems, wallet, khata, regular list, addresses and notifications.
+delivery code, replacements, refunds for problems, wallet, regular list, addresses and notifications.
 
 Built with Expo (React Native). It talks to the Pakkinti Basket server in this repository (see `../BACKEND.md`,
 "For the iOS and Android apps"). Prices, fees and stock always come from the server.

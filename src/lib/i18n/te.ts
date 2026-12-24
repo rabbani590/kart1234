@@ -882,7 +882,6 @@ export const te: Record<string, string> = {
   "Some items sold out. Update your cart to continue.": "కొన్ని వస్తువులు అయిపోయాయి. కొనసాగడానికి కార్ట్ మార్చండి.",
   "Some items were out of stock. Pick what you'd like instead.": "కొన్ని వస్తువులు స్టాక్‌లో లేవు. బదులుగా ఏది కావాలో ఎంచుకోండి.",
   "Thanks. The store will check this within 24 hours. If approved, {amount} goes to your Pakkinti wallet.": "ధన్యవాదాలు. స్టోర్ 24 గంటల్లో పరిశీలిస్తుంది. ఆమోదిస్తే {amount} మీ పక్కింటి వాలెట్‌కు వస్తుంది.",
-  "Thanks. The store will check this within 24 hours. If approved, {amount} comes off your khata.": "ధన్యవాదాలు. స్టోర్ 24 గంటల్లో పరిశీలిస్తుంది. ఆమోదిస్తే {amount} మీ ఖాతా నుండి తగ్గుతుంది.",
   "Ask for a refund of {amount}": "{amount} రీఫండ్ అడగండి",
   "You have already used {code}. Each coupon works once per customer.": "{code} మీరు ఇప్పటికే వాడారు. ఒక్కో కూపన్ ఒక కస్టమర్‌కు ఒక్కసారే.",
   "Already used": "ఇప్పటికే వాడారు",

@@ -1,4 +1,4 @@
-// End-to-end check of the wallet, khata, family and regular-list API. Start the app first, then:
+// End-to-end check of the wallet, family and regular-list API. Start the app first, then:
 //   node scripts/accounts-test.mjs [http://localhost:3000]
 // Makes three new customers with random phone numbers. The admin checks use ADMIN_EMAIL and
 // ADMIN_PASSWORD, or the demo login. Order checks are skipped while the store is closed.
@@ -43,7 +43,7 @@ const other = await login(newPhone(), "Stranger");
 let r;
 
 // ---- Wallet ----
-for (const p of ["/api/me/wallet", "/api/me/khata", "/api/me/regular-list", "/api/family"]) {
+for (const p of ["/api/me/wallet", "/api/me/regular-list", "/api/family"]) {
   check(`${p} needs login`, (await guest("GET", p)).status === 401);
 }
 r = await mom("POST", "/api/me/wallet/topup", { amount: 1000, method: "UPI" });
@@ -74,17 +74,11 @@ r = await mom("PUT", "/api/me/regular-list", { addedToCart: true });
 check("remember when it was last used", r.data.list.lastAddedAt > 0 && r.data.list.items[1] === 2, r);
 check("lists are private", Object.keys((await other("GET", "/api/me/regular-list")).data.list.items).length === 0);
 
-// ---- Khata ----
-r = await other("POST", "/api/me/khata", {});
-check("new customer's khata waits for the store", r.status === 201 && r.data.khata.status === "pending", r);
-check("can't ask twice", (await other("POST", "/api/me/khata", {})).status === 409);
-check("customers can't see the store's khata list", (await other("GET", "/api/admin/khata")).status === 401);
+// ---- Khata was removed ----
+for (const p of ["/api/me/khata", "/api/admin/khata", "/api/owner/khata"]) check(`${p} is gone`, (await fetch(BASE + p)).status === 404);
 r = await guest("POST", "/api/admin/login", { email: process.env.ADMIN_EMAIL || "admin@pakkintibasket.in", password: process.env.ADMIN_PASSWORD || "basket1234" });
 check("store admin logs in", r.status === 200 && r.data.token, r);
 const admin = as(r.data.token);
-const strangerId = (await other("GET", "/api/me")).data.user.id;
-r = await admin("GET", "/api/admin/khata");
-check("store sees the request", r.data.khatas?.some((k) => k.userId === strangerId && k.status === "pending"), r);
 
 // ---- Orders ----
 const pick = (await guest("GET", "/api/products?category=dairy-breakfast&inStock=1&sort=price-desc&limit=20")).data.items.find((p) => p.stock > 15 && p.price <= 200);
@@ -96,49 +90,23 @@ r = await place(other, 1, "khata");
 if (r.data.error?.code === "store_closed") {
   console.log("! store is closed right now (6 AM to 1 AM IST), skipping order checks");
 } else {
-  check("khata order refused before approval", r.status === 409 && r.data.error.code === "khata_not_active", r);
+  check("khata is no longer a way to pay", r.status === 400 && r.data.error.code === "bad_payment", r);
   const one = await billOf(1);
-  r = await admin("PATCH", `/api/admin/khata/${strangerId}`, { action: "approve", limit: one * 2 });
-  check("store approves with a limit", r.data.khata?.status === "approved" && r.data.khata.limit === one * 2, r);
 
-  // Three at once, room for two: the limit must hold.
-  let rs = await Promise.all([1, 1, 1].map((q) => place(other, q, "khata")));
-  check("khata limit holds for orders at the same moment", rs.filter((x) => x.status === 201).length === 2 && rs.some((x) => x.data.error?.code === "khata_limit"), rs.map((x) => x.data.error ?? x.status));
-  const khataIds = rs.filter((x) => x.status === 201).map((x) => x.data.order.id);
-  r = await other("GET", "/api/me/khata");
-  check("dues add up", r.data.khata.due === one * 2 && r.data.khata.available === 0 && r.data.khata.purchases.length === 2, r);
-  await other("POST", `/api/orders/${khataIds[0]}/cancel`, {});
-  r = await other("GET", "/api/me/khata");
-  check("cancelled order drops off the khata", r.data.khata.due === one, r);
-  check("no wallet refund for a khata order", (await other("GET", "/api/me/wallet")).data.balance === 0);
-  check("customer can't claim a cash payment", (await other("POST", "/api/me/khata/pay", { amount: 1, method: "Cash at store" })).status === 400);
-  check("can't pay more than is due", (await other("POST", "/api/me/khata/pay", { amount: one + 1 })).status === 400);
-  r = await other("POST", "/api/me/khata/pay", { amount: 10, method: "UPI" });
-  check("pay part of the khata", r.data.khata?.due === one - 10, r);
-
-  // Missing item on a khata order comes off the khata.
-  check("no problem report before delivery", (await other("POST", `/api/orders/${khataIds[1]}/issues`, { productId: pick.id, kind: "missing" })).status === 409);
-  await admin("POST", `/api/admin/orders/${khataIds[1]}/status`, { status: "delivered" });
-  r = await other("POST", `/api/orders/${khataIds[1]}/issues`, { productId: pick.id, kind: "missing" });
+  // Missing item on a cash order
+  const cash = (await place(other, 1, "cod")).data.order;
+  check("no problem report before delivery", (await other("POST", `/api/orders/${cash.id}/issues`, { productId: pick.id, kind: "missing" })).status === 409);
+  await admin("POST", `/api/admin/orders/${cash.id}/status`, { status: "delivered" });
+  r = await other("POST", `/api/orders/${cash.id}/issues`, { productId: pick.id, kind: "missing" });
   if (r.data.error?.code === "not_delivered") console.log("! couldn't mark the order delivered, skipping problem-report checks");
   else {
     check("missing item reported", r.status === 201 && r.data.issue.refund === pick.price, r);
-    await admin("POST", `/api/admin/orders/${khataIds[1]}/issues/${r.data.issue.id}`, { action: "approve" });
-    r = await other("GET", "/api/me/khata");
-    check("its price comes off the khata", r.data.khata.due === Math.max(0, one - 10 - pick.price), r);
-    check("same item can't be reported twice", (await other("POST", `/api/orders/${khataIds[1]}/issues`, { productId: pick.id, kind: "missing" })).status === 409);
+    check("same item can't be reported twice", (await other("POST", `/api/orders/${cash.id}/issues`, { productId: pick.id, kind: "missing" })).status === 409);
   }
-  const due = (await other("GET", "/api/me/khata")).data.khata.due;
-  if (due) {
-    r = await admin("POST", `/api/admin/khata/${strangerId}/payments`, { amount: due });
-    check("store records cash", r.status === 201 && r.data.khata.due === 0, r);
-  }
-  r = await admin("PATCH", `/api/admin/khata/${strangerId}`, { action: "pause" });
-  check("paused khata can't be used", r.data.khata.status === "paused" && (await place(other, 1, "khata")).data.error.code === "khata_not_active", r);
 
   // Family limit and shared wallet
   await mom("PATCH", `/api/family/members/${sonId}`, { limit: one + 5 });
-  rs = await Promise.all([place(son, 1, "kart_wallet"), place(son, 1, "kart_wallet", { orderedBy: { id: momId, name: "Sita" } })]);
+  let rs = await Promise.all([place(son, 1, "kart_wallet"), place(son, 1, "kart_wallet", { orderedBy: { id: momId, name: "Sita" } })]);
   check("family limit holds, even when claiming to be the owner", rs.filter((x) => x.status === 201).length === 1 && rs.some((x) => x.data.error?.code === "family_limit"), rs.map((x) => x.data.error ?? x.status));
   const sonOrder = rs.find((x) => x.status === 201).data.order;
   check("order carries the member's name", sonOrder.orderedBy?.id === sonId, sonOrder);

@@ -9,7 +9,6 @@ export const ACCOUNT_LINKS = [
   { href: "/account/orders", label: "My orders", icon: "📦" },
   { href: "/daily", label: "Daily deliveries", icon: "🥛" },
   { href: "/account/addresses", label: "Saved addresses", icon: "📍" },
-  { href: "/account/khata", label: "Khata", icon: "📒" },
   { href: "/account/family", label: "Family account", icon: "👨‍👩‍👧" },
   { href: "/account/complaints", label: "Complaints", icon: "📝" },
   { href: "/help", label: "Help & support", icon: "💬" },

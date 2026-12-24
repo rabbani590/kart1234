@@ -34,8 +34,8 @@ async function run() {
   const r = await apiFetch<{ orders: Order[] }>("/api/orders?limit=100");
   if (r.ok) useOrders.getState().mergeServerOrders(r.data.orders);
 
-  // Sample wallet and khata from before the server kept them.
-  for (const key of ["kart-wallet", "kart-khata"]) localStorage.removeItem(key);
+  // Sample wallet from before the server kept it, and the khata, which was removed.
+  for (const key of ["kart-wallet", "kart-khata", "kart-khata-book"]) localStorage.removeItem(key);
   await refreshMoney();
   await useRegularList.getState().load();
 }

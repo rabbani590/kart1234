@@ -3,7 +3,7 @@
 // and then and is separate for each server copy, so data there is not reliable.
 import fs from "node:fs";
 import path from "node:path";
-import { accountsJson, addKhataPayment, checkCharge, deleteAccounts, khataOf, moveWallet, takeCharge, type AccountsData } from "./accounts-json";
+import { accountsJson, checkCharge, deleteAccounts, moveWallet, takeCharge, type AccountsData } from "./accounts-json";
 import { reviewsJson, type ReviewsData } from "./reviews-json";
 import { baseId } from "@/lib/shops";
 import { paymentsJson, type PaymentsData } from "./payments";
@@ -213,14 +213,13 @@ export const jsonStore: Store = {
     return write((d) => {
       const i = d.orders.findIndex((x) => x.id === id && (userId === null || x.userId === userId));
       if (i < 0) return null;
-      const { order, refund = 0, refundTo = "wallet", refundNote = `Refund for cancelled order #${id}`, restock = false } = decide(copy(d.orders[i]));
+      const { order, refund = 0, refundNote = `Refund for cancelled order #${id}`, restock = false } = decide(copy(d.orders[i]));
       d.orders[i] = order;
       if (restock) {
         const stock = shelf(d, storeIdOf(order));
         for (const l of order.lines) if (!l.unstocked) stock[baseId(l.productId)] = (stock[baseId(l.productId)] ?? 0) + l.qty;
       }
-      if (refund && refundTo === "khata") addKhataPayment(d, order.userId, { id: newId("kp"), amount: refund, at: Date.now(), method: refundNote, by: "store" });
-      else if (refund) {
+      if (refund) {
         // A family pays from the owner's wallet; if that account is gone, the customer gets the money.
         const payee = d.users.some((u) => u.id === order.walletUserId && u.phone !== deletedPhone(u.id)) ? order.walletUserId! : order.userId;
         moveWallet(d, payee, refund, refundNote);
@@ -281,7 +280,7 @@ export const jsonStore: Store = {
   async deleteUser(id, check) {
     write((d) => {
       const u = user(d, id);
-      check?.(copy(u), copy(d.orders.filter((o) => o.userId === id)), khataOf(d, id));
+      check?.(copy(u), copy(d.orders.filter((o) => o.userId === id)));
       deleteAccounts(d, id);
       for (const x of Object.values(d.payments ?? {})) if (x.p.userId === id) delete x.p.order; // the address
       deleteReferrals(d, id);

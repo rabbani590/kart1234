@@ -13,7 +13,7 @@ export type SampleRow = {
   user: UserRecord;
   orders: OrderRecord[]; // all of theirs
   hasWelcomeMoney: boolean;
-  /** Real activity besides orders: other wallet entries, khata, family, regular list, a phone with the app. */
+  /** Real activity besides orders: other wallet entries, family, regular list, a phone with the app. */
   used: boolean;
 };
 

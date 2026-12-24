@@ -3,7 +3,7 @@ import { Pressable, Text, Vibration, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAlerts } from "../alerts";
 import { useNav } from "../nav";
-import { isMainStore, useSession } from "../session";
+import { useSession } from "../session";
 import { c } from "../theme";
 import { Tabs } from "../ui";
 import { useLoad } from "../usePoll";
@@ -61,7 +61,7 @@ export function StoreApp() {
           { key: "orders", label: "Orders", icon: "🧾", badge: waiting?.newOrders, screen: <Orders onChange={home.reload} /> },
           session.kind ? { key: "stock", label: "Items", icon: session.kind === "restaurant" ? "🍽️" : "📦", screen: <ShopItems /> } : { key: "stock", label: "Stock", icon: "📦", screen: <Stock /> },
           { key: "customers", label: "Customers", icon: "👥", screen: <Customers /> },
-          { key: "more", label: "More", icon: "☰", badge: waiting ? waiting.refundRequests + (isMainStore(session) ? waiting.khataRequests : 0) : 0, screen: <More home={home} /> },
+          { key: "more", label: "More", icon: "☰", badge: waiting?.refundRequests, screen: <More home={home} /> },
         ]}
       />
       <Pressable

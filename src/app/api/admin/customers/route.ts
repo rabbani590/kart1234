@@ -3,7 +3,7 @@ import { adminCustomers } from "@/server/admin-customers";
 import { int, ok, route } from "@/server/http";
 import { requireAdmin } from "@/server/staff";
 
-// GET /api/admin/customers?q=<phone, name or note>&group=all|new|regular|quiet|khata&sort=recent|spent|orders&limit=50&offset=0
+// GET /api/admin/customers?q=<phone, name or note>&group=all|new|regular|quiet&sort=recent|spent|orders&limit=50&offset=0
 export const GET = route(async (req: NextRequest) => {
   await requireAdmin(req);
   const s = req.nextUrl.searchParams;

@@ -1,4 +1,4 @@
-// Telugu for online payment (/pay, checkout, wallet and khata).
+// Telugu for online payment (/pay, checkout and wallet).
 export const tePay: Record<string, string> = {
   "Pay online": "ఆన్‌లైన్‌లో చెల్లించండి",
   "Online payment": "ఆన్‌లైన్ చెల్లింపు",
@@ -8,7 +8,6 @@ export const tePay: Record<string, string> = {
   "Pay from your Pakkinti Basket balance": "మీ పక్కింటి బాస్కెట్ బ్యాలెన్స్ నుండి చెల్లించండి",
   "You pay on the secure page of Cashfree Payments. Your order is placed as soon as you have paid.": "Cashfree Payments సురక్షిత పేజీలో చెల్లిస్తారు. చెల్లించిన వెంటనే మీ ఆర్డర్ నమోదవుతుంది.",
   "Adding money online will open soon. Refunds still come here.": "ఆన్‌లైన్‌లో డబ్బు జోడించడం త్వరలో మొదలవుతుంది. రీఫండ్‌లు ఇక్కడికే వస్తాయి.",
-  "To pay, give cash at the store. They will add it to your khata.": "చెల్లించడానికి స్టోర్‌లో నగదు ఇవ్వండి. వారు మీ ఖాతాలో నమోదు చేస్తారు.",
   "Added money online": "ఆన్‌లైన్‌లో డబ్బు జోడించారు",
   "Money back for an order that couldn't be placed": "నమోదు కాని ఆర్డర్ డబ్బు వాపసు",
   "Checking your payment": "మీ చెల్లింపును చూస్తున్నాం",

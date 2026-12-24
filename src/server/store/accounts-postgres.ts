@@ -1,8 +1,8 @@
-// Khata, family and regular lists in Postgres.
+// Family and regular lists in Postgres.
 // Lock order everywhere: order row, then stock, then user rows (smallest id first).
 import type postgres from "postgres";
 import type { Relation } from "@/lib/family";
-import { AlreadyInFamily, type AccountsStore, type FamilyRecord, type KhataAccount, type KhataState, type MemberRecord, type OrderCharge } from "./accounts-types";
+import { AlreadyInFamily, type AccountsStore, type FamilyRecord, type MemberRecord, type OrderCharge } from "./accounts-types";
 import { newId, type OrderRecord } from "./types";
 
 type Sql = postgres.Sql;
@@ -10,32 +10,6 @@ type Tx = postgres.TransactionSql;
 type Row = Record<string, unknown>;
 
 export const toOrder = (r: Row): OrderRecord => ({ ...(r.data as OrderRecord), userId: String(r.user_id) });
-
-const toAccount = (r: Row): KhataAccount => ({
-  status: r.status as KhataAccount["status"],
-  limit: Number(r.limit_rs),
-  name: String(r.name),
-  phone: String(r.phone),
-  ...(r.applied_at ? { appliedAt: Number(r.applied_at) } : {}),
-  ...(r.approved_at ? { approvedAt: Number(r.approved_at) } : {}),
-});
-
-const toPayment = (r: Row): KhataState["payments"][number] => ({
-  id: String(r.id),
-  amount: Number(r.amount),
-  at: Number(r.at),
-  method: String(r.method),
-  by: r.paid_by === "store" ? "store" : "customer",
-});
-const toPurchase = (r: Row) => ({ id: String(r.id), placedAt: Number(r.placed_at), total: Number(r.total) });
-
-export async function khataOf(db: Sql | Tx, userId: string): Promise<KhataState> {
-  const [a] = await db`select * from kart_khata where user_id = ${userId}`;
-  const payments = await db`select * from kart_khata_payments where user_id = ${userId} order by at desc, id desc`;
-  const bought = await db`select id, placed_at, total from kart_orders
-    where user_id = ${userId} and cancelled_at is null and data->>'paymentKind' = 'khata' order by placed_at desc`;
-  return { account: a ? toAccount(a) : null, payments: payments.map(toPayment), bought: bought.map(toPurchase) };
-}
 
 async function spentBy(db: Sql | Tx, ids: string[], since: number): Promise<Record<string, number>> {
   const out: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]));
@@ -56,15 +30,11 @@ export async function moveWallet(tx: Tx, userId: string, amount: number, note: s
   await tx`insert into kart_wallet_txns (id, user_id, at, amount, note) values (${id}, ${userId}, ${Date.now()}, ${amount}, ${note})`;
 }
 
-export const addKhataPayment = (tx: Tx, userId: string, p: KhataState["payments"][number]) =>
-  tx`insert into kart_khata_payments (id, user_id, at, amount, method, paid_by) values (${p.id}, ${userId}, ${p.at}, ${p.amount}, ${p.method}, ${p.by ?? "customer"})`;
-
 /** Runs the checks for createOrder and keeps the accounts locked until it commits. */
 export async function checkCharge(tx: Tx, c: OrderCharge) {
   const wallets = await lockUsers(tx, [c.userId, c.walletUserId]);
   c.check({
     balance: wallets.get(c.walletUserId) ?? 0,
-    khata: c.khata ? await khataOf(tx, c.userId) : undefined,
     memberSpent: c.member ? (await spentBy(tx, [c.member.id], c.member.since))[c.member.id] : undefined,
     couponUsed: c.coupon
       ? !!(await tx`select 1 from kart_orders where user_id = ${c.userId} and data->>'coupon' = ${c.coupon} and cancelled_at is null limit 1`).length
@@ -76,7 +46,7 @@ export async function takeCharge(tx: Tx, c: OrderCharge, orderId: string) {
   if (c.walletAmount > 0) await moveWallet(tx, c.walletUserId, -c.walletAmount, `Paid for order #${orderId}`);
 }
 
-/** Account deletion: khata, regular list and family go. A family without its owner is deleted. */
+/** Account deletion: old khata records, regular list and family go. A family without its owner is deleted. */
 export async function deleteAccounts(tx: Tx, userId: string) {
   await tx`delete from kart_khata where user_id = ${userId}`;
   await tx`delete from kart_khata_payments where user_id = ${userId}`;
@@ -140,35 +110,6 @@ export function accountsPostgres(run: <T>(fn: (db: Sql) => Promise<T>) => Promis
         if (id && balance === undefined) throw new Error("user not found");
         check?.(balance ?? 0);
         await moveWallet(tx, userId, amount, note, id);
-      }),
-    khata: (userId) => run((db) => khataOf(db, userId)),
-    changeKhata: (userId, fn) =>
-      inTx(async (tx) => {
-        await lockUsers(tx, [userId]);
-        const { account: a, payment } = fn(await khataOf(tx, userId));
-        if (a) {
-          await tx`insert into kart_khata (user_id, status, limit_rs, name, phone, applied_at, approved_at)
-            values (${userId}, ${a.status}, ${a.limit}, ${a.name}, ${a.phone}, ${a.appliedAt ?? null}, ${a.approvedAt ?? null})
-            on conflict (user_id) do update set status = excluded.status, limit_rs = excluded.limit_rs, name = excluded.name,
-              phone = excluded.phone, applied_at = excluded.applied_at, approved_at = excluded.approved_at`;
-        }
-        if (payment) await addKhataPayment(tx, userId, payment);
-        return khataOf(tx, userId);
-      }),
-    listKhatas: () =>
-      run(async (db) => {
-        const accounts = await db`select * from kart_khata`;
-        const ids = accounts.map((a) => String(a.user_id));
-        if (!ids.length) return [];
-        const payments = await db`select * from kart_khata_payments where user_id = any(${ids}) order by at desc, id desc`;
-        const bought = await db`select id, user_id, placed_at, total from kart_orders
-          where user_id = any(${ids}) and cancelled_at is null and data->>'paymentKind' = 'khata' order by placed_at desc`;
-        return accounts.map((a) => ({
-          userId: String(a.user_id),
-          account: toAccount(a),
-          payments: payments.filter((p) => p.user_id === a.user_id).map(toPayment),
-          bought: bought.filter((o) => o.user_id === a.user_id).map(toPurchase),
-        }));
       }),
     familyOf: (userId) =>
       run(async (db) => {

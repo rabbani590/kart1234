@@ -55,7 +55,7 @@ export async function appConfig(platform: string | null, version: string | null)
     payments: {
       methods: [
         { kind: "kart_wallet", label: "Pakkinti Wallet", hint: "Pay from your Pakkinti Basket balance" },
-        ...PAYMENT_TABS.filter((p) => p.kind === "cod" || p.kind === "khata" || (p.kind !== "online" && payMode() === "demo")).map(({ kind, label, hint }) => ({ kind, label, hint })),
+        ...PAYMENT_TABS.filter((p) => p.kind === "cod" || (p.kind !== "online" && payMode() === "demo")).map(({ kind, label, hint }) => ({ kind, label, hint })),
       ],
       codLimit: COD_LIMIT,
       // Real online payment: POST /api/payments. Not in `methods`, because older apps would place unpaid orders with it.

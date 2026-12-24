@@ -8,7 +8,6 @@ import { c } from "../theme";
 import { Button, Card, Empty, ErrorText, Heading, Loading, Page, Row, Sheet, Stat, Stats, T, useAction } from "../ui";
 import type { useLoad } from "../usePoll";
 import { ShopProblems } from "./ShopSettings";
-import { KhataList } from "./Khata";
 import { OrderCard } from "./Orders";
 import { Refunds } from "./Refunds";
 import type { Home } from "./types";
@@ -57,7 +56,6 @@ export function StoreHome({ home, goTo }: { home: ReturnType<typeof useLoad<Home
 
       <Todo icon="🔔" text={waiting.newOrders ? `${plural(waiting.newOrders, "new order")} to accept` : ""} onPress={() => goTo("orders")} />
       <Todo icon="↩️" text={waiting.refundRequests ? `${plural(waiting.refundRequests, "refund request")} to answer` : ""} onPress={() => nav.open(<Refunds onChange={reload} />)} />
-      <Todo icon="📒" text={waiting.khataRequests && isMainStore(session!) ? `${plural(waiting.khataRequests, "khata request")} to answer` : ""} onPress={() => nav.open(<KhataList onChange={reload} />)} />
       <Todo icon="📦" text={lowStock.total ? `${plural(lowStock.total, "product")} running low` : ""} onPress={() => goTo("stock")} />
 
       <Heading>Open orders ({openOrders.total})</Heading>

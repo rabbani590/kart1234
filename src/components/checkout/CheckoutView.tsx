@@ -43,7 +43,6 @@ import { useT } from "@/lib/i18n";
 import { FeeRows, useOrderBlocker } from "@/components/store/StoreStatus";
 import { useStoreNow } from "@/lib/store/store-settings";
 import { useStockIssues } from "@/lib/store/catalog-admin";
-import { useKhataNow } from "@/components/khata/useKhataNow";
 import { useGym } from "@/components/gym/useGym";
 import { FamilyOrderingAs, useFamilyBuyer } from "@/components/family/FamilyOrderingAs";
 import { useCartShop } from "@/lib/store/shops";
@@ -74,7 +73,6 @@ function Checkout({ payMode }: { payMode: PayMode }) {
   const [error, setError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   const tr = useT();
-  const khata = useKhataNow();
   const buyer = useFamilyBuyer();
   const gym = useGym();
   useRehydrate(useWallet);
@@ -132,11 +130,9 @@ function Checkout({ payMode }: { payMode: PayMode }) {
     if (blocker) return setError(blocker);
     if (togetherProblem) return setError(togetherProblem);
     if (stockIssues.length) return setError(tr("Some items sold out. Update your cart to continue."));
-    if (payment.kind === "khata" && khata.status !== "approved") return setError(tr("Your khata is not active yet. Choose another payment method."));
     if (byKartWallet && walletBalance < grand) return setError(tr("Your Pakkinti wallet has {amount}. Add money or choose another payment method.", { amount: rupee(walletBalance) }));
     if (buyer.overLimit(grand)) return setError(buyer.overLimit(grand));
-    const pay: PaymentChoice = payment.kind === "khata" ? { ...payment, available: khata.available } : payment;
-    const payErr = validatePayment(pay, grand, new Date());
+    const payErr = validatePayment(payment, grand, new Date());
     if (payErr) return setError(tr(payErr));
     setPlacing(true);
     const res = await processPayment(payment);
@@ -181,7 +177,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       etaMinutes: minutes,
       payment: payLine,
       paymentKind: payment.kind,
-      paid: payment.kind !== "cod" && payment.kind !== "khata",
+      paid: payment.kind !== "cod",
       coupon: discount ? applied?.code : undefined,
       bill: {
         subtotal: t.subtotal,
@@ -218,9 +214,9 @@ function Checkout({ payMode }: { payMode: PayMode }) {
       body: { ...wanted, payment: { kind: byKartWallet ? "kart_wallet" : payment.kind, label: payLine } },
     });
     // Items the store admin added in this browser only aren't on the server yet; keep those orders on this device.
-    // Khata and Pakkinti Wallet orders need the server, which keeps those books.
+    // Pakkinti Wallet orders need the server, which keeps the wallet.
     // On the live site every order does: one saved only on this phone would never reach the store.
-    const needsServer = !SAMPLE_DATA || !!local || pickup || !!together || payment.kind === "khata" || byKartWallet;
+    const needsServer = !SAMPLE_DATA || !!local || pickup || !!together || byKartWallet;
     if (!server.ok && (needsServer || server.code !== "unknown_product")) {
       return refused(server);
     }
@@ -251,7 +247,7 @@ function Checkout({ payMode }: { payMode: PayMode }) {
   }
 
   const payLabel =
-    payment.kind === "cod" || payment.kind === "khata" ? tr("Place order · {amount}", { amount: rupee(grand) }) : tr("Pay {amount}", { amount: rupee(grand) });
+    payment.kind === "cod" ? tr("Place order · {amount}", { amount: rupee(grand) }) : tr("Pay {amount}", { amount: rupee(grand) });
 
   return (
     <div className="mx-auto mt-5 mb-28 max-w-6xl md:mb-10">
@@ -401,7 +397,7 @@ function Processing({ payment, grand }: { payment: PaymentChoice; grand: number 
     <div role="status" aria-live="polite" className="fixed inset-0 z-50 grid place-content-center bg-white p-6 text-center">
       <div className="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-kart-mint border-t-kart-green" />
       <h1 className="mt-5 text-xl font-extrabold">
-        {payment.kind === "cod" || payment.kind === "khata" ? t("Placing your order") : t("Processing {amount}", { amount: rupee(grand) })}
+        {payment.kind === "cod" ? t("Placing your order") : t("Processing {amount}", { amount: rupee(grand) })}
       </h1>
       <p className="mt-1 text-kart-muted">
         {t(msg)}. {t("Please don't close this page.")}

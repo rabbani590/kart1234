@@ -1,12 +1,11 @@
-// Store owner app: customers (CRM). Who buys, how often, who has gone quiet, who owes
-// khata money, and the store's own notes about them.
+// Store owner app: customers (CRM). Who buys, how often, who has gone quiet,
+// and the store's own notes about them.
 import { plainUnit, sizeId } from "@/lib/shops";
 import { areaForAddress } from "@/lib/data/serviceability";
 import { publicUser } from "./auth";
 import { customerNotes, saveCustomerNote } from "./customer-notes";
 import { getStore, type OrderRecord, type UserRecord } from "./db";
 import { ApiError, str } from "./http";
-import { listKhatas } from "./khata";
 import { inShop, toApiOrder } from "./orders";
 import { MAIN_STORE } from "./store/types";
 import { isLocalShop, storeById, storeForArea } from "./stores";
@@ -16,7 +15,7 @@ export const REGULAR_ORDERS = 3; // this many orders in REGULAR_DAYS makes a reg
 const REGULAR_DAYS = 60;
 export const QUIET_DAYS = 30; // no order for this long: worth a call
 
-export const CUSTOMER_GROUPS = ["all", "new", "regular", "quiet", "khata"] as const;
+export const CUSTOMER_GROUPS = ["all", "new", "regular", "quiet"] as const;
 export const CUSTOMER_SORTS = ["recent", "spent", "orders"] as const;
 type Group = (typeof CUSTOMER_GROUPS)[number];
 type Sort = (typeof CUSTOMER_SORTS)[number];
@@ -36,14 +35,13 @@ function totals(all: OrderRecord[]) {
   };
 }
 
-function groupsOf(orders: OrderRecord[], khataDue: number, now: number) {
+function groupsOf(orders: OrderRecord[], now: number) {
   const kept = orders.filter((o) => !o.cancelledAt);
   const last = Math.max(0, ...kept.map((o) => o.placedAt));
   const groups: Group[] = [];
   if (kept.length <= 1) groups.push("new");
   if (kept.filter((o) => now - o.placedAt < REGULAR_DAYS * DAY).length >= REGULAR_ORDERS) groups.push("regular");
   if (last && now - last > QUIET_DAYS * DAY) groups.push("quiet");
-  if (khataDue > 0) groups.push("khata");
   return groups;
 }
 
@@ -56,16 +54,14 @@ export async function ownerCustomers(q: { search?: string | null; group: string;
   if (!CUSTOMER_SORTS.includes(q.sort as Sort)) throw new ApiError(400, "bad_field", `sort must be one of: ${CUSTOMER_SORTS.join(", ")}.`);
   const now = Date.now();
   const store = getStore();
-  const [{ users: all }, allOrders, khatas, notes] = await Promise.all([store.listUsers({ limit: 100_000, offset: 0 }), store.ordersSince(0), khatasFor(q.storeId), customerNotes(q.storeId)]);
+  const [{ users: all }, allOrders, notes] = await Promise.all([store.listUsers({ limit: 100_000, offset: 0 }), store.ordersSince(0), customerNotes(q.storeId)]);
   const orders = allOrders.filter((o) => inShop(o, q.storeId));
   const byUser = new Map<string, OrderRecord[]>();
   for (const o of orders) byUser.set(o.userId, [...(byUser.get(o.userId) ?? []), o]);
   const users = !q.storeId || q.storeId === MAIN_STORE ? all : all.filter((u) => byUser.has(u.id));
-  const due = new Map(khatas.map((k) => [k.userId, k.due]));
 
   const everyone = users.map((u) => {
     const mine = byUser.get(u.id) ?? [];
-    const khataDue = due.get(u.id) ?? 0;
     const { orders: count, spent, lastOrderAt } = totals(mine);
     return {
       id: u.id,
@@ -75,8 +71,7 @@ export async function ownerCustomers(q: { search?: string | null; group: string;
       orders: count,
       spent,
       lastOrderAt,
-      khataDue,
-      groups: groupsOf(mine, khataDue, now),
+      groups: groupsOf(mine, now),
       note: notes[u.id]?.text ?? null,
     };
   });
@@ -94,9 +89,6 @@ export async function ownerCustomers(q: { search?: string | null; group: string;
   list.sort((a, b) => rank(b) - rank(a));
   return { customers: list.slice(q.offset, q.offset + q.limit), total: list.length, counts };
 }
-
-/** Khata belongs to the main shop: other shops don't see who owes what. */
-const khatasFor = async (storeId = MAIN_STORE) => (storeId === MAIN_STORE ? listKhatas() : []);
 
 /** Other shops see only the addresses they deliver to, not the customer's whole address book. */
 async function addressesFor(u: UserRecord, storeId = MAIN_STORE) {
@@ -121,10 +113,9 @@ async function findCustomer(id: string) {
 export async function ownerCustomer(id: string, storeId?: string) {
   const u = await findCustomer(id);
   const now = Date.now();
-  const [allOrders, khatas, notes] = await Promise.all([getStore().listOrders(id, 500), khatasFor(storeId), customerNotes(storeId)]);
+  const [allOrders, notes] = await Promise.all([getStore().listOrders(id, 500), customerNotes(storeId)]);
   const orders = allOrders.filter((o) => inShop(o, storeId));
   if (storeId && storeId !== MAIN_STORE && !orders.length) throw new ApiError(404, "not_found", "Customer not found.");
-  const khata = khatas.find((k) => k.userId === id) ?? null;
 
   const bought = new Map<number, { productId: number; name: string; icon: string; unit: string; qty: number; orders: number }>();
   for (const o of orders) {
@@ -140,9 +131,8 @@ export async function ownerCustomer(id: string, storeId?: string) {
   return {
     customer: { ...publicUser(u), ...(storeId && storeId !== MAIN_STORE && { email: null }), name: nameOf(u), addresses: await addressesFor(u, storeId), lastLoginAt: u.lastLoginAt ?? null },
     stats: totals(orders),
-    groups: groupsOf(orders, khata?.due ?? 0, now),
+    groups: groupsOf(orders, now),
     buysMost: [...bought.values()].sort((a, b) => b.orders - a.orders || b.qty - a.qty).slice(0, 8),
-    khata,
     note: notes[id] ?? null,
     orders: orders.slice(0, 50).map((o) => toApiOrder(o, now, true)),
   };

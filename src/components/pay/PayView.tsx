@@ -131,12 +131,12 @@ export function PayView({ id, back }: { id: string; back: boolean }) {
   }
 
   if (p.status === "done") {
-    const to = p.purpose === "order" ? `/order/${p.orderId}` : p.purpose === "wallet" ? "/wallet" : "/account/khata";
+    const to = p.purpose === "order" ? `/order/${p.orderId}` : "/wallet";
     return (
       <Box icon="✅" title={t("{amount} paid. Thank you!", { amount: rupee(p.amount) })}>
         {p.orderId && <p>{t("Order #{id} is placed.", { id: p.orderId })}</p>}
         <p>{t("If you came from the Pakkinti Basket app, you can go back to it now.")}</p>
-        <Go href={to}>{t(p.purpose === "order" ? "Track order" : p.purpose === "wallet" ? "Pakkinti Wallet" : "Khata")}</Go>
+        <Go href={to}>{t(p.purpose === "order" ? "Track order" : "Pakkinti Wallet")}</Go>
       </Box>
     );
   }
@@ -153,7 +153,7 @@ export function PayView({ id, back }: { id: string; back: boolean }) {
     return (
       <Box icon="⌛" title={t("This payment was not completed")}>
         <p>{t("No order was placed. If money left your account, your bank or we will return it.")}</p>
-        <Go href={p.purpose === "order" ? "/checkout" : p.purpose === "wallet" ? "/wallet" : "/account/khata"}>{t("Start again")}</Go>
+        <Go href={p.purpose === "order" ? "/checkout" : "/wallet"}>{t("Start again")}</Go>
       </Box>
     );
   }

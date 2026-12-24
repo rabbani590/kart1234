@@ -62,7 +62,7 @@ export async function salesReport(date: string | null) {
   const [{ orders: all }, bills] = await Promise.all([store.allOrders({ limit: 5000, offset: 0, since: start }), store.counterBills({ since: start, until: end, limit: 5000 })]);
   const online = all.filter((o) => o.placedAt < end);
   const done = online.filter((o) => !o.cancelledAt);
-  const payKey = (p: string) => (/cash/i.test(p) ? "Cash" : /upi/i.test(p) ? "UPI" : /card/i.test(p) ? "Card" : /wallet/i.test(p) ? "Wallet" : /khata/i.test(p) ? "Khata" : "Other");
+  const payKey = (p: string) => (/cash/i.test(p) ? "Cash" : /upi/i.test(p) ? "UPI" : /card/i.test(p) ? "Card" : /wallet/i.test(p) ? "Wallet" : "Other");
   const byPayment: Record<string, number> = {};
   for (const o of done) byPayment[payKey(o.payment)] = (byPayment[payKey(o.payment)] ?? 0) + o.total;
   for (const b of bills) byPayment[b.payment] = (byPayment[b.payment] ?? 0) + b.total;
