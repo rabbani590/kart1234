@@ -31,9 +31,9 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   surgeOn: false,
   surgeFee: 20,
   surgeReason: "Rain",
-  autoSurge: true,
+  autoSurge: false, // Basha turned both off on 2026-12-24: only the platform fee and far villages cost extra
   lateFrom: 23,
-  lateFee: 15,
+  lateFee: 0,
   // Free in Vuyyuru mandal, long-distance fee in the other three.
   zones: Object.fromEntries(serviceAreas.filter((a) => a.city !== "Vuyyuru").map((a) => [a.id, { paused: false, fee: 15 }])),
   storePhone: SUPPORT_PHONE,
